@@ -1,0 +1,392 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Runs the rules over a loaded project.
+
+use crate::builtin;
+use crate::i18n::L;
+use crate::lang;
+use crate::model::{Finding, Report, Severity, SnippetLine};
+use crate::project::{FileKind, LoadOptions, Project, SourceFile};
+use crate::rule::{CompiledDetector, CompiledRule, FileFilter, RuleSet, Scope};
+use crate::secrets;
+use anyhow::Result;
+use rayon::prelude::*;
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::time::Instant;
+use streaming_iterator::StreamingIterator;
+use tree_sitter::QueryCursor;
+
+#[derive(Debug, Default, Clone)]
+pub struct ScanOptions {
+    pub load: LoadOptions,
+    /// Only run these rule ids (empty = all).
+    pub only_rules: Vec<String>,
+    /// Extra OSV advisory files or folders (offline).
+    pub osv_paths: Vec<PathBuf>,
+}
+
+impl ScanOptions {
+    pub fn new() -> Self {
+        ScanOptions {
+            load: LoadOptions {
+                use_git: true,
+                ..Default::default()
+            },
+            ..Default::default()
+        }
+    }
+}
+
+/// Scans a folder with the bundled rules.
+pub fn scan(root: &Path, opts: &ScanOptions) -> Result<Report> {
+    scan_with(crate::rule::builtin_rules(), root, opts)
+}
+
+pub fn scan_with(rules: &RuleSet, root: &Path, opts: &ScanOptions) -> Result<Report> {
+    let start = Instant::now();
+    let project = Project::load(root, &opts.load)?;
+    let active: Vec<&CompiledRule> = rules
+        .rules
+        .iter()
+        .filter(|r| {
+            opts.only_rules.is_empty()
+                || opts
+                    .only_rules
+                    .iter()
+                    .any(|id| id.eq_ignore_ascii_case(&r.rule.id))
+        })
+        .collect();
+    let ctx = builtin::Ctx {
+        project: &project,
+        osv_paths: &opts.osv_paths,
+    };
+
+    let mut findings: Vec<Finding> = project
+        .files
+        .par_iter()
+        .flat_map_iter(|file| scan_file(file, &active))
+        .collect();
+
+    let builtin_findings: Vec<Finding> = active
+        .par_iter()
+        .flat_map_iter(|rule| {
+            rule.detectors
+                .iter()
+                .filter_map(|d| match d {
+                    CompiledDetector::Builtin { name } => Some(builtin::run(name, rule, &ctx)),
+                    _ => None,
+                })
+                .flatten()
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    findings.extend(builtin_findings);
+
+    let findings = finish(&project, findings);
+    let stats = builtin::stats(&project, &active);
+    Ok(Report {
+        root: root.display().to_string(),
+        findings,
+        files_scanned: project.files.len(),
+        rules_run: active.len(),
+        duration_ms: start.elapsed().as_millis(),
+        stats,
+    })
+}
+
+/// Removes suppressed and duplicated findings, sorts and fingerprints them.
+fn finish(project: &Project, mut findings: Vec<Finding>) -> Vec<Finding> {
+    findings.retain(|f| {
+        let Some(file) = project.file(&f.file) else {
+            return true;
+        };
+        !is_suppressed(file, f.line, &f.rule_id)
+    });
+    findings.sort_by(|a, b| {
+        b.severity
+            .cmp(&a.severity)
+            .then_with(|| a.rule_id.cmp(&b.rule_id))
+            .then_with(|| a.file.cmp(&b.file))
+            .then_with(|| a.line.cmp(&b.line))
+            .then_with(|| a.column.cmp(&b.column))
+    });
+    let mut seen = HashSet::new();
+    findings.retain(|f| seen.insert((f.rule_id.clone(), f.file.clone(), f.line)));
+    for f in &mut findings {
+        let line = project
+            .file(&f.file)
+            .map(|s| s.line_text(f.line).trim().to_string())
+            .unwrap_or_default();
+        f.fingerprint = fingerprint(&[&f.rule_id, &f.file, &line]);
+    }
+    findings
+}
+
+/// `lockpick-ignore` (optionally followed by rule ids) on the line or the
+/// line above silences a finding.
+fn is_suppressed(file: &SourceFile, line: usize, rule_id: &str) -> bool {
+    [line, line.saturating_sub(1)].iter().any(|&l| {
+        let text = file.line_text(l);
+        match text.find("lockpick-ignore") {
+            None => false,
+            Some(i) => {
+                let rest = &text[i + "lockpick-ignore".len()..];
+                let ids: Vec<&str> = rest
+                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                    .filter(|s| s.starts_with("LP-"))
+                    .collect();
+                ids.is_empty() || ids.iter().any(|id| id.eq_ignore_ascii_case(rule_id))
+            }
+        }
+    })
+}
+
+/// FNV-1a, stable across platforms and versions.
+pub fn fingerprint(parts: &[&str]) -> String {
+    let mut h: u64 = 0xcbf29ce484222325;
+    for p in parts {
+        for b in p.bytes().chain([0u8]) {
+            h ^= b as u64;
+            h = h.wrapping_mul(0x100000001b3);
+        }
+    }
+    format!("{h:016x}")
+}
+
+fn scope_ok(filter: &FileFilter, file: &SourceFile) -> bool {
+    match filter.scope {
+        Scope::Any => true,
+        Scope::Client => file.client,
+        Scope::Server => !file.client,
+    }
+}
+
+fn applies(filter: &FileFilter, file: &SourceFile) -> bool {
+    (filter.include_bundles || !file.in_bundle)
+        && (!filter.committed_only || file.committed)
+        && scope_ok(filter, file)
+        && filter.accepts_path(&file.rel)
+        && filter.accepts_content(&file.content)
+}
+
+fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
+    let mut out = Vec::new();
+    let mut tree = None;
+    for rule in rules {
+        for d in &rule.detectors {
+            match d {
+                CompiledDetector::Regex {
+                    filter,
+                    re,
+                    mask,
+                    message,
+                    severity,
+                    once_per_file,
+                } => {
+                    if !applies(filter, file) {
+                        continue;
+                    }
+                    for caps in re.captures_iter(&file.content) {
+                        let m = caps.get(0).unwrap();
+                        let vars: Vec<(&str, &str)> = re
+                            .capture_names()
+                            .flatten()
+                            .filter_map(|n| caps.name(n).map(|c| (n, c.as_str())))
+                            .collect();
+                        let masked = mask.then(|| m.as_str());
+                        let mut f = new_finding(rule, file, m.start(), masked);
+                        f.severity = severity.unwrap_or(rule.rule.severity);
+                        f.message = message.as_ref().map(|l| l.fill(&vars));
+                        for (k, v) in &vars {
+                            f.meta.insert(k.to_string(), v.to_string());
+                        }
+                        out.push(f);
+                        if *once_per_file {
+                            break;
+                        }
+                    }
+                }
+                CompiledDetector::Secret {
+                    filter,
+                    re,
+                    jwt_role,
+                    min_entropy,
+                    severity,
+                    env_name,
+                    message,
+                } => {
+                    // Secret detectors also look inside build output.
+                    if !(scope_ok(filter, file)
+                        && filter.accepts_path(&file.rel)
+                        && filter.accepts_content(&file.content))
+                    {
+                        continue;
+                    }
+                    for caps in re.captures_iter(&file.content) {
+                        let whole = caps.get(0).unwrap();
+                        let secret = caps.name("secret").unwrap_or(whole);
+                        let value = secret.as_str();
+                        if secrets::is_placeholder(value)
+                            || (*min_entropy > 0.0 && secrets::entropy(value) < *min_entropy)
+                        {
+                            continue;
+                        }
+                        if let Some(role) = jwt_role {
+                            if secrets::jwt_role(value).as_deref() != Some(role.as_str()) {
+                                continue;
+                            }
+                        }
+                        let (line, _) = file.position(secret.start());
+                        let public_env = matches!(file.kind, FileKind::Env | FileKind::EnvExample)
+                            && secrets::env_line_is_public(file.line_text(line));
+                        // A git-ignored .env file is the right place for a secret.
+                        if file.kind == FileKind::Env && !file.committed && !public_env {
+                            continue;
+                        }
+                        let mut f = new_finding(rule, file, secret.start(), Some(value));
+                        f.severity = severity.unwrap_or(rule.rule.severity);
+                        f.message = message.clone();
+                        if file.client || public_env {
+                            f.client_exposed = true;
+                            f.severity = Severity::Critical;
+                        }
+                        if let Some(env) = env_name {
+                            f.meta.insert("env_name".into(), env.clone());
+                        }
+                        f.meta
+                            .insert("secret_start".into(), secret.start().to_string());
+                        f.meta.insert("secret_end".into(), secret.end().to_string());
+                        out.push(f);
+                    }
+                }
+                CompiledDetector::Query {
+                    filter,
+                    queries,
+                    message,
+                    severity,
+                    once_per_file,
+                } => {
+                    let Some(g) = file.grammar else { continue };
+                    if !applies(filter, file) {
+                        continue;
+                    }
+                    let Some((_, query)) = queries.iter().find(|(qg, _)| *qg == g) else {
+                        continue;
+                    };
+                    if tree.is_none() {
+                        tree = lang::parse(g, &file.content);
+                    }
+                    let Some(t) = tree.as_ref() else { continue };
+                    let report_idx = query.capture_index_for_name("report");
+                    let mut cursor = QueryCursor::new();
+                    let mut matches = cursor.matches(query, t.root_node(), file.content.as_bytes());
+                    let mut seen = HashSet::new();
+                    while let Some(m) = matches.next() {
+                        let node = m
+                            .captures
+                            .iter()
+                            .find(|c| Some(c.index) == report_idx)
+                            .or_else(|| m.captures.first())
+                            .map(|c| c.node);
+                        let Some(node) = node else { continue };
+                        if !seen.insert(node.start_byte()) {
+                            continue;
+                        }
+                        let mut f = new_finding(rule, file, node.start_byte(), None);
+                        f.severity = severity.unwrap_or(rule.rule.severity);
+                        let text = &file.content[node.byte_range()];
+                        f.message = message.as_ref().map(|l| l.fill(&[("report", text)]));
+                        f.meta.insert("report".into(), text.to_string());
+                        out.push(f);
+                        if *once_per_file {
+                            break;
+                        }
+                    }
+                }
+                CompiledDetector::Builtin { .. } => {}
+            }
+        }
+    }
+    out
+}
+
+/// Builds a finding at a byte offset, with a masked snippet as proof.
+pub fn new_finding(
+    rule: &CompiledRule,
+    file: &SourceFile,
+    byte: usize,
+    secret: Option<&str>,
+) -> Finding {
+    let (line, column) = file.position(byte);
+    Finding {
+        rule_id: rule.rule.id.clone(),
+        severity: rule.rule.severity,
+        file: file.rel.clone(),
+        line,
+        column,
+        snippet: snippet(file, line, column, secret),
+        message: None,
+        evidence: None,
+        client_exposed: false,
+        fingerprint: String::new(),
+        meta: BTreeMap::new(),
+    }
+}
+
+const MAX_LINE: usize = 160;
+
+/// The flagged line plus one line of context on each side. Minified lines
+/// are cut around the match; secrets are masked.
+pub fn snippet(
+    file: &SourceFile,
+    line: usize,
+    column: usize,
+    secret: Option<&str>,
+) -> Vec<SnippetLine> {
+    let from = line.saturating_sub(1).max(1);
+    let to = (line + 1).min(file.line_count());
+    (from..=to)
+        .map(|l| {
+            let mut text = secrets::mask_all(file.line_text(l));
+            if let Some(s) = secret {
+                // Mask every line of a multi-line secret (e.g. a PEM key).
+                for part in s.lines().filter(|p| p.len() >= 8) {
+                    text = text.replace(part, &secrets::mask(part));
+                }
+            }
+            let chars: Vec<char> = text.chars().collect();
+            if chars.len() > MAX_LINE {
+                let center = if l == line {
+                    column.saturating_sub(1)
+                } else {
+                    0
+                };
+                let start = center
+                    .saturating_sub(50)
+                    .min(chars.len().saturating_sub(MAX_LINE));
+                let end = (start + MAX_LINE).min(chars.len());
+                let mut t: String = chars[start..end].iter().collect();
+                if start > 0 {
+                    t.insert(0, '…');
+                }
+                if end < chars.len() {
+                    t.push('…');
+                }
+                text = t;
+            }
+            SnippetLine {
+                line: l,
+                text,
+                highlight: l == line,
+            }
+        })
+        .collect()
+}
+
+/// "This file is shipped to every visitor's browser."
+pub fn exposure_note() -> L {
+    L::new(
+        "This code is shipped to every visitor's browser, where anyone can read it.",
+        "Este código é enviado ao navegador de todo visitante, onde qualquer pessoa pode lê-lo.",
+    )
+}

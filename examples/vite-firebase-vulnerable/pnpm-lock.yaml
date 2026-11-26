@@ -1,0 +1,36 @@
+lockfileVersion: '9.0'
+
+settings:
+  autoInstallPeers: true
+  excludeLinksFromLockfile: false
+
+importers:
+
+  .:
+    dependencies:
+      axios:
+        specifier: ^1.6.0
+        version: 1.6.0
+      firebase:
+        specifier: ^10.7.0
+        version: 10.7.0
+      react:
+        specifier: ^18.2.0
+        version: 18.2.0
+      vite:
+        specifier: ^5.0.0
+        version: 5.0.0
+
+packages:
+
+  axios@1.6.0:
+    resolution: {integrity: sha512-demo}
+
+  firebase@10.7.0:
+    resolution: {integrity: sha512-demo}
+
+  react@18.2.0:
+    resolution: {integrity: sha512-demo}
+
+  vite@5.0.0:
+    resolution: {integrity: sha512-demo}

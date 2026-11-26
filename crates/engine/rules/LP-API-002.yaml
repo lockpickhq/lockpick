@@ -1,0 +1,97 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-API-002
+name: server-action-without-validation
+severity: high
+category: nextjs
+confidence: medium
+title:
+  en: Server Action writes data without validating input
+  pt: Server Action grava dados sem validar a entrada
+explain:
+  en: >
+    Every exported function in a "use server" file becomes a public endpoint
+    that anyone can call with any arguments, not only your form. This file
+    writes to the database without validating what it receives (and, in the
+    worst case, without checking who is calling), so attackers can change
+    other users' records or inject unexpected fields.
+  pt: >
+    Toda função exportada num arquivo "use server" vira um endpoint público
+    que qualquer pessoa pode chamar com quaisquer argumentos, não só o seu
+    formulário. Este arquivo grava no banco sem validar o que recebe (e, no
+    pior caso, sem conferir quem chama), então atacantes alteram registros
+    de outros usuários ou injetam campos inesperados.
+fix:
+  en: >
+    In each action, first get the current user and reject anonymous calls,
+    then validate the input with a schema (e.g. `const data =
+    Schema.parse(input)` with zod) and only write the fields you expect,
+    scoped to that user.
+  pt: >
+    Em cada action, primeiro pegue o usuário atual e recuse chamadas
+    anônimas, depois valide a entrada com um schema (ex.: `const data =
+    Schema.parse(input)` com zod) e grave só os campos esperados, sempre
+    restritos àquele usuário.
+references:
+  - https://nextjs.org/docs/app/guides/data-security#server-actions
+detect:
+  - kind: query
+    file_must_match: ['\.(?:insert|update|upsert|delete)\(|prisma\.\w+\.(?:create|update|upsert|delete)|\bdb\.(?:insert|update|delete)|\b(?:setDoc|addDoc|updateDoc|deleteDoc)\(']
+    file_must_not_match:
+      - '\bz\.|from\s+["'']zod|\.parse\(|safeParse|\byup\b|valibot|\bv\.parse'
+      - 'getUser\(|\bauth\(\)|getServerSession|currentUser\(|getSession\(|requireUser|requireAuth'
+    query: &action |
+      (program
+        (expression_statement (string (string_fragment) @directive))
+        (export_statement
+          declaration: [
+            (function_declaration name: (identifier) @report)
+            (lexical_declaration (variable_declarator name: (identifier) @report))
+          ])
+        (#eq? @directive "use server"))
+    once_per_file: true
+    message:
+      en: "Actions in this file (starting with {report}) neither check the user nor validate input."
+      pt: "As actions deste arquivo (a começar por {report}) não conferem o usuário nem validam a entrada."
+  - kind: query
+    severity: medium
+    file_must_match:
+      - '\.(?:insert|update|upsert|delete)\(|prisma\.\w+\.(?:create|update|upsert|delete)|\bdb\.(?:insert|update|delete)|\b(?:setDoc|addDoc|updateDoc|deleteDoc)\('
+      - 'getUser\(|\bauth\(\)|getServerSession|currentUser\(|getSession\(|requireUser|requireAuth'
+    file_must_not_match:
+      - '\bz\.|from\s+["'']zod|\.parse\(|safeParse|\byup\b|valibot|\bv\.parse'
+    query: *action
+    once_per_file: true
+    message:
+      en: "Actions in this file (starting with {report}) check the user but do not validate input."
+      pt: "As actions deste arquivo (a começar por {report}) conferem o usuário mas não validam a entrada."
+tests:
+  vulnerable:
+    - files:
+        app/actions.ts: |
+          "use server";
+          export async function updateProfile(id: string, values: any) {
+            await supabase.from("profiles").update(values).eq("id", id);
+          }
+    - files:
+        app/actions.ts: |
+          'use server'
+          export const deletePost = async (id) => {
+            const { data: { user } } = await supabase.auth.getUser();
+            await supabase.from("posts").delete().eq("id", id);
+          };
+  safe:
+    - files:
+        app/actions.ts: |
+          "use server";
+          import { z } from "zod";
+          const Input = z.object({ name: z.string().max(80) });
+          export async function updateProfile(input: unknown) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) throw new Error("Unauthorized");
+            const values = Input.parse(input);
+            await supabase.from("profiles").update(values).eq("id", user.id);
+          }
+    - name: not a server action
+      files:
+        lib/db.ts: |
+          export async function save(v) { await supabase.from("x").insert(v); }

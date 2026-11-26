@@ -1,0 +1,1 @@
+import{a as x}from"./vendor-9d1c.js";async function s(t){const e=await x.post("https://api.openai.com/v1/chat/completions",{model:"gpt-4o-mini",messages:[{role:"user",content:`Summarize: ${t}`}]},{headers:{Authorization:"Bearer sk-proj-LkPkDemo0FakeKeyForLockpickExamples0nly9Zq2Wv7Xn4Rt8Ym1Hb6Jc3Kd5"}});return e.data.choices[0].message.content}export{s};

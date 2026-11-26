@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-003
+name: stripe-webhook-secret
+severity: high
+category: secrets
+title:
+  en: Stripe webhook signing secret exposed
+  pt: Segredo de assinatura de webhook da Stripe exposto
+explain:
+  en: >
+    The webhook signing secret (whsec_) is what proves an event really came
+    from Stripe. With it, anyone can forge "payment succeeded" events and
+    unlock paid features or orders for free.
+  pt: >
+    O segredo de assinatura do webhook (whsec_) é o que prova que um evento
+    veio mesmo da Stripe. Com ele, qualquer pessoa forja eventos de
+    "pagamento aprovado" e libera planos ou pedidos de graça.
+fix:
+  en: >
+    Roll the signing secret for this endpoint in the Stripe dashboard
+    (Developers > Webhooks) and keep the new one only in the server-side
+    STRIPE_WEBHOOK_SECRET environment variable.
+  pt: >
+    Gere um novo segredo de assinatura para este endpoint no painel da Stripe
+    (Developers > Webhooks) e guarde-o só na variável de ambiente do servidor
+    STRIPE_WEBHOOK_SECRET.
+references:
+  - https://docs.stripe.com/webhooks#verify-events
+autofix: secret-to-env
+detect:
+  - kind: secret
+    pattern: '\b(?P<secret>whsec_[A-Za-z0-9]{24,})'
+    env_name: STRIPE_WEBHOOK_SECRET
+tests:
+  vulnerable:
+    - files:
+        app/api/webhook/route.ts: |
+          const secret = "whsec_{{FILL:32}}";
+  safe:
+    - files:
+        app/api/webhook/route.ts: |
+          const secret = process.env.STRIPE_WEBHOOK_SECRET!;

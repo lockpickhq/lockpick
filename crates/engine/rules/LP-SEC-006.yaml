@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-006
+name: firebase-admin-credentials
+severity: critical
+category: secrets
+title:
+  en: Firebase Admin (service account) private key committed
+  pt: Chave privada do Firebase Admin (service account) no repositório
+explain:
+  en: >
+    A Firebase/Google Cloud service account key gives admin access to your
+    whole project: it ignores Firestore and Storage security rules, can read
+    every user and can delete the database.
+  pt: >
+    A chave de service account do Firebase/Google Cloud dá acesso de
+    administrador ao projeto inteiro: ignora as regras do Firestore e do
+    Storage, lê todos os usuários e pode apagar o banco.
+fix:
+  en: >
+    In Google Cloud Console > IAM > Service accounts, delete this key and
+    create a new one. Never commit the JSON file: load it from a server-only
+    environment variable or use the platform's default credentials.
+  pt: >
+    No Google Cloud Console > IAM > Contas de serviço, apague esta chave e
+    crie outra. Nunca coloque o arquivo JSON no git: carregue-o de uma
+    variável de ambiente só do servidor ou use as credenciais padrão da
+    plataforma.
+references:
+  - https://firebase.google.com/docs/admin/setup
+detect:
+  - kind: regex
+    files: ['**/*.json']
+    file_must_match: ['"type"\s*:\s*"service_account"']
+    committed_only: true
+    include_bundles: true
+    pattern: '"private_key"\s*:\s*"-----BEGIN PRIVATE KEY-----[^"]*"'
+    mask: true
+  - kind: regex
+    files: ['**/*.{js,jsx,ts,tsx,mjs,cjs}']
+    pattern: 'private_?[kK]ey["'']?\s*:\s*["''`]-----BEGIN PRIVATE KEY-----[^"''`]*'
+    mask: true
+tests:
+  vulnerable:
+    - files:
+        serviceAccountKey.json: |
+          {
+            "type": "service_account",
+            "project_id": "demo-app",
+            "private_key_id": "{{FILL:40}}",
+            "private_key": "{{PEM}}\n{{FILL:64}}\n-----END PRIVATE KEY-----\n",
+            "client_email": "firebase-adminsdk@demo-app.iam.gserviceaccount.com"
+          }
+    - files:
+        functions/admin.ts: |
+          admin.initializeApp({ credential: admin.credential.cert({ projectId: "x", privateKey: "{{PEM}}\n{{FILL:64}}" }) });
+  safe:
+    - name: git-ignored key file
+      files:
+        .gitignore: |
+          serviceAccountKey.json
+        serviceAccountKey.json: |
+          { "type": "service_account", "private_key": "{{PEM}}\n{{FILL:64}}\n" }
+    - files:
+        functions/admin.ts: |
+          admin.initializeApp();

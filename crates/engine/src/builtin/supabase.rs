@@ -1,0 +1,580 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Supabase migrations analysis.
+//!
+//! Replays every `.sql` file in path order (migration timestamps sort
+//! naturally) and keeps the final state of each table, policy and view in
+//! the `public` schema, which is the schema Supabase exposes through its
+//! REST API to anyone holding the (public) anon key.
+
+use crate::i18n::L;
+use crate::lang::{self, Grammar};
+use crate::model::{Finding, Severity};
+use crate::project::{FileKind, Project, SourceFile};
+use crate::rule::CompiledRule;
+use crate::scan::new_finding;
+use crate::secrets;
+use regex::Regex;
+use std::collections::BTreeMap;
+use std::sync::OnceLock;
+
+pub struct Stmt<'a> {
+    pub file: &'a SourceFile,
+    pub start: usize,
+    /// Original text of the statement.
+    pub raw: &'a str,
+    /// Lowercased, comments removed, whitespace collapsed.
+    pub norm: String,
+}
+
+fn strip_comments(s: &str) -> String {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| Regex::new(r"(?s)--[^\n]*|/\*.*?\*/").unwrap());
+    re.replace_all(s, " ").into_owned()
+}
+
+fn normalize(s: &str) -> String {
+    strip_comments(s)
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// Splits SQL files into statements using the tree-sitter SQL grammar,
+/// which copes with `$$` function bodies, strings and comments.
+pub fn statements(project: &Project) -> Vec<Stmt<'_>> {
+    let mut out = Vec::new();
+    for file in project
+        .files
+        .iter()
+        .filter(|f| f.kind == FileKind::Sql && !f.in_bundle)
+    {
+        let src = &file.content;
+        let mut ranges = Vec::new();
+        if let Some(tree) = lang::parse(Grammar::Sql, src) {
+            let root = tree.root_node();
+            let mut cur = root.walk();
+            for child in root.children(&mut cur) {
+                if matches!(child.kind(), "comment" | "marginalia" | ";") {
+                    continue;
+                }
+                if child.kind() == "ERROR" {
+                    // Unparsed region: fall back to splitting on `;`.
+                    let mut pos = child.start_byte();
+                    for piece in src[child.byte_range()].split_inclusive(';') {
+                        ranges.push((pos, pos + piece.len()));
+                        pos += piece.len();
+                    }
+                } else {
+                    ranges.push((child.start_byte(), child.end_byte()));
+                }
+            }
+        }
+        for (s, e) in ranges {
+            let text = &src[s..e];
+            let lead = text.len() - text.trim_start().len();
+            let norm = normalize(text);
+            if !norm.is_empty() {
+                out.push(Stmt {
+                    file,
+                    start: s + lead,
+                    raw: text.trim(),
+                    norm,
+                });
+            }
+        }
+    }
+    out
+}
+
+const IDENT: &str = r#"((?:"[^"]+"|[a-z_][\w$]*)(?:\s*\.\s*(?:"[^"]+"|[a-z_][\w$]*))?)"#;
+
+fn re(pattern: &str) -> Regex {
+    Regex::new(&pattern.replace("IDENT", IDENT)).unwrap()
+}
+
+/// `"public"."users"` -> ("public", "users"); `users` -> ("public", "users").
+pub fn split_name(raw: &str) -> (String, String) {
+    let parts: Vec<String> = raw
+        .split('.')
+        .map(|p| p.trim().trim_matches('"').to_string())
+        .collect();
+    match parts.as_slice() {
+        [schema, name] => (schema.clone(), name.clone()),
+        _ => ("public".into(), parts.join(".")),
+    }
+}
+
+#[derive(Debug, Clone)]
+pub struct Table<'a> {
+    pub file: &'a SourceFile,
+    pub start: usize,
+    pub rls: bool,
+    pub columns: Vec<String>,
+    pub owner: Option<String>,
+    pub anon_revoked: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct Policy<'a> {
+    pub file: &'a SourceFile,
+    pub start: usize,
+    pub cmd: String,
+    pub roles: Vec<String>,
+    pub using: Option<String>,
+    pub check: Option<String>,
+    pub restrictive: bool,
+}
+
+#[derive(Debug, Clone)]
+pub struct View<'a> {
+    pub file: &'a SourceFile,
+    pub start: usize,
+    pub secure: bool,
+    pub materialized: bool,
+    pub anon_revoked: bool,
+}
+
+#[derive(Default)]
+pub struct Schema<'a> {
+    pub tables: BTreeMap<(String, String), Table<'a>>,
+    pub policies: BTreeMap<((String, String), String), Policy<'a>>,
+    pub views: BTreeMap<(String, String), View<'a>>,
+}
+
+/// Text inside the parenthesis that starts at `open` (balanced).
+fn balanced(s: &str, open: usize) -> Option<&str> {
+    let mut depth = 0;
+    let mut in_str = false;
+    for (i, c) in s[open..].char_indices() {
+        match c {
+            '\'' => in_str = !in_str,
+            '(' if !in_str => depth += 1,
+            ')' if !in_str => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&s[open + 1..open + i]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
+}
+
+fn split_top_level(s: &str) -> Vec<&str> {
+    let mut parts = Vec::new();
+    let (mut depth, mut last) = (0i32, 0);
+    for (i, c) in s.char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => depth -= 1,
+            ',' if depth == 0 => {
+                parts.push(&s[last..i]);
+                last = i + 1;
+            }
+            _ => {}
+        }
+    }
+    parts.push(&s[last..]);
+    parts
+}
+
+fn columns(def: &str) -> (Vec<String>, Option<String>) {
+    let mut cols = Vec::new();
+    let mut auth_id = false;
+    for part in split_top_level(def) {
+        let part = part.trim();
+        let first = part
+            .split_whitespace()
+            .next()
+            .unwrap_or("")
+            .trim_matches('"');
+        if first.is_empty()
+            || matches!(
+                first,
+                "constraint" | "primary" | "foreign" | "unique" | "check" | "exclude" | "like"
+            )
+        {
+            continue;
+        }
+        if first == "id" && part.contains("references auth.users") {
+            auth_id = true;
+        }
+        cols.push(first.to_string());
+    }
+    let owner = owner_column(&cols, auth_id);
+    (cols, owner)
+}
+
+fn owner_column(cols: &[String], auth_id: bool) -> Option<String> {
+    const OWNERS: &[&str] = &[
+        "user_id",
+        "owner_id",
+        "author_id",
+        "created_by",
+        "profile_id",
+        "account_id",
+        "userid",
+    ];
+    OWNERS
+        .iter()
+        .find(|o| cols.iter().any(|c| c == *o))
+        .map(|s| s.to_string())
+        .or_else(|| auth_id.then(|| "id".to_string()))
+}
+
+fn is_true(expr: &Option<String>) -> bool {
+    expr.as_deref().is_some_and(|e| {
+        let e: String = e
+            .chars()
+            .filter(|c| !c.is_whitespace() && *c != '(' && *c != ')')
+            .collect();
+        e == "true" || e == "1=1"
+    })
+}
+
+/// Replays all migrations.
+pub fn replay(project: &Project) -> Schema<'_> {
+    struct Res {
+        create_table: Regex,
+        alter_rls: Regex,
+        add_column: Regex,
+        drop_table: Regex,
+        create_policy: Regex,
+        drop_policy: Regex,
+        create_view: Regex,
+        alter_view: Regex,
+        drop_view: Regex,
+        revoke: Regex,
+    }
+    static RES: OnceLock<Res> = OnceLock::new();
+    let r = RES.get_or_init(|| Res {
+        create_table: re(r"^create\s+(?:(?:global|local)\s+)?(temp|temporary|unlogged)?\s*table\s+(?:if\s+not\s+exists\s+)?IDENT"),
+        alter_rls: re(r"^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?IDENT.*?\b(enable|disable)\s+row\s+level\s+security"),
+        add_column: re(r"^alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?IDENT\s+add\s+(?:column\s+)?(?:if\s+not\s+exists\s+)?([a-z_][\w$]*)"),
+        drop_table: re(r"^drop\s+table\s+(?:if\s+exists\s+)?(.+?)(?:\s+cascade|\s+restrict)?$"),
+        create_policy: re(r#"^create\s+policy\s+("[^"]+"|[\w$]+)\s+on\s+IDENT(.*)$"#),
+        drop_policy: re(r#"^drop\s+policy\s+(?:if\s+exists\s+)?("[^"]+"|[\w$]+)\s+on\s+IDENT"#),
+        create_view: re(r"^create\s+(?:or\s+replace\s+)?(?:temp\w*\s+)?(materialized\s+)?view\s+(?:if\s+not\s+exists\s+)?IDENT\s*(?:\(([^)]*)\)\s*)?(?:with\s*\(([^)]*)\))?\s*as\b"),
+        alter_view: re(r"^alter\s+(?:materialized\s+)?view\s+(?:if\s+exists\s+)?IDENT\s+set\s*\(([^)]*)\)"),
+        drop_view: re(r"^drop\s+(?:materialized\s+)?view\s+(?:if\s+exists\s+)?(.+?)(?:\s+cascade|\s+restrict)?$"),
+        revoke: re(r"^revoke\s+.*?\bon\s+(?:table\s+)?IDENT\s+from\s+(.*)$"),
+    });
+    let invoker = Regex::new(r"security_invoker\s*=\s*'?(true|on|1)'?").unwrap();
+    let policy_name = Regex::new(r#"(?i)^create\s+policy\s+"([^"]+)""#).unwrap();
+    let policy_cmd = Regex::new(r"\bfor\s+(all|select|insert|update|delete)\b").unwrap();
+    let policy_roles = Regex::new(r"\bto\s+(.+?)(?:\s+using\b|\s+with\s+check\b|$)").unwrap();
+    let anon_role = Regex::new(r"\b(anon|public)\b").unwrap();
+
+    let mut s = Schema::default();
+    for st in statements(project) {
+        let n = st.norm.trim_end_matches(';').trim();
+        if let Some(c) = r.create_table.captures(n) {
+            if c.get(1).is_some() {
+                continue; // temporary tables are not exposed
+            }
+            let key = split_name(&c[2]);
+            let after = c.get(0).unwrap().end();
+            let (cols, owner) = n[after..]
+                .find('(')
+                .and_then(|i| balanced(n, after + i))
+                .map(columns)
+                .unwrap_or_default();
+            s.tables.insert(
+                key,
+                Table {
+                    file: st.file,
+                    start: st.start,
+                    rls: false,
+                    columns: cols,
+                    owner,
+                    anon_revoked: false,
+                },
+            );
+        } else if let Some(c) = r.alter_rls.captures(n) {
+            if let Some(t) = s.tables.get_mut(&split_name(&c[1])) {
+                t.rls = &c[2] == "enable";
+                if !t.rls {
+                    t.file = st.file;
+                    t.start = st.start;
+                }
+            }
+        } else if let Some(c) = r.add_column.captures(n) {
+            if let Some(t) = s.tables.get_mut(&split_name(&c[1])) {
+                let col = c[2].to_string();
+                if !matches!(
+                    col.as_str(),
+                    "constraint" | "primary" | "foreign" | "unique" | "check"
+                ) {
+                    t.columns.push(col);
+                    if t.owner.is_none() {
+                        t.owner = owner_column(&t.columns, false);
+                    }
+                }
+            }
+        } else if let Some(c) = r.drop_table.captures(n) {
+            for name in c[1].split(',') {
+                s.tables.remove(&split_name(name.trim()));
+            }
+        } else if let Some(c) = r.create_policy.captures(n) {
+            // Keep the policy name as written (normalized text is lowercase).
+            let name = policy_name
+                .captures(st.raw)
+                .map(|m| m[1].to_string())
+                .unwrap_or_else(|| c[1].trim_matches('"').to_string());
+            let table = split_name(&c[2]);
+            let rest = &c[3];
+            let cmd = policy_cmd
+                .captures(rest)
+                .map(|m| m[1].to_string())
+                .unwrap_or_else(|| "all".into());
+            let roles = policy_roles
+                .captures(rest)
+                .map(|m| {
+                    m[1].split(',')
+                        .map(|x| x.trim().trim_matches('"').to_string())
+                        .collect()
+                })
+                .unwrap_or_else(|| vec!["public".to_string()]);
+            let expr_after = |kw: &str| -> Option<String> {
+                let re = Regex::new(&format!(r"\b{kw}\s*\(")).unwrap();
+                let m = re.find(rest)?;
+                balanced(rest, m.end() - 1).map(|e| e.trim().to_string())
+            };
+            let pol = Policy {
+                file: st.file,
+                start: st.start,
+                cmd,
+                roles,
+                using: expr_after("using"),
+                check: expr_after(r"with\s+check"),
+                restrictive: rest.contains("as restrictive"),
+            };
+            s.policies.insert((table, name), pol);
+        } else if let Some(c) = r.drop_policy.captures(n) {
+            let name = c[1].trim_matches('"').to_string();
+            let key = split_name(&c[2]);
+            s.policies
+                .retain(|(t, n), _| !(t == &key && n.to_lowercase() == name));
+        } else if let Some(c) = r.create_view.captures(n) {
+            let opts = c.get(4).map(|m| m.as_str()).unwrap_or("");
+            s.views.insert(
+                split_name(&c[2]),
+                View {
+                    file: st.file,
+                    start: st.start,
+                    secure: invoker.is_match(opts),
+                    materialized: c.get(1).is_some(),
+                    anon_revoked: false,
+                },
+            );
+        } else if let Some(c) = r.alter_view.captures(n) {
+            if invoker.is_match(&c[2]) {
+                if let Some(v) = s.views.get_mut(&split_name(&c[1])) {
+                    v.secure = true;
+                }
+            }
+        } else if let Some(c) = r.drop_view.captures(n) {
+            for name in c[1].split(',') {
+                s.views.remove(&split_name(name.trim()));
+            }
+        } else if let Some(c) = r.revoke.captures(n) {
+            let key = split_name(&c[1]);
+            let from = &c[2];
+            if anon_role.is_match(from) {
+                if let Some(t) = s.tables.get_mut(&key) {
+                    t.anon_revoked = true;
+                }
+                if let Some(v) = s.views.get_mut(&key) {
+                    v.anon_revoked = true;
+                }
+            }
+        }
+    }
+    s
+}
+
+/// Where the app ships its anon key, and the project URL, for the proof.
+fn anon_exposure(project: &Project) -> (Option<String>, Option<String>) {
+    let url = project
+        .files
+        .iter()
+        .find_map(|f| secrets::supabase_url(&f.content));
+    let public_name = Regex::new(
+        r"(?:NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_)SUPABASE_(?:ANON|PUBLISHABLE)_KEY",
+    )
+    .unwrap();
+    let at = |f: &SourceFile, byte: usize| format!("{}:{}", f.rel, f.position(byte).0);
+    let code = |f: &&SourceFile| f.kind == FileKind::Code && !f.in_bundle;
+    // 1) Code reading a public anon-key variable (bundled into the browser).
+    let loc = project
+        .files
+        .iter()
+        .filter(code)
+        .find_map(|f| public_name.find(&f.content).map(|m| at(f, m.start())))
+        // 2) Browser code with the anon key written in it.
+        .or_else(|| {
+            project.files.iter().filter(|f| f.client).find_map(|f| {
+                secrets::jwt_regex()
+                    .find_iter(&f.content)
+                    .find(|m| secrets::jwt_role(m.as_str()).as_deref() == Some("anon"))
+                    .map(|m| at(f, m.start()))
+                    .or_else(|| f.content.find("sb_publishable_").map(|b| at(f, b)))
+            })
+        })
+        // 3) An env file defining it with a public prefix.
+        .or_else(|| {
+            project
+                .files
+                .iter()
+                .filter(|f| f.kind == FileKind::Env)
+                .find_map(|f| public_name.find(&f.content).map(|m| at(f, m.start())))
+        });
+    (url, loc)
+}
+
+fn is_exposed_schema(schema: &str) -> bool {
+    schema == "public"
+}
+
+pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let schema = replay(project);
+    let (url, loc) = anon_exposure(project);
+    let url = url.unwrap_or_else(|| "https://<your-project>.supabase.co".into());
+    let mut out = Vec::new();
+    for ((sch, name), t) in &schema.tables {
+        if t.rls || t.anon_revoked || !is_exposed_schema(sch) {
+            continue;
+        }
+        let mut f = new_finding(rule, t.file, t.start, None);
+        f.message = Some(L::new(
+            format!("Table `{sch}.{name}` has Row Level Security turned off."),
+            format!("A tabela `{sch}.{name}` está com o Row Level Security desligado."),
+        ));
+        let curl = format!("curl '{url}/rest/v1/{name}?select=*' -H \"apikey: <anon key>\"");
+        f.evidence = Some(match &loc {
+            Some(l) => L::new(
+                format!("Your app ships the Supabase anon key to browsers ({l}). Anyone who copies it can read and change every row:\n{curl}"),
+                format!("Seu app envia a chave anon do Supabase ao navegador ({l}). Quem copiá-la pode ler e alterar todas as linhas:\n{curl}"),
+            ),
+            None => L::new(
+                format!("The anon key is public by design (it is in every frontend that talks to Supabase). With it, anyone can read and change every row:\n{curl}"),
+                format!("A chave anon é pública por natureza (está em todo frontend que usa o Supabase). Com ela, qualquer pessoa lê e altera todas as linhas:\n{curl}"),
+            ),
+        });
+        if !t.columns.is_empty() {
+            let cols = t.columns.join(", ");
+            if let Some(e) = f.evidence.as_mut() {
+                e.en.push_str(&format!("\nColumns exposed: {cols}"));
+                e.pt.push_str(&format!("\nColunas expostas: {cols}"));
+            }
+        }
+        f.meta.insert("schema".into(), sch.clone());
+        f.meta.insert("table".into(), name.clone());
+        if let Some(o) = &t.owner {
+            f.meta.insert("owner_column".into(), o.clone());
+        }
+        let dir = t
+            .file
+            .rel
+            .rsplit_once('/')
+            .map(|(d, _)| d.to_string())
+            .unwrap_or_default();
+        f.meta.insert("dir".into(), dir);
+        out.push(f);
+    }
+    out
+}
+
+pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let schema = replay(project);
+    let mut out = Vec::new();
+    for ((table, name), p) in &schema.policies {
+        if p.restrictive || !is_exposed_schema(&table.0) {
+            continue;
+        }
+        if p.roles
+            .iter()
+            .all(|r| r == "service_role" || r == "postgres")
+        {
+            continue;
+        }
+        let writes = p.cmd != "select";
+        let open = match p.cmd.as_str() {
+            "select" | "delete" => is_true(&p.using),
+            "insert" => is_true(&p.check),
+            _ => is_true(&p.using) || is_true(&p.check),
+        };
+        if !open {
+            continue;
+        }
+        let only_logged_in = p.roles.iter().all(|r| r == "authenticated");
+        let who = if only_logged_in {
+            L::new("any logged-in user", "qualquer usuário logado")
+        } else {
+            L::new("anyone on the internet", "qualquer pessoa na internet")
+        };
+        let action = if writes {
+            L::new("change or delete", "alterar ou apagar")
+        } else {
+            L::new("read", "ler")
+        };
+        let mut f = new_finding(rule, p.file, p.start, None);
+        f.severity = match (writes, only_logged_in) {
+            (true, false) => Severity::Critical,
+            (true, true) => Severity::High,
+            (false, false) => Severity::Medium,
+            (false, true) => Severity::Low,
+        };
+        f.message = Some(L::new(
+            format!(
+                "Policy \"{name}\" on `{}` lets {} {} every row ({} using true).",
+                table.1, who.en, action.en, p.cmd
+            ),
+            format!(
+                "A policy \"{name}\" em `{}` deixa {} {} todas as linhas ({} using true).",
+                table.1, who.pt, action.pt, p.cmd
+            ),
+        ));
+        if !writes {
+            f.evidence = Some(L::new(
+                "Fine only if this table holds public data (e.g. a product catalog). Otherwise, scope it to the row owner.",
+                "Só é aceitável se a tabela guarda dados públicos (ex.: catálogo de produtos). Caso contrário, restrinja ao dono da linha.",
+            ));
+        }
+        f.meta.insert("table".into(), table.1.clone());
+        f.meta.insert("policy".into(), name.clone());
+        out.push(f);
+    }
+    out
+}
+
+pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let schema = replay(project);
+    let mut out = Vec::new();
+    for ((sch, name), v) in &schema.views {
+        if v.secure || v.anon_revoked || !is_exposed_schema(sch) {
+            continue;
+        }
+        let mut f = new_finding(rule, v.file, v.start, None);
+        f.message = Some(if v.materialized {
+            L::new(
+                format!(
+                    "Materialized view `{sch}.{name}` is readable through the API and ignores RLS."
+                ),
+                format!(
+                    "A view materializada `{sch}.{name}` pode ser lida pela API e ignora o RLS."
+                ),
+            )
+        } else {
+            L::new(
+                format!("View `{sch}.{name}` runs with its owner's rights, bypassing the RLS of the tables it reads."),
+                format!("A view `{sch}.{name}` roda com os direitos do dono e ignora o RLS das tabelas que lê."),
+            )
+        });
+        f.meta.insert("view".into(), name.clone());
+        out.push(f);
+    }
+    out
+}

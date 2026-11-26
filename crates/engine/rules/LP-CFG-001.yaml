@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-CFG-001
+name: missing-security-headers
+severity: low
+category: config
+title:
+  en: Browser security headers are not configured
+  pt: Cabeçalhos de segurança do navegador não configurados
+explain:
+  en: >
+    Security headers tell browsers to block common attacks: a
+    Content-Security-Policy limits which scripts may run (reducing the damage
+    of XSS), X-Frame-Options stops other sites from framing yours to trick
+    clicks, and X-Content-Type-Options stops file-type confusion.
+  pt: >
+    Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
+    Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
+    de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
+    enganar cliques e o X-Content-Type-Options evita confusão de tipo de
+    arquivo.
+fix:
+  en: >
+    Add them where your host reads headers: `headers()` in next.config,
+    `"headers"` in vercel.json or firebase.json, or a `_headers` file on
+    Netlify. Start with `X-Frame-Options: DENY`,
+    `X-Content-Type-Options: nosniff` and a Content-Security-Policy.
+  pt: >
+    Adicione onde a sua hospedagem lê cabeçalhos: `headers()` no next.config,
+    `"headers"` no vercel.json ou firebase.json, ou um arquivo `_headers` na
+    Netlify. Comece com `X-Frame-Options: DENY`,
+    `X-Content-Type-Options: nosniff` e um Content-Security-Policy.
+references:
+  - https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+  - https://owasp.org/www-project-secure-headers/
+detect:
+  - kind: builtin
+    name: security-headers
+tests:
+  vulnerable:
+    - files:
+        next.config.js: |
+          module.exports = { reactStrictMode: true };
+  safe:
+    - files:
+        next.config.js: |
+          module.exports = {
+            async headers() {
+              return [{ source: "/(.*)", headers: [
+                { key: "Content-Security-Policy", value: "default-src 'self'; frame-ancestors 'none'" },
+                { key: "X-Content-Type-Options", value: "nosniff" },
+              ]}];
+            },
+          };
+    - name: not a web project
+      files:
+        index.js: |
+          console.log("hi");

@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SUPA-004
+name: supabase-view-bypasses-rls
+severity: high
+category: supabase
+title:
+  en: Supabase view bypasses Row Level Security
+  pt: View do Supabase ignora o Row Level Security
+explain:
+  en: >
+    Postgres views run with the permissions of their creator, not of the
+    person asking. A view in the `public` schema is reachable through the
+    Supabase API, so it hands out rows from tables that RLS was supposed to
+    protect.
+  pt: >
+    Views do Postgres rodam com as permissões de quem as criou, não de quem
+    consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
+    então ela entrega linhas de tabelas que o RLS deveria proteger.
+fix:
+  en: >
+    Recreate the view with `with (security_invoker = true)` (Postgres 15+),
+    or run `alter view <name> set (security_invoker = true);`, or move it to
+    a schema that is not exposed. Materialized views cannot use RLS: revoke
+    access with `revoke select on <name> from anon, authenticated;`.
+  pt: >
+    Recrie a view com `with (security_invoker = true)` (Postgres 15+), ou rode
+    `alter view <nome> set (security_invoker = true);`, ou mova-a para um
+    schema que não é exposto. Views materializadas não usam RLS: tire o
+    acesso com `revoke select on <nome> from anon, authenticated;`.
+references:
+  - https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
+detect:
+  - kind: builtin
+    name: supabase-insecure-view
+tests:
+  vulnerable:
+    - files:
+        supabase/migrations/20240101000000_views.sql: |
+          create view public.user_emails as select id, email from auth.users;
+    - files:
+        supabase/migrations/20240101000000_views.sql: |
+          create materialized view public.sales_summary as select sum(total) from public.orders;
+  safe:
+    - files:
+        supabase/migrations/20240101000000_views.sql: |
+          create view public.my_orders with (security_invoker = true) as
+            select * from public.orders;
+    - files:
+        supabase/migrations/20240101000000_views.sql: |
+          create view public.stats as select count(*) from public.orders;
+          alter view public.stats set (security_invoker = on);

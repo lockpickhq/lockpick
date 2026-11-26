@@ -1,0 +1,54 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Built-in analyzers: checks that need the whole project, not one file.
+
+mod config;
+mod deps;
+mod env;
+pub use env::is_sensitive_name;
+pub mod supabase;
+
+use crate::model::Finding;
+use crate::project::Project;
+use crate::rule::CompiledRule;
+use std::path::PathBuf;
+
+pub struct Ctx<'a> {
+    pub project: &'a Project,
+    pub osv_paths: &'a [PathBuf],
+}
+
+pub fn run(name: &str, rule: &CompiledRule, ctx: &Ctx) -> Vec<Finding> {
+    match name {
+        "supabase-rls" => supabase::missing_rls(rule, ctx.project),
+        "supabase-permissive-policy" => supabase::permissive_policies(rule, ctx.project),
+        "supabase-insecure-view" => supabase::insecure_views(rule, ctx.project),
+        "env-committed" => env::committed_env(rule, ctx.project),
+        "public-dotfiles" => config::public_dotfiles(rule, ctx.project),
+        "security-headers" => config::security_headers(rule, ctx.project),
+        "osv-dependencies" => deps::vulnerable_dependencies(rule, ctx),
+        _ => Vec::new(),
+    }
+}
+
+/// Counts shown in the report ("6 tables", "1,032 packages").
+pub fn stats(project: &Project, rules: &[&CompiledRule]) -> crate::model::ScanStats {
+    use crate::rule::CompiledDetector;
+    let has = |f: fn(&CompiledDetector) -> bool| {
+        rules.iter().filter(|r| r.detectors.iter().any(f)).count()
+    };
+    crate::model::ScanStats {
+        sql_files: project
+            .files
+            .iter()
+            .filter(|f| f.kind == crate::project::FileKind::Sql && !f.in_bundle)
+            .count(),
+        tables: supabase::replay(project).tables.len(),
+        packages: deps::package_count(project),
+        secret_rules: has(|d| matches!(d, CompiledDetector::Secret { .. })),
+        code_rules: has(|d| !matches!(d, CompiledDetector::Secret { .. })),
+    }
+}
+
+pub fn bundled_advisory_count() -> usize {
+    deps::bundled_db().len()
+}

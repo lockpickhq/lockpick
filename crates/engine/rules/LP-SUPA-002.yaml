@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SUPA-002
+name: supabase-permissive-policy
+severity: high
+category: supabase
+title:
+  en: Supabase RLS policy that allows everyone (using true)
+  pt: Policy de RLS do Supabase que libera geral (using true)
+explain:
+  en: >
+    RLS is on, but this policy's condition is simply `true`, so it matches
+    every row for every caller. AI tools often write it to "make the error
+    go away". For writes (insert, update, delete) it means anyone can change
+    or wipe your data; for reads, anyone can download the whole table.
+  pt: >
+    O RLS está ligado, mas a condição desta policy é só `true`, então ela vale
+    para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para
+    "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
+    altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela
+    inteira.
+fix:
+  en: >
+    Replace `true` with a real condition, usually ownership:
+    `using ((select auth.uid()) = user_id)` and the same in `with check`.
+    Keep `using (true)` only for SELECT on data that is meant to be public.
+  pt: >
+    Troque `true` por uma condição de verdade, normalmente de dono:
+    `using ((select auth.uid()) = user_id)` e o mesmo no `with check`. Deixe
+    `using (true)` só em SELECT de dados que são públicos de propósito.
+references:
+  - https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+detect:
+  - kind: builtin
+    name: supabase-permissive-policy
+tests:
+  vulnerable:
+    - name: anyone can update
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.notes (id bigint primary key, user_id uuid, body text);
+          alter table public.notes enable row level security;
+          create policy "Enable all" on public.notes for all using (true) with check (true);
+    - name: anyone can insert
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create policy "insert" on public.leads for insert to anon with check ( true );
+    - name: anyone can read
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create policy "read" on public.profiles for select using (true);
+  safe:
+    - name: owner only
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create policy "own notes" on public.notes for all to authenticated
+            using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
+    - name: dropped later
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create policy "Enable all" on public.notes for all using (true);
+        supabase/migrations/20240301000000_fix.sql: |
+          drop policy if exists "Enable all" on public.notes;
+    - name: service role only
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create policy "server" on public.jobs for all to service_role using (true);

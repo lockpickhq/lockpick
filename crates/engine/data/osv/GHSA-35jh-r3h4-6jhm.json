@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-35jh-r3h4-6jhm",
+  "aliases": [
+    "CVE-2021-23337"
+  ],
+  "summary": "Command injection in lodash template",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "lodash"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "4.17.21"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-35jh-r3h4-6jhm"
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}
