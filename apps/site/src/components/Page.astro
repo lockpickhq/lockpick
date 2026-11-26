@@ -2,9 +2,10 @@
 import { Code } from "astro:components";
 import Base from "../layouts/Base.astro";
 import Term from "./Term.astro";
-import { dict, install, GITHUB, DOCS, CONTACT, type Lang } from "../i18n";
-import { output, finding, between, rules, cliMeta, cliVersion } from "../lib/cli";
-import lockup from "../../public/brand/tack/lockup.svg?raw";
+import { dict, install, categoryOrder, GITHUB, DOCS, CONTACT, type Lang } from "../i18n";
+import { output, finding, between, cliMeta, cliVersion, type Out } from "../lib/cli";
+import allRules from "../data/rules.json";
+import lockup from "../../public/brand/keyway/lockup.svg?raw";
 import initSql from "../data/examples/init.sql?raw";
 import stripeRoute from "../data/examples/stripe-route.ts.txt?raw";
 import fbRules from "../data/examples/firestore.rules?raw";
@@ -15,12 +16,18 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = dict[lang];
 const fmt = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k) => String(v[k]));
+const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+const inlineCode = (s: string) => esc(s).replace(/`([^`]+)`/g, "<code>$1</code>");
 
 const scan = output("scan-vulnerable", lang);
 const fix = output("fix-vulnerable", lang);
 const safe = output("scan-safe", lang);
 const fb = output("scan-firebase", lang);
 
+// Hero: the top of a real run, down to the first finding's headline.
+const heroOut: Out = between(scan, /lockpick/, /^\s+[◆●▬■] /);
+
+// 01 · Problem: real file next to the real finding.
 const cases = {
   supa: { code: initSql.trim(), lang: "sql", out: finding(scan, "LP-SUPA-001") },
   stripe: { code: stripeRoute.trim(), lang: "ts", out: finding(scan, "LP-STRIPE-001") },
@@ -28,20 +35,31 @@ const cases = {
   jwt: { code: authTs.trim(), lang: "ts", out: finding(scan, "LP-SEC-008") },
 };
 
-// "How it works" excerpts, cut from the same recordings.
+// 02 · How it works: one excerpt per step, all cut from the same run.
 const proofLabel = lang === "pt" ? /^\s+prova\s/ : /^\s+proof\s/;
 const fixLabel = lang === "pt" ? /^\s+como\s/ : /^\s+fix\s/;
-const supa = finding(scan, "LP-SUPA-001");
+const fileBlock = (re: RegExp) => between(fix, re, /^$/, false);
 const steps = [
-  between(scan, /^\s*✓/, /\d+\/100/),
-  between(supa, proofLabel, fixLabel, false),
-  between(fix, /webhooks\/stripe\/route\.ts/, /^$/, false),
-  between(fix, /^\s*✓ /, /^\s*$/, false),
+  { cmd: "lockpick scan examples/next-supabase-vulnerable", out: between(scan, /^\s*✓/, /\d+\/100/) },
+  { cmd: "lockpick scan examples/next-supabase-vulnerable", out: between(finding(scan, "LP-SUPA-001"), proofLabel, fixLabel, false) },
+  { cmd: "lockpick fix examples/next-supabase-vulnerable --dry-run", out: fileBlock(/webhooks\/stripe\/route\.ts/) },
+  { cmd: "lockpick fix examples/next-supabase-vulnerable --dry-run", out: between(fix, /^\s*✓ /, /^\s*$/, false) },
 ];
 
-const ruleList = rules(lang);
-const sevOrder = { critical: 0, high: 1, medium: 2, low: 3 } as const;
-const sortedRules = [...ruleList].sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || a.id.localeCompare(b.id));
+// 03 · Rules, grouped by category, with before/after from `lockpick fix` where it exists.
+type Rule = (typeof allRules)[number];
+const beforeAfter: Record<string, Out> = {
+  "LP-SUPA-001": fileBlock(/supabase\/migrations\/\d+_lockpick/),
+  "LP-STRIPE-001": fileBlock(/webhooks\/stripe\/route\.ts/),
+  "LP-SEC-002": fileBlock(/^\s*lib\/stripe\.ts/),
+  "LP-SEC-009": fileBlock(/^\s*\.env\s{2}/),
+};
+const sevOrder = { critical: 0, high: 1, medium: 2, low: 3 } as Record<string, number>;
+const groups = categoryOrder.map((c) => ({
+  id: c,
+  ...t.rules.cats[c],
+  rules: (allRules as Rule[]).filter((r) => r.category === c).sort((a, b) => sevOrder[a.severity] - sevOrder[b.severity] || a.id.localeCompare(b.id)),
+}));
 
 const ciYaml = `# .github/workflows/lockpick.yml
 name: lockpick
@@ -62,176 +80,248 @@ const mcpJson = `{
     "lockpick": { "command": "lockpick", "args": ["mcp"] }
   }
 }`;
-const caption = fmt(t.term.caption, { v: cliVersion, d: cliMeta.capturedAt });
+const themes = { light: "github-light", dark: "github-dark-default" } as const;
+const caption = fmt(t.demo.caption, { v: cliVersion, d: cliMeta.capturedAt });
 const base = lang === "pt" ? "/pt/" : "/";
+const navItems = [
+  ["how", t.nav.how], ["rules", t.nav.rules], ["demo", t.nav.demo], ["who", t.nav.who], ["pricing", t.nav.pricing], ["faq", t.nav.faq],
+] as const;
 ---
 <Base lang={lang} title={t.title} description={t.description}>
   <a class="skip" href="#main">{t.skip}</a>
   <header class="top">
     <div class="wrap top-in">
       <a class="brand" href={base} aria-label="Lockpick" set:html={lockup} />
-      <nav aria-label="Main">
-        <a href="#rules">{t.nav.rules}</a>
-        <a href="#agents">{t.nav.agents}</a>
-        <a href="#pricing">{t.nav.pricing}</a>
+      <nav class="links" aria-label={t.nav.menu}>
+        {navItems.map(([id, label]) => <a href={`#${id}`} data-nav={id}>{label}</a>)}
         <a href={DOCS}>{t.nav.docs}</a>
-        <a href={GITHUB} class="gh" aria-label="GitHub">
+      </nav>
+      <div class="util">
+        <a href={GITHUB} class="icon" aria-label="GitHub">
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
         </a>
         <a href={t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>{t.nav.other}</a>
-        <button class="theme" type="button" aria-label={t.nav.theme} data-theme-toggle>
+        <button class="icon" type="button" aria-label={t.nav.theme} data-theme-toggle>
           <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>
         </button>
-      </nav>
+      </div>
     </div>
   </header>
 
   <main id="main">
-    <section class="wrap hero" id="install">
-      <h1>{t.hero.h1}</h1>
-      <p class="lead">{t.hero.sub}</p>
-
-      <div class="hero-actions">
-      <div class="install" data-tabs>
-        <div class="install-tabs" role="tablist" aria-label="Install">
-          {install.map((m, i) => (
-            <button role="tab" type="button" id={`tab-${m.id}`} aria-controls={`cmd-${m.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{m.label}</button>
-          ))}
-        </div>
-        {install.map((m, i) => (
-          <div class="install-cmd" role="tabpanel" id={`cmd-${m.id}`} aria-labelledby={`tab-${m.id}`} hidden={i !== 0}>
-            <code><span class="D">$ </span>{m.cmd}</code>
-            <button type="button" class="copy" data-copy={m.cmd} data-done={t.hero.copied}>{t.hero.copy}</button>
+    <!-- What it is -->
+    <section class="wrap hero" id="top">
+      <div class="hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">{t.hero.eyebrow}</p>
+          <h1>{t.hero.h1}</h1>
+          <p class="lead">{t.hero.sub}</p>
+          <div class="install" data-tabs>
+            <div class="tabs-row" role="tablist" aria-label="Install">
+              {install.map((m, i) => (
+                <button role="tab" type="button" id={`tab-${m.id}`} aria-controls={`cmd-${m.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{m.label}</button>
+              ))}
+            </div>
+            {install.map((m, i) => (
+              <div class="install-cmd" role="tabpanel" id={`cmd-${m.id}`} aria-labelledby={`tab-${m.id}`} hidden={i !== 0}>
+                <code><span class="D">$ </span>{m.cmd}</code>
+                <button type="button" class="copy" data-copy={m.cmd} data-done={t.hero.copied}>{t.hero.copy}</button>
+              </div>
+            ))}
           </div>
+          <div class="actions">
+            <a class="btn" href={DOCS}>{t.hero.docs}</a>
+            <a class="btn ghost" href={GITHUB}>{t.hero.source} ↗</a>
+            <span class="status">{t.hero.status}</span>
+          </div>
+        </div>
+        <figure class="hero-term" aria-label="lockpick scan">
+          <Term out={heroOut} cmd="lockpick scan ./demo-shop" />
+        </figure>
+      </div>
+
+      <ol class="quick" aria-label={t.hero.quick}>
+        {t.hero.steps.map((s, i) => (
+          <li>
+            <span class="num">{i + 1}</span>
+            <div><h2 class="qt">{s.t}</h2><p>{s.d}</p><code>{s.cmd}</code></div>
+          </li>
         ))}
-      </div>
-      <div class="hero-links">
-        <a class="btn" href={DOCS}>{t.hero.docs}</a>
-        <a class="btn ghost" href={GITHUB}>{t.hero.source} ↗</a>
-      </div>
-      </div>
-      <p class="status">{t.hero.status}</p>
+      </ol>
     </section>
 
-    <section class="wrap demo" aria-label="Lockpick CLI">
-      <div class="term" data-tabs data-term>
-        <div class="term-bar">
-          <div class="term-tabs" role="tablist" aria-label="CLI">
-            <button role="tab" type="button" id="tt-scan" aria-controls="tp-scan" aria-selected="true" tabindex="0">{t.term.tabs.scan}</button>
-            <button role="tab" type="button" id="tt-fix" aria-controls="tp-fix" aria-selected="false" tabindex="-1">{t.term.tabs.fix}</button>
-            <button role="tab" type="button" id="tt-safe" aria-controls="tp-safe" aria-selected="false" tabindex="-1">{t.term.tabs.safe}</button>
-          </div>
-          <button type="button" class="replay" data-replay>{t.term.replay}</button>
-        </div>
-        <div class="term-panes">
-          <div role="tabpanel" id="tp-scan" aria-labelledby="tt-scan"><Term out={scan} cmd="lockpick scan examples/next-supabase-vulnerable" /></div>
-          <div role="tabpanel" id="tp-fix" aria-labelledby="tt-fix" hidden><Term out={fix} cmd="lockpick fix examples/next-supabase-vulnerable --dry-run" /></div>
-          <div role="tabpanel" id="tp-safe" aria-labelledby="tt-safe" hidden><Term out={safe} cmd="lockpick scan examples/next-supabase-safe" /></div>
-        </div>
-      </div>
-      <p class="caption">{caption}</p>
-    </section>
-
-    <section class="wrap row" id="rules">
-      <h2 class="label">{t.finds.label}</h2>
-      <div class="body">
-        <p class="lead">{t.finds.lead}</p>
-      </div>
-      <div class="span">
+    <!-- 01 · Problem -->
+    <section class="sec" id="problem">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.problem.eyebrow}</p><h2>{t.problem.h2}</h2><p class="lead">{t.problem.lead}</p></header>
         <div class="cases" data-tabs>
-          <div class="case-tabs" role="tablist" aria-label={t.finds.label}>
-            {t.finds.cases.map((c, i) => (
+          <div class="tabs-row" role="tablist" aria-label={t.problem.eyebrow}>
+            {t.problem.cases.map((c, i) => (
               <button role="tab" type="button" id={`ct-${c.id}`} aria-controls={`cp-${c.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>{c.tab}</button>
             ))}
           </div>
-          {t.finds.cases.map((c, i) => {
+          {t.problem.cases.map((c, i) => {
             const k = cases[c.id as keyof typeof cases];
             return (
               <div class="case" role="tabpanel" id={`cp-${c.id}`} aria-labelledby={`ct-${c.id}`} hidden={i !== 0}>
-                <figure class="pane code">
-                  <figcaption><span>{t.finds.code}</span><span class="path">{c.file}</span></figcaption>
-                  <Code code={k.code} lang={k.lang as any} themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+                <figure class="pane">
+                  <figcaption><span>{t.problem.code}</span><span class="path">{c.file}</span></figcaption>
+                  <Code code={k.code} lang={k.lang as any} themes={themes} defaultColor={false} />
                 </figure>
-                <figure class="pane report">
-                  <figcaption><span>{t.finds.report}</span><span class="path">lockpick {cliVersion}</span></figcaption>
+                <figure class="pane dark">
+                  <figcaption><span>{t.problem.report}</span><span class="path">lockpick {cliVersion}</span></figcaption>
                   <Term out={k.out} />
                 </figure>
               </div>
             );
           })}
         </div>
-
-        <h3 class="sub">{fmt(t.finds.rulesTitle, { n: ruleList.length })}</h3>
-        <ul class="rules">
-          {sortedRules.map((r) => (
-            <li>
-              <code class="rid">{r.id}</code>
-              <span class={`sev s-${r.severity}`}>{t.finds.sev[r.severity]}</span>
-              <span class="rt">{r.title}</span>
-              {r.autofix && <span class="af" title={t.finds.autofixTitle}>✓ {t.finds.autofix}</span>}
-            </li>
-          ))}
-        </ul>
       </div>
     </section>
 
-    <section class="wrap row" id="how">
-      <h2 class="label">{t.how.label}</h2>
-      <div class="body"><p class="lead">{t.how.lead}</p></div>
-      <ol class="span steps">
-        {t.how.steps.map((s, i) => (
-          <li>
-            <div class="step-t"><span class="n">{s.n}</span><h3>{s.t}</h3><p>{s.d}</p></div>
-            <Term out={steps[i]} class="mini" />
-          </li>
-        ))}
-      </ol>
+    <!-- 02 · How it works -->
+    <section class="sec" id="how">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.how.eyebrow}</p><h2>{t.how.h2}</h2><p class="lead">{t.how.lead}</p></header>
+        <div class="how" data-tabs>
+          <div class="steps" role="tablist" aria-label={t.how.eyebrow}>
+            {t.how.steps.map((s, i) => (
+              <button class="step" role="tab" type="button" id={`st-${i}`} aria-controls={`sp-${i}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1}>
+                <span class="num">0{i + 1}</span>
+                <span class="st">{s.t}</span>
+                <span class="sd">{s.d}</span>
+              </button>
+            ))}
+          </div>
+          {steps.map((s, i) => (
+            <div class="step-pane" role="tabpanel" id={`sp-${i}`} aria-labelledby={`st-${i}`} hidden={i !== 0}>
+              <Term out={s.out} cmd={s.cmd} />
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
 
-    <section class="wrap row" id="oss">
-      <h2 class="label">{t.oss.label}</h2>
-      <div class="body two">
-        <div>
-          <p>{t.oss.p1}</p>
-          <p>{t.oss.p2}</p>
-          <p class="local"><span class="g">✓</span> {t.oss.local}</p>
-          <dl class="facts">
-            <div><dt>{t.oss.license}</dt><dd>AGPL-3.0 · MIT (SDKs, CI)</dd></div>
-            <div><dt>Repo</dt><dd><a href={GITHUB}>github.com/lockpickhq/lockpick</a></dd></div>
-            <div><dt>{lang === "pt" ? "Motor" : "Engine"}</dt><dd>Rust · tree-sitter · OSV</dd></div>
-          </dl>
-          <div class="hero-links">
-            <a class="btn" href={GITHUB}>★ {t.oss.star}</a>
-            <a class="btn ghost" href={`${GITHUB}/blob/main/CONTRIBUTING.md`}>{t.oss.contribute}</a>
+    <!-- 03 · Rules -->
+    <section class="sec" id="rules">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.rules.eyebrow}</p><h2>{t.rules.h2}</h2><p class="lead">{t.rules.lead}</p></header>
+        <div class="cats">
+          {groups.map((g) => (
+            <div class="cat" id={`rules-${g.id}`}>
+              <div class="cat-head">
+                <h3>{g.name}</h3>
+                <p class="cat-n">{g.rules.length === 1 ? t.rules.count1 : fmt(t.rules.count, { n: g.rules.length })}</p>
+                <p class="cat-d">{g.d}</p>
+              </div>
+              <div class="rule-list">
+                {g.rules.map((r) => (
+                  <details class="rule">
+                    <summary>
+                      <span class={`sev s-${r.severity}`}>{t.rules.sev[r.severity as keyof typeof t.rules.sev]}</span>
+                      <span class="rt">{r.title[lang]}</span>
+                      <span class="rmeta">{r.autofix && <span class="af" title={t.rules.autofixTitle}>{t.rules.autofix}</span>}<code>{r.id}</code></span>
+                    </summary>
+                    <div class="rule-body">
+                      <div><h4>{t.rules.why}</h4><p set:html={inlineCode(r.explain[lang])} /></div>
+                      <div><h4>{t.rules.fix}</h4><p set:html={inlineCode(r.fix[lang])} /></div>
+                      {beforeAfter[r.id] && (
+                        <div class="ba"><h4>{t.rules.before}</h4><Term out={beforeAfter[r.id]} /></div>
+                      )}
+                    </div>
+                  </details>
+                ))}
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 · Demo -->
+    <section class="sec" id="demo">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.demo.eyebrow}</p><h2>{t.demo.h2}</h2><p class="lead">{t.demo.lead}</p></header>
+        <div class="term" data-tabs data-term>
+          <div class="term-bar">
+            <div class="term-tabs" role="tablist" aria-label="CLI">
+              <button role="tab" type="button" id="tt-scan" aria-controls="tp-scan" aria-selected="true" tabindex="0">{t.demo.tabs.scan}</button>
+              <button role="tab" type="button" id="tt-fix" aria-controls="tp-fix" aria-selected="false" tabindex="-1">{t.demo.tabs.fix}</button>
+              <button role="tab" type="button" id="tt-safe" aria-controls="tp-safe" aria-selected="false" tabindex="-1">{t.demo.tabs.safe}</button>
+            </div>
+            <button type="button" class="replay" data-replay>{t.demo.replay}</button>
+          </div>
+          <div role="tabpanel" id="tp-scan" aria-labelledby="tt-scan"><Term out={scan} cmd="lockpick scan examples/next-supabase-vulnerable" /></div>
+          <div role="tabpanel" id="tp-fix" aria-labelledby="tt-fix" hidden><Term out={fix} cmd="lockpick fix examples/next-supabase-vulnerable --dry-run" /></div>
+          <div role="tabpanel" id="tp-safe" aria-labelledby="tt-safe" hidden><Term out={safe} cmd="lockpick scan examples/next-supabase-safe" /></div>
+        </div>
+        <p class="caption">{caption}</p>
+      </div>
+    </section>
+
+    <!-- 05 · Who -->
+    <section class="sec" id="who">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.who.eyebrow}</p><h2>{t.who.h2}</h2></header>
+        <div class="cols3">
+          {t.who.groups.map((g) => (
+            <div class="col">
+              <h3>{g.t}</h3>
+              <p class="col-d">{g.d}</p>
+              <ul class="checks">
+                {g.items.map((it) => <li class:list={{ soon: it.s }}><span>{it.t}</span>{it.s && <span class="tag">{t.who.soon}</span>}</li>)}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 · Open source and privacy -->
+    <section class="sec" id="oss">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.oss.eyebrow}</p><h2>{t.oss.h2}</h2></header>
+        <div class="cols2">
+          <div class="col">
+            <h3>{t.oss.ossT}</h3>
+            <p>{t.oss.p1}</p>
+            <p>{t.oss.p2}</p>
+            <div class="actions">
+              <a class="btn" href={GITHUB}>{t.oss.star}</a>
+              <a class="btn ghost" href={`${GITHUB}/blob/main/CONTRIBUTING.md`}>{t.oss.contribute}</a>
+            </div>
+          </div>
+          <div class="col">
+            <h3>{t.oss.privT}</h3>
+            <ul class="checks">{t.oss.priv.map((p) => <li><span set:html={esc(p).replace("eyJhbGciOi…lYWw", "<code>eyJhbGciOi…lYWw</code>")} /></li>)}</ul>
           </div>
         </div>
-        <figure class="pane code">
-          <figcaption><span class="path">{t.oss.ruleFile}</span></figcaption>
-          <Code code={ruleYaml.trim()} lang="yaml" themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+        <figure class="pane rule-file">
+          <figcaption><span class="path">{t.oss.ruleFile}</span><a href={`${GITHUB}/tree/main/crates/engine/rules`}>{t.nav.rules} ↗</a></figcaption>
+          <Code code={ruleYaml.trim()} lang="yaml" themes={themes} defaultColor={false} />
         </figure>
       </div>
     </section>
 
-    <section class="wrap row" id="agents">
-      <h2 class="label">{t.agents.label}</h2>
-      <div class="body">
-        <p class="lead">{t.agents.lead}</p>
-      </div>
-      <div class="span agents">
+    <!-- 07 · Agents -->
+    <section class="sec" id="agents">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.agents.eyebrow}</p><h2>{t.agents.h2}</h2><p class="lead">{t.agents.lead}</p></header>
+        <div class="agents">
           {t.agents.items.map((a, i) => (
             <div class="agent">
-              <div><h3>{a.t}{a.status && <span class="tag">{a.status}</span>}</h3>
-              <p>{a.d}</p></div>
-              <Code code={[ciYaml, jsonCmd, mcpJson][i]} lang={(["yaml", "bash", "json"] as const)[i]} themes={{ light: "github-light", dark: "vesper" }} defaultColor={false} />
+              <div><h3>{a.t}{a.status && <span class="tag">{a.status}</span>}</h3><p>{a.d}</p></div>
+              <Code code={[ciYaml, jsonCmd, mcpJson][i]} lang={(["yaml", "bash", "json"] as const)[i]} themes={themes} defaultColor={false} />
             </div>
           ))}
+        </div>
       </div>
     </section>
 
-    <section class="wrap row" id="pricing">
-      <h2 class="label">{t.pricing.label}</h2>
-      <div class="body">
-        <p class="lead">{t.pricing.lead}</p>
+    <!-- 08 · Pricing -->
+    <section class="sec" id="pricing">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">{t.pricing.eyebrow}</p><h2>{t.pricing.h2}</h2><p class="lead">{t.pricing.lead}</p></header>
         <div class="plans">
           {t.pricing.plans.map((p) => (
             <div class:list={["plan", { hi: p.name === "Pro" }]}>
@@ -246,6 +336,18 @@ const base = lang === "pt" ? "/pt/" : "/";
         <p class="note">{t.pricing.note}</p>
       </div>
     </section>
+
+    <!-- 09 · FAQ -->
+    <section class="sec" id="faq">
+      <div class="wrap faq-grid">
+        <header class="sh"><p class="eyebrow">{t.faq.eyebrow}</p><h2>{t.faq.h2}</h2></header>
+        <div class="faq">
+          {t.faq.items.map((f) => (
+            <details><summary>{f.q}</summary><p set:html={inlineCode(f.a)} /></details>
+          ))}
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="foot">
@@ -257,7 +359,7 @@ const base = lang === "pt" ? "/pt/" : "/";
       <div class="foot-cols">
         <div>
           <h2>{t.footer.product}</h2>
-          <a href="#install">{t.footer.install}</a>
+          <a href="#how">{t.nav.how}</a>
           <a href="#rules">{t.nav.rules}</a>
           <a href="#pricing">{t.nav.pricing}</a>
           <a href={DOCS}>{t.nav.docs}</a>

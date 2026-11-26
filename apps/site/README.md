@@ -23,13 +23,15 @@ Nada no terminal do site é escrito à mão:
   ```
 
 - `src/data/cli/rules.{en,pt}.json`: saída de `lockpick rules --json`.
+- `src/data/rules.json`: título, explicação, correção, gravidade e categoria de cada regra, copiados de `crates/engine/rules/*.yaml` por `npm run capture-rules`. A seção "O que ele encontra" é gerada a partir daqui.
 - `src/data/examples/`: os arquivos vulneráveis reais de `examples/` e trechos reais das regras de `crates/engine/rules/`.
 
 A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contagens e nomes de colunas.
 
 ## Marca
 
-- `scripts/build-logos.mjs` gera as quatro opções de logo em `public/brand/<opção>/` (símbolo, lockup, tiles e favicon) e o wordmark em `public/brand/wordmark.svg`. O favicon do site é a opção recomendada (`tack`, ⟟).
+- `scripts/build-logos.mjs` gera as quatro opções de logo em `public/brand/<opção>/` (símbolo, lockup, tiles e favicon) e o wordmark em `public/brand/wordmark.svg`. O favicon e o cabeçalho do site usam a opção recomendada (`keyway`).
+- `public/brand-refs/`: logos de OpenCode, Cursor e OpenBot capturadas para comparação (marcas de terceiros, só para a página interna `/logos.html`, que é `noindex`).
 - Página de comparação: `/logos.html`.
 
 ## Referências e comparação

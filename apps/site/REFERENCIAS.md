@@ -77,3 +77,17 @@ Capturas e medidas: [`capturas-comparacao/referencias/`](capturas-comparacao/ref
 - "Como funciona": acha → prova → corrige → reconfere, cada passo com a linha real da CLI (`proof`, diff do `fix --dry-run`, `1 → 0`).
 - Open source: AGPL-3.0, link `lockpickhq/lockpick`, botão "Star on GitHub" **sem número**.
 - Nada de depoimentos nem de logos de clientes: o produto ainda não lançou, e inventar isso seria exatamente o slop que o dono rejeitou.
+
+## Logos das referências (rodada 2)
+
+Capturadas dos cabeçalhos e favicons dos três sites. Ficam em `public/brand-refs/` e aparecem em `/logos.html`.
+
+| | Forma | Elemento interno | Cor | Em 16 px | Wordmark |
+|---|---|---|---|---|---|
+| OpenCode | retângulo 4:5, cantos retos, moldura grossa (25%) | retângulo em cinza 50% | 1 cor, 2 tons | bloco com janela, legível | "opencode" em fonte de pixel mono, minúscula |
+| Cursor | hexágono (cubo isométrico) sólido | uma face recortada em triângulo (seta de cursor) | 1 cor + negativo | silhueta e triângulo sobrevivem | "CURSOR" em maiúsculas, sans geométrica larga e pesada |
+| OpenBot | quadrado bem arredondado, sólido | dois "olhos" rabiscados | lilás + preto | dois pontos num quadrado | "OpenBot" em sans pesada |
+
+**Regra comum:** um contêiner sólido, **um** elemento interno grande (pelo menos 25% da marca), uma cor e um wordmark pesado. É isso que faz as três funcionarem em 16 px. Por isso as opções antigas (traço fino, detalhes pequenos) pareciam genéricas.
+
+**Novas opções** (`scripts/build-logos.mjs`): Keyway (recomendada: bloco reto com o canal de chave em degrau), Keyway arredondada, Shear (bloco cortado na linha de corte, metade deslizada) e Open box (caixa isométrica com a tampa levantada). O wordmark novo é uma sans geométrica minúscula com traço 3.

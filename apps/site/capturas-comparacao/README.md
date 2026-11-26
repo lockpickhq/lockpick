@@ -1,32 +1,43 @@
-# Comparação lado a lado
+# Comparação lado a lado (rodada 2)
 
-Capturas feitas com Playwright (Chromium headless) em 2026-11-25, nas versões em português que o dono indicou.
+Capturas feitas com Playwright (Chromium headless) em 2026-11-25, nas versões em português que o dono indicou. A rodada 2 atende ao pedido "detalhar mais e deixar mais organizado" e às logos novas.
 
 | Arquivo | O que mostra |
 |---|---|
-| [`comparacao-1440-escuro.png`](comparacao-1440-escuro.png) | primeira dobra em 1440 px, modo escuro: opencode.ai/br · cursor.com/pt-BR · openbot.run/pt · Lockpick /pt/ |
-| [`comparacao-1440-claro.png`](comparacao-1440-claro.png) | o mesmo no modo claro |
-| [`comparacao-390.png`](comparacao-390.png) | primeira dobra no celular (390 px) |
-| `referencias/` | capturas das referências (dobra em PNG, página inteira em JPG) e `medidas.json` com fontes, cores, raios, gradientes e alinhamento medidos |
-| `lockpick/` | capturas do site do Lockpick (EN, PT e logos; 1440 e 390; escuro e claro) |
+| [`comparacao-pagina-inteira.png`](comparacao-pagina-inteira.png) | **página inteira em 1440, lado a lado**: opencode.ai/br · cursor.com/pt-BR · openbot.run/pt · Lockpick /pt/ (organização e respiro) |
+| [`comparacao-1440-escuro.png`](comparacao-1440-escuro.png) | primeira dobra em 1440, modo escuro |
+| [`comparacao-1440-claro.png`](comparacao-1440-claro.png) | primeira dobra em 1440, modo claro |
+| [`comparacao-390.png`](comparacao-390.png) | primeira dobra no celular (390) |
+| `lockpick/` | site do Lockpick (EN, PT e `/logos.html`; 1440 e 390; escuro e claro). Dobra em PNG, página inteira em JPG |
+| `referencias/` | capturas das referências e `medidas.json` (fontes, cores, raios, gradientes e alinhamento medidos) |
 
 `openbot.run/pta` (o link enviado) responde 404 (`referencias/openbot-pta-404-1440.png`). Por isso foi usado `openbot.run/pt`.
 
-## Leitura da comparação
+## O que mudou na organização
 
-- **Mesma linguagem do OpenCode:** título descritivo em mono, alinhado à esquerda, cantos retos, zero gradiente, rótulos de seção à esquerda e conteúdo técnico de verdade. Não copiamos a navegação `[1]` nem os cartões de produto, que são assinatura deles.
-- **Produto real ocupando a tela, como no Cursor e no OpenBot:** o terminal com a saída verdadeira do `lockpick 0.1.0` aparece na primeira dobra em 1440 px e ocupa a largura toda. No celular ele começa logo abaixo da instalação.
-- **A marca vira glifo, como a do OpenBot:** o ⟟ é um caractere de verdade e aparece igual no favicon, no cabeçalho e na própria saída da CLI.
-- **O que não fizemos de propósito:** brilho roxo e cartões pastel (OpenBot), depoimentos e logos de clientes (Cursor) e contagem de estrelas (OpenCode). O Lockpick ainda não lançou, e qualquer número ou depoimento seria inventado.
-- **Ponto em que as referências ainda estão à frente:** o Cursor e o OpenBot têm demos *interativas* do app. A nossa é uma reprodução da saída gravada (com abas e "Repetir"). Quando o app desktop existir, ele entra no lugar.
+O site agora conta uma história em sequência, uma seção por objetivo, todas com o mesmo cabeçalho (número · rótulo em mono, título curto, uma frase) e o mesmo espaçamento (128 px entre seções no desktop, 72 no celular):
 
-## Lighthouse (build estático, `astro preview`, Chromium 159)
+0. **O que é**: título, uma frase, instalação em abas e uma prévia real do terminal. Embaixo, "Comece em três passos" (instale, varra, corrija).
+1. **O problema, com prova**: quatro casos reais (código do app de exemplo ao lado do laudo real).
+2. **Como funciona**: os quatro passos (acha, prova, corrige, reconfere) são abas, e cada um mostra a saída exata que gera.
+3. **O que ele encontra**: as 24 regras agrupadas em 7 categorias. Cada regra abre com "o que ela pega", "como corrigir" e, quando existe, o antes/depois real do `lockpick fix`.
+4. **Demo**: a execução completa (scan, fix --dry-run, exemplo seguro).
+5. **Para quem**: devs, quem não programa e agências. O que ainda não existe aparece marcado como "Em breve".
+6. **Open source e privacidade.**
+7. **Para agentes e CI.**
+8. **Preços.**
+9. **Dúvidas.**
+
+A navegação tem âncoras para cada seção e marca a seção visível. No celular, ela vira uma faixa rolável embaixo do logo.
+
+Na comparação de página inteira, o Lockpick fica mais perto do OpenCode no ritmo (blocos alinhados à esquerda, linhas finas, nada empilhado) e do Cursor na hierarquia (um título curto por seção, o produto real em cada bloco). Não usamos os cartões coloridos nem o brilho do OpenBot, que não combinam com uma ferramenta de segurança.
+
+## Lighthouse (build estático, `astro preview`, Chromium 159; celular com 3 execuções)
 
 | Página | Perfil | Desempenho | Acessibilidade | Boas práticas | SEO | LCP | TBT | CLS |
 |---|---|---|---|---|---|---|---|---|
-| / | celular | 98–99 (3 execuções; uma execução fria deu 80) | 100 | 100 | 100 | 0,9–1,0 s | 90–170 ms | 0 |
+| / | celular | 97–98 | 100 | 100 | 100 | 0,8 s | 180–200 ms | 0 |
 | / | desktop | 100 | 100 | 100 | 100 | 0,3 s | 0 ms | 0 |
-| /pt/ | celular | 98 | 100 | 100 | 100 | 0,9 s | 160 ms | 0 |
+| /pt/ | celular | 97–98 | 100 | 100 | 100 | 0,8–1,2 s | 150–190 ms | 0–0,007 |
 | /pt/ | desktop | 100 | 100 | 100 | 100 | 0,3 s | 0 ms | 0 |
-
-`/logos.html` tem SEO 66 de propósito: a página é `noindex` (é página interna de marca).
+| /logos.html | celular / desktop | 96 / 100 | 100 | 100 | 66 (`noindex` de propósito) | | | 0 |

@@ -44,6 +44,15 @@ document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
   try { localStorage.setItem("theme", root.dataset.theme); } catch {}
 });
 
+// Nav: mark the section in view.
+const navLinks = new Map([...document.querySelectorAll<HTMLAnchorElement>("[data-nav]")].map((a) => [a.dataset.nav!, a]));
+if (navLinks.size) {
+  const seen = new IntersectionObserver((es) => {
+    for (const e of es) if (e.isIntersecting) for (const [id, a] of navLinks) a.classList.toggle("on", id === e.target.id);
+  }, { rootMargin: "-45% 0px -50% 0px" });
+  for (const id of navLinks.keys()) { const s = document.getElementById(id); if (s) seen.observe(s); }
+}
+
 // Terminal: print the recorded output line by line, like the CLI does, the first time it is seen.
 const term = document.querySelector<HTMLElement>("[data-term]");
 if (term) {
