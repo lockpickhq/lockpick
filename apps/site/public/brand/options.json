@@ -1,0 +1,22 @@
+{
+  "tack": {
+    "name": "Tack ⟟",
+    "terminal": "⟟ lockpick",
+    "note": "Derived from ⟟ (U+27DF), the mark the CLI already prints on every run. Reads as a keyhole and as a pin standing on the shear line."
+  },
+  "keyhole": {
+    "name": "Keyhole tile",
+    "terminal": "▣ lockpick",
+    "note": "A solid square with a keyhole cut out of it. Strong at favicon size but the most literal of the four, and close to generic \"security\" icons."
+  },
+  "bitting": {
+    "name": "Bitting",
+    "terminal": "▆▃▇▄ lockpick",
+    "note": "The cut profile of a key: four pin heights as one stepped shape. Abstract, but at small sizes it reads as a bar chart."
+  },
+  "cursor": {
+    "name": "Bracket cursor [█]",
+    "terminal": "[█] lockpick",
+    "note": "A block cursor inside brackets: the CLI-first product. Clear in a terminal, but it doesn't say much about security."
+  }
+}

@@ -1,0 +1,243 @@
+
+  [1m[38;5;179m⟟ lockpick[0m [2m0.1.0 · local scan · nothing leaves this machine[0m
+
+  [32m✓[0m Read your files                 [2m15 files[0m
+  [32m✓[0m Checked your database           [2m1 SQL file · 3 tables[0m
+  [32m✓[0m Looked for keys and secrets     [2m6 rules[0m
+  [32m✓[0m Checked dependencies            [2m6 packages[0m
+  [32m✓[0m Checked code and config         [2m18 rules · 217 ms[0m
+
+  [1m[7m[91m F [0m  [1m0/100 · we found 16 ways into your app[0m
+
+  [1m[91m◆ CRITICAL  [0m[1m`public/.env.production` is published with your site.[0m
+              [2mLP-CFG-002 · .env or .git published with the website[0m
+              [38;5;110mpublic/.env.production:1[0m
+              [91m▶[0m [1m1[0m [1m│ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com[0m
+                [2m2 │ [0m
+              [2mproof  [0mAnyone can download it: curl https://<your-site>/.env.production
+              [32mfix    [0mDelete the file or folder from the served directory, make sure your static
+                     server denies dotfiles, redeploy, and rotate any key that was in it.
+
+  [1m[91m◆ CRITICAL  [0m[1mnext@14.1.0 has 3 known vulnerabilities: CVE-2025-29927 (critical): Authorization[0m
+              [1mbypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery[0m
+              [1min Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning[0m
+              [2mLP-DEP-001 · Dependency with a known vulnerability[0m
+              [38;5;110mpackage.json:10[0m
+                [2m 9 │   "dependencies": {[0m
+              [91m▶[0m [1m10[0m [1m│     "next": "14.1.0",[0m
+                [2m11 │     "react": "18.2.0",[0m
+              [2mproof  [0mInstalled version 14.1.0 (from package-lock.json). Fixed in 14.2.25: run
+                     `npm install next@14.2.25`.
+              [32mfix    [0mUpgrade to the fixed version shown (`npm install <package>@<version>`, or
+                     the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
+                     checks an offline snapshot of advisories; pass `--osv-db <folder>` with an
+                     OSV export for full coverage.
+
+  [1m[91m◆ CRITICAL  [0m[1mSupabase service_role key exposed[0m
+              [2mLP-SEC-001[0m
+              [38;5;110m.env:4[0m
+              [91m! visible to anyone: this ships to every visitor's browser[0m
+                [2m3 │ # needed by the admin page[0m
+              [91m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
+                [2m5 │ [0m
+              [32mfix    [0m1) In Supabase, go to Project Settings > API keys and roll (rotate) the
+                     service_role / secret key now. 2) Put the new key only in a server-side,
+                     git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a
+                     NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable
+                     key plus RLS policies.
+
+  [1m[91m◆ CRITICAL  [0m[1mNEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every[0m
+              [1mbrowser.[0m
+              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
+              [38;5;110m.env:4[0m
+                [2m3 │ # needed by the admin page[0m
+              [91m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
+                [2m5 │ [0m
+              [32mfix    [0mRename the variable without the public prefix (lockpick fix does it),
+                     rotate the key because it was already published, and move the code that
+                     uses it to the server (a Next.js route handler, a Supabase Edge Function or
+                     a Firebase Function). Then rebuild and redeploy.
+
+  [1m[91m◆ CRITICAL  [0m[1mNEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every[0m
+              [1mbrowser.[0m
+              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
+              [38;5;110mapp/api/admin/users/route.ts:6[0m
+                [2m5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,[0m
+              [91m▶[0m [1m6[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
+                [2m7 │ );[0m
+
+  [1m[91m◆ CRITICAL  [0m[1mNEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every[0m
+              [1mbrowser.[0m
+              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
+              [38;5;110mapp/api/webhooks/stripe/route.ts:6[0m
+                [2m5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,[0m
+              [91m▶[0m [1m6[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
+                [2m7 │ );[0m
+
+  [1m[91m◆ CRITICAL  [0m[1mNEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every[0m
+              [1mbrowser.[0m
+              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
+              [38;5;110mapp/dashboard/page.tsx:8[0m
+                [2m7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,[0m
+              [91m▶[0m [1m8[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
+                [2m9 │ );[0m
+
+  [1m[91m◆ CRITICAL  [0m[1mStripe webhook does not verify the signature[0m
+              [2mLP-STRIPE-001[0m
+              [38;5;110mapp/api/webhooks/stripe/route.ts:9[0m
+                [2m 8 │ [0m
+              [91m▶[0m [1m 9[0m [1m│ export async function POST(req: Request) {[0m
+                [2m10 │   const event = await req.json();[0m
+              [32mfix    [0mRead the raw body (`await req.text()`), then call
+                     `stripe.webhooks.constructEvent(body, req.headers.get("stripe-signature"),
+                     process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick
+                     fix` rewrites App Router handlers for you.
+
+  [1m[91m◆ CRITICAL  [0m[1mTable `public.orders` has Row Level Security turned off.[0m
+              [2mLP-SUPA-001 · Supabase table without Row Level Security[0m
+              [38;5;110msupabase/migrations/20240501120000_init.sql:11[0m
+                [2m10 │ [0m
+              [91m▶[0m [1m11[0m [1m│ create table public.orders ([0m
+                [2m12 │   id bigint generated always as identity primary key,[0m
+              [2mproof  [0mYour app ships the Supabase anon key to browsers (lib/supabase.ts:5).
+                     Anyone who copies it can read and change every row:
+                     curl 'https://lkpkdemoexample00000.supabase.co/rest/v1/orders?select=*' -H
+                     "apikey: <anon key>"
+                     Columns exposed: id, user_id, stripe_session_id, total_cents, status,
+                     shipping_address
+              [32mfix    [0mRun `alter table <table> enable row level security;` and add policies that
+                     only let users reach their own rows, e.g. `using ((select auth.uid()) =
+                     user_id)`. `lockpick fix` writes this migration for you.
+
+  [1m[91m◆ CRITICAL  [0m[1mPolicy "Enable all access" on `notes` lets anyone on the internet change or delete[0m
+              [1mevery row (all using true).[0m
+              [2mLP-SUPA-002 · Supabase RLS policy that allows everyone (using true)[0m
+              [38;5;110msupabase/migrations/20240501120000_init.sql:27[0m
+                [2m26 │ -- fix "new row violates row-level security policy"[0m
+              [91m▶[0m [1m27[0m [1m│ create policy "Enable all access" on public.notes[0m
+                [2m28 │   for all using (true) with check (true);[0m
+              [32mfix    [0mReplace `true` with a real condition, usually ownership: `using ((select
+                     auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)`
+                     only for SELECT on data that is meant to be public.
+
+  [1m[91m◆ CRITICAL  [0m[1mBrowser code uses the Supabase service_role / admin API[0m
+              [2mLP-SUPA-003[0m
+              [38;5;110mapp/dashboard/page.tsx:8[0m
+                [2m7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,[0m
+              [91m▶[0m [1m8[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
+                [2m9 │ );[0m
+              [32mfix    [0mUse the anon/publishable key in the browser and protect data with RLS. Move
+                     admin operations to a server route or Supabase Edge Function that checks
+                     the user first, and rotate the service_role key.
+
+  [1m[38;5;208m● HIGH      [0m[1mThe GET handler never checks the logged-in user.[0m
+              [2mLP-API-001 · API route touches data without checking who is calling[0m
+              [38;5;110mapp/api/admin/users/route.ts:9[0m
+                [2m 8 │ [0m
+              [38;5;208m▶[0m [1m 9[0m [1m│ export async function GET() {[0m
+                [2m10 │   const { data } = await admin.from("profiles").select("*, orders(*)");[0m
+              [32mfix    [0mAt the top of each handler, get the current user (e.g. `const { data: {
+                     user } } = await supabase.auth.getUser()`, `await auth()` or
+                     `getServerSession()`) and return 401 if there is none. Then check that the
+                     user may access the specific record. If the route is public on purpose, add
+                     `// lockpick-ignore LP-API-001` above it.
+
+  [1m[38;5;208m● HIGH      [0m[1mActions in this file (starting with updateOrderAddress) neither check the user nor[0m
+              [1mvalidate input.[0m
+              [2mLP-API-002 · Server Action writes data without validating input[0m
+              [38;5;110mapp/actions.ts:5[0m
+                [2m4 │ [0m
+              [38;5;208m▶[0m [1m5[0m [1m│ export async function updateOrderAddress(orderId: number, address: string) {[0m
+                [2m6 │   await supabase.from("orders").update({ shipping_address: address }).eq("id", orderId);[0m
+              [32mfix    [0mIn each action, first get the current user and reject anonymous calls, then
+                     validate the input with a schema (e.g. `const data = Schema.parse(input)`
+                     with zod) and only write the fields you expect, scoped to that user.
+
+  [1m[38;5;208m● HIGH      [0m[1mjsonwebtoken@8.5.1 has 1 known vulnerability: CVE-2022-23540 (high): jsonwebtoken[0m
+              [1maccepts unsigned tokens when no algorithm is set[0m
+              [2mLP-DEP-001 · Dependency with a known vulnerability[0m
+              [38;5;110mpackage.json:15[0m
+                [2m14 │     "stripe": "14.10.0",[0m
+              [38;5;208m▶[0m [1m15[0m [1m│     "jsonwebtoken": "8.5.1"[0m
+                [2m16 │   }[0m
+              [2mproof  [0mInstalled version 8.5.1 (from package-lock.json). Fixed in 9.0.0: run `npm
+                     install jsonwebtoken@9.0.0`.
+
+  [1m[38;5;208m● HIGH      [0m[1mThe signing secret is the literal "my-super-secret-jwt-key-2024".[0m
+              [2mLP-SEC-008 · JWT / session secret written in the code[0m
+              [38;5;110mlib/auth.ts:4[0m
+                [2m3 │ export function createSession(userId: string) {[0m
+              [38;5;208m▶[0m [1m4[0m [1m│   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });[0m
+                [2m5 │ }[0m
+              [32mfix    [0mGenerate a long random secret (`openssl rand -base64 32`), keep it in a
+                     server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it
+                     with process.env. Changing it logs everyone out, which is what you want.
+
+  [1m[38;5;208m● HIGH      [0m[1m`.env` is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.[0m
+              [2mLP-SEC-010 · .env file with secrets goes into git[0m
+              [38;5;110m.env:4[0m
+                [2m3 │ # needed by the admin page[0m
+              [38;5;208m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
+                [2m5 │ [0m
+              [32mfix    [0mAdd `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached
+                     <file>`, rotate every key listed, and keep a .env.example with empty values
+                     to document what is needed.
+
+  [1m[38;5;208m● HIGH      [0m[1mView `public.order_totals` runs with its owner's rights, bypassing the RLS of the[0m
+              [1mtables it reads.[0m
+              [2mLP-SUPA-004 · Supabase view bypasses Row Level Security[0m
+              [38;5;110msupabase/migrations/20240501120000_init.sql:30[0m
+                [2m29 │ [0m
+              [38;5;208m▶[0m [1m30[0m [1m│ create view public.order_totals as[0m
+                [2m31 │   select user_id, sum(total_cents) as total from public.orders group by user_id;[0m
+              [32mfix    [0mRecreate the view with `with (security_invoker = true)` (Postgres 15+), or
+                     run `alter view <name> set (security_invoker = true);`, or move it to a
+                     schema that is not exposed. Materialized views cannot use RLS: revoke
+                     access with `revoke select on <name> from anon, authenticated;`.
+
+  [1m[38;5;111m▬ MEDIUM    [0m[1mStripe secret key exposed[0m
+              [2mLP-SEC-002[0m
+              [38;5;110mlib/stripe.ts:3[0m
+                [2m2 │ [0m
+              [38;5;111m▶[0m [1m3[0m [1m│ export const stripe = new Stripe("sk_test_51…nly9");[0m
+                [2m4 │ [0m
+              [32mfix    [0mRoll the key in the Stripe dashboard (Developers > API keys), store the new
+                     one in a server-only environment variable (STRIPE_SECRET_KEY) and call
+                     Stripe only from server code. The browser only ever needs the publishable
+                     key (pk_).
+
+  [1m[38;5;111m▬ MEDIUM    [0m[1mPolicy "Profiles are viewable by everyone" on `profiles` lets anyone on the[0m
+              [1minternet read every row (select using true).[0m
+              [2mLP-SUPA-002 · Supabase RLS policy that allows everyone (using true)[0m
+              [38;5;110msupabase/migrations/20240501120000_init.sql:8[0m
+                [2m7 │ alter table public.profiles enable row level security;[0m
+              [38;5;111m▶[0m [1m8[0m [1m│ create policy "Profiles are viewable by everyone" on public.profiles[0m
+                [2m9 │   for select using (true);[0m
+              [2mproof  [0mFine only if this table holds public data (e.g. a product catalog).
+                     Otherwise, scope it to the row owner.
+
+  [1m[38;5;248m■ LOW       [0m[1mMissing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.[0m
+              [2mLP-CFG-001 · Browser security headers are not configured[0m
+              [38;5;110mnext.config.js:1[0m
+              [38;5;248m▶[0m [1m1[0m [1m│ /** @type {import('next').NextConfig} */[0m
+                [2m2 │ const nextConfig = {[0m
+              [32mfix    [0mAdd them where your host reads headers: `headers()` in next.config,
+                     `"headers"` in vercel.json or firebase.json, or a `_headers` file on
+                     Netlify. Start with `X-Frame-Options: DENY`, `X-Content-Type-Options:
+                     nosniff` and a Content-Security-Policy.
+
+  [1m[38;5;248m■ LOW       [0m[1mSource maps published in production[0m
+              [2mLP-CFG-003[0m
+              [38;5;110mnext.config.js:5[0m
+                [2m4 │   // easier debugging in production[0m
+              [38;5;248m▶[0m [1m5[0m [1m│   productionBrowserSourceMaps: true,[0m
+                [2m6 │ };[0m
+              [32mfix    [0mTurn them off for production (`productionBrowserSourceMaps: false` in
+                     next.config, `build.sourcemap: false` or `"hidden"` in vite.config) and
+                     upload maps privately to your error tracker if you need them.
+
+  [2mFound     [0m[91m◆ 11 critical[0m[2m · [0m[38;5;208m● 6 high[0m[2m · [0m[38;5;111m▬ 2 medium[0m[2m · [0m[38;5;248m■ 2 low[0m
+            [2mPlain-language explanations: --verbose or lockpick explain <ID>[0m
+            [2mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
+  [2mNext      [0m[38;5;179mlockpick fix examples/next-supabase-vulnerable --dry-run   # patches 8 findings and re-checks them[0m
+

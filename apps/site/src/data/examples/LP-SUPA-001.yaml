@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SUPA-001
+name: supabase-table-without-rls
+severity: critical
+category: supabase
+title:
+  en: Supabase table without Row Level Security
+  pt: Tabela do Supabase sem Row Level Security (RLS)
+explain:
+  en: >
+    Supabase exposes every table in the `public` schema through its REST
+    API. The anon key that your frontend uses is public on purpose; RLS is
+    the only thing deciding which rows it may touch. With RLS off, anyone
+    can download, edit or delete the whole table with one HTTP request. This
+    is the hole behind most Lovable/Supabase data leaks.
+  pt: >
+    O Supabase expõe toda tabela do schema `public` pela API REST. A chave
+    anon que o seu frontend usa é pública de propósito; o RLS é a única coisa
+    que decide quais linhas ela pode tocar. Com o RLS desligado, qualquer
+    pessoa baixa, edita ou apaga a tabela inteira com uma requisição HTTP.
+    Esta é a falha por trás da maioria dos vazamentos de apps Lovable/Supabase.
+fix:
+  en: >
+    Run `alter table <table> enable row level security;` and add policies
+    that only let users reach their own rows, e.g.
+    `using ((select auth.uid()) = user_id)`. `lockpick fix` writes this
+    migration for you.
+  pt: >
+    Rode `alter table <tabela> enable row level security;` e crie policies
+    que só deixam cada usuário acessar as próprias linhas, por exemplo
+    `using ((select auth.uid()) = user_id)`. O `lockpick fix` escreve essa
+    migração para você.
+references:
+  - https://supabase.com/docs/guides/database/postgres/row-level-security
+  - https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+autofix: enable-rls
+detect:
+  - kind: builtin
+    name: supabase-rls
+tests:

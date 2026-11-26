@@ -1,0 +1,96 @@
+---
+// Brand page: the logo options side by side at real sizes, on dark and light, plus how each one prints in a terminal.
+import Base from "../layouts/Base.astro";
+import options from "../../public/brand/options.json";
+import wordmark from "../../public/brand/wordmark.svg?raw";
+
+const files = import.meta.glob("../../public/brand/*/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
+const svg = (id: string, f: string) => files[`../../public/brand/${id}/${f}.svg`];
+const RECOMMENDED = "tack";
+const ids = [RECOMMENDED, ...Object.keys(options).filter((k) => k !== RECOMMENDED)];
+const notesPt: Record<string, string> = {
+  tack: "Vem do ⟟ (U+27DF), o sinal que a CLI já imprime em toda execução (“⟟ lockpick”). É um caractere de verdade: funciona no terminal, no README e no favicon sem precisar de desenho. Lê como buraco de fechadura e como pino em pé sobre a linha de corte.",
+  keyhole: "Um quadrado sólido com o buraco da fechadura vazado. É o mais forte em 16 px, mas também o mais literal, e fica perto dos ícones genéricos de “segurança”.",
+  bitting: "O perfil de corte de uma chave: quatro alturas de pino numa forma só. É abstrato, mas em tamanho pequeno parece um gráfico de barras.",
+  cursor: "Um cursor de bloco entre colchetes: produto feito para o terminal. Fica claro na CLI, mas não diz nada sobre segurança.",
+};
+---
+<Base lang="pt" title="Lockpick: marca e logos" description="Opções de logo do Lockpick em tamanho real, no escuro e no claro, e como cada uma aparece no terminal." noindex>
+  <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Lockpick" set:html={svg(RECOMMENDED, "lockup")} /><nav><a href="/">Site</a><a href="/pt/">PT</a></nav></div></header>
+  <main class="wrap logos">
+    <h1>Marca e logos</h1>
+    <p class="lead">Quatro opções de símbolo, todas com o mesmo wordmark: letras mono de traço único, desenhadas à mão numa grade (sem depender de fonte). Os símbolos são desenhados numa grade de 16 unidades, então ficam nítidos em 16 px. Sem ilustração, sem gazua, sem latão. <strong>Recomendada: Tack ⟟.</strong></p>
+
+    {ids.map((id) => {
+      const o = (options as Record<string, { name: string; terminal: string }>)[id];
+      return (
+        <section class:list={["opt", { rec: id === RECOMMENDED }]} id={id}>
+          <div class="opt-head">
+            <h2>{o.name}{id === RECOMMENDED && <span class="tag">recomendada</span>}</h2>
+            <p>{notesPt[id]}</p>
+          </div>
+          <div class="grid">
+            <div class="cell dark">
+              <span class="big" set:html={svg(id, "symbol")} />
+              <span class="sizes">{[16, 24, 32].map((s) => <span style={`width:${s}px;height:${s}px`} set:html={svg(id, "symbol")} />)}</span>
+            </div>
+            <div class="cell light">
+              <span class="big" set:html={svg(id, "symbol")} />
+              <span class="sizes">{[16, 24, 32].map((s) => <span style={`width:${s}px;height:${s}px`} set:html={svg(id, "symbol")} />)}</span>
+            </div>
+            <div class="cell dark lock"><span set:html={svg(id, "lockup")} /></div>
+            <div class="cell light lock"><span set:html={svg(id, "lockup")} /></div>
+            <div class="cell tiles">
+              <img src={`/brand/${id}/tile-dark.svg`} width="16" height="16" alt="" />
+              <img src={`/brand/${id}/tile-light.svg`} width="16" height="16" alt="" />
+              <img src={`/brand/${id}/tile-dark.svg`} width="64" height="64" alt="Ícone de app (escuro)" />
+              <img src={`/brand/${id}/tile-light.svg`} width="64" height="64" alt="Ícone de app (claro)" />
+              <span class="cap">favicon 16 px · ícone 64 px</span>
+            </div>
+            <div class="cell termline"><code><span class="y B">{o.terminal.split(" ")[0]} lockpick</span> <span class="D">0.1.0 · local scan · nothing leaves this machine</span></code><span class="cap">no terminal</span></div>
+          </div>
+          <p class="files">Arquivos: {["symbol", "lockup", "tile-dark", "tile-light", "favicon"].map((f) => <a href={`/brand/${id}/${f}.svg`}>{f}.svg</a>)}</p>
+        </section>
+      );
+    })}
+
+    <section class="opt">
+      <div class="opt-head"><h2>Wordmark</h2><p>“lockpick” em minúsculas, mono, traço de 2 unidades, ponto do i quadrado. Feito de linhas, não de fonte: o arquivo SVG é o mesmo em qualquer lugar.</p></div>
+      <div class="grid"><div class="cell dark lock wm" set:html={wordmark} /><div class="cell light lock wm" set:html={wordmark} /></div>
+      <p class="files">Arquivo: <a href="/brand/wordmark.svg">wordmark.svg</a></p>
+    </section>
+  </main>
+</Base>
+
+<style>
+  .logos { padding-top: 64px; padding-bottom: 96px; }
+  .logos h1 { font: 400 40px/1.1 var(--mono); letter-spacing: -0.03em; }
+  .logos .lead { margin: 20px 0 48px; }
+  .opt { border-top: 1px solid var(--line); padding: 40px 0; }
+  .opt-head { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 40px; margin-bottom: 24px; }
+  .opt-head h2 { font: 400 16px/1.4 var(--mono); }
+  .opt-head p { color: var(--fg-2); max-width: 70ch; margin: 0; }
+  .tag { font: 400 11px/1 var(--mono); border: 1px solid var(--fg); padding: 4px 6px; margin-left: 10px; vertical-align: 2px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); }
+  .cell { display: flex; align-items: center; gap: 32px; padding: 32px; min-height: 160px; border-bottom: 1px solid var(--line); }
+  .cell:nth-child(odd) { border-right: 1px solid var(--line); }
+  .dark { background: #0b0b0b; color: #f4f4f2; }
+  .light { background: #f4f4f2; color: #0b0b0b; }
+  .cell :global(svg) { color: inherit; display: block; }
+  .big :global(svg) { width: 96px; height: 96px; }
+  .sizes { display: flex; align-items: end; gap: 20px; }
+  .sizes > span :global(svg) { width: 100%; height: 100%; }
+  .lock :global(svg) { height: 36px; width: auto; }
+  .wm :global(svg) { height: 56px; }
+  .tiles { gap: 16px; flex-wrap: wrap; border-bottom: 0; }
+  .tiles img { image-rendering: auto; }
+  .cap { font: 400 12px/1 var(--mono); color: var(--fg-3); width: 100%; }
+  .termline { flex-direction: column; align-items: flex-start; justify-content: center; gap: 14px; background: #0e0e0e; color: #d4d4d4; border-bottom: 0; }
+  .termline code { font-size: 14px; }
+  .files { font: 400 12px/1.6 var(--mono); color: var(--fg-3); margin-top: 14px; display: flex; gap: 14px; flex-wrap: wrap; }
+  @media (max-width: 760px) {
+    .opt-head, .grid { grid-template-columns: 1fr; gap: 12px; }
+    .cell:nth-child(odd) { border-right: 0; }
+    .cell { padding: 24px; }
+  }
+</style>
