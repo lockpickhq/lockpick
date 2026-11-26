@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-DEP-001
+name: vulnerable-dependency
+severity: high
+category: dependencies
+title:
+  en: Dependency with a known vulnerability
+  pt: Dependência com falha conhecida
+explain:
+  en: >
+    A package installed in this project has a publicly known vulnerability
+    (CVE / GitHub advisory). Attackers scan the internet for apps running
+    vulnerable versions, especially of frameworks like Next.js, because the
+    exploit is already written.
+  pt: >
+    Um pacote instalado neste projeto tem uma falha conhecida publicamente
+    (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com
+    versões vulneráveis, principalmente de frameworks como o Next.js, porque
+    o ataque já está pronto.
+fix:
+  en: >
+    Upgrade to the fixed version shown (`npm install <package>@<version>`,
+    or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
+    checks an offline snapshot of advisories; pass `--osv-db <folder>` with
+    an OSV export for full coverage.
+  pt: >
+    Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>`
+    ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O
+    Lockpick consulta uma cópia offline dos alertas; use
+    `--osv-db <pasta>` com um export do OSV para cobertura completa.
+references:
+  - https://osv.dev
+detect:
+  - kind: builtin
+    name: osv-dependencies
+tests:
+  vulnerable:
+    - name: package-lock
+      files:
+        package.json: |
+          { "dependencies": { "next": "14.1.0" } }
+        package-lock.json: |
+          { "lockfileVersion": 3, "packages": { "": {}, "node_modules/next": { "version": "14.1.0" } } }
+    - name: no lockfile
+      files:
+        package.json: |
+          { "dependencies": { "axios": "^1.5.0" } }
+  safe:
+    - files:
+        package.json: |
+          { "dependencies": { "next": "16.0.10", "axios": "^1.12.0" } }

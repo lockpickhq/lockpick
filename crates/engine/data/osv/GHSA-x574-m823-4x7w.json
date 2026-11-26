@@ -1,0 +1,63 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-x574-m823-4x7w",
+  "aliases": [
+    "CVE-2025-30208"
+  ],
+  "summary": "Vite dev server lets attackers read arbitrary files (server.fs.deny bypass)",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "vite"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "4.5.10"
+            },
+            {
+              "introduced": "5.0.0"
+            },
+            {
+              "fixed": "5.4.15"
+            },
+            {
+              "introduced": "6.0.0"
+            },
+            {
+              "fixed": "6.0.12"
+            },
+            {
+              "introduced": "6.1.0"
+            },
+            {
+              "fixed": "6.1.2"
+            },
+            {
+              "introduced": "6.2.0"
+            },
+            {
+              "fixed": "6.2.3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-x574-m823-4x7w"
+    }
+  ],
+  "database_specific": {
+    "severity": "MODERATE",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}

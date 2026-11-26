@@ -1,0 +1,39 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-fr5h-rqp8-mj6g",
+  "aliases": [
+    "CVE-2024-34351"
+  ],
+  "summary": "Server-Side Request Forgery in Next.js Server Actions",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "13.4.0"
+            },
+            {
+              "fixed": "14.1.1"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-fr5h-rqp8-mj6g"
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}

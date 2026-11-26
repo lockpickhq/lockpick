@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-009
+name: secret-in-public-env-var
+severity: critical
+category: secrets
+title:
+  en: Secret stored in a public (browser) environment variable
+  pt: Segredo guardado numa variável de ambiente pública (do navegador)
+explain:
+  en: >
+    Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_
+    are copied into the JavaScript that every visitor downloads. Putting a
+    secret key there publishes it to the whole internet, even if the .env
+    file itself is never committed.
+  pt: >
+    Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
+    são copiadas para o JavaScript que todo visitante baixa. Colocar uma
+    chave secreta ali publica a chave para a internet inteira, mesmo que o
+    arquivo .env nunca vá para o git.
+fix:
+  en: >
+    Rename the variable without the public prefix (lockpick fix does it),
+    rotate the key because it was already published, and move the code that
+    uses it to the server (a Next.js route handler, a Supabase Edge Function
+    or a Firebase Function). Then rebuild and redeploy.
+  pt: >
+    Renomeie a variável sem o prefixo público (o lockpick fix faz isso),
+    troque a chave porque ela já foi publicada e mova o código que a usa para
+    o servidor (route handler do Next.js, Edge Function do Supabase ou
+    Firebase Function). Depois gere o build e publique de novo.
+references:
+  - https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+  - https://vite.dev/guide/env-and-mode
+autofix: public-env-rename
+detect:
+  - kind: regex
+    files: ['**/.env', '**/.env.*', '**/*.{js,jsx,ts,tsx,mjs,cjs,vue,svelte,astro}']
+    pattern: '\b(?P<var>(?:NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_|NUXT_PUBLIC_|GATSBY_)[A-Z0-9_]*(?:SERVICE_ROLE|SECRET|PRIVATE|PASSWORD|OPENAI|ANTHROPIC|CLAUDE|GROQ|GEMINI_API|REPLICATE|RESEND|SENDGRID|TWILIO_AUTH|DATABASE_URL|STRIPE_SK|ADMIN_KEY|ADMIN_TOKEN|ADMIN_SDK|AWS_ACCESS|AWS_SECRET)[A-Z0-9_]*)\b'
+    message:
+      en: "{var} is inlined into the JavaScript sent to every browser."
+      pt: "{var} é embutida no JavaScript enviado a todo navegador."
+tests:
+  vulnerable:
+    - name: Next.js
+      files:
+        .env.local: |
+          NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=abc
+    - name: Vite
+      files:
+        src/lib/ai.ts: |
+          const key = import.meta.env.VITE_OPENAI_API_KEY;
+  safe:
+    - files:
+        .env: |
+          NEXT_PUBLIC_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co
+          NEXT_PUBLIC_SUPABASE_ANON_KEY=abc
+          NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_abc
+          VITE_FIREBASE_API_KEY=abc
+          SUPABASE_SERVICE_ROLE_KEY=

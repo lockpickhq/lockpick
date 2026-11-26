@@ -1,0 +1,101 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-API-001
+name: api-route-without-auth
+severity: high
+category: nextjs
+confidence: medium
+title:
+  en: API route touches data without checking who is calling
+  pt: Rota de API mexe em dados sem conferir quem está chamando
+explain:
+  en: >
+    This API route reads or writes data (database, Supabase admin client,
+    Stripe...) but nothing in it checks that the caller is logged in. API
+    routes are public URLs: anyone can call them directly with curl, outside
+    your app's screens and buttons.
+  pt: >
+    Esta rota de API lê ou grava dados (banco, cliente admin do Supabase,
+    Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
+    são URLs públicas: qualquer pessoa as chama direto com curl, fora das
+    telas e botões do seu app.
+fix:
+  en: >
+    At the top of each handler, get the current user (e.g.
+    `const { data: { user } } = await supabase.auth.getUser()`, `await auth()`
+    or `getServerSession()`) and return 401 if there is none. Then check
+    that the user may access the specific record. If the route is public on
+    purpose, add `// lockpick-ignore LP-API-001` above it.
+  pt: >
+    No começo de cada handler, pegue o usuário atual (por exemplo
+    `const { data: { user } } = await supabase.auth.getUser()`, `await auth()`
+    ou `getServerSession()`) e devolva 401 se não houver. Depois confira se
+    ele pode acessar aquele registro. Se a rota é pública de propósito,
+    coloque `// lockpick-ignore LP-API-001` acima dela.
+references:
+  - https://nextjs.org/docs/app/guides/authentication
+  - https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+detect:
+  - kind: query
+    files: ['**/app/**/route.{js,jsx,ts,tsx,mjs}']
+    file_must_match: ['\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|createClient\(|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(']
+    file_must_not_match:
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|\bauthorization\b|x-api-key|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify'
+      - '(?i)webhook|stripe-signature|constructEvent|svix|checkout\.session\.completed|customer\.subscription\.|invoice\.pa(?:id|yment)'
+    query: |
+      (export_statement
+        declaration: (function_declaration name: (identifier) @report)
+        (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
+      (export_statement
+        declaration: (lexical_declaration (variable_declarator name: (identifier) @report))
+        (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
+    message:
+      en: "The {report} handler never checks the logged-in user."
+      pt: "O handler {report} nunca confere o usuário logado."
+  - kind: regex
+    files: ['**/pages/api/**/*.{js,ts}']
+    file_must_match: ['\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|createClient\(|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(']
+    file_must_not_match:
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status\(401\)|\bauthorization\b|x-api-key|CRON_SECRET|verifyJwt|jwt\.verify'
+      - '(?i)webhook|stripe-signature|constructEvent|svix|checkout\.session\.completed|customer\.subscription\.|invoice\.pa(?:id|yment)'
+    pattern: 'export\s+default'
+    once_per_file: true
+tests:
+  vulnerable:
+    - name: app router
+      files:
+        app/api/admin/users/route.ts: |
+          import { createClient } from "@supabase/supabase-js";
+          const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+          export async function GET() {
+            const { data } = await admin.from("profiles").select("*");
+            return Response.json(data);
+          }
+    - name: pages router
+      files:
+        pages/api/delete-user.js: |
+          export default async function handler(req, res) {
+            await prisma.user.delete({ where: { id: req.query.id } });
+            res.json({ ok: true });
+          }
+  safe:
+    - name: checks the user
+      files:
+        app/api/orders/route.ts: |
+          export async function GET() {
+            const supabase = await createServerClient();
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("Unauthorized", { status: 401 });
+            const { data } = await supabase.from("orders").select("*").eq("user_id", user.id);
+            return Response.json(data);
+          }
+    - name: no data access
+      files:
+        app/api/health/route.ts: |
+          export function GET() { return Response.json({ ok: true }); }
+    - name: webhook handled by its own rule
+      files:
+        app/api/webhooks/stripe/route.ts: |
+          export async function POST(req: Request) {
+            const event = stripe.webhooks.constructEvent(await req.text(), sig, secret);
+            await admin.from("orders").update({ paid: true });
+          }

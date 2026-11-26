@@ -1,0 +1,73 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-001
+name: supabase-service-role-key
+severity: critical
+category: secrets
+title:
+  en: Supabase service_role key exposed
+  pt: Chave service_role do Supabase exposta
+explain:
+  en: >
+    The service_role key is the master key of your Supabase project: it skips
+    every Row Level Security policy. Anyone who finds it can read, change and
+    delete all data of all your users. It must only live on a server, never
+    in code that is committed or sent to the browser.
+  pt: >
+    A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora
+    todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
+    todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
+    nunca em código que vai para o git ou para o navegador.
+fix:
+  en: >
+    1) In Supabase, go to Project Settings > API keys and roll (rotate) the
+    service_role / secret key now. 2) Put the new key only in a server-side,
+    git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a
+    NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable
+    key plus RLS policies.
+  pt: >
+    1) No Supabase, vá em Project Settings > API keys e gere uma nova chave
+    service_role / secret agora. 2) Coloque a nova chave só numa variável de
+    ambiente do servidor, ignorada pelo git (SUPABASE_SERVICE_ROLE_KEY, nunca
+    com prefixo NEXT_PUBLIC_ ou VITE_). 3) No navegador, use a chave
+    anon/publishable junto com policies de RLS.
+references:
+  - https://supabase.com/docs/guides/api/api-keys
+autofix: secret-to-env
+detect:
+  - kind: secret
+    pattern: '(?P<secret>eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})'
+    jwt_role: service_role
+    env_name: SUPABASE_SERVICE_ROLE_KEY
+  - kind: secret
+    pattern: '\b(?P<secret>sb_secret_[A-Za-z0-9_-]{20,})'
+    env_name: SUPABASE_SECRET_KEY
+tests:
+  vulnerable:
+    - name: committed .env
+      files:
+        .env: |
+          SUPABASE_SERVICE_ROLE_KEY={{JWT:service_role}}
+    - name: hardcoded in server code
+      files:
+        lib/admin.ts: |
+          import { createClient } from "@supabase/supabase-js";
+          export const admin = createClient("https://abcdefghijklmnopqrst.supabase.co", "{{JWT:service_role}}");
+    - name: new secret key format in a built bundle
+      files:
+        dist/assets/index-3f9a.js: |
+          var e="sb_secret_{{FILL:40}}";fetch(u,{headers:{apikey:e}})
+  safe:
+    - name: anon key is public by design
+      files:
+        src/lib/supabase.ts: |
+          export const supabase = createClient(url, "{{JWT:anon}}");
+    - name: git-ignored .env.local
+      files:
+        .gitignore: |
+          .env*.local
+        .env.local: |
+          SUPABASE_SERVICE_ROLE_KEY={{JWT:service_role}}
+    - name: placeholder in .env.example
+      files:
+        .env.example: |
+          SUPABASE_SERVICE_ROLE_KEY=your-service-role-key

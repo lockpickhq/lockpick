@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-007
+name: aws-access-key
+severity: high
+category: secrets
+title:
+  en: AWS access key exposed
+  pt: Chave de acesso da AWS exposta
+explain:
+  en: >
+    AWS keys are hunted by bots that spin up crypto-mining servers on your
+    account within minutes. Depending on the permissions, attackers can also
+    read your S3 buckets and databases.
+  pt: >
+    Chaves da AWS são caçadas por robôs que ligam servidores de mineração na
+    sua conta em minutos. Dependendo das permissões, atacantes também leem
+    seus buckets S3 e bancos de dados.
+fix:
+  en: >
+    Deactivate and delete the key in AWS IAM, check CloudTrail and billing for
+    unknown activity, then create a new key with minimal permissions and keep
+    it in a server-only environment variable.
+  pt: >
+    Desative e apague a chave no AWS IAM, confira o CloudTrail e a fatura em
+    busca de uso desconhecido e crie outra chave com permissões mínimas,
+    guardada numa variável de ambiente só do servidor.
+references:
+  - https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+autofix: secret-to-env
+detect:
+  - kind: secret
+    pattern: '\b(?P<secret>(?:AKIA|ASIA)[0-9A-Z]{16})\b'
+    env_name: AWS_ACCESS_KEY_ID
+  - kind: secret
+    pattern: '(?i)aws_?secret_?access_?key["'']?\s*[=:]\s*["'']?(?P<secret>[A-Za-z0-9/+=]{40})\b'
+    min_entropy: 3.5
+    severity: critical
+    env_name: AWS_SECRET_ACCESS_KEY
+tests:
+  vulnerable:
+    - files:
+        lib/s3.ts: |
+          const s3 = new S3Client({ credentials: { accessKeyId: "AKIA{{FILLU:16}}", secretAccessKey: process.env.S }});
+    - files:
+        config.js: |
+          module.exports = { aws_secret_access_key: "{{FILL:40}}" };
+  safe:
+    - files:
+        lib/s3.ts: |
+          const s3 = new S3Client({ region: "us-east-1" });

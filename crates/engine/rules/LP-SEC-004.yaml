@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SEC-004
+name: openai-api-key
+severity: high
+category: secrets
+title:
+  en: OpenAI API key exposed
+  pt: Chave de API da OpenAI exposta
+explain:
+  en: >
+    With your OpenAI key, anyone can run models on your bill. Bots find leaked
+    keys within minutes and can burn thousands of dollars in a day. A key used
+    from the browser is always leaked: anyone can open DevTools and copy it.
+  pt: >
+    Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem
+    para você. Robôs acham chaves vazadas em minutos e podem gastar milhares
+    de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir
+    o DevTools e copiar.
+fix:
+  en: >
+    Revoke the key at platform.openai.com/api-keys, create a new one, keep it
+    in a server-only OPENAI_API_KEY variable and call OpenAI from a server
+    route that checks who is asking. Set a monthly spending limit.
+  pt: >
+    Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa
+    variável só do servidor (OPENAI_API_KEY) e chame a OpenAI por uma rota de
+    servidor que confere quem está pedindo. Defina um limite de gasto mensal.
+references:
+  - https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
+autofix: secret-to-env
+detect:
+  - kind: secret
+    pattern: '\b(?P<secret>sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}T3BlbkFJ[A-Za-z0-9_-]{20,}|sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,})'
+    env_name: OPENAI_API_KEY
+tests:
+  vulnerable:
+    - name: project key in server code
+      files:
+        app/api/chat/route.ts: |
+          const openai = new OpenAI({ apiKey: "sk-proj-{{FILL:64}}" });
+    - name: key in a Vite component (browser)
+      files:
+        vite.config.ts: |
+          export default {}
+        src/ai.ts: |
+          const key = "sk-proj-{{FILL:64}}";
+  safe:
+    - files:
+        app/api/chat/route.ts: |
+          const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });

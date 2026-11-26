@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-FB-001
+name: firestore-rules-open
+severity: critical
+category: firebase
+title:
+  en: Firestore security rules open to everyone
+  pt: Regras do Firestore abertas para todo mundo
+explain:
+  en: >
+    Your Firestore rules allow access without checking who is asking
+    (`if true`, no condition, or the 30-day "test mode" date). The Firebase
+    config in your site is public, so anyone can use it to read, overwrite
+    or delete every document.
+  pt: >
+    Suas regras do Firestore liberam acesso sem conferir quem está pedindo
+    (`if true`, sem condição, ou a data do "modo de teste" de 30 dias). A
+    configuração do Firebase no seu site é pública, então qualquer pessoa a
+    usa para ler, sobrescrever ou apagar todos os documentos.
+fix:
+  en: >
+    Require a signed-in user and check ownership, e.g.
+    `allow read, write: if request.auth != null && request.auth.uid == userId;`
+    inside `match /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
+  pt: >
+    Exija usuário logado e confira o dono, por exemplo
+    `allow read, write: if request.auth != null && request.auth.uid == userId;`
+    dentro de `match /users/{userId}`. Publique com
+    `firebase deploy --only firestore:rules`.
+references:
+  - https://firebase.google.com/docs/firestore/security/insecure-rules
+detect:
+  - kind: regex
+    files: ['**/firestore.rules', '**/*.rules']
+    file_must_match: ['cloud\.firestore']
+    pattern: 'allow\s+(?P<ops>[a-z ,]*\b(?:write|create|update|delete)\b[a-z ,]*?)\s*(?::\s*if\s+(?:true|request\.time\s*<\s*timestamp\.date\([^)]*\))\s*)?;'
+    message:
+      en: "Anyone can {ops} these documents."
+      pt: "Qualquer pessoa pode fazer {ops} nestes documentos."
+  - kind: regex
+    files: ['**/firestore.rules', '**/*.rules']
+    file_must_match: ['cloud\.firestore']
+    pattern: 'allow\s+(?P<ops>(?:read|get|list)(?:\s*,\s*(?:read|get|list))*)\s*(?::\s*if\s+(?:true|request\.time\s*<\s*timestamp\.date\([^)]*\))\s*)?;'
+    severity: high
+    message:
+      en: "Anyone can {ops} these documents."
+      pt: "Qualquer pessoa pode fazer {ops} nestes documentos."
+tests:
+  vulnerable:
+    - name: if true
+      files:
+        firestore.rules: |
+          rules_version = '2';
+          service cloud.firestore {
+            match /databases/{database}/documents {
+              match /{document=**} {
+                allow read, write: if true;
+              }
+            }
+          }
+    - name: test mode
+      files:
+        firestore.rules: |
+          service cloud.firestore {
+            match /databases/{database}/documents {
+              match /{document=**} {
+                allow read, write: if request.time < timestamp.date(2026, 1, 30);
+              }
+            }
+          }
+    - name: no condition
+      files:
+        firestore.rules: |
+          service cloud.firestore {
+            match /databases/{database}/documents {
+              match /posts/{id} { allow read; }
+            }
+          }
+  safe:
+    - files:
+        firestore.rules: |
+          rules_version = '2';
+          service cloud.firestore {
+            match /databases/{database}/documents {
+              match /users/{userId} {
+                allow read, write: if request.auth != null && request.auth.uid == userId;
+              }
+              match /{document=**} {
+                allow read, write: if false;
+              }
+            }
+          }

@@ -1,0 +1,57 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-f82v-jwr5-mffw",
+  "aliases": [
+    "CVE-2025-29927"
+  ],
+  "summary": "Authorization bypass in Next.js middleware",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "11.1.4"
+            },
+            {
+              "fixed": "12.3.5"
+            },
+            {
+              "introduced": "13.0.0"
+            },
+            {
+              "fixed": "13.5.9"
+            },
+            {
+              "introduced": "14.0.0"
+            },
+            {
+              "fixed": "14.2.25"
+            },
+            {
+              "introduced": "15.0.0"
+            },
+            {
+              "fixed": "15.2.3"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-f82v-jwr5-mffw"
+    }
+  ],
+  "database_specific": {
+    "severity": "CRITICAL",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}

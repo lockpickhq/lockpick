@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-gp8f-8m3g-qvj9",
+  "aliases": [
+    "CVE-2024-46982"
+  ],
+  "summary": "Next.js cache poisoning",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "13.5.1"
+            },
+            {
+              "fixed": "13.5.7"
+            },
+            {
+              "introduced": "14.0.0"
+            },
+            {
+              "fixed": "14.2.10"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-gp8f-8m3g-qvj9"
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}

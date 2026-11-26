@@ -1,0 +1,80 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SUPA-001
+name: supabase-table-without-rls
+severity: critical
+category: supabase
+title:
+  en: Supabase table without Row Level Security
+  pt: Tabela do Supabase sem Row Level Security (RLS)
+explain:
+  en: >
+    Supabase exposes every table in the `public` schema through its REST
+    API. The anon key that your frontend uses is public on purpose; RLS is
+    the only thing deciding which rows it may touch. With RLS off, anyone
+    can download, edit or delete the whole table with one HTTP request. This
+    is the hole behind most Lovable/Supabase data leaks.
+  pt: >
+    O Supabase expõe toda tabela do schema `public` pela API REST. A chave
+    anon que o seu frontend usa é pública de propósito; o RLS é a única coisa
+    que decide quais linhas ela pode tocar. Com o RLS desligado, qualquer
+    pessoa baixa, edita ou apaga a tabela inteira com uma requisição HTTP.
+    Esta é a falha por trás da maioria dos vazamentos de apps Lovable/Supabase.
+fix:
+  en: >
+    Run `alter table <table> enable row level security;` and add policies
+    that only let users reach their own rows, e.g.
+    `using ((select auth.uid()) = user_id)`. `lockpick fix` writes this
+    migration for you.
+  pt: >
+    Rode `alter table <tabela> enable row level security;` e crie policies
+    que só deixam cada usuário acessar as próprias linhas, por exemplo
+    `using ((select auth.uid()) = user_id)`. O `lockpick fix` escreve essa
+    migração para você.
+references:
+  - https://supabase.com/docs/guides/database/postgres/row-level-security
+  - https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+autofix: enable-rls
+detect:
+  - kind: builtin
+    name: supabase-rls
+tests:
+  vulnerable:
+    - name: never enabled
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (
+            id bigint generated always as identity primary key,
+            user_id uuid references auth.users not null,
+            total numeric
+          );
+    - name: disabled later
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table profiles (id uuid primary key references auth.users, name text);
+          alter table profiles enable row level security;
+        supabase/migrations/20240201000000_debug.sql: |
+          -- temporary, to debug the dashboard
+          alter table public.profiles disable row level security;
+  safe:
+    - name: enabled in a later migration
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (id bigint primary key, user_id uuid);
+        supabase/migrations/20240102000000_rls.sql: |
+          alter table "public"."orders" enable row level security;
+    - name: private schema and temp tables are not exposed
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create schema private;
+          create table private.audit (id bigint primary key);
+          create temporary table scratch (id int);
+    - name: revoked from anon
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.jobs (id bigint primary key);
+          revoke all on table public.jobs from anon, authenticated;
+    - name: dropped
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.tmp_import (id int);
+          drop table if exists public.tmp_import;

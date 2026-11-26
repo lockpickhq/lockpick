@@ -1,0 +1,75 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-9qr9-h5gf-34mp",
+  "aliases": [
+    "CVE-2025-66478"
+  ],
+  "summary": "Remote code execution in Next.js via React Server Components (React2Shell)",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "next"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "15.0.0"
+            },
+            {
+              "fixed": "15.0.5"
+            },
+            {
+              "introduced": "15.1.0"
+            },
+            {
+              "fixed": "15.1.9"
+            },
+            {
+              "introduced": "15.2.0"
+            },
+            {
+              "fixed": "15.2.6"
+            },
+            {
+              "introduced": "15.3.0"
+            },
+            {
+              "fixed": "15.3.6"
+            },
+            {
+              "introduced": "15.4.0"
+            },
+            {
+              "fixed": "15.4.8"
+            },
+            {
+              "introduced": "15.5.0"
+            },
+            {
+              "fixed": "15.5.7"
+            },
+            {
+              "introduced": "16.0.0"
+            },
+            {
+              "fixed": "16.0.7"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-9qr9-h5gf-34mp"
+    }
+  ],
+  "database_specific": {
+    "severity": "CRITICAL",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}

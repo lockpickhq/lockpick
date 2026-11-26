@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-CFG-003
+name: production-source-maps
+severity: low
+category: config
+title:
+  en: Source maps published in production
+  pt: Source maps publicados em produção
+explain:
+  en: >
+    Source maps rebuild your original, readable source code in the browser's
+    DevTools, with comments, internal API routes and business logic. That
+    makes it much easier to find the next hole.
+  pt: >
+    Source maps reconstroem o seu código original e legível no DevTools do
+    navegador, com comentários, rotas internas de API e regras de negócio.
+    Isso facilita muito achar a próxima falha.
+fix:
+  en: >
+    Turn them off for production (`productionBrowserSourceMaps: false` in
+    next.config, `build.sourcemap: false` or `"hidden"` in vite.config) and
+    upload maps privately to your error tracker if you need them.
+  pt: >
+    Desligue em produção (`productionBrowserSourceMaps: false` no next.config,
+    `build.sourcemap: false` ou `"hidden"` no vite.config) e envie os maps de
+    forma privada para a ferramenta de erros, se precisar.
+references:
+  - https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+  - https://vite.dev/config/build-options#build-sourcemap
+detect:
+  - kind: regex
+    files: ['**/next.config.{js,mjs,ts,cjs}']
+    pattern: 'productionBrowserSourceMaps\s*:\s*true'
+  - kind: regex
+    files: ['**/vite.config.{js,mjs,ts,mts,cjs}']
+    pattern: '\bsourcemap\s*:\s*(?:true|["'']inline["''])'
+tests:
+  vulnerable:
+    - files:
+        next.config.mjs: |
+          export default { productionBrowserSourceMaps: true };
+    - files:
+        vite.config.ts: |
+          export default defineConfig({ build: { sourcemap: true } });
+  safe:
+    - files:
+        vite.config.ts: |
+          export default defineConfig({ build: { sourcemap: "hidden" } });

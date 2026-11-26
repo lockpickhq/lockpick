@@ -1,0 +1,58 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-FB-002
+name: storage-rules-open
+severity: high
+category: firebase
+title:
+  en: Firebase Storage rules open to everyone
+  pt: Regras do Firebase Storage abertas para todo mundo
+explain:
+  en: >
+    Anyone can list and download the files your users uploaded (documents,
+    photos, invoices) or upload their own: your bucket becomes free hosting
+    for malware and you pay the bill.
+  pt: >
+    Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram
+    (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira
+    hospedagem grátis de malware e a conta vem para você.
+fix:
+  en: >
+    Scope files by user, e.g. `match /users/{uid}/{file=**} { allow read,
+    write: if request.auth != null && request.auth.uid == uid; }`, and limit
+    size and type with `request.resource.size` and `contentType`.
+  pt: >
+    Separe os arquivos por usuário, por exemplo `match /users/{uid}/{file=**}
+    { allow read, write: if request.auth != null && request.auth.uid == uid; }`,
+    e limite tamanho e tipo com `request.resource.size` e `contentType`.
+references:
+  - https://firebase.google.com/docs/storage/security
+detect:
+  - kind: regex
+    files: ['**/storage.rules', '**/*.rules']
+    file_must_match: ['firebase\.storage']
+    pattern: 'allow\s+(?P<ops>[a-z ,]+?)\s*(?::\s*if\s+(?:true|request\.time\s*<\s*timestamp\.date\([^)]*\))\s*)?;'
+    message:
+      en: "Anyone can {ops} these files."
+      pt: "Qualquer pessoa pode fazer {ops} nestes arquivos."
+tests:
+  vulnerable:
+    - files:
+        storage.rules: |
+          rules_version = '2';
+          service firebase.storage {
+            match /b/{bucket}/o {
+              match /{allPaths=**} {
+                allow read, write;
+              }
+            }
+          }
+  safe:
+    - files:
+        storage.rules: |
+          service firebase.storage {
+            match /b/{bucket}/o {
+              match /users/{uid}/{file=**} {
+                allow read, write: if request.auth != null && request.auth.uid == uid;
+              }
+            }
+          }

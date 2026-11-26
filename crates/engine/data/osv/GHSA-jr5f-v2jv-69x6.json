@@ -1,0 +1,45 @@
+{
+  "schema_version": "1.6.0",
+  "id": "GHSA-jr5f-v2jv-69x6",
+  "aliases": [
+    "CVE-2025-27152"
+  ],
+  "summary": "axios sends requests (and credentials) to absolute URLs, enabling SSRF",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "axios"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "0.30.0"
+            },
+            {
+              "introduced": "1.0.0"
+            },
+            {
+              "fixed": "1.8.2"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "references": [
+    {
+      "type": "ADVISORY",
+      "url": "https://github.com/advisories/GHSA-jr5f-v2jv-69x6"
+    }
+  ],
+  "database_specific": {
+    "severity": "HIGH",
+    "source": "lockpick curated snapshot 2026-11"
+  }
+}
