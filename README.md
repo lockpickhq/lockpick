@@ -1,4 +1,9 @@
-# lockpick
+<h1>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/brand/lockup-on-dark.svg">
+    <img alt="lockpick" src="apps/site/public/brand/lockup-on-light.svg" height="36">
+  </picture>
+</h1>
 
 **We pick your app's locks before attackers do.**
 
@@ -24,7 +29,7 @@ cargo run -- scan examples/vite-firebase-vulnerable
 ```
 
 ```text
-  ⟟ lockpick 0.1.0 · local scan · nothing leaves this machine
+  ▚ lockpick 0.1.0 · local scan · nothing leaves this machine
 
   ✓ Read your files                 14 files
   ✓ Checked your database           0 SQL files · 0 tables

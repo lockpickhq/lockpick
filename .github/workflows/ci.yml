@@ -61,3 +61,19 @@ jobs:
             target/release/lockpick
             target/release/lockpick.exe
           if-no-files-found: ignore
+
+  site:
+    name: site build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/site/package-lock.json
+      - run: npm ci
+      - run: npm run build

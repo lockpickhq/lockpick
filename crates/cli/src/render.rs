@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Terminal report, following the Lockpick brand (MARCA.md):
-//! brass for the brand and the next command, severity always as
+//! Terminal report, following the Lockpick brand: the Keyway mark written
+//! as ▚ in bold, brass for the next command, severity always as
 //! glyph + word + color (◆ critical, ● high, ▬ medium, ■ low, ✓ fixed), so
 //! meaning never depends on color (NO_COLOR keeps glyphs and words).
 
@@ -118,7 +118,7 @@ fn brand_line(out: &mut String, lang: Lang, what: &str) {
     let _ = writeln!(
         out,
         "\n  {} {}",
-        paint(brass().bold(), "⟟ lockpick"),
+        paint(bold(), "▚ lockpick"),
         paint(
             dim(),
             &format!(

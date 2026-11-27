@@ -91,3 +91,5 @@ Capturadas dos cabeçalhos e favicons dos três sites. Ficam em `public/brand-re
 **Regra comum:** um contêiner sólido, **um** elemento interno grande (pelo menos 25% da marca), uma cor e um wordmark pesado. É isso que faz as três funcionarem em 16 px. Por isso as opções antigas (traço fino, detalhes pequenos) pareciam genéricas.
 
 **Novas opções** (`scripts/build-logos.mjs`): Keyway (recomendada: bloco reto com o canal de chave em degrau), Keyway arredondada, Shear (bloco cortado na linha de corte, metade deslizada) e Open box (caixa isométrica com a tampa levantada). O wordmark novo é uma sans geométrica minúscula com traço 3.
+
+**Decisão (2026-11-26):** o dono escolheu a **Keyway**. As outras três opções e as imagens das marcas de referência saíram do site público. As capturas de comparação continuam em `capturas-comparacao/`.
