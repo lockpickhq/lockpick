@@ -1,0 +1,23 @@
+{
+  "version": "lockpick 0.1.0",
+  "capturedAt": "2026-11-26",
+  "commands": {
+    "scan-vulnerable": [
+      "scan",
+      "examples/next-supabase-vulnerable"
+    ],
+    "fix-vulnerable": [
+      "fix",
+      "examples/next-supabase-vulnerable",
+      "--dry-run"
+    ],
+    "scan-safe": [
+      "scan",
+      "examples/next-supabase-safe"
+    ],
+    "scan-firebase": [
+      "scan",
+      "examples/vite-firebase-vulnerable"
+    ]
+  }
+}

@@ -1,0 +1,1771 @@
+{
+  "opencode-1440": {
+    "title": "OpenCode | O agente de codificação de código aberto",
+    "bodyBg": "rgba(0, 0, 0, 0)",
+    "bodyColor": "rgb(255, 255, 255)",
+    "bodyFont": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Consolas\", \"OpenTUI Mono Courier\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "bodySize": "16px",
+    "h1": {
+      "tag": "H1",
+      "text": "O agente de codificação de código aberto",
+      "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+      "size": "40.5167px",
+      "weight": "400",
+      "lh": "42.5426px",
+      "ls": "-1.2155px",
+      "color": "rgb(250, 250, 250)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Produtos",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "22.5px",
+        "weight": "400",
+        "lh": "36px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "O que é OpenCode?",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Comece agora",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Use suas assinaturas",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Traga suas ferramentas",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Código aberto",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Console",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "22.1px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "CONSOLE",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "17px",
+        "weight": "400",
+        "lh": "20.4px",
+        "ls": "1.02px",
+        "color": "rgb(143, 143, 143)"
+      }
+    ],
+    "topFonts": [
+      [
+        "OpenTUI Mono 15px 400",
+        43
+      ],
+      [
+        "Inter 15px 400",
+        28
+      ],
+      [
+        "Inter 18px 400",
+        23
+      ],
+      [
+        "OpenTUI Mono 17px 400",
+        15
+      ],
+      [
+        "Inter 14px 500",
+        12
+      ],
+      [
+        "Inter 15px 500",
+        12
+      ],
+      [
+        "OpenTUI Mono 63.36px 400",
+        10
+      ],
+      [
+        "Inter 14px 400",
+        3
+      ],
+      [
+        "OpenTUI Mono 40.5167px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 22.5px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 17.55px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 14px 500",
+        1
+      ],
+      [
+        "OpenTUI Mono 28px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 15px 500",
+        1
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(22, 22, 22)",
+        15
+      ],
+      [
+        "rgb(250, 250, 250)",
+        9
+      ],
+      [
+        "rgba(0, 0, 0, 0.6)",
+        5
+      ],
+      [
+        "rgb(36, 36, 36)",
+        3
+      ],
+      [
+        "rgb(12, 12, 12)",
+        2
+      ],
+      [
+        "rgb(26, 26, 26)",
+        1
+      ],
+      [
+        "rgb(59, 92, 246)",
+        1
+      ]
+    ],
+    "gradients": 0,
+    "radii": [
+      [
+        "0px",
+        277
+      ],
+      [
+        "50%",
+        3
+      ],
+      [
+        "3px",
+        1
+      ]
+    ],
+    "commonWidths": [
+      [
+        "943",
+        3
+      ],
+      [
+        "1110",
+        2
+      ],
+      [
+        "623",
+        1
+      ],
+      [
+        "649",
+        1
+      ],
+      [
+        "865",
+        1
+      ],
+      [
+        "1134",
+        1
+      ]
+    ],
+    "videos": 8,
+    "imgs": 46,
+    "pres": 0,
+    "svgs": 109,
+    "sections": 9,
+    "height": 4677,
+    "nav": [
+      "[0]Docs",
+      "[0]Produto",
+      "[0]Dados",
+      "[0]Console",
+      "[0]Modelos",
+      "[0]Assinaturas",
+      "[0]Enterprise",
+      "[]Changelog",
+      "[]GitHub (abre em uma nova aba)",
+      "[]\nDocs",
+      "[]\nProduto",
+      "[]\nDados",
+      "[]\nConsole"
+    ],
+    "textCenter": "0/35",
+    "prefersColor": true,
+    "textSample": "Pular para o conteúdo\n[]\nDocs\n[]\nProduto\n[]\nDados\n[]\nConsole\n[]\nModelos\n[]\nAssinaturas\n[]\nEnterprise\nO agente de codificação de código aberto\n\nComece com modelos grátis ou use qualquer um de mais de 200 provedores. O OpenCode roda na sua máquina, e você pode usá-lo no desktop, no terminal, no celular ou no seu próprio código.\n\nA escolha de 22M+ devs\n\nProdutos\nDesktop\n\nSessões, abas, diffs, navegador integrado e extensões no macOS, Windows e Linux.\n\nBaixar para Windows\nTerminal\n\nUma interface de terminal rápida que funciona em qualquer shell, editor ou servidor remoto.\n\nInstalar\nMobile\n\nInicie, conduza e aprove sessões pelo celular, onde você estiver.\n\nBaixar\nSDK\n\nControle o OpenCode pelos seus scripts, jobs de CI e ferramentas.\n\nVer docs\nO que é OpenCode?\n\nOpenCode é um agente de programação de código aberto. Use no app desktop, no terminal, no celular ou no seu próprio código com o SDK. Leia a documentação.\n\nTodo modelo\nMais de 200 provedores de LLM via Models.dev, incluindo modelos locais\nTodo aparelho\nUm app desktop, uma interface de terminal, um app mobile e um SDK para suas ferramentas\nMultissessão\nInicie vários agentes em paralelo no mesmo projeto\nPlugins\nEscreva plugins para reagir a eventos e estender o OpenCode com sua própria lógica\nServidores MCP\nConecte servidores MCP locais e remotos para dar novas ferramentas aos agentes\nAgentes próprios\nCrie agentes especializados com seus próprios prompts, modelos e ferramentas\nSkills de agente\nEnsine fluxos de trabalho reutilizáveis aos agentes com arquivos SKILL.md\nComandos próprios\nTransforme tarefas repetitivas em comandos de barra para rodar quando quiser\nPermissões\nEscolha quais ações rodam sozinhas e quais precisam da sua aprovação\nDesfazer e refazer\nReverta mudanças recentes nos seus arquivos e na conversa com /undo\nComece agora\n\nO jeito mais fácil de começar é baixar o OpenCode e usar os modelos grátis. Não precisa de conta. Para mais, traga sua própria assinatura ou use o OpenCode Go.\n\n01\nBaixe\n\nDesktop, terminal ou mobile.\n\nBaixar para Windows\n02\nUse modelos grátis\n\nO OpenCode vem com um conjunto de modelos grátis. Não precisa de conta.\n\nModelos grátis\n03\nAdicione modelos\n\nTraga sua própria assinatura ou use os modelos selecionados do OpenCode Go a partir de US$ 10/mês.\n\nOpenCode Go\nUse suas assinaturas\n\nUse as assinaturas que você já tem. Entre com ChatGPT Plus ou Pro, ou com GitHub Copilot. Ou use uma assinatura OpenCode.\n\nTraga suas ferramentas\n\nConecte os serviços que você já usa com servidor"
+  },
+  "opencode-390": {
+    "title": "OpenCode | O agente de codificação de código aberto",
+    "bodyBg": "rgba(0, 0, 0, 0)",
+    "bodyColor": "rgb(255, 255, 255)",
+    "bodyFont": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Consolas\", \"OpenTUI Mono Courier\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, \"Liberation Mono\", \"Courier New\", monospace",
+    "bodySize": "16px",
+    "h1": {
+      "tag": "H1",
+      "text": "O agente de codificação de código aberto",
+      "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+      "size": "39.2px",
+      "weight": "400",
+      "lh": "41.16px",
+      "ls": "-1.176px",
+      "color": "rgb(250, 250, 250)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Produtos",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "25.5px",
+        "weight": "400",
+        "lh": "39.525px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "O que é OpenCode?",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Comece agora",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Use suas assinaturas",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Traga suas ferramentas",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Código aberto",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "Console",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "23.4px",
+        "ls": "normal",
+        "color": "rgb(250, 250, 250)"
+      },
+      {
+        "tag": "H2",
+        "text": "CONSOLE",
+        "font": "\"OpenTUI Mono\", \"OC Arabic\", \"OC Thai\", \"OpenTUI Mono Menlo\", \"OpenTUI Mono Cons",
+        "size": "18px",
+        "weight": "400",
+        "lh": "21.6px",
+        "ls": "1.08px",
+        "color": "rgb(143, 143, 143)"
+      }
+    ],
+    "topFonts": [
+      [
+        "OpenTUI Mono 16px 400",
+        29
+      ],
+      [
+        "Inter 17px 400",
+        28
+      ],
+      [
+        "OpenTUI Mono 18px 400",
+        15
+      ],
+      [
+        "OpenTUI Mono 19px 400",
+        14
+      ],
+      [
+        "Inter 16px 500",
+        13
+      ],
+      [
+        "OpenTUI Mono 39.2px 400",
+        11
+      ],
+      [
+        "Inter 19px 400",
+        10
+      ],
+      [
+        "Inter 16px 400",
+        7
+      ],
+      [
+        "Inter 20px 400",
+        3
+      ],
+      [
+        "Inter 14px 400",
+        3
+      ],
+      [
+        "OpenTUI Mono 25.5px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 19.89px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 22px 400",
+        1
+      ],
+      [
+        "OpenTUI Mono 16px 500",
+        1
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(22, 22, 22)",
+        11
+      ],
+      [
+        "rgb(250, 250, 250)",
+        7
+      ],
+      [
+        "rgb(12, 12, 12)",
+        4
+      ],
+      [
+        "rgba(0, 0, 0, 0.6)",
+        3
+      ],
+      [
+        "rgb(36, 36, 36)",
+        3
+      ],
+      [
+        "rgb(26, 26, 26)",
+        1
+      ],
+      [
+        "rgb(59, 92, 246)",
+        1
+      ]
+    ],
+    "gradients": 0,
+    "radii": [
+      [
+        "0px",
+        246
+      ],
+      [
+        "50%",
+        3
+      ],
+      [
+        "3px",
+        1
+      ]
+    ],
+    "commonWidths": [],
+    "videos": 8,
+    "imgs": 46,
+    "pres": 0,
+    "svgs": 83,
+    "sections": 9,
+    "height": 5993,
+    "nav": [
+      "[]Changelog",
+      "[]GitHub (abre em uma nova aba)",
+      "[0]Docs",
+      "[0]Produto",
+      "[0]Dados",
+      "[0]Console"
+    ],
+    "textCenter": "0/35",
+    "prefersColor": true,
+    "textSample": "Pular para o conteúdo\nO agente de codificação de código aberto\n\nComece com modelos grátis ou use qualquer um de mais de 200 provedores. O OpenCode roda na sua máquina, e você pode usá-lo no desktop, no terminal, no celular ou no seu próprio código.\n\nA escolha de 22M+ devs\n\nProdutos\nMobile\n\nInicie, conduza e aprove sessões pelo celular, onde você estiver.\n\nBaixar para iPhone\nDesktop\n\nSessões, abas, diffs, navegador integrado e extensões no macOS, Windows e Linux.\n\nDownload\nTerminal\n\nUma interface de terminal rápida que funciona em qualquer shell, editor ou servidor remoto.\n\nInstalar\nSDK\n\nControle o OpenCode pelos seus scripts, jobs de CI e ferramentas.\n\nVer docs\nO que é OpenCode?\n\nOpenCode é um agente de programação de código aberto. Use no app desktop, no terminal, no celular ou no seu próprio código com o SDK. Leia a documentação.\n\nTodo modelo\nTodo aparelho\nMultissessão\nPlugins\nServidores MCP\nAgentes próprios\nSkills de agente\nComandos próprios\nPermissões\nDesfazer e refazer\nComece agora\n\nO jeito mais fácil de começar é baixar o OpenCode e usar os modelos grátis. Não precisa de conta. Para mais, traga sua própria assinatura ou use o OpenCode Go.\n\n01\nBaixe\n\nDesktop, terminal ou mobile.\n\nBaixar para iPhone\n02\nUse modelos grátis\n\nO OpenCode vem com um conjunto de modelos grátis. Não precisa de conta.\n\nModelos grátis\n03\nAdicione modelos\n\nTraga sua própria assinatura ou use os modelos selecionados do OpenCode Go a partir de US$ 10/mês.\n\nOpenCode Go\nUse suas assinaturas\n\nUse as assinaturas que você já tem. Entre com ChatGPT Plus ou Pro, ou com GitHub Copilot. Ou use uma assinatura OpenCode.\n\nTraga suas ferramentas\n\nConecte os serviços que você já usa com servidores MCP, estenda o OpenCode com plugins e ensine seus fluxos de trabalho aos agentes com skills.\n\nGitHub\nLinear\nFigma\nSentry\nNotion\nSlack\nSupabase\nStripe\nCódigo aberto\n\nCom mais de 220,000 estrelas no GitHub, 1,000+ colaboradores e mais de 20,000 commits, OpenCode é usado e confiado por mais de 22M desenvolvedores todos os meses.\n\nEstrelas do GitHub\n2\n2\n9\nK\nColaboradores\n1\nK\n+\nDevs por mês\n2\n2\nM\nColaboradores do OpenCode\n\nLicença MIT\n(abre em uma nova aba)\n. Feito de forma aberta pela Anomaly\n(abre em uma nova aba)\n e por 1,102 colaboradores\n(abre em uma nova aba)\n.\n\nDar estrela no GitHub\n, 229,147 estrelas\n(abre em uma nova aba)\nContribuir\n(abre em uma nova aba)\nCONSOLE\nTudo o que você precisa para trabalhar com IA\n\nInferência de alta qualidade para modelos de fronteira e de pesos abertos, assinaturas bar"
+  },
+  "cursor-1440": {
+    "title": "AI Coding Agent for Building Ambitious Software | Cursor",
+    "bodyBg": "rgb(20, 18, 11)",
+    "bodyColor": "rgb(237, 236, 236)",
+    "bodyFont": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "bodySize": "16px",
+    "h1": {
+      "tag": "H1",
+      "text": "Cursor é seu agente de programação para desenvolver software de alto impacto.",
+      "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+      "size": "26px",
+      "weight": "400",
+      "lh": "32.5px",
+      "ls": "-0.325px",
+      "color": "rgb(237, 236, 236)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Usado todos os dias por equipes que criam software de classe mundial",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "14px",
+        "weight": "400",
+        "lh": "21px",
+        "ls": "0.14px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Mission Control Interface",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "20px",
+        "weight": "700",
+        "lh": "31px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Trigger",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "View Behavior",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "#feature-realtime-sync",
+        "font": "Lato, \"Lato Fallback\"",
+        "size": "16px",
+        "weight": "600",
+        "lh": "21.3333px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "A nova forma de construir software.",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "36px",
+        "weight": "400",
+        "lh": "43.2px",
+        "ls": "-0.72px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Mantenha-se na vanguarda",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "22px",
+        "weight": "400",
+        "lh": "28.6px",
+        "ls": "-0.11px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "All Repos",
+        "font": "system-ui",
+        "size": "19px",
+        "weight": "510",
+        "lh": "20.9px",
+        "ls": "-0.26px",
+        "color": "rgba(255, 255, 255, 0.86)"
+      },
+      {
+        "tag": "H2",
+        "text": "Changelog",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "22px",
+        "weight": "400",
+        "lh": "28.6px",
+        "ls": "-0.11px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Destaques recentes",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "22px",
+        "weight": "400",
+        "lh": "28.6px",
+        "ls": "-0.11px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Experimente o Cursor agora.",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "72px",
+        "weight": "400",
+        "lh": "79.2px",
+        "ls": "-2.16px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Centro de preferências de privacidade",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "16px",
+        "weight": "700",
+        "lh": "24px",
+        "ls": "normal",
+        "color": "rgb(255, 255, 255)"
+      }
+    ],
+    "topFonts": [
+      [
+        "berkeleyMono 12px 400",
+        184
+      ],
+      [
+        "CursorGothic 14px 400",
+        122
+      ],
+      [
+        "system-ui 12px 400",
+        94
+      ],
+      [
+        "CursorGothic 16px 400",
+        69
+      ],
+      [
+        "EB Garamond 17.28px 400",
+        31
+      ],
+      [
+        "system-ui 13px 400",
+        31
+      ],
+      [
+        "system-ui 11px 400",
+        27
+      ],
+      [
+        "system-ui 12px 500",
+        16
+      ],
+      [
+        "CursorGothic 22px 400",
+        12
+      ],
+      [
+        "CursorIcons16 14px 400",
+        9
+      ],
+      [
+        "system-ui 14px 400",
+        7
+      ],
+      [
+        "system-ui 11px 500",
+        6
+      ],
+      [
+        "CursorGothic 12px 400",
+        6
+      ],
+      [
+        "berkeleyMono 13px 400",
+        6
+      ],
+      [
+        "berkeleyMono 12px 700",
+        4
+      ],
+      [
+        "Lato 12px 400",
+        4
+      ],
+      [
+        "Lato 14px 600",
+        4
+      ],
+      [
+        "Lato 14px 400",
+        4
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(237, 236, 236)",
+        74
+      ],
+      [
+        "rgb(27, 25, 19)",
+        59
+      ],
+      [
+        "rgb(20, 18, 11)",
+        37
+      ],
+      [
+        "rgb(38, 36, 30)",
+        12
+      ],
+      [
+        "rgb(0, 0, 0)",
+        11
+      ],
+      [
+        "rgb(32, 30, 24)",
+        9
+      ],
+      [
+        "rgb(43, 41, 35)",
+        5
+      ],
+      [
+        "rgb(38, 38, 38)",
+        5
+      ],
+      [
+        "oklab(0.943853 0.00107113 0.000336707 / 0.2)",
+        3
+      ],
+      [
+        "rgb(192, 133, 50)",
+        2
+      ]
+    ],
+    "gradients": 22,
+    "radii": [
+      [
+        "0px",
+        141
+      ],
+      [
+        "4px",
+        75
+      ],
+      [
+        "3.35544e+07px",
+        36
+      ],
+      [
+        "2px",
+        17
+      ],
+      [
+        "8px",
+        15
+      ],
+      [
+        "12px",
+        7
+      ],
+      [
+        "10px",
+        7
+      ],
+      [
+        "6px",
+        1
+      ]
+    ],
+    "commonWidths": [
+      [
+        "1300",
+        9
+      ],
+      [
+        "1080",
+        6
+      ],
+      [
+        "658",
+        3
+      ],
+      [
+        "1064",
+        2
+      ],
+      [
+        "860",
+        1
+      ]
+    ],
+    "videos": 1,
+    "imgs": 28,
+    "pres": 3,
+    "svgs": 68,
+    "sections": 18,
+    "height": 8350,
+    "nav": [
+      "Pular para o conteúdo",
+      "Cursor",
+      "Modelos",
+      "Produto",
+      "Empresas",
+      "Preços"
+    ],
+    "textCenter": "3/39",
+    "prefersColor": true,
+    "textSample": "Pular para o conteúdo\nCursor\nModelos\n↓\nProduto\n↓\nEmpresas\nPreços\nRecursos\n↓\nFazer login\nFale com vendas\nBaixar\nCursor é seu agente de programação para desenvolver software de alto impacto.\nBaixar para Windows\n⤓\nSolicite uma demonstração\n→\nThis element contains an interactive demo for sighted users showing multiple Cursor interfaces: Cursor Desktop interface, Cursor CLI interface. The interface is displayed over a subtle, solid brand background.\nCursor Desktop\nAssine o Cursor\nEM ANDAMENTO 1\nPlanejar Mission Control\nGenerating plan\nPRONTO PARA REVISÃO 4\nConstruir landing page\nnow\nPronto. As fontes são pré-carregadas no head, o CSS crítico está inline, e adicionei uma tag meta de color-scheme para q\nExperimentos com MNIST no PyTorch\n10m\nExperimentos com MNIST no PyTorch\nConfigure regras do Cursor para o Dashboard\n30m\nConfigure regras do Cursor para o Dashboard\nFerramentas de bioinformática\n45m\n+135\n-21\n·\nFerramentas de bioinformática\nhttp://localhost:3000\nAcme Labs\n\nSoftware creation is changing. We are a group of researchers, engineers, and technologists inventing at the edge of what's useful and possible.\n\nWe have much to learn, try, and build.\n\nSee projects\nJoin our team →\n2026\tSecure codebase indexing\tPublished\n2026\tSemantic search\tPublished\n2025\tReinforcement learning\tPublished\n2024\tShadow workspaces\tPublished\n2024\tMulti-agent collaboration\tPublished\n2023\tContext-aware completions\tPublished\n2023\tIntelligent code navigation\tPublished\n2022\tFast inference optimization\tPublished\n2022\tLanguage model fine-tuning\tPublished\nIntroParagraph · p\nConstruir landing page\ncrie uma landing page com base na documentação anexada explicando o que fazemos\nPensando\npor 4s\nLeu\nAppManager.tsx\nPesquisou\npadrões de Exposé\nfeature-prd.md+68\nEsbocei as etapas de implementação em feature-prd.md. Algumas perguntas rápidas antes de eu começar a desenvolver:\nLeu\nabout-acme.md\nLeu\nbrand-guidelines.pdf\nPensando\npor 6s\nVou criar uma landing page minimalista, com tipografia serifada, que combine com a voz da sua marca.\napp/page.tsx+52-0\napp/globals.css+18-0\nPronto. As fontes são pré-carregadas no head, o CSS crítico está inline, e adicionei uma tag meta de color-scheme para que o modo escuro renderize instantaneamente, sem flash. Primeira renderização em 280 ms.\nAgent\nGrok 4.7\nCursor CLI\nObter a CLI\nAgente Cursor\n~/cursor/cursor-web\nFerramentas de bioinformática\nAdicione alinhamento com gaps afins. Só temos o alinhamento NW básico, mas preciso do algoritmo de Gotoh para lidar melhor com i"
+  },
+  "cursor-390": {
+    "title": "AI Coding Agent for Building Ambitious Software | Cursor",
+    "bodyBg": "rgb(20, 18, 11)",
+    "bodyColor": "rgb(237, 236, 236)",
+    "bodyFont": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, Arial, sans-serif",
+    "bodySize": "15px",
+    "h1": {
+      "tag": "H1",
+      "text": "Cursor é seu agente de programação para desenvolver software de alto impacto.",
+      "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+      "size": "24.375px",
+      "weight": "400",
+      "lh": "30.4688px",
+      "ls": "-0.304688px",
+      "color": "rgb(237, 236, 236)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Mission Control Interface",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "20px",
+        "weight": "700",
+        "lh": "31px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Trigger",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "View Behavior",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Usado todos os dias por equipes que criam software de classe mundial",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "13.125px",
+        "weight": "400",
+        "lh": "19.6875px",
+        "ls": "0.13125px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Mission Control Interface",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "20px",
+        "weight": "700",
+        "lh": "31px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Trigger",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "View Behavior",
+        "font": "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Helvetica Neue\", Aria",
+        "size": "14px",
+        "weight": "600",
+        "lh": "21.7px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "#feature-realtime-sync",
+        "font": "Lato, \"Lato Fallback\"",
+        "size": "15px",
+        "weight": "600",
+        "lh": "19.9999px",
+        "ls": "normal",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "A nova forma de construir software.",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "33.75px",
+        "weight": "400",
+        "lh": "40.5px",
+        "ls": "-0.675px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "Mantenha-se na vanguarda",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "20.625px",
+        "weight": "400",
+        "lh": "26.8125px",
+        "ls": "-0.103125px",
+        "color": "rgb(237, 236, 236)"
+      },
+      {
+        "tag": "H2",
+        "text": "All Repos",
+        "font": "system-ui",
+        "size": "19px",
+        "weight": "510",
+        "lh": "20.9px",
+        "ls": "-0.26px",
+        "color": "rgba(255, 255, 255, 0.86)"
+      },
+      {
+        "tag": "H2",
+        "text": "Changelog",
+        "font": "CursorGothic, \"CursorGothic Fallback\", system-ui, \"Helvetica Neue\", Helvetica, A",
+        "size": "20.625px",
+        "weight": "400",
+        "lh": "26.8125px",
+        "ls": "-0.103125px",
+        "color": "rgb(237, 236, 236)"
+      }
+    ],
+    "topFonts": [
+      [
+        "CursorGothic 15px 400",
+        145
+      ],
+      [
+        "berkeleyMono 11.25px 400",
+        142
+      ],
+      [
+        "berkeleyMono 12px 400",
+        42
+      ],
+      [
+        "system-ui 12px 400",
+        37
+      ],
+      [
+        "system-ui 13px 400",
+        33
+      ],
+      [
+        "system-ui 11.25px 400",
+        31
+      ],
+      [
+        "system-ui 10.3125px 400",
+        28
+      ],
+      [
+        "system-ui 14px 400",
+        14
+      ],
+      [
+        "CursorGothic 13.125px 400",
+        12
+      ],
+      [
+        "system-ui 11.25px 500",
+        11
+      ],
+      [
+        "CursorGothic 33.75px 400",
+        9
+      ],
+      [
+        "system-ui 14px 600",
+        9
+      ],
+      [
+        "system-ui 5px 400",
+        9
+      ],
+      [
+        "system-ui 12.1875px 400",
+        9
+      ],
+      [
+        "system-ui 11px 400",
+        8
+      ],
+      [
+        "system-ui 12px 500",
+        6
+      ],
+      [
+        "berkeleyMono 13px 400",
+        5
+      ],
+      [
+        "berkeleyMono 11.25px 700",
+        4
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(237, 236, 236)",
+        121
+      ],
+      [
+        "rgb(27, 25, 19)",
+        61
+      ],
+      [
+        "rgb(20, 18, 11)",
+        37
+      ],
+      [
+        "rgb(0, 0, 0)",
+        11
+      ],
+      [
+        "rgb(38, 36, 30)",
+        10
+      ],
+      [
+        "rgb(32, 30, 24)",
+        8
+      ],
+      [
+        "rgba(255, 255, 255, 0.06)",
+        7
+      ],
+      [
+        "rgb(43, 41, 35)",
+        5
+      ],
+      [
+        "rgb(38, 38, 38)",
+        5
+      ],
+      [
+        "rgb(192, 133, 50)",
+        4
+      ]
+    ],
+    "gradients": 22,
+    "radii": [
+      [
+        "0px",
+        147
+      ],
+      [
+        "4px",
+        47
+      ],
+      [
+        "3.35544e+07px",
+        34
+      ],
+      [
+        "3.75px",
+        23
+      ],
+      [
+        "2px",
+        17
+      ],
+      [
+        "8px",
+        9
+      ],
+      [
+        "10px",
+        7
+      ],
+      [
+        "12px",
+        6
+      ]
+    ],
+    "commonWidths": [
+      [
+        "1080",
+        6
+      ],
+      [
+        "1065",
+        2
+      ],
+      [
+        "860",
+        1
+      ]
+    ],
+    "videos": 1,
+    "imgs": 28,
+    "pres": 3,
+    "svgs": 78,
+    "sections": 18,
+    "height": 10367,
+    "nav": [
+      "Pular para o conteúdo",
+      "Cursor",
+      "Modelos",
+      "Grok",
+      "Evals",
+      "Produto",
+      "Agente",
+      "Nuvem",
+      "Grok Bot ↗",
+      "dispositivos móveis",
+      "Automações",
+      "CLI",
+      "Marketplace ↗",
+      "Revisão",
+      "Empresas",
+      "Preços"
+    ],
+    "textCenter": "3/44",
+    "prefersColor": true,
+    "textSample": "Pular para o conteúdo\nCursor\nModelos\n →\nProduto\n →\nEmpresas\nPreços\nRecursos\n →\nFazer login\nCursor é seu agente de programação para desenvolver software de alto impacto.\nPrimeiros passos\n→\nThis element contains an interactive demo for sighted users showing multiple Cursor interfaces: Cursor Desktop interface, Cursor CLI interface. The interface is displayed over a subtle, solid brand background.\nCursor Desktop\nPRONTO PARA REVISÃO 5\nConstruir landing page\nnow\nPronto. As fontes são pré-carregadas no head, o CSS crítico está inline, e adicionei uma tag meta de color-scheme para q\nPlanejar Mission Control\nnow\n+20\n-3\n·\nEsbocei as etapas de implementação em `feature-prd.md`. Algumas perguntas rápidas antes de eu começar a desenvolver:\nExperimentos com MNIST no PyTorch\n10m\nExperimentos com MNIST no PyTorch\nConfigure regras do Cursor para o Dashboard\n30m\nConfigure regras do Cursor para o Dashboard\nFerramentas de bioinformática\n45m\n+135\n-21\n·\nFerramentas de bioinformática\nfeature-prd.md\npresence.ts\nPlans\nfeature-prd.md\nGrok 4.7\nBuild\nMission Control Interface\n\nA grid view of all open windows as scaled previews, allowing quick selection to bring any window to front.\n\nTrigger\n\nMenu item in MenuBar.tsx (View > Mission Control), hotkey F3, or double-tap desktop.\n\nView Behavior\n\nOverlay existing windows into a grid of live previews with spring-based layout animations and shared element transitions.\n\n3 Tasks\nAdd multiplayer mode to useAppStore.ts\nCreate a new MissionControlView.tsx component\nUpdate AppManager.tsx to apply expose modes.\nAdd a task, ⌘K to generate...\nPlanejar Mission Control\nvamos construir uma interface de Mission Control, semelhante ao gerenciador de janelas no estilo Exposé do macOS\nPensando\npor 4s\nLeu\nAppManager.tsx\nPesquisou\npadrões de Exposé\nfeature-prd.md+68\nEsbocei as etapas de implementação em feature-prd.md. Algumas perguntas rápidas antes de eu começar a desenvolver:\nPerguntas\nHow should Mission Control be triggered?\n1\nGesture (swipe up with 3 fingers)\n2\nKeyboard shortcut (e.g., F3 or Cmd+F3)\n3\nBoth keyboard and button\nPular\nContinuar\nPlan\nGrok 4.7\nCursor CLI\nAgente Cursor\n~/cursor/cursor-web\nFerramentas de bioinformática\nAdicione alinhamento com gaps afins. Só temos o alinhamento NW básico, mas preciso do algoritmo de Gotoh para lidar melhor com indels. Corrija também o parser FASTA.\n⬢\nPensando por 5s\n⬢\nleu bio/sequence_alignment.py, bio/fasta.py, bio/translate.py\n⬢\nPesquisar por 'implementação do algoritmo de Gotoh em Python'\nVou adicionar o al"
+  },
+  "openbot-1440": {
+    "title": "OpenBot: uma equipe de agentes de IA no seu computador",
+    "bodyBg": "rgb(26, 26, 26)",
+    "bodyColor": "rgb(255, 255, 255)",
+    "bodyFont": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Arabic\", sans-serif",
+    "bodySize": "16px",
+    "h1": {
+      "tag": "H1",
+      "text": "Conheça o\nOpenBot",
+      "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+      "size": "104px",
+      "weight": "500",
+      "lh": "99.84px",
+      "ls": "-6.76px",
+      "color": "rgb(255, 255, 255)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Prévia interativa do app OpenBot",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "16px",
+        "weight": "400",
+        "lh": "24px",
+        "ls": "normal",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Seus agentes trabalham juntos.",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "64px",
+        "weight": "500",
+        "lh": "64px",
+        "ls": "-3.52px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "O que o OpenBot faz",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "64px",
+        "weight": "500",
+        "lh": "64px",
+        "ls": "-3.52px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Gratuito para uso pessoal",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "19px",
+        "weight": "500",
+        "lh": "26.6px",
+        "ls": "-0.19px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "OpenBot para Equipes",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "64px",
+        "weight": "500",
+        "lh": "64px",
+        "ls": "-3.52px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Perguntas",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "64px",
+        "weight": "500",
+        "lh": "64px",
+        "ls": "-3.52px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Baixe o OpenBot",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "64px",
+        "weight": "500",
+        "lh": "64px",
+        "ls": "-3.52px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Conheça seu primeiro colega",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "56px",
+        "weight": "500",
+        "lh": "58.24px",
+        "ls": "-3.08px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "PRODUTO",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "RECURSOS",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "PROVEDORES",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "COMPARAR",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      }
+    ],
+    "topFonts": [
+      [
+        "Inter Variable 14px 400",
+        62
+      ],
+      [
+        "Inter Variable 12px 400",
+        41
+      ],
+      [
+        "Inter Variable 14px 500",
+        39
+      ],
+      [
+        "Inter Variable 13px 500",
+        33
+      ],
+      [
+        "Inter Variable 15px 400",
+        27
+      ],
+      [
+        "Inter Variable 16px 400",
+        24
+      ],
+      [
+        "Inter Variable 15px 500",
+        19
+      ],
+      [
+        "Inter Variable 14px 600",
+        15
+      ],
+      [
+        "Inter Variable 11px 500",
+        13
+      ],
+      [
+        "ui-monospace 10px 600",
+        9
+      ],
+      [
+        "Inter Variable 18px 500",
+        9
+      ],
+      [
+        "Inter Variable 64px 500",
+        8
+      ],
+      [
+        "Inter Variable 13px 600",
+        7
+      ],
+      [
+        "Inter Variable 19px 400",
+        6
+      ],
+      [
+        "Inter Variable 24px 600",
+        6
+      ],
+      [
+        "Inter Variable 13px 400",
+        6
+      ],
+      [
+        "Inter Variable 15px 600",
+        5
+      ],
+      [
+        "Inter Variable 12.5px 500",
+        5
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(26, 26, 26)",
+        16
+      ],
+      [
+        "rgb(33, 33, 33)",
+        11
+      ],
+      [
+        "rgba(255, 255, 255, 0.02)",
+        10
+      ],
+      [
+        "rgb(240, 240, 240)",
+        6
+      ],
+      [
+        "rgba(255, 255, 255, 0.07)",
+        4
+      ],
+      [
+        "rgba(255, 255, 255, 0.024)",
+        1
+      ],
+      [
+        "rgba(22, 22, 22, 0.8)",
+        1
+      ],
+      [
+        "color(srgb 1 1 1 / 0.42)",
+        1
+      ],
+      [
+        "rgb(214, 173, 242)",
+        1
+      ],
+      [
+        "rgb(97, 201, 133)",
+        1
+      ]
+    ],
+    "gradients": 102,
+    "radii": [
+      [
+        "0px",
+        62
+      ],
+      [
+        "12px",
+        48
+      ],
+      [
+        "4px",
+        48
+      ],
+      [
+        "999px",
+        38
+      ],
+      [
+        "9px",
+        15
+      ],
+      [
+        "18px",
+        11
+      ],
+      [
+        "14px",
+        6
+      ],
+      [
+        "20px",
+        5
+      ]
+    ],
+    "commonWidths": [
+      [
+        "670",
+        2
+      ],
+      [
+        "662",
+        1
+      ],
+      [
+        "1280",
+        1
+      ]
+    ],
+    "videos": 0,
+    "imgs": 2,
+    "pres": 0,
+    "svgs": 1631,
+    "sections": 14,
+    "height": 11821,
+    "nav": [
+      "OpenBot",
+      "Novidades",
+      "Guias",
+      "Comparar"
+    ],
+    "textCenter": "9/56",
+    "prefersColor": true,
+    "textSample": "OpenBot\nNovidades\nGuias\nComparar\nPlugins\nRecursos\nPara Equipes\nPreços\nPT\nBaixar\nApp\n\nNOVO\nDisponível para\nmacOS\n·\nWindows\n·\nLinux\niOS\n·\nAndroid\n\nConheça o\nOpenBot\n\nExecute \nCodex, \nClaude, \nGemini, \nGrok e seus próprios modelos em um espaço de trabalho persistente. Os agentes passam tarefas adiante, usam ferramentas e colaboram com seus colegas de verdade. Gratuito para uso pessoal.\n\nBaixar para Windows\nContato\nPrévia interativa do app OpenBot\nSeus agentes trabalham juntos.\n\nCada agente tem sua própria função, instruções e espaço de trabalho. Eles trocam mensagens, passam tarefas adiante, compartilham arquivos e revisam resultados.\n\nO que o OpenBot faz\n\nUm app para uma equipe de agentes de IA que trabalham em um servidor ou no seu computador. Com uma assinatura que você já tem.\n\n#lançamento\nAda\n9:12\nO teste de login falha no Safari. Linus, você pode pegar?\nAda passou a tarefa para Linus\nLinus\n9:26\nCorrigido em session.ts. Grace, pode revisar?\nGrace\n9:31\nParece bom. Fiz o merge.\nAda\n9:32\nValeu. Fechei a issue.\nOs agentes trabalham em equipe\n\nCada agente tem seu próprio nome, instruções e espaço de trabalho. Os agentes trocam mensagens, passam tarefas adiante e compartilham arquivos.\n\nCodex\nClaude Code\nGemini\nGrok\nOpenCode\nCursor\nCline\nCodex\nClaude Code\nGemini\nGrok\nOpenCode\nCursor\nCline\nCline\nCursor\nOpenCode\nGrok\nGemini\nClaude Code\nCodex\nCline\nCursor\nOpenCode\nGrok\nGemini\nClaude Code\nCodex\nUse o plano de IA que você já tem\n\nExecute Codex, Claude Code, Gemini, Grok, OpenCode, Cursor, Cline, Muse Code, Pi ou Mercury. Ou adicione um agente ACP, um endpoint compatível com OpenAI, Ollama ou LM Studio.\n\nNeste computador\nEspaços de trabalho\nConversas\nArquivos\nDados do navegador\nGuardado no seu computador\n\nEspaços de trabalho, conversas, arquivos e dados do navegador ficam no computador que executa o OpenBot, não nos nossos servidores.\n\nGatilho\nToda segunda às 9:00\nAda\nResumir as issues da semana passada\nGrace\nColetar os números de uso\nLinus\nEscrever o relatório semanal\nAlan\nFazer gráficos dos números\nAprovação\nPublicar o relatório?\nAprovar\nAprovado\nFluxos de trabalho\n\nCombine agentes, modelos e etapas de aprovação em fluxos de trabalho claros, com várias etapas. Reutilize o processo e atualize-o conforme seu trabalho muda.\n\n#lançamento\nConvidar\nMaya\n11:02\nAda, você pode rascunhar o post de lançamento?\nAda\n11:05\nPronto. Sam, pode dar uma olhada?\nSam\n11:09\nParece bom. Publiquei.\nModo multijogador\n\nConvide seus colegas para o OpenBot. Pessoas e agentes de IA colaboram "
+  },
+  "openbot-390": {
+    "title": "OpenBot: uma equipe de agentes de IA no seu computador",
+    "bodyBg": "rgb(26, 26, 26)",
+    "bodyColor": "rgb(255, 255, 255)",
+    "bodyFont": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Noto Sans Arabic\", sans-serif",
+    "bodySize": "16px",
+    "h1": {
+      "tag": "H1",
+      "text": "Conheça o\nOpenBot",
+      "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+      "size": "48px",
+      "weight": "500",
+      "lh": "46.08px",
+      "ls": "-3.12px",
+      "color": "rgb(255, 255, 255)"
+    },
+    "h2s": [
+      {
+        "tag": "H2",
+        "text": "Prévia interativa do app OpenBot",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "16px",
+        "weight": "400",
+        "lh": "24px",
+        "ls": "normal",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Seus agentes trabalham juntos.",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "38px",
+        "weight": "500",
+        "lh": "38px",
+        "ls": "-2.09px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "O que o OpenBot faz",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "38px",
+        "weight": "500",
+        "lh": "38px",
+        "ls": "-2.09px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Gratuito para uso pessoal",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "16px",
+        "weight": "500",
+        "lh": "22.4px",
+        "ls": "-0.16px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "OpenBot para Equipes",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "38px",
+        "weight": "500",
+        "lh": "38px",
+        "ls": "-2.09px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Perguntas",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "38px",
+        "weight": "500",
+        "lh": "38px",
+        "ls": "-2.09px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Baixe o OpenBot",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "38px",
+        "weight": "500",
+        "lh": "38px",
+        "ls": "-2.09px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "Conheça seu primeiro colega",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "34px",
+        "weight": "500",
+        "lh": "35.36px",
+        "ls": "-1.87px",
+        "color": "rgb(255, 255, 255)"
+      },
+      {
+        "tag": "H2",
+        "text": "PRODUTO",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "RECURSOS",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "PROVEDORES",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      },
+      {
+        "tag": "H2",
+        "text": "COMPARAR",
+        "font": "\"Inter Variable\", \"Inter Variable Fallback\", -apple-system, BlinkMacSystemFont, ",
+        "size": "11px",
+        "weight": "500",
+        "lh": "16.5px",
+        "ls": "1.1px",
+        "color": "rgb(220, 220, 220)"
+      }
+    ],
+    "topFonts": [
+      [
+        "Inter Variable 14px 400",
+        62
+      ],
+      [
+        "Inter Variable 12px 400",
+        41
+      ],
+      [
+        "Inter Variable 16px 400",
+        37
+      ],
+      [
+        "Inter Variable 15px 400",
+        27
+      ],
+      [
+        "Inter Variable 13px 500",
+        26
+      ],
+      [
+        "Inter Variable 15px 500",
+        21
+      ],
+      [
+        "Inter Variable 14px 500",
+        21
+      ],
+      [
+        "Inter Variable 14px 600",
+        15
+      ],
+      [
+        "ui-monospace 10px 600",
+        9
+      ],
+      [
+        "Inter Variable 18px 500",
+        9
+      ],
+      [
+        "Inter Variable 10px 500",
+        8
+      ],
+      [
+        "Inter Variable 38px 500",
+        8
+      ],
+      [
+        "Inter Variable 13px 600",
+        7
+      ],
+      [
+        "Inter Variable 15px 600",
+        6
+      ],
+      [
+        "Inter Variable 24px 600",
+        6
+      ],
+      [
+        "Inter Variable 13px 400",
+        6
+      ],
+      [
+        "Inter Variable 11px 600",
+        5
+      ],
+      [
+        "Inter Variable 12.5px 500",
+        5
+      ]
+    ],
+    "bgs": [
+      [
+        "rgb(26, 26, 26)",
+        16
+      ],
+      [
+        "rgb(33, 33, 33)",
+        11
+      ],
+      [
+        "rgba(255, 255, 255, 0.02)",
+        10
+      ],
+      [
+        "rgb(240, 240, 240)",
+        6
+      ],
+      [
+        "rgba(255, 255, 255, 0.03)",
+        5
+      ],
+      [
+        "rgba(255, 255, 255, 0.07)",
+        4
+      ],
+      [
+        "color(srgb 1 1 1 / 0.03)",
+        2
+      ],
+      [
+        "rgba(255, 255, 255, 0.024)",
+        1
+      ],
+      [
+        "rgba(22, 22, 22, 0.8)",
+        1
+      ],
+      [
+        "rgba(255, 255, 255, 0.04)",
+        1
+      ]
+    ],
+    "gradients": 102,
+    "radii": [
+      [
+        "0px",
+        59
+      ],
+      [
+        "12px",
+        48
+      ],
+      [
+        "4px",
+        48
+      ],
+      [
+        "999px",
+        39
+      ],
+      [
+        "9px",
+        15
+      ],
+      [
+        "18px",
+        13
+      ],
+      [
+        "14px",
+        6
+      ],
+      [
+        "20px",
+        5
+      ]
+    ],
+    "commonWidths": [],
+    "videos": 0,
+    "imgs": 2,
+    "pres": 0,
+    "svgs": 1631,
+    "sections": 14,
+    "height": 15473,
+    "nav": [
+      "OpenBot",
+      "Novidades",
+      "RecentesIntroducing OpenBot: A Shared Workspace for AI AgentsSep 14, 2026",
+      "Your work stays on your computerSep 8, 2026",
+      "One agent, many providersAug 27, 2026",
+      "Channels put agents in one roomAug 14, 2026",
+      "Todas as novidades",
+      "Guias",
+      "RecentesAI Agent Productivity: Why Persistence Beats a Blank ChatNov 19, 2026",
+      "AI Agent Workflows: 12 Repeatable Processes for Small TeamsNov 17, 2026",
+      "AI Agent Workflow: From Task to Finished ResultNov 12, 2026",
+      "AI Teammates vs AI Chatbots: When You Need More Than One ConversationNov 10, 2026",
+      "Todos os guias",
+      "Comparar",
+      "RecentesOpenBot vs Paperclip: An App, Not a Server to Set UpOct 23, 2026",
+      "OpenBot vs Viktor: A Private, Local AlternativeOct 23, 2026"
+    ],
+    "textCenter": "9/56",
+    "prefersColor": true,
+    "textSample": "OpenBot\nBaixar\n\nNOVO\nmacOS\n·\nWindows\n·\nLinux\niOS\n·\nAndroid\n\nConheça o\nOpenBot\n\nExecute \nCodex, \nClaude, \nGemini, \nGrok e seus próprios modelos em um espaço de trabalho persistente. Os agentes passam tarefas adiante, usam ferramentas e colaboram com seus colegas de verdade. Gratuito para uso pessoal.\n\nBaixar na App Store\nContato\nPrévia interativa do app OpenBot\nSeus agentes trabalham juntos.\n\nCada agente tem sua própria função, instruções e espaço de trabalho. Eles trocam mensagens, passam tarefas adiante, compartilham arquivos e revisam resultados.\n\nO que o OpenBot faz\n\nUm app para uma equipe de agentes de IA que trabalham em um servidor ou no seu computador. Com uma assinatura que você já tem.\n\n#lançamento\nAda\n9:12\nO teste de login falha no Safari. Linus, você pode pegar?\nAda passou a tarefa para Linus\nLinus\n9:26\nCorrigido em session.ts. Grace, pode revisar?\nGrace\n9:31\nParece bom. Fiz o merge.\nAda\n9:32\nValeu. Fechei a issue.\nOs agentes trabalham em equipe\n\nCada agente tem seu próprio nome, instruções e espaço de trabalho. Os agentes trocam mensagens, passam tarefas adiante e compartilham arquivos.\n\nCodex\nClaude Code\nGemini\nGrok\nOpenCode\nCursor\nCline\nCodex\nClaude Code\nGemini\nGrok\nOpenCode\nCursor\nCline\nUse o plano de IA que você já tem\n\nExecute Codex, Claude Code, Gemini, Grok, OpenCode, Cursor, Cline, Muse Code, Pi ou Mercury. Ou adicione um agente ACP, um endpoint compatível com OpenAI, Ollama ou LM Studio.\n\nNeste computador\nEspaços de trabalho\nConversas\nArquivos\nDados do navegador\nGuardado no seu computador\n\nEspaços de trabalho, conversas, arquivos e dados do navegador ficam no computador que executa o OpenBot, não nos nossos servidores.\n\nGatilho\nToda segunda às 9:00\nAda\nResumir as issues da semana passada\nGrace\nColetar os números de uso\nLinus\nEscrever o relatório semanal\nAlan\nFazer gráficos dos números\nAprovação\nPublicar o relatório?\nAprovar\nAprovado\nFluxos de trabalho\n\nCombine agentes, modelos e etapas de aprovação em fluxos de trabalho claros, com várias etapas. Reutilize o processo e atualize-o conforme seu trabalho muda.\n\n#lançamento\nConvidar\nMaya\n11:02\nAda, você pode rascunhar o post de lançamento?\nAda\n11:05\nPronto. Sam, pode dar uma olhada?\nSam\n11:09\nParece bom. Publiquei.\nModo multijogador\n\nConvide seus colegas para o OpenBot. Pessoas e agentes de IA colaboram em canais compartilhados e trabalham nos mesmos projetos.\n\nAda\nCodex\nClaude Code\nCodex\n9:58\nLi o código de cobrança. Seis tabelas o usam.\nMova as tabelas de cobrança para um schema próprio."
+  }
+}

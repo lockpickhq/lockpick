@@ -1,0 +1,29 @@
+{
+  "recommended": "keyway",
+  "options": {
+    "keyway": {
+      "name": "Keyway",
+      "terminal": "▚ lockpick",
+      "inspired": "OpenCode: rectangle only, square corners, thick solid body.",
+      "note": "A solid block with the cut of a keyway through it: the stepped slot a key slides into. One big feature, all right angles, crisp on the pixel grid at 16 px."
+    },
+    "shear": {
+      "name": "Shear",
+      "terminal": "▟ lockpick",
+      "inspired": "OpenBot: a friendly rounded square, one simple gesture inside.",
+      "note": "A rounded block split at the shear line, with the top half slid over: the moment a lock gives. Reads at a glance and still works as a filled app icon."
+    },
+    "keyround": {
+      "name": "Keyway, rounded",
+      "terminal": "▚ lockpick",
+      "inspired": "OpenBot's rounded container with the keyway cut from option 1.",
+      "note": "The same keyway in a rounded block: friendlier and closer to an app icon, at the cost of some of the hard terminal edge."
+    },
+    "openbox": {
+      "name": "Open box",
+      "terminal": "⬙ lockpick",
+      "inspired": "Cursor: an isometric solid, one face treated differently.",
+      "note": "An isometric box with its lid lifted off. The app you shipped, opened before an attacker opens it. The strongest silhouette, but the least about locks."
+    }
+  }
+}

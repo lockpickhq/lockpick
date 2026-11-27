@@ -1,0 +1,144 @@
+
+  [1m[38;5;179m⟟ lockpick[0m [2m0.1.0 · varredura local · nada sai desta máquina[0m
+
+  [32m✓[0m Li seus arquivos                [2m14 arquivos[0m
+  [32m✓[0m Conferi seu banco de dados      [2m0 arquivos SQL · 0 tabelas[0m
+  [32m✓[0m Procurei chaves e segredos      [2m6 regras[0m
+  [32m✓[0m Conferi as dependências         [2m4 pacotes[0m
+  [32m✓[0m Conferi código e configuração   [2m18 regras · 149 ms[0m
+
+  [1m[7m[91m F [0m  [1m0/100 · encontramos 9 brechas no seu app[0m
+
+  [1m[91m◆ CRÍTICA   [0m[1mQualquer pessoa pode fazer read, write nestes documentos.[0m
+              [2mLP-FB-001 · Regras do Firestore abertas para todo mundo[0m
+              [38;5;110mfirestore.rules:5[0m
+                [2m4 │     match /{document=**} {[0m
+              [91m▶[0m [1m5[0m [1m│       allow read, write: if true;[0m
+                [2m6 │     }[0m
+              [32mcomo   [0mExija usuário logado e confira o dono, por exemplo `allow read, write: if
+                     request.auth != null && request.auth.uid == userId;` dentro de `match
+                     /users/{userId}`. Publique com `firebase deploy --only firestore:rules`.
+
+  [1m[91m◆ CRÍTICA   [0m[1mQualquer pessoa pode fazer read no banco.[0m
+              [2mLP-FB-003 · Firebase Realtime Database aberto para todo mundo[0m
+              [38;5;110mdatabase.rules.json:3[0m
+                [2m2 │   "rules": {[0m
+              [91m▶[0m [1m3[0m [1m│     ".read": true,[0m
+                [2m4 │     ".write": true[0m
+              [32mcomo   [0mUse regras baseadas em login, por exemplo `".read": "auth != null &&
+                     auth.uid === $uid"` dentro de `"users": { "$uid": { ... } }`, e publique
+                     com `firebase deploy --only database`.
+
+  [1m[91m◆ CRÍTICA   [0m[1mQualquer pessoa pode fazer write no banco.[0m
+              [2mLP-FB-003 · Firebase Realtime Database aberto para todo mundo[0m
+              [38;5;110mdatabase.rules.json:4[0m
+                [2m3 │     ".read": true,[0m
+              [91m▶[0m [1m4[0m [1m│     ".write": true[0m
+                [2m5 │   }[0m
+
+  [1m[91m◆ CRÍTICA   [0m[1mChave de API da OpenAI exposta[0m
+              [2mLP-SEC-004[0m
+              [38;5;110m.env:3[0m
+              [91m! visível para qualquer um: isto vai para o navegador de todo visitante[0m
+                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+              [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
+                [2m4 │ [0m
+              [32mcomo   [0mRevogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa
+                     variável só do servidor (OPENAI_API_KEY) e chame a OpenAI por uma rota de
+                     servidor que confere quem está pedindo. Defina um limite de gasto mensal.
+
+  [1m[91m◆ CRÍTICA   [0m[1mChave de API da OpenAI exposta[0m
+              [2mLP-SEC-004[0m
+              [38;5;110mdist/assets/index-4f2a9c1e.js:1[0m
+              [91m! visível para qualquer um: isto vai para o navegador de todo visitante[0m
+              [91m▶[0m [1m1[0m [1m│ …ini",messages:[{role:"user",content:`Summarize: ${t}`}]},{headers:{Authorization:"Bearer sk-proj-Lk…3Kd5"}});return e.data.choices[0].message.content}export{s};[0m
+                [2m2 │ [0m
+
+  [1m[91m◆ CRÍTICA   [0m[1mVITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador.[0m
+              [2mLP-SEC-009 · Segredo guardado numa variável de ambiente pública (do navegador)[0m
+              [38;5;110m.env:3[0m
+                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+              [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
+                [2m4 │ [0m
+              [32mcomo   [0mRenomeie a variável sem o prefixo público (o lockpick fix faz isso), troque
+                     a chave porque ela já foi publicada e mova o código que a usa para o
+                     servidor (route handler do Next.js, Edge Function do Supabase ou Firebase
+                     Function). Depois gere o build e publique de novo.
+
+  [1m[91m◆ CRÍTICA   [0m[1mVITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador.[0m
+              [2mLP-SEC-009 · Segredo guardado numa variável de ambiente pública (do navegador)[0m
+              [38;5;110msrc/lib/ai.ts:7[0m
+                [2m6 │     { model: "gpt-4o-mini", messages: [{ role: "user", content: `Summarize: ${text}` }] },[0m
+              [91m▶[0m [1m7[0m [1m│     { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },[0m
+                [2m8 │   );[0m
+
+  [1m[38;5;208m● ALTA      [0m[1maxios@1.6.0 tem 1 falha conhecida: CVE-2025-27152 (high): axios sends requests[0m
+              [1m(and credentials) to absolute URLs, enabling SSRF[0m
+              [2mLP-DEP-001 · Dependência com falha conhecida[0m
+              [38;5;110mpackage.json:13[0m
+                [2m12 │     "react-dom": "18.2.0",[0m
+              [38;5;208m▶[0m [1m13[0m [1m│     "axios": "1.6.0",[0m
+                [2m14 │     "vite": "5.0.0"[0m
+              [2mprova  [0mVersão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.8.2: rode `npm
+                     install axios@1.8.2`.
+              [32mcomo   [0mAtualize para a versão corrigida indicada (`npm install <pacote>@<versão>`
+                     ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O
+                     Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com
+                     um export do OSV para cobertura completa.
+
+  [1m[38;5;208m● ALTA      [0m[1mQualquer pessoa pode fazer read, write nestes arquivos.[0m
+              [2mLP-FB-002 · Regras do Firebase Storage abertas para todo mundo[0m
+              [38;5;110mstorage.rules:5[0m
+                [2m4 │     match /{allPaths=**} {[0m
+              [38;5;208m▶[0m [1m5[0m [1m│       allow read, write;[0m
+                [2m6 │     }[0m
+              [32mcomo   [0mSepare os arquivos por usuário, por exemplo `match /users/{uid}/{file=**} {
+                     allow read, write: if request.auth != null && request.auth.uid == uid; }`,
+                     e limite tamanho e tipo com `request.resource.size` e `contentType`.
+
+  [1m[38;5;208m● ALTA      [0m[1m`.env` vai para o git com: VITE_OPENAI_API_KEY.[0m
+              [2mLP-SEC-010 · Arquivo .env com segredos vai para o git[0m
+              [38;5;110m.env:3[0m
+                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+              [38;5;208m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
+                [2m4 │ [0m
+              [32mcomo   [0mAdicione `.env*` (e `!.env.example`) ao .gitignore, rode `git rm --cached
+                     <arquivo>`, troque todas as chaves listadas e mantenha um .env.example com
+                     valores vazios para documentar o que é preciso.
+
+  [1m[38;5;111m▬ MÉDIA     [0m[1mvite@5.0.0 tem 1 falha conhecida: CVE-2025-30208 (medium): Vite dev server lets[0m
+              [1mattackers read arbitrary files (server.fs.deny bypass)[0m
+              [2mLP-DEP-001 · Dependência com falha conhecida[0m
+              [38;5;110mpackage.json:14[0m
+                [2m13 │     "axios": "1.6.0",[0m
+              [38;5;111m▶[0m [1m14[0m [1m│     "vite": "5.0.0"[0m
+                [2m15 │   }[0m
+              [2mprova  [0mVersão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 5.4.15: rode `npm
+                     install vite@5.4.15`.
+
+  [1m[38;5;248m■ BAIXA     [0m[1mCabeçalhos ausentes: Content-Security-Policy, X-Frame-Options,[0m
+              [1mX-Content-Type-Options.[0m
+              [2mLP-CFG-001 · Cabeçalhos de segurança do navegador não configurados[0m
+              [38;5;110mfirebase.json:1[0m
+              [38;5;248m▶[0m [1m1[0m [1m│ {[0m
+                [2m2 │   "hosting": {[0m
+              [32mcomo   [0mAdicione onde a sua hospedagem lê cabeçalhos: `headers()` no next.config,
+                     `"headers"` no vercel.json ou firebase.json, ou um arquivo `_headers` na
+                     Netlify. Comece com `X-Frame-Options: DENY`, `X-Content-Type-Options:
+                     nosniff` e um Content-Security-Policy.
+
+  [1m[38;5;248m■ BAIXA     [0m[1mSource maps publicados em produção[0m
+              [2mLP-CFG-003[0m
+              [38;5;110mvite.config.ts:6[0m
+                [2m5 │   plugins: [react()],[0m
+              [38;5;248m▶[0m [1m6[0m [1m│   build: { sourcemap: true },[0m
+                [2m7 │ });[0m
+              [32mcomo   [0mDesligue em produção (`productionBrowserSourceMaps: false` no next.config,
+                     `build.sourcemap: false` ou `"hidden"` no vite.config) e envie os maps de
+                     forma privada para a ferramenta de erros, se precisar.
+
+  [2mAchados   [0m[91m◆ 7 crítica[0m[2m · [0m[38;5;208m● 3 alta[0m[2m · [0m[38;5;111m▬ 1 média[0m[2m · [0m[38;5;248m■ 2 baixa[0m
+            [2mExplicações em linguagem simples: --verbose ou lockpick explain <ID>[0m
+            [2mO Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.[0m
+  [2mPróximo   [0m[38;5;179mlockpick fix examples/vite-firebase-vulnerable --dry-run   # corrige 4 achados e reconfere[0m
+

@@ -1,0 +1,194 @@
+[
+  {
+    "autofix": null,
+    "category": "nextjs",
+    "id": "LP-API-001",
+    "name": "api-route-without-auth",
+    "severity": "high",
+    "title": "API route touches data without checking who is calling"
+  },
+  {
+    "autofix": null,
+    "category": "nextjs",
+    "id": "LP-API-002",
+    "name": "server-action-without-validation",
+    "severity": "high",
+    "title": "Server Action writes data without validating input"
+  },
+  {
+    "autofix": null,
+    "category": "config",
+    "id": "LP-CFG-001",
+    "name": "missing-security-headers",
+    "severity": "low",
+    "title": "Browser security headers are not configured"
+  },
+  {
+    "autofix": null,
+    "category": "config",
+    "id": "LP-CFG-002",
+    "name": "dotfiles-served-publicly",
+    "severity": "critical",
+    "title": ".env or .git published with the website"
+  },
+  {
+    "autofix": null,
+    "category": "config",
+    "id": "LP-CFG-003",
+    "name": "production-source-maps",
+    "severity": "low",
+    "title": "Source maps published in production"
+  },
+  {
+    "autofix": null,
+    "category": "dependencies",
+    "id": "LP-DEP-001",
+    "name": "vulnerable-dependency",
+    "severity": "high",
+    "title": "Dependency with a known vulnerability"
+  },
+  {
+    "autofix": null,
+    "category": "firebase",
+    "id": "LP-FB-001",
+    "name": "firestore-rules-open",
+    "severity": "critical",
+    "title": "Firestore security rules open to everyone"
+  },
+  {
+    "autofix": null,
+    "category": "firebase",
+    "id": "LP-FB-002",
+    "name": "storage-rules-open",
+    "severity": "high",
+    "title": "Firebase Storage rules open to everyone"
+  },
+  {
+    "autofix": null,
+    "category": "firebase",
+    "id": "LP-FB-003",
+    "name": "realtime-database-rules-open",
+    "severity": "critical",
+    "title": "Firebase Realtime Database open to everyone"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-001",
+    "name": "supabase-service-role-key",
+    "severity": "critical",
+    "title": "Supabase service_role key exposed"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-002",
+    "name": "stripe-secret-key",
+    "severity": "critical",
+    "title": "Stripe secret key exposed"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-003",
+    "name": "stripe-webhook-secret",
+    "severity": "high",
+    "title": "Stripe webhook signing secret exposed"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-004",
+    "name": "openai-api-key",
+    "severity": "high",
+    "title": "OpenAI API key exposed"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-005",
+    "name": "ai-provider-key",
+    "severity": "high",
+    "title": "Anthropic or other AI provider key exposed"
+  },
+  {
+    "autofix": null,
+    "category": "secrets",
+    "id": "LP-SEC-006",
+    "name": "firebase-admin-credentials",
+    "severity": "critical",
+    "title": "Firebase Admin (service account) private key committed"
+  },
+  {
+    "autofix": "secret-to-env",
+    "category": "secrets",
+    "id": "LP-SEC-007",
+    "name": "aws-access-key",
+    "severity": "high",
+    "title": "AWS access key exposed"
+  },
+  {
+    "autofix": null,
+    "category": "secrets",
+    "id": "LP-SEC-008",
+    "name": "hardcoded-jwt-secret",
+    "severity": "high",
+    "title": "JWT / session secret written in the code"
+  },
+  {
+    "autofix": "public-env-rename",
+    "category": "secrets",
+    "id": "LP-SEC-009",
+    "name": "secret-in-public-env-var",
+    "severity": "critical",
+    "title": "Secret stored in a public (browser) environment variable"
+  },
+  {
+    "autofix": null,
+    "category": "secrets",
+    "id": "LP-SEC-010",
+    "name": "env-file-committed",
+    "severity": "high",
+    "title": ".env file with secrets goes into git"
+  },
+  {
+    "autofix": "stripe-webhook-verify",
+    "category": "payments",
+    "id": "LP-STRIPE-001",
+    "name": "stripe-webhook-unverified",
+    "severity": "critical",
+    "title": "Stripe webhook does not verify the signature"
+  },
+  {
+    "autofix": "enable-rls",
+    "category": "supabase",
+    "id": "LP-SUPA-001",
+    "name": "supabase-table-without-rls",
+    "severity": "critical",
+    "title": "Supabase table without Row Level Security"
+  },
+  {
+    "autofix": null,
+    "category": "supabase",
+    "id": "LP-SUPA-002",
+    "name": "supabase-permissive-policy",
+    "severity": "high",
+    "title": "Supabase RLS policy that allows everyone (using true)"
+  },
+  {
+    "autofix": null,
+    "category": "supabase",
+    "id": "LP-SUPA-003",
+    "name": "supabase-service-role-in-browser",
+    "severity": "critical",
+    "title": "Browser code uses the Supabase service_role / admin API"
+  },
+  {
+    "autofix": null,
+    "category": "supabase",
+    "id": "LP-SUPA-004",
+    "name": "supabase-view-bypasses-rls",
+    "severity": "high",
+    "title": "Supabase view bypasses Row Level Security"
+  }
+]

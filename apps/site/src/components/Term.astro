@@ -1,0 +1,14 @@
+---
+// A terminal pane that prints recorded CLI output verbatim.
+import type { Out } from "../lib/cli";
+interface Props {
+  out: Out;
+  cmd?: string;
+  id?: string;
+  hidden?: boolean;
+  label?: string;
+  class?: string;
+}
+const { out, cmd, id, hidden, label, class: cls } = Astro.props;
+---
+<pre class:list={["term-out", cls]} id={id} hidden={hidden} aria-label={label} tabindex="0"><code>{cmd && <span class="ln cmd"><span class="D">$ </span>{cmd}</span>}{out.html.map((l) => <span class="ln" set:html={l || " "} />)}</code></pre>
