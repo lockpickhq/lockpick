@@ -1,204 +1,103 @@
 ---
-// Brand page: the logo options next to the reference marks (OpenCode, Cursor, OpenBot) at 16/32/64 px,
-// on dark and light, with the wordmark. Internal page (noindex); reference marks belong to their owners.
+// Brand page: the Lockpick logo (Keyway), how to use it and where to download it.
 import Base from "../layouts/Base.astro";
-import data from "../../public/brand/options.json";
+import { GITHUB } from "../i18n";
+import symbol from "../../public/brand/symbol.svg?raw";
+import lockup from "../../public/brand/lockup.svg?raw";
 import wordmark from "../../public/brand/wordmark.svg?raw";
 
-const files = import.meta.glob("../../public/brand/*/*.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
-const svg = (id: string, f: string) => files[`../../public/brand/${id}/${f}.svg`];
-const options = data.options as Record<string, { name: string; terminal: string; inspired: string; note: string }>;
-const rec = data.recommended;
-const ids = [rec, ...Object.keys(options).filter((k) => k !== rec)];
-const sizes = [16, 32, 64];
-
-const pt: Record<string, { inspired: string; note: string }> = {
-  keyway: {
-    inspired: "OpenCode: só retângulos, cantos retos, corpo sólido e grosso.",
-    note: "Um bloco sólido com o corte de um canal de chave (o rasgo em degrau por onde a chave entra). Um único elemento grande, só ângulos retos, nítido na grade de pixels em 16 px. No terminal vira ▚, que tem o mesmo desenho.",
-  },
-  keyround: {
-    inspired: "OpenBot: o contêiner arredondado, com o canal da opção 1.",
-    note: "O mesmo canal de chave num bloco arredondado. Mais amigável e mais perto de ícone de app, mas perde um pouco da aresta de terminal.",
-  },
-  shear: {
-    inspired: "OpenBot: quadrado arredondado e um único gesto dentro.",
-    note: "Um bloco cortado na linha de corte do cilindro, com a metade de cima deslizada: o instante em que a fechadura cede. Lê de longe, mas também pode ser lido como um “S”.",
-  },
-  openbox: {
-    inspired: "Cursor: um sólido isométrico com uma face tratada de forma diferente.",
-    note: "Uma caixa isométrica com a tampa levantada: o app que você publicou, aberto antes que um invasor o abra. É a silhueta mais forte, mas a que menos fala de fechadura, e fica perto demais do cubo do Cursor.",
-  },
-};
-
-const refs = [
-  {
-    id: "opencode",
-    name: "OpenCode",
-    header: "/brand-refs/opencode-header.png", hw: 42,
-    icon: "/brand-refs/opencode-icon.png",
-    notes: [
-      "Forma: retângulo 4:5, só linhas retas, cantos de 90°.",
-      "Peso: moldura com 25% da largura; nada fino.",
-      "Geometria: um retângulo interno em cinza 50% (dois tons de uma cor só).",
-      "Pequeno: em 16 px vira um bloco com uma janela, ainda legível.",
-      "Wordmark: “opencode” numa fonte de pixel mono própria, minúscula. O cabeçalho usa só o símbolo.",
-    ],
-  },
-  {
-    id: "cursor",
-    name: "Cursor",
-    header: "/brand-refs/cursor-header.png", hw: 154,
-    icon: "/brand-refs/cursor-icon.png",
-    notes: [
-      "Forma: hexágono (cubo isométrico) sólido.",
-      "Geometria: uma face recortada em triângulo, que vira uma seta de cursor no meio do cubo.",
-      "Monocromia: uma cor, com o recorte em negativo.",
-      "Pequeno: a silhueta do hexágono e o triângulo sobrevivem em 16 px.",
-      "Wordmark: “CURSOR” em maiúsculas, sans geométrica larga e pesada.",
-    ],
-  },
-  {
-    id: "openbot",
-    name: "OpenBot",
-    header: "/brand-refs/openbot-header.png", hw: 149,
-    icon: "/brand-refs/openbot-icon.png",
-    notes: [
-      "Forma: quadrado de cantos bem arredondados, preenchido com uma cor só (lilás).",
-      "Geometria: dois “olhos” pretos rabiscados, o único detalhe.",
-      "Pequeno: em 16 px restam dois pontos num quadrado, e ainda é reconhecível.",
-      "O símbolo entra no meio do título do site como se fosse uma letra.",
-      "Wordmark: “OpenBot” em sans pesada, com maiúsculas iniciais.",
-    ],
-  },
+const downloads = [
+  ["lockup-on-dark.svg", "Logo, light ink (for dark backgrounds)"],
+  ["lockup-on-light.svg", "Logo, dark ink (for light backgrounds)"],
+  ["symbol-on-dark.svg", "Symbol, light ink"],
+  ["symbol-on-light.svg", "Symbol, dark ink"],
+  ["wordmark.svg", "Wordmark only"],
+  ["tile-dark.svg", "App icon, dark"],
+  ["tile-light.svg", "App icon, light"],
+] as const;
+const rules = [
+  "Use one colour: ink on paper or paper on ink. No gradients, outlines, shadows or other colours.",
+  "Keep clear space around the logo at least as wide as the slot in the symbol.",
+  "Smallest sizes: 16 px for the symbol, 80 px wide for the logo.",
+  "Don't rotate, stretch or redraw it. Don't set the wordmark in a font.",
+  "In plain text, write the name in lowercase in the product (lockpick) and as Lockpick in sentences.",
 ];
 ---
-<Base lang="pt" title="Lockpick: marca e logos" description="Opções de logo do Lockpick ao lado das referências (OpenCode, Cursor, OpenBot) em 16, 32 e 64 px." noindex>
-  <header class="top"><div class="wrap top-in"><a class="brand" href="/pt/" aria-label="Lockpick" set:html={svg(rec, "lockup")} /><nav class="links" style="display:flex"><a href="/pt/">Site</a><a href="#opcoes">Opções</a><a href="#referencias">Referências</a></nav></div></header>
-  <main class="wrap logos">
-    <h1>Marca</h1>
-    <p class="lead">Segunda rodada. Estudei as marcas de OpenCode, Cursor e OpenBot e as três seguem a mesma regra: <strong>um contêiner sólido (retângulo, hexágono ou quadrado arredondado), um único elemento interno grande, uma cor só</strong> e um wordmark pesado. Por isso funcionam em 16 px. As quatro opções abaixo seguem essa regra sem repetir o recorte de nenhuma delas.</p>
-    <p class="rec">Recomendada: <strong>{options[rec].name}</strong>. É a única que fala de fechadura sem desenhar uma, fica nítida no pixel em 16 px, é monocromática e tem um equivalente de texto no terminal (▚).</p>
+<Base lang="en" title="Lockpick: brand" description="The Lockpick logo, how to use it and where to download it.">
+  <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Lockpick" set:html={lockup} /><nav class="links" style="display:flex"><a href="/">Home</a><a href="/pt/">Português</a></nav></div></header>
+  <main class="wrap brandpage">
+    <p class="eyebrow">Brand</p>
+    <h1>The keyway.</h1>
+    <p class="lead">The Lockpick mark is a keyway, the stepped slot a key slides into, cut through a solid block. It's built on a 24-unit grid with only right angles, so it stays sharp at 16 px. In a terminal it's written <code>▚</code>, which has the same shape.</p>
 
-    <section class="strip" aria-label="Todas em tamanho real">
-      <h2>Todas lado a lado, em tamanho real</h2>
-      {[["dark", "escuro"], ["light", "claro"]].map(([mode, label]) => (
-        <div class:list={["strip-row", mode]}>
-          <span class="cap">{label}</span>
-          {ids.map((id) => (
-            <div class="strip-cell">
-              <div class="sz">{sizes.map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={svg(id, "symbol")} />)}</div>
-              <span class="cap">{options[id].name}</span>
-            </div>
-          ))}
-          {refs.map((r) => (
-            <div class="strip-cell ref">
-              <div class="sz">{sizes.map((s) => <img src={r.icon} width={s} height={s} alt="" />)}</div>
-              <span class="cap">{r.name} (ref.)</span>
-            </div>
-          ))}
+    <section class="grid" aria-label="Logo">
+      <div class="cell dark">{[64, 32, 16].map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={symbol} />)}</div>
+      <div class="cell light">{[64, 32, 16].map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={symbol} />)}</div>
+      <div class="cell dark lock" set:html={lockup} />
+      <div class="cell light lock" set:html={lockup} />
+      <div class="cell dark wm" set:html={wordmark} />
+      <div class="cell light wm" set:html={wordmark} />
+      <div class="cell mid">
+        {[16, 32, 64].map((s) => <img src="/brand/tile-dark.svg" width={s} height={s} alt="" />)}
+        {[16, 32, 64].map((s) => <img src="/brand/tile-light.svg" width={s} height={s} alt="" />)}
+        <span class="cap">App icon at 16, 32 and 64 px</span>
+      </div>
+      <div class="cell term"><code><span class="B">▚ lockpick</span> <span class="D">0.1.0 · local scan · nothing leaves this machine</span></code><span class="cap">In the terminal</span></div>
+    </section>
+
+    <section class="two">
+      <div>
+        <h2>Use</h2>
+        <ul>{rules.map((r) => <li>{r}</li>)}</ul>
+      </div>
+      <div>
+        <h2>Colour</h2>
+        <div class="swatches">
+          <div><span class="sw" style="background:#0b0b0b"></span><code>Ink #0b0b0b</code></div>
+          <div><span class="sw" style="background:#f4f4f2"></span><code>Paper #f4f4f2</code></div>
         </div>
-      ))}
-    </section>
-
-    <section id="opcoes">
-      {ids.map((id) => (
-        <article class:list={["opt", { isrec: id === rec }]} id={id}>
-          <div class="opt-head">
-            <h2>{options[id].name}{id === rec && <span class="tag">recomendada</span>}</h2>
-            <div>
-              <p class="insp">Inspiração: {pt[id].inspired}</p>
-              <p>{pt[id].note}</p>
-            </div>
-          </div>
-          <div class="grid">
-            <div class="cell dark">{[64, 32, 16].map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={svg(id, "symbol")} />)}</div>
-            <div class="cell light">{[64, 32, 16].map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={svg(id, "symbol")} />)}</div>
-            <div class="cell dark lock"><span set:html={svg(id, "lockup")} /></div>
-            <div class="cell light lock"><span set:html={svg(id, "lockup")} /></div>
-            <div class="cell mid">
-              {[16, 32, 64].map((s) => <img src={`/brand/${id}/tile-dark.svg`} width={s} height={s} alt="" />)}
-              {[16, 32, 64].map((s) => <img src={`/brand/${id}/tile-light.svg`} width={s} height={s} alt="" />)}
-              <span class="cap">ícone de app / favicon em 16, 32 e 64 px</span>
-            </div>
-            <div class="cell termline"><code><span class="B">{options[id].terminal.split(" ")[0]} lockpick</span> <span class="D">0.1.0 · varredura local · nada sai desta máquina</span></code><span class="cap">no terminal</span></div>
-          </div>
-          <p class="files">Arquivos: {["symbol", "lockup", "tile-dark", "tile-light", "favicon"].map((f) => <a href={`/brand/${id}/${f}.svg`}>{f}.svg</a>)}</p>
-        </article>
-      ))}
-    </section>
-
-    <section class="opt">
-      <div class="opt-head"><h2>Wordmark</h2><p>“lockpick” em minúsculas, sans geométrica pesada (traço de 3 unidades), bojos circulares e ponto do i quadrado. O peso é o do Cursor e do OpenBot, e as minúsculas são as do OpenCode. É desenhado com traços, sem depender de fonte, então o SVG sai igual em qualquer lugar.</p></div>
-      <div class="grid"><div class="cell dark lock wm" set:html={wordmark} /><div class="cell light lock wm" set:html={wordmark} /></div>
-      <p class="files">Arquivo: <a href="/brand/wordmark.svg">wordmark.svg</a></p>
-    </section>
-
-    <section id="referencias" class="refs">
-      <h2>Referências estudadas</h2>
-      <p class="lead small">Capturadas de opencode.ai/br, cursor.com/pt-BR e openbot.run/pt em 2026-11-25. As marcas são dos respectivos donos e aparecem aqui só como referência interna.</p>
-      <div class="ref-grid">
-        {refs.map((r) => (
-          <div class="ref-card">
-            <div class="ref-top"><img src={r.header} alt={`${r.name}: cabeçalho`} width={r.hw} height="40" /></div>
-            <div class="ref-sizes">{sizes.map((s) => <img src={r.icon} width={s} height={s} alt="" />)}</div>
-            <h3>{r.name}</h3>
-            <ul>{r.notes.map((n) => <li>{n}</li>)}</ul>
-          </div>
-        ))}
+        <h2 class="mt">Download</h2>
+        <ul class="dl">{downloads.map(([f, d]) => <li><a href={`/brand/${f}`} download>{f}</a><span>{d}</span></li>)}</ul>
       </div>
     </section>
+
+    <p class="tm">The Lockpick name and logo are trademarks and aren't covered by the open source license. See <a href={`${GITHUB}/blob/main/TRADEMARKS.md`}>TRADEMARKS.md</a>.</p>
   </main>
 </Base>
 
 <style>
-  .logos { padding-top: 64px; padding-bottom: 120px; }
-  .logos h1 { font: 500 40px/1.1 var(--sans); letter-spacing: -0.03em; }
-  .logos h2 { font: 500 20px/1.3 var(--sans); letter-spacing: -0.01em; }
-  .logos .lead { margin: 20px 0 12px; }
-  .lead.small { font-size: 15px; }
-  .rec { font-size: 15px; color: var(--fg); border-left: 2px solid var(--fg); padding-left: 14px; max-width: 70ch; }
-  .strip { margin: 56px 0 24px; }
-  .strip h2 { margin-bottom: 16px; }
-  .strip-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 28px 24px; padding: 24px; border: 1px solid var(--line); }
-  .strip-row + .strip-row { border-top: 0; }
-  .strip-cell { display: flex; flex-direction: column; gap: 10px; }
-  .sz { display: flex; align-items: flex-end; gap: 10px; height: 64px; }
-  .strip-row > .cap { grid-column: 1 / -1; }
+  .brandpage { padding-top: 72px; padding-bottom: 120px; }
+  .brandpage h1 { font: 400 clamp(32px, 4vw, 48px)/1.1 var(--mono); letter-spacing: -0.04em; margin-top: 16px; }
+  .brandpage .lead { margin: 20px 0 48px; }
+  .brandpage h2 { font: 400 18px/1.3 var(--mono); margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); }
+  .cell { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; padding: 36px; min-height: 150px; }
   .dark { background: #0b0b0b; color: #f4f4f2; }
   .light { background: #f4f4f2; color: #0b0b0b; }
   .sym { display: inline-block; }
-  .sym :global(svg) { width: 100%; height: 100%; display: block; color: inherit; }
-  .opt { border-top: 1px solid var(--line); padding: 48px 0; }
-  .opt-head { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 40px; margin-bottom: 24px; }
-  .opt-head p { color: var(--fg-2); max-width: 72ch; margin: 0 0 8px; }
-  .insp { font: 400 13px/1.6 var(--mono); color: var(--fg-3) !important; }
-  .tag { font: 400 11px/1 var(--mono); border: 1px solid currentColor; padding: 4px 6px; margin-left: 10px; vertical-align: 3px; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); }
-  .cell { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; padding: 32px; min-height: 140px; }
   .cell :global(svg) { color: inherit; display: block; }
-  .lock :global(svg) { height: 40px; width: auto; }
-  .wm :global(svg) { height: 64px; width: auto; }
+  .sym :global(svg) { width: 100%; height: 100%; }
+  .lock :global(svg) { height: 44px; width: auto; }
+  .wm :global(svg) { height: 40px; width: auto; }
   .mid { background: #545454; gap: 16px; align-items: flex-end; }
   .mid .cap { color: #f4f4f2; }
-  .termline { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; background: #0e0e0e; color: #d4d4d4; }
-  .termline code { font-size: 14px; }
-  .cap { font: 400 12px/1.4 var(--mono); color: var(--fg-3); width: 100%; }
-  .dark .cap { color: #8c8c8c; } .light .cap { color: #6b6b6b; }
-  .files { font: 400 12px/1.6 var(--mono); color: var(--fg-3); margin-top: 14px; display: flex; gap: 14px; flex-wrap: wrap; }
-  .refs { border-top: 1px solid var(--line); padding-top: 48px; }
-  .ref-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0; border: 1px solid var(--line); margin-top: 24px; }
-  .ref-card { padding: 24px; border-right: 1px solid var(--line); }
-  .ref-card:last-child { border-right: 0; }
-  .ref-top { background: #0b0b0b; padding: 20px; display: flex; align-items: center; min-height: 80px; }
-  .ref-sizes { display: flex; align-items: flex-end; gap: 14px; padding: 16px 0; }
-  .ref-card h3 { font: 500 16px/1.3 var(--sans); margin: 8px 0; }
-  .ref-card ul { margin: 0; padding-left: 18px; color: var(--fg-2); font-size: 14px; }
-  .ref-card li { margin: 4px 0; }
-  @media (max-width: 860px) {
-    .opt-head, .grid, .ref-grid { grid-template-columns: 1fr; gap: 12px; }
-    .ref-card { border-right: 0; border-bottom: 1px solid var(--line); }
+  .term { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; background: #0e0e0e; color: #d4d4d4; }
+  .term code { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .cap { font: 400 12px/1.4 var(--mono); width: 100%; color: #b5b5b5; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; margin-top: 64px; }
+  .two ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  .two li { padding: 12px 0; border-bottom: 1px solid var(--line); color: var(--fg-2); font-size: 15px; }
+  .mt { margin-top: 40px; }
+  .swatches { display: flex; gap: 24px; }
+  .swatches div { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .sw { width: 32px; height: 32px; border: 1px solid var(--line-2); }
+  .dl li { display: flex; justify-content: space-between; gap: 16px; }
+  .dl a { font: 400 13px/1.6 var(--mono); color: var(--fg); }
+  .dl span { color: var(--fg-3); font-size: 14px; text-align: right; }
+  .tm { margin-top: 56px; color: var(--fg-3); font-size: 13px; }
+  @media (max-width: 760px) {
+    .grid, .two { grid-template-columns: minmax(0, 1fr); }
+    .term code { white-space: normal; }
     .cell { padding: 24px; }
-    .strip-cell.ref { padding-left: 0; border-left: 0; }
   }
 </style>

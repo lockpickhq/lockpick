@@ -8,7 +8,7 @@ Capturas feitas com Playwright (Chromium headless) em 2026-11-25, nas versões e
 | [`comparacao-1440-escuro.png`](comparacao-1440-escuro.png) | primeira dobra em 1440, modo escuro |
 | [`comparacao-1440-claro.png`](comparacao-1440-claro.png) | primeira dobra em 1440, modo claro |
 | [`comparacao-390.png`](comparacao-390.png) | primeira dobra no celular (390) |
-| `lockpick/` | site do Lockpick (EN, PT e `/logos.html`; 1440 e 390; escuro e claro). Dobra em PNG, página inteira em JPG |
+| `lockpick/` | site do Lockpick com a logo oficial Keyway (EN, PT e a página de marca `/logos.html`; 1440 e 390; escuro e claro). Dobra em PNG, página inteira em JPG |
 | `referencias/` | capturas das referências e `medidas.json` (fontes, cores, raios, gradientes e alinhamento medidos) |
 
 `openbot.run/pta` (o link enviado) responde 404 (`referencias/openbot-pta-404-1440.png`). Por isso foi usado `openbot.run/pt`.
@@ -40,4 +40,4 @@ Na comparação de página inteira, o Lockpick fica mais perto do OpenCode no ri
 | / | desktop | 100 | 100 | 100 | 100 | 0,3 s | 0 ms | 0 |
 | /pt/ | celular | 97–98 | 100 | 100 | 100 | 0,8–1,2 s | 150–190 ms | 0–0,007 |
 | /pt/ | desktop | 100 | 100 | 100 | 100 | 0,3 s | 0 ms | 0 |
-| /logos.html | celular / desktop | 96 / 100 | 100 | 100 | 66 (`noindex` de propósito) | | | 0 |
+| /logos.html (marca) | celular / desktop | 100 | 100 | 100 | 100 | | | 0 |

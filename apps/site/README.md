@@ -30,9 +30,12 @@ A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contag
 
 ## Marca
 
-- `scripts/build-logos.mjs` gera as quatro opções de logo em `public/brand/<opção>/` (símbolo, lockup, tiles e favicon) e o wordmark em `public/brand/wordmark.svg`. O favicon e o cabeçalho do site usam a opção recomendada (`keyway`).
-- `public/brand-refs/`: logos de OpenCode, Cursor e OpenBot capturadas para comparação (marcas de terceiros, só para a página interna `/logos.html`, que é `noindex`).
-- Página de comparação: `/logos.html`.
+A logo oficial é a **Keyway** (escolhida pelo dono em 2026-11-26): um bloco sólido com o canal de chave em degrau. No terminal ela aparece como `▚`.
+
+- `npm run build-logos` gera tudo a partir de `scripts/build-logos.mjs`: em `public/brand/` ficam o símbolo, o logo (lockup), o wordmark e os ícones de app, nas versões `currentColor`, `-on-dark` e `-on-light`. Em `public/` ficam `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` e `site.webmanifest`.
+- `npm run build-og` gera as imagens de prévia de link (`public/og-en.png`, `public/og-pt.png`) com as fontes e o logo do site. Precisa de um Chromium do Playwright.
+- O README do repositório usa `public/brand/lockup-on-{dark,light}.svg`.
+- Página de marca pública: `/logos.html`, com usos, cores e downloads.
 
 ## Referências e comparação
 
