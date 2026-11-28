@@ -1,0 +1,274 @@
+#!/bin/sh
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Lockpick installer for Linux and macOS.
+#
+#   curl -fsSL https://getlockpick.com/install | sh
+#   curl -fsSL https://getlockpick.com/install | sh -s -- --version 0.1.0
+#
+# What it does: detects your OS and CPU, downloads the matching `lockpick`
+# binary, checks its SHA-256 against the release's SHA256SUMS, verifies the
+# Sigstore signature of SHA256SUMS when `cosign` is installed, and copies the
+# binary to ~/.local/bin (no sudo). Nothing else is downloaded or changed,
+# except one PATH line in your shell profile if that folder is not on PATH.
+#
+# Options (flag or environment variable):
+#   --version X        LOCKPICK_VERSION         release to install (default: latest)
+#   --dir DIR          LOCKPICK_INSTALL_DIR     where to put the binary (default: ~/.local/bin)
+#   --no-modify-path   LOCKPICK_NO_MODIFY_PATH=1   never touch shell profiles
+#   --require-signature LOCKPICK_REQUIRE_SIGNATURE=1 fail if cosign is not installed
+#                      LOCKPICK_DOWNLOAD_URL    base URL of the releases (mirrors, tests)
+#
+# The whole script is inside main(), so a partial download runs nothing.
+
+set -u
+
+# getlockpick.com/dl redirects to wherever the release binaries are published
+# (apps/site/public/_redirects), so this URL never changes; see docs/RELEASING.md.
+DEFAULT_DOWNLOAD_URL="https://getlockpick.com/dl"
+# Only signatures made by the release workflow of the Lockpick repository are accepted.
+SIGNER_IDENTITY='^https://github\.com/lockpickhq/lockpick/\.github/workflows/release\.yml@refs/tags/v'
+SIGNER_ISSUER="https://token.actions.githubusercontent.com"
+
+main() {
+    version="${LOCKPICK_VERSION:-latest}"
+    install_dir="${LOCKPICK_INSTALL_DIR:-${HOME:-}/.local/bin}"
+    modify_path=1
+    [ "${LOCKPICK_NO_MODIFY_PATH:-0}" = "1" ] && modify_path=0
+    require_sig="${LOCKPICK_REQUIRE_SIGNATURE:-0}"
+    base_url="${LOCKPICK_DOWNLOAD_URL:-$DEFAULT_DOWNLOAD_URL}"
+    base_url="${base_url%/}"
+
+    while [ $# -gt 0 ]; do
+        case "$1" in
+            --version) [ $# -ge 2 ] || die "--version needs a value, e.g. --version 0.1.0"; version="$2"; shift 2 ;;
+            --version=*) version="${1#*=}"; shift ;;
+            --dir) [ $# -ge 2 ] || die "--dir needs a folder"; install_dir="$2"; shift 2 ;;
+            --dir=*) install_dir="${1#*=}"; shift ;;
+            --no-modify-path) modify_path=0; shift ;;
+            --require-signature) require_sig=1; shift ;;
+            -h|--help) usage; exit 0 ;;
+            *) die "unknown option: $1 (try --help)" ;;
+        esac
+    done
+
+    [ -n "$install_dir" ] || die "could not work out your home folder; pass --dir"
+    version="${version#v}"
+
+    setup_colors
+    say "${BOLD}lockpick installer${RESET}"
+
+    target="$(detect_target)" || exit 1
+    asset="lockpick-${target}.tar.gz"
+    if [ "$version" = "latest" ]; then
+        release_url="${base_url}/latest/download"
+    else
+        release_url="${base_url}/download/v${version}"
+    fi
+
+    need_cmd uname
+    need_cmd tar
+    need_cmd mkdir
+    need_cmd chmod
+    downloader="$(pick_downloader)" || exit 1
+
+    tmp="$(mktemp -d 2>/dev/null || mktemp -d -t lockpick)" || die "could not create a temporary folder"
+    trap 'rm -rf "$tmp"' EXIT INT TERM
+
+    step "Downloading lockpick ${version} for ${target}"
+    download "$release_url/$asset" "$tmp/$asset" \
+        || die "download failed: $release_url/$asset
+       Check the version exists, or that you can reach getlockpick.com and github.com."
+    download "$release_url/SHA256SUMS" "$tmp/SHA256SUMS" \
+        || die "could not download SHA256SUMS from $release_url"
+
+    step "Checking the SHA-256 checksum"
+    expected="$(awk -v f="$asset" '$2 == f || $2 == "*" f { print $1; exit }' "$tmp/SHA256SUMS")"
+    [ -n "$expected" ] || die "SHA256SUMS has no entry for $asset"
+    actual="$(sha256 "$tmp/$asset")" || exit 1
+    if [ "$expected" != "$actual" ]; then
+        die "checksum mismatch for $asset
+       expected $expected
+       got      $actual
+       The download is corrupted or was tampered with. Nothing was installed."
+    fi
+    ok "checksum matches ($actual)"
+
+    verify_signature "$tmp" "$release_url" || exit 1
+
+    step "Installing to $install_dir"
+    tar -xzf "$tmp/$asset" -C "$tmp" || die "could not unpack $asset"
+    [ -f "$tmp/lockpick" ] || die "$asset does not contain a lockpick binary"
+    mkdir -p "$install_dir" || die "could not create $install_dir (pass --dir to choose another folder)"
+    # Copy then rename, so a running lockpick is never left half-written.
+    if ! { cp "$tmp/lockpick" "$install_dir/.lockpick.tmp.$$" \
+        && chmod 755 "$install_dir/.lockpick.tmp.$$" \
+        && mv -f "$install_dir/.lockpick.tmp.$$" "$install_dir/lockpick"; }; then
+        rm -f "$install_dir/.lockpick.tmp.$$"
+        die "could not write to $install_dir (pass --dir to choose another folder)"
+    fi
+
+    installed="$("$install_dir/lockpick" --version 2>/dev/null)" \
+        || die "the installed binary does not run on this machine ($target). Please open an issue."
+    ok "$installed"
+
+    on_path=0
+    case ":${PATH:-}:" in *":$install_dir:"*) on_path=1 ;; esac
+    if [ "$on_path" = "0" ]; then
+        if [ "$modify_path" = "1" ]; then
+            add_to_path "$install_dir"
+        else
+            warn "$install_dir is not on your PATH. Add it with:"
+            say "    export PATH=\"$install_dir:\$PATH\""
+        fi
+    fi
+
+    say ""
+    say "${GREEN}Done.${RESET} Scan a project with:"
+    say ""
+    say "    lockpick scan ./my-app"
+    say ""
+}
+
+usage() {
+    cat <<'EOF'
+Install lockpick on Linux or macOS.
+
+Usage: curl -fsSL https://getlockpick.com/install | sh -s -- [options]
+
+  --version X           release to install (default: latest)    LOCKPICK_VERSION
+  --dir DIR             install folder (default: ~/.local/bin)   LOCKPICK_INSTALL_DIR
+  --no-modify-path      never edit shell profiles                LOCKPICK_NO_MODIFY_PATH=1
+  --require-signature   fail if cosign is not installed          LOCKPICK_REQUIRE_SIGNATURE=1
+EOF
+}
+
+detect_target() {
+    os="$(uname -s)"
+    arch="$(uname -m)"
+    case "$os" in
+        Linux) os_part="unknown-linux-musl" ;;
+        Darwin) os_part="apple-darwin" ;;
+        MINGW*|MSYS*|CYGWIN*)
+            err "this is Windows. In PowerShell, run:"
+            say "    irm https://getlockpick.com/install.ps1 | iex" >&2
+            return 1 ;;
+        *)
+            err "no prebuilt lockpick for $os yet. Build it from source with Rust:"
+            say "    cargo install lockpick-cli" >&2
+            return 1 ;;
+    esac
+    case "$arch" in
+        x86_64|amd64) arch_part="x86_64" ;;
+        aarch64|arm64|armv8*) arch_part="aarch64" ;;
+        *)
+            err "no prebuilt lockpick for $os on $arch yet (only x86_64 and arm64)."
+            return 1 ;;
+    esac
+    # A shell running under Rosetta reports x86_64 on Apple silicon: use the native build.
+    if [ "$os" = "Darwin" ] && [ "$arch_part" = "x86_64" ] \
+        && [ "$(sysctl -n hw.optional.arm64 2>/dev/null || echo 0)" = "1" ]; then
+        arch_part="aarch64"
+    fi
+    echo "${arch_part}-${os_part}"
+}
+
+pick_downloader() {
+    if command -v curl >/dev/null 2>&1; then echo curl
+    elif command -v wget >/dev/null 2>&1; then echo wget
+    else err "need curl or wget to download lockpick"; return 1
+    fi
+}
+
+download() {
+    if [ "$downloader" = "curl" ]; then
+        curl --proto '=https,http' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+    else
+        wget -q --tries=3 -O "$2" "$1"
+    fi
+}
+
+sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        sha256sum "$1" | awk '{ print $1 }'
+    elif command -v shasum >/dev/null 2>&1; then
+        shasum -a 256 "$1" | awk '{ print $1 }'
+    elif command -v openssl >/dev/null 2>&1; then
+        openssl dgst -sha256 "$1" | awk '{ print $NF }'
+    else
+        err "need sha256sum, shasum or openssl to check the download"
+        return 1
+    fi
+}
+
+# SHA256SUMS is signed keylessly with Sigstore by the release workflow.
+verify_signature() {
+    dir="$1"
+    url="$2"
+    if ! command -v cosign >/dev/null 2>&1; then
+        if [ "$require_sig" = "1" ]; then
+            die "signature check required but cosign is not installed (https://docs.sigstore.dev/cosign/system_config/installation/)"
+        fi
+        warn "cosign not found: the signature was not checked (the checksum was)."
+        say  "    Install cosign to also verify who built this binary." >&2
+        return 0
+    fi
+    step "Checking the Sigstore signature"
+    download "$url/SHA256SUMS.sigstore.json" "$dir/SHA256SUMS.sigstore.json" \
+        || die "could not download SHA256SUMS.sigstore.json; refusing to install an unsigned release"
+    if cosign verify-blob \
+        --bundle "$dir/SHA256SUMS.sigstore.json" \
+        --certificate-identity-regexp "$SIGNER_IDENTITY" \
+        --certificate-oidc-issuer "$SIGNER_ISSUER" \
+        "$dir/SHA256SUMS" >/dev/null 2>&1; then
+        ok "signed by the Lockpick release workflow"
+    else
+        die "the signature of SHA256SUMS is not valid. Nothing was installed."
+    fi
+}
+
+add_to_path() {
+    dir="$1"
+    line="export PATH=\"$dir:\$PATH\""
+    case "$(basename "${SHELL:-sh}")" in
+        zsh) profile="${ZDOTDIR:-$HOME}/.zshrc" ;;
+        bash)
+            if [ "$(uname -s)" = "Darwin" ]; then profile="$HOME/.bash_profile"; else profile="$HOME/.bashrc"; fi ;;
+        fish)
+            profile="${XDG_CONFIG_HOME:-$HOME/.config}/fish/conf.d/lockpick.fish"
+            line="fish_add_path \"$dir\"" ;;
+        *) profile="$HOME/.profile" ;;
+    esac
+    if [ -f "$profile" ] && grep -F "$dir" "$profile" >/dev/null 2>&1; then
+        warn "$dir is in $profile but not in this shell yet. Open a new terminal."
+        return 0
+    fi
+    mkdir -p "$(dirname "$profile")" 2>/dev/null
+    if printf '\n# Added by the lockpick installer\n%s\n' "$line" >> "$profile" 2>/dev/null; then
+        ok "added $dir to PATH in $profile"
+        say "    Open a new terminal, or run: $line"
+    else
+        warn "could not edit $profile. Add $dir to your PATH:"
+        say "    $line"
+    fi
+}
+
+setup_colors() {
+    if [ -t 1 ] && [ -z "${NO_COLOR:-}" ]; then
+        BOLD="$(printf '\033[1m')"; GREEN="$(printf '\033[32m')"; YELLOW="$(printf '\033[33m')"
+        RED="$(printf '\033[31m')"; DIM="$(printf '\033[2m')"; RESET="$(printf '\033[0m')"
+    else
+        BOLD=""; GREEN=""; YELLOW=""; RED=""; DIM=""; RESET=""
+    fi
+}
+
+say() { printf '%s\n' "$1"; }
+step() { say "${DIM}›${RESET} $1"; }
+ok() { say "  ${GREEN}✓${RESET} $1"; }
+warn() { say "  ${YELLOW}!${RESET} $1" >&2; }
+err() { say "${RED}error${RESET}: $1" >&2; }
+die() { err "$1"; exit 1; }
+need_cmd() { command -v "$1" >/dev/null 2>&1 || die "need '$1' (command not found)"; }
+
+BOLD=""; GREEN=""; YELLOW=""; RED=""; DIM=""; RESET=""
+main "$@"
