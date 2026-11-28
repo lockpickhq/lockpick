@@ -1,0 +1,99 @@
+---
+// /privacy and /privacidade. Short on purpose: what we collect, why, for how
+// long, and how to have it deleted. Keep in step with worker/forms.ts and
+// CONSENT_VERSION there. A lawyer reviews the full policy before Pro opens.
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, paths, CONTACT, type Lang } from "../i18n";
+import { pages } from "../i18n-pages";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const p = pages[lang].privacy;
+const other = paths.privacy[lang === "pt" ? "en" : "pt"];
+const mail = `<a href="mailto:${CONTACT}">${CONTACT}</a>`;
+
+const en = [
+  ["Short version", [
+    "The Lockpick CLI and desktop app run on your computer and send us nothing: no account, no telemetry, no upload of your code or your reports.",
+    "This site uses no cookies and no analytics. If you pick a theme, the choice is saved in your own browser (localStorage) and never sent to us.",
+    "We only receive personal data when you fill in the waitlist or the contact form, and we use it only to answer you.",
+  ]],
+  ["What the forms collect, and why", [
+    "<strong>Waitlist (Pro, Team):</strong> your email and the plan you picked; optionally your name, company and how many projects you would check. We use it to send you one email when that plan opens.",
+    "<strong>Contact (Enterprise):</strong> your name, email, company, company size and your message. We use it to reply to you.",
+    "With each entry we keep the date and the version of the consent text you accepted. The legal basis is your consent (LGPD, art. 7, I; GDPR, art. 6(1)(a)), which you can withdraw at any time.",
+    "We do not sell or share these details, and we do not use them for advertising.",
+  ]],
+  ["Spam protection", [
+    "The forms use Cloudflare Turnstile, which checks that a person is sending them and may process your IP address and browser signals for that purpose.",
+    "To limit repeated attempts we keep a keyed hash of your IP address for at most one hour. The IP address itself is not stored with your entry.",
+  ]],
+  ["Where the data lives and for how long", [
+    "The site and the form entries are hosted by Cloudflare (Cloudflare Workers and D1), which acts as our processor. Its servers may be outside Brazil; the transfer relies on Cloudflare's standard contractual clauses.",
+    "Like any web host, Cloudflare processes technical access data (IP address, date and time, page requested) to serve and protect the site. Where the law requires it (Brazil's Marco Civil da Internet, art. 15), access records are kept confidential for six months and disclosed only under a court order.",
+    "Waitlist entries are kept until the plan opens and for at most 12 months after our last email to you; contact messages for as long as the conversation needs, and at most 24 months. You can ask us to delete them earlier.",
+  ]],
+  ["Your rights", [
+    `You can ask what we hold about you, ask us to correct it, delete it or stop using it, and withdraw your consent. Write to ${mail} from the address you signed up with; we reply within 15 days.`,
+    "You can also complain to Brazil's data protection authority (ANPD) or the one where you live.",
+  ]],
+  ["Who we are", [
+    `Lockpick is the data controller for the form entries. Contact for privacy matters (data protection officer, LGPD): ${mail}.`,
+    "If this policy changes, the new version will be posted here with a new date. If the change affects how we use data you already gave us, we will ask again.",
+  ]],
+] as const;
+
+const pt = [
+  ["Em resumo", [
+    "A CLI e o app desktop do Lockpick rodam no seu computador e não nos mandam nada: sem conta, sem telemetria, sem envio do seu código ou dos seus laudos.",
+    "Este site não usa cookies nem ferramentas de análise. Se você escolher um tema, a escolha fica guardada no seu próprio navegador (localStorage) e nunca vem para nós.",
+    "Só recebemos dados pessoais quando você preenche a lista de espera ou o formulário de contato, e usamos esses dados apenas para falar com você.",
+  ]],
+  ["O que os formulários coletam, e para quê", [
+    "<strong>Lista de espera (Pro, Team):</strong> o seu e-mail e o plano escolhido; se quiser, nome, empresa e quantos projetos você conferiria. Usamos para mandar um único e-mail quando esse plano abrir.",
+    "<strong>Contato (Enterprise):</strong> nome, e-mail, empresa, tamanho da empresa e a sua mensagem. Usamos para responder.",
+    "Junto com cada registro guardamos a data e a versão do texto de consentimento que você aceitou. A base legal é o seu consentimento (LGPD, art. 7º, I), que você pode retirar quando quiser.",
+    "Não vendemos nem repassamos esses dados, e não os usamos para publicidade.",
+  ]],
+  ["Proteção contra spam", [
+    "Os formulários usam o Cloudflare Turnstile, que confere se é uma pessoa enviando e pode tratar o seu endereço IP e sinais do navegador para isso.",
+    "Para limitar tentativas repetidas, guardamos um hash com chave do seu IP por no máximo uma hora. O IP em si não fica guardado junto com o seu registro.",
+  ]],
+  ["Onde os dados ficam e por quanto tempo", [
+    "O site e os registros dos formulários ficam na Cloudflare (Cloudflare Workers e D1), que atua como operadora. Os servidores podem ficar fora do Brasil; a transferência se apoia nas cláusulas contratuais padrão da Cloudflare.",
+    "Como qualquer hospedagem, a Cloudflare trata dados técnicos de acesso (IP, data e hora, página acessada) para entregar e proteger o site. Quando a lei exige (Marco Civil da Internet, art. 15), os registros de acesso são guardados em sigilo por seis meses e só são entregues com ordem judicial.",
+    "Os registros da lista de espera ficam guardados até o plano abrir e por no máximo 12 meses depois do nosso último e-mail para você; as mensagens de contato pelo tempo que a conversa precisar, no máximo 24 meses. Você pode pedir para apagar antes.",
+  ]],
+  ["Os seus direitos", [
+    `Você pode perguntar quais dados temos sobre você, pedir para corrigir, apagar ou parar de usar, e retirar o consentimento. Escreva para ${mail} a partir do e-mail que você cadastrou; respondemos em até 15 dias.`,
+    "Você também pode reclamar com a Autoridade Nacional de Proteção de Dados (ANPD).",
+  ]],
+  ["Quem somos", [
+    `O Lockpick é o controlador dos dados dos formulários. Contato para assuntos de privacidade (encarregado, LGPD): ${mail}.`,
+    "Se esta política mudar, a nova versão sai aqui com nova data. Se a mudança afetar o uso de dados que você já nos deu, pedimos o seu consentimento de novo.",
+  ]],
+] as const;
+
+const sections = lang === "pt" ? pt : en;
+---
+<Base lang={lang} title={p.title} description={p.description} alt={paths.privacy}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub prose-page">
+    <p class="eyebrow">{p.eyebrow}</p>
+    <h1>{p.h1}</h1>
+    <p class="updated">{p.updated}</p>
+    <div class="prose">
+      {sections.map(([h, ps]) => (
+        <section>
+          <h2>{h}</h2>
+          {ps.map((x) => <p set:html={x} />)}
+        </section>
+      ))}
+    </div>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>

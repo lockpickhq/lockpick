@@ -4,11 +4,12 @@ import "@fontsource-variable/geist/wght.css";
 import "../styles/site.css";
 import { SITE } from "../i18n";
 
-interface Props { lang: "en" | "pt"; title: string; description: string; noindex?: boolean }
-const { lang, title, description, noindex } = Astro.props;
+// alt: the page's path in each language, for pages whose slugs differ (e.g. /privacy and /privacidade).
+interface Props { lang: "en" | "pt"; title: string; description: string; noindex?: boolean; alt?: { en: string; pt: string } }
+const { lang, title, description, noindex, alt } = Astro.props;
 const path = Astro.url.pathname.replace(/^\/pt\//, "/");
-const en = new URL(path, SITE).href;
-const pt = new URL(`/pt${path}`, SITE).href;
+const en = new URL(alt?.en ?? path, SITE).href;
+const pt = new URL(alt?.pt ?? `/pt${path}`, SITE).href;
 const ogImage = new URL(lang === "pt" ? "/og-pt.png" : "/og-en.png", SITE).href;
 ---
 <!doctype html>

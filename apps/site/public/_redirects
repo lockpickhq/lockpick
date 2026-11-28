@@ -1,6 +1,8 @@
-# Cloudflare Pages redirects (https://developers.cloudflare.com/pages/configuration/redirects/).
+# Redirects of the static site (Workers static assets read this file like Pages did:
+# https://developers.cloudflare.com/workers/static-assets/redirects/).
 
-# Release downloads. The installers fetch
+# Release downloads: the CLI installers, and the desktop installers linked from /download
+# (lockpick-desktop-<os>-<arch>.<ext>, fixed names, see .github/workflows/release.yml). The installers fetch
 #   https://getlockpick.com/dl/latest/download/<asset>
 #   https://getlockpick.com/dl/download/v<version>/<asset>
 # and these two lines send them to wherever the binaries are published.
@@ -19,6 +21,9 @@
 /github       https://github.com/lockpickhq/lockpick                    302
 /releases     https://github.com/lockpickhq/lockpick-releases/releases  302
 /pt-br        /pt/  301
+/baixar       /pt/download  302
+/pt/baixar    /pt/download  302
+/desktop      /download#desktop  302
 /pt-br/*      /pt/  301
 /en           /     301
 /en/*         /     301
