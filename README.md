@@ -93,13 +93,30 @@ again from disk.
 
 ## Install
 
-Until the first release is published, build from source (Rust 1.82+ and a C
-compiler):
+```sh
+# Linux, macOS
+curl -fsSL https://getlockpick.com/install | sh
+# Windows (PowerShell)
+irm https://getlockpick.com/install.ps1 | iex
+# Node.js, without installing
+npx @lockpickhq/cli scan
+# Homebrew
+brew install lockpickhq/tap/lockpick
+# Rust
+cargo install lockpick-cli
+```
+
+The install scripts need no admin rights: they check the SHA-256 of the
+download (and its Sigstore signature when `cosign` is installed) and put
+`lockpick` in `~/.local/bin` or `%LOCALAPPDATA%\lockpick\bin`. Prebuilt
+binaries cover Windows, macOS and Linux on x64 and arm64; see
+[docs/RELEASING.md](docs/RELEASING.md) for how they are built and verified.
+
+From source (Rust 1.82+ and a C compiler):
 
 ```sh
 git clone https://github.com/lockpickhq/lockpick && cd lockpick
 cargo install --path crates/cli
-lockpick scan path/to/your-app
 ```
 
 ## Usage
@@ -126,8 +143,7 @@ rule ids) comment on the line or the line above, or list paths in
 ### GitHub Actions
 
 ```yaml
-- run: cargo install --git https://github.com/lockpickhq/lockpick lockpick
-- run: lockpick scan . --sarif -o lockpick.sarif --fail-on high
+- run: npx @lockpickhq/cli scan . --sarif -o lockpick.sarif --fail-on high
 - uses: github/codeql-action/upload-sarif@v3
   if: always()
   with: { sarif_file: lockpick.sarif }

@@ -10,6 +10,15 @@ npm run build      # gera dist/ (HTML estático)
 npm run preview    # serve dist/
 ```
 
+## Deploy
+
+O site vai para o Cloudflare Pages a partir de `main` (root `apps/site`, build `npm run build`, saída `dist`). O passo a passo da conta e do DNS está em [docs/LANCAMENTO.md](../../docs/LANCAMENTO.md).
+
+- `public/_headers`: cabeçalhos de segurança (CSP, HSTS, etc.) e `text/plain` para os instaladores. `scripts/postbuild.mjs` coloca na CSP o hash de cada `<script>` inline, sem `'unsafe-inline'`.
+- `public/_redirects`: `/dl/...` aponta para os binários publicados (ver [docs/RELEASING.md](../../docs/RELEASING.md)) e alguns atalhos.
+- `public/install` e `public/install.ps1`: os instaladores servidos em `getlockpick.com/install` e `/install.ps1`, testados em `packaging/test/`.
+- `src/pages/404.astro`: página de erro (o Pages serve `404.html` sozinho).
+
 ## De onde vem o conteúdo
 
 Nada no terminal do site é escrito à mão:

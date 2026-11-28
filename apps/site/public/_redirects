@@ -1,0 +1,24 @@
+# Cloudflare Pages redirects (https://developers.cloudflare.com/pages/configuration/redirects/).
+
+# Release downloads. The installers fetch
+#   https://getlockpick.com/dl/latest/download/<asset>
+#   https://getlockpick.com/dl/download/v<version>/<asset>
+# and these two lines send them to wherever the binaries are published.
+# While the source repository is private that is lockpickhq/lockpick-releases;
+# when it goes public, change both lines to github.com/lockpickhq/lockpick
+# (and the RELEASES_REPO variable of the Release workflow). See docs/RELEASING.md.
+/dl/latest/download/*  https://github.com/lockpickhq/lockpick-releases/releases/latest/download/:splat  302
+/dl/download/*         https://github.com/lockpickhq/lockpick-releases/releases/download/:splat  302
+
+# Common guesses for the installers.
+/install.sh   /install      301
+/install.ps   /install.ps1  301
+/windows      /install.ps1  302
+
+# Short links.
+/github       https://github.com/lockpickhq/lockpick                    302
+/releases     https://github.com/lockpickhq/lockpick-releases/releases  302
+/pt-br        /pt/  301
+/pt-br/*      /pt/  301
+/en           /     301
+/en/*         /     301

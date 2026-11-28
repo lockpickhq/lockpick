@@ -45,7 +45,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
-      - run: cargo build --release -p lockpick
+      - run: cargo build --release -p lockpick-cli
       - name: Performance (medium project under 5 s)
         run: cargo test --release -p lockpick-engine --test examples -- --ignored
       - name: Scan the examples
@@ -77,3 +77,59 @@ jobs:
           cache-dependency-path: apps/site/package-lock.json
       - run: npm ci
       - run: npm run build
+      - name: CSP covers every inline script
+        run: grep -q "script-src 'self' 'sha256-" dist/_headers
+
+  installers:
+    name: installers (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: install (sh)
+        if: runner.os != 'Windows'
+        run: sh packaging/test/test-install.sh
+      - name: install.ps1 (Windows PowerShell 5.1)
+        if: runner.os == 'Windows'
+        shell: powershell
+        run: ./packaging/test/test-install.ps1
+      - name: install.ps1 (PowerShell 7)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./packaging/test/test-install.ps1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: npm launcher
+        run: node packaging/test/test-npm.mjs
+
+  packaging:
+    name: packaging checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: shellcheck
+        run: shellcheck -s sh apps/site/public/install packaging/*.sh packaging/test/*.sh
+      - name: Installer parses under dash and bash
+        run: dash -n apps/site/public/install && bash -n apps/site/public/install
+      - name: Release notes and package manifests render
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          sh packaging/release-notes.sh "$version" | grep -q "## Install"
+          for t in x86_64-unknown-linux-musl aarch64-unknown-linux-musl x86_64-apple-darwin aarch64-apple-darwin; do
+            echo "$(printf '%064d' 1)  lockpick-$t.tar.gz"
+          done > /tmp/SUMS
+          for t in x86_64-pc-windows-msvc aarch64-pc-windows-msvc; do
+            echo "$(printf '%064d' 2)  lockpick-$t.zip"
+          done >> /tmp/SUMS
+          sh packaging/render.sh "$version" /tmp/SUMS /tmp/out
+          ruby -c /tmp/out/homebrew/lockpick.rb
+          python3 -c "import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" /tmp/out/winget/manifests/l/LockpickHQ/Lockpick/*/*.yaml
+      - name: crates.io package (dry run)
+        run: cargo publish --workspace --locked --dry-run

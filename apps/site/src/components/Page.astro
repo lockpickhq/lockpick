@@ -70,7 +70,7 @@ jobs:
     permissions: { contents: read, security-events: write }
     steps:
       - uses: actions/checkout@v4
-      - run: npx lockpick scan --sarif -o lockpick.sarif --fail-on high
+      - run: npx @lockpickhq/cli scan --sarif -o lockpick.sarif --fail-on high
       - uses: github/codeql-action/upload-sarif@v3
         if: always()
         with: { sarif_file: lockpick.sarif }`;
