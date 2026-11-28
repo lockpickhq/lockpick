@@ -79,8 +79,8 @@ jobs:
       - name: Install zig and cargo-zigbuild
         if: matrix.zig
         run: |
-          pip install ziglang==0.13.0
-          cargo install --locked cargo-zigbuild@0.19.8
+          pip install ziglang==0.15.2
+          cargo install --locked cargo-zigbuild@0.24.1
       - name: Build
         shell: bash
         run: |
