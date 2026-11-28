@@ -1,0 +1,34 @@
+// The getlockpick.com Worker: the static site in dist/ (with _headers and
+// _redirects) plus the /api/* routes in worker/. Deploy: `npm run deploy`.
+// Setup of the D1 database and secrets: docs/CLOUDFLARE.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lockpick",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the API runs the script; every other path is a static file.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "lockpick",
+      // From `npx wrangler d1 create lockpick` or the dashboard (D1 > lockpick > database ID).
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // Public Turnstile site key. Empty: the forms show no widget (local dev).
+    "TURNSTILE_SITE_KEY": "",
+    "RATE_LIMIT_PER_HOUR": "8",
+    "RELEASES_REPO": "lockpickhq/lockpick-releases"
+  },
+  // Secrets (never in this file): TURNSTILE_SECRET, ADMIN_TOKEN.
+  "observability": { "enabled": true }
+}

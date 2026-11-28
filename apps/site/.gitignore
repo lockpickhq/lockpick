@@ -2,3 +2,5 @@ node_modules/
 dist/
 .astro/
 *.log
+.wrangler/
+.dev.vars
