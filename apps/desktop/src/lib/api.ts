@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// The only door to the Rust side. In a plain browser (dev only) it falls back
+// to recorded engine output, so screens can be previewed and captured.
+
+import { Channel, invoke } from "@tauri-apps/api/core";
+import type {
+  AppError,
+  AppInfo,
+  FixPreview,
+  FixResult,
+  FolderInfo,
+  Loaded,
+  ProjectEntry,
+  Progress,
+  Report,
+  ScanSummary,
+} from "./types";
+
+export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
+
+async function call<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
+  if (inTauri) return invoke<T>(cmd, args);
+  if (import.meta.env.DEV) {
+    const demo = await import("../demo/mock");
+    return demo.call<T>(cmd, args);
+  }
+  throw { en: "Lockpick must run inside its desktop app.", pt: "O Lockpick precisa rodar no app desktop." };
+}
+
+export function asError(e: unknown): AppError {
+  if (e && typeof e === "object" && "en" in e && "pt" in e) return e as AppError;
+  const s = String(e);
+  return { en: s, pt: s };
+}
+
+export const api = {
+  pickFolder: () => call<FolderInfo | null>("pick_folder"),
+  inspectFolder: (path: string) => call<FolderInfo>("inspect_folder", { path }),
+  scan(path: string, onProgress: (p: Progress) => void): Promise<Report> {
+    if (inTauri) {
+      const ch = new Channel<Progress>();
+      ch.onmessage = onProgress;
+      return invoke<Report>("scan_project", { path, onProgress: ch });
+    }
+    return call<Report>("scan_project", { path, onProgress });
+  },
+  projects: () => call<ProjectEntry[]>("list_projects"),
+  history: (projectId: string) => call<ScanSummary[]>("list_history", { projectId }),
+  load: (projectId: string, scanId: string) => call<Loaded>("load_scan", { projectId, scanId }),
+  forget: (projectId: string) => call<void>("forget_project", { projectId }),
+  fixPreview: (path: string, ruleId: string) => call<FixPreview>("fix_preview", { path, ruleId }),
+  fixApply: (path: string, ruleId: string, token: string) =>
+    call<FixResult>("fix_apply", { path, ruleId, token }),
+  fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
+  exportReport: (projectId: string, scanId: string, format: "html" | "sarif" | "json", lang: string, html?: string) =>
+    call<string | null>("export_report", { projectId, scanId, format, lang, html: html ?? null }),
+  print: () => call<void>("print_report"),
+  info: () => call<AppInfo>("app_info"),
+};
+
+/** Folder drops on the window (Tauri's own drag-and-drop, real paths). */
+export async function onFolderDrop(handlers: {
+  over: (on: boolean) => void;
+  drop: (path: string) => void;
+}): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { getCurrentWebview } = await import("@tauri-apps/api/webview");
+  return getCurrentWebview().onDragDropEvent((e) => {
+    const p = e.payload;
+    if (p.type === "enter" || p.type === "over") handlers.over(true);
+    else if (p.type === "leave") handlers.over(false);
+    else if (p.type === "drop") {
+      handlers.over(false);
+      if (p.paths.length) handlers.drop(p.paths[0]);
+    }
+  });
+}

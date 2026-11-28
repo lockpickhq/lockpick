@@ -1,0 +1,121 @@
+/* Lockpick desktop — the site's identity (apps/site/src/styles/site.css): square corners,
+   Geist Mono for identity and data, Geist for reading, one quiet palette, severity colors
+   from the CLI. Spacing: 4 8 12 16 24 32 48 64. */
+:root {
+  --mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --bg: #0b0b0b;
+  --bg-1: #0f0f0f;
+  --bg-2: #141414;
+  --bg-3: #1a1a1a;
+  --line: #222222;
+  --line-2: #303030;
+  --fg: #ededed;
+  --fg-2: #a3a3a3;
+  --fg-3: #8c8c8c;
+  --btn-bg: #ededed;
+  --btn-fg: #0b0b0b;
+  --ok: #3ccf6e;
+  --ok-bg: rgba(60, 207, 110, 0.08);
+  --add: #3ccf6e;
+  --add-bg: rgba(60, 207, 110, 0.09);
+  --del: #ff6b6b;
+  --del-bg: rgba(255, 107, 107, 0.09);
+
+  --sev-critical: #ff6b6b;
+  --sev-high: #ff9933;
+  --sev-medium: #d7af5f;
+  --sev-low: #a8a8a8;
+  --sev-info: #87afd7;
+
+  --t-bg: #0e0e0e;
+  --t-line: #242424;
+  --t-fg: #d4d4d4;
+  --t-dim: #868686;
+
+  color-scheme: dark;
+}
+:root[data-theme="light"] {
+  --bg: #fafaf9; --bg-1: #f6f6f4; --bg-2: #f1f1ef; --bg-3: #e9e9e6; --line: #e4e4e1; --line-2: #d2d2ce;
+  --fg: #111111; --fg-2: #4f4f4f; --fg-3: #6b6b6b; --btn-bg: #111111; --btn-fg: #fafaf9;
+  --ok: #11823b; --ok-bg: rgba(17, 130, 59, 0.08); --add: #11823b; --add-bg: rgba(17, 130, 59, 0.08);
+  --del: #c92a2a; --del-bg: rgba(201, 42, 42, 0.07);
+  --sev-critical: #c92a2a; --sev-high: #b35400; --sev-medium: #8a6418; --sev-low: #636363; --sev-info: #2f6299;
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 400 14px/1.55 var(--sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+}
+#app { height: 100%; }
+p, h1, h2, h3, h4, ul, ol, pre, figure { margin: 0; }
+h1, h2, h3, h4 { font-weight: 500; }
+ul { padding: 0; list-style: none; }
+code, pre, kbd { font-family: var(--mono); }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+[hidden] { display: none !important; }
+.sel { user-select: text; -webkit-user-select: text; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-2); border: 3px solid var(--bg); }
+::-webkit-scrollbar-track { background: transparent; }
+
+/* shared bits */
+.eyebrow { font: 400 12px/1 var(--mono); color: var(--fg-3); letter-spacing: 0.02em; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 34px; padding: 0 14px; font: 500 13px/1 var(--sans);
+  background: var(--btn-bg); color: var(--btn-fg); border: 1px solid var(--btn-bg); white-space: nowrap;
+}
+.btn:hover:not(:disabled) { opacity: 0.88; }
+.btn:disabled { opacity: 0.45; }
+.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line-2); }
+.btn.ghost:hover:not(:disabled) { border-color: var(--fg-3); opacity: 1; }
+.btn.sm { height: 28px; padding: 0 10px; font-size: 12.5px; }
+.btn.lg { height: 40px; padding: 0 18px; font-size: 14px; }
+.tag {
+  display: inline-flex; align-items: center; gap: 6px; font: 400 11px/1 var(--mono);
+  color: var(--fg-2); border: 1px solid var(--line-2); padding: 4px 6px; white-space: nowrap;
+}
+.tag.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.mono { font-family: var(--mono); }
+.dim { color: var(--fg-3); }
+
+.sev { color: var(--c); }
+.sev-critical { --c: var(--sev-critical); }
+.sev-high { --c: var(--sev-high); }
+.sev-medium { --c: var(--sev-medium); }
+.sev-low { --c: var(--sev-low); }
+.sev-info { --c: var(--sev-info); }
+.dot { width: 8px; height: 8px; background: var(--c, var(--fg-3)); flex: none; display: inline-block; }
+
+.spin { display: inline-block; width: 1ch; font-family: var(--mono); }
+.spin::after { content: "⠋"; animation: spin 0.8s steps(1) infinite; }
+@keyframes spin {
+  0% { content: "⠋"; } 12% { content: "⠙"; } 25% { content: "⠹"; } 37% { content: "⠸"; }
+  50% { content: "⠼"; } 62% { content: "⠴"; } 75% { content: "⠦"; } 87% { content: "⠧"; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .spin::after { animation: none; content: "…"; }
+  * { transition: none !important; }
+}
+
+.print-only { display: none; }
+@media print {
+  body { overflow: visible; background: #fff; color: #111; }
+  #app > :not(.print-only) { display: none !important; }
+  .print-only { display: block; }
+}
