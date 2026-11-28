@@ -1,0 +1,271 @@
+# Builds and publishes a lockpick release. See docs/RELEASING.md.
+#
+# Trigger: push a tag `vX.Y.Z` (the version must match Cargo.toml). Running it
+# by hand (Actions > Release > Run workflow) builds, signs and packages
+# everything as a dry run: nothing is published. Pull requests that touch the
+# release machinery run the same dry run.
+#
+# Where the binaries go: the GitHub repository named by the `RELEASES_REPO`
+# variable (default lockpickhq/lockpick-releases), a public, releases-only
+# repository, because this source repository is private until launch. When
+# the source goes public, set RELEASES_REPO to lockpickhq/lockpick and change
+# the two /dl/ lines in apps/site/public/_redirects; nothing else changes.
+#
+# Secrets (each publish step is skipped, with a notice, when its secret is missing):
+#   RELEASES_TOKEN        fine-grained PAT, "Contents: read and write" on RELEASES_REPO
+#   NPM_TOKEN             npm automation token with publish rights on the @lockpickhq scope
+#   CARGO_REGISTRY_TOKEN  crates.io token (publish-new + publish-update)
+#   HOMEBREW_TAP_TOKEN    fine-grained PAT, "Contents: read and write" on lockpickhq/homebrew-tap
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - packaging/**
+      - Cargo.toml
+      - crates/*/Cargo.toml
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  RELEASES_REPO: ${{ vars.RELEASES_REPO || 'lockpickhq/lockpick-releases' }}
+  DRY_RUN: ${{ github.ref_type != 'tag' }}
+
+jobs:
+  meta:
+    name: version
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Check the tag matches Cargo.toml
+        run: |
+          version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
+          if [ "$GITHUB_REF_TYPE" = "tag" ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version $version"
+            exit 1
+          fi
+          grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: build (${{ matrix.target }})
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: x86_64-unknown-linux-musl, os: ubuntu-latest, zig: true, run: true }
+          - { target: aarch64-unknown-linux-musl, os: ubuntu-latest, zig: true, run: false }
+          - { target: x86_64-apple-darwin, os: macos-latest, run: false }
+          - { target: aarch64-apple-darwin, os: macos-latest, run: true }
+          - { target: x86_64-pc-windows-msvc, os: windows-latest, run: true }
+          - { target: aarch64-pc-windows-msvc, os: windows-latest, run: false }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - run: rustup target add ${{ matrix.target }}
+      - name: Install zig and cargo-zigbuild
+        if: matrix.zig
+        run: |
+          pip install ziglang==0.15.2
+          cargo install --locked cargo-zigbuild@0.24.1
+      - name: Build
+        shell: bash
+        run: |
+          if [ "${{ matrix.zig }}" = "true" ]; then
+            cargo zigbuild --release --locked -p lockpick-cli --target ${{ matrix.target }}
+          else
+            cargo build --release --locked -p lockpick-cli --target ${{ matrix.target }}
+          fi
+      - name: Smoke test
+        if: matrix.run
+        shell: bash
+        run: |
+          out="$(./target/${{ matrix.target }}/release/lockpick --version)"
+          echo "$out"
+          [ "$out" = "lockpick ${{ needs.meta.outputs.version }}" ]
+          ./target/${{ matrix.target }}/release/lockpick scan examples/next-supabase-safe
+      - name: Package
+        shell: bash
+        run: |
+          t=${{ matrix.target }}
+          mkdir -p stage dist
+          cp LICENSE README.md CHANGELOG.md stage/
+          if [[ "$t" == *windows* ]]; then
+            cp "target/$t/release/lockpick.exe" stage/
+            (cd stage && 7z a -tzip "../dist/lockpick-$t.zip" lockpick.exe LICENSE README.md CHANGELOG.md >/dev/null)
+          else
+            cp "target/$t/release/lockpick" stage/
+            tar -czf "dist/lockpick-$t.tar.gz" -C stage lockpick LICENSE README.md CHANGELOG.md
+          fi
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.target }}
+          path: dist/*
+          if-no-files-found: error
+
+  sign:
+    name: checksums + signature
+    needs: [meta, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # keyless Sigstore signing
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: dist
+          merge-multiple: true
+      - name: SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum lockpick-* > SHA256SUMS
+          cat SHA256SUMS
+      - uses: sigstore/cosign-installer@v3
+      - name: Sign SHA256SUMS (Sigstore keyless)
+        working-directory: dist
+        run: |
+          cosign sign-blob --yes --bundle SHA256SUMS.sigstore.json SHA256SUMS
+          cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+            --certificate-identity-regexp '^https://github\.com/lockpickhq/lockpick/\.github/workflows/release\.yml@refs/' \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/*
+          if-no-files-found: error
+
+  publish-binaries:
+    name: publish binaries
+    needs: [meta, sign]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Release notes
+        run: sh packaging/release-notes.sh "${{ needs.meta.outputs.version }}" > notes.md
+      - name: Publish to ${{ env.RELEASES_REPO }}
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          TAG: v${{ needs.meta.outputs.version }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::RELEASES_TOKEN is not set: binaries were built and signed (see the 'release' artifact) but not published."
+            exit 0
+          fi
+          prerelease=""
+          case "$TAG" in *-*) prerelease="--prerelease" ;; esac
+          if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --repo "$RELEASES_REPO" --clobber
+          else
+            gh release create "$TAG" dist/* --repo "$RELEASES_REPO" --title "lockpick $TAG" --notes-file notes.md $prerelease
+          fi
+
+  npm:
+    name: npm
+    needs: [meta, sign]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Build the npm packages
+        run: node packaging/npm/build.mjs --version "${{ needs.meta.outputs.version }}" --dist dist --out npm-out
+      - name: Publish @lockpickhq/cli and the platform packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          publish="npm publish --access public"
+          if [ "$DRY_RUN" = "true" ]; then
+            publish="$publish --dry-run"
+          elif [ -z "$NODE_AUTH_TOKEN" ]; then
+            echo "::warning::NPM_TOKEN is not set: npm packages were built but not published."
+            publish="$publish --dry-run"
+          fi
+          # Platform packages first: @lockpickhq/cli depends on them.
+          for dir in npm-out/cli-*/ npm-out/cli/; do
+            echo "::group::$dir"
+            (cd "$dir" && $publish)
+            echo "::endgroup::"
+          done
+
+  crates:
+    name: crates.io
+    needs: [meta, sign]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Publish lockpick-engine and lockpick-cli
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        run: |
+          if [ "$DRY_RUN" = "true" ] || [ -z "$CARGO_REGISTRY_TOKEN" ]; then
+            [ -z "$CARGO_REGISTRY_TOKEN" ] && echo "::warning::CARGO_REGISTRY_TOKEN is not set: crates were packaged but not published."
+            cargo publish --workspace --locked --dry-run
+          else
+            cargo publish --workspace --locked
+          fi
+
+  homebrew:
+    name: homebrew + winget manifests
+    needs: [meta, sign, publish-binaries]
+    if: always() && needs.sign.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - name: Render the formula and the winget manifests
+        run: |
+          sh packaging/render.sh "${{ needs.meta.outputs.version }}" dist/SHA256SUMS out
+          find out -type f | sort
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package-manifests
+          path: out
+      - name: Push the formula to lockpickhq/homebrew-tap
+        if: github.ref_type == 'tag' && needs.publish-binaries.result == 'success'
+        env:
+          TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.meta.outputs.version }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set: the formula is in the 'package-manifests' artifact but was not pushed."
+            exit 0
+          fi
+          git clone "https://x-access-token:${TOKEN}@github.com/lockpickhq/homebrew-tap.git" tap
+          mkdir -p tap/Formula
+          cp out/homebrew/lockpick.rb tap/Formula/lockpick.rb
+          cd tap
+          git config user.name "EduardoxDev"
+          git config user.email "EduardoxDev@users.noreply.github.com"
+          git add Formula/lockpick.rb
+          git diff --cached --quiet || git commit -m "lockpick $VERSION"
+          git push origin HEAD

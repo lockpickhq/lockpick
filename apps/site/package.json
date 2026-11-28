@@ -5,7 +5,7 @@
   "license": "AGPL-3.0-only",
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
     "capture-cli": "node scripts/capture-cli.mjs",
     "capture-rules": "node scripts/capture-rules.mjs",

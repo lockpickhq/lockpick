@@ -1,0 +1,23 @@
+---
+import Base from "../layouts/Base.astro";
+import lockup from "../../public/brand/lockup.svg?raw";
+---
+<Base lang="en" title="Page not found · Lockpick" description="This page does not exist." noindex>
+  <main id="main" class="wrap notfound">
+    <a class="brand" href="/" aria-label="Lockpick" set:html={lockup} />
+    <p class="eyebrow">404</p>
+    <h1>This door is locked. Or it was never here.</h1>
+    <p class="lead">The page you asked for does not exist. <span lang="pt-BR">Esta página não existe.</span></p>
+    <div class="actions">
+      <a class="btn" href="/">Lockpick home</a>
+      <a class="btn ghost" href="/pt/">Lockpick em português</a>
+    </div>
+  </main>
+</Base>
+<style>
+  .notfound { display: grid; gap: 20px; align-content: center; justify-items: start; min-height: 100vh; padding-block: 64px; }
+  .notfound .brand { display: inline-flex; height: 28px; color: var(--fg); margin-bottom: 24px; }
+  .notfound .brand :global(svg) { height: 100%; width: auto; }
+  .notfound h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.15; letter-spacing: -.02em; max-width: 22ch; }
+  .notfound .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+</style>

@@ -6,9 +6,10 @@ export const CONTACT = "hello@getlockpick.com";
 export const SITE = "https://getlockpick.com";
 
 export const install = [
-  { id: "npx", label: "npx", cmd: "npx lockpick scan" },
-  { id: "curl", label: "curl", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
-  { id: "cargo", label: "cargo", cmd: `cargo install --git ${GITHUB} lockpick` },
+  { id: "npx", label: "npx", cmd: "npx @lockpickhq/cli scan" },
+  { id: "curl", label: "macOS / Linux", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
+  { id: "ps", label: "Windows", cmd: "irm https://getlockpick.com/install.ps1 | iex" },
+  { id: "cargo", label: "cargo", cmd: "cargo install lockpick-cli" },
 ];
 
 export const categoryOrder = ["supabase", "secrets", "firebase", "payments", "nextjs", "config", "dependencies"] as const;
@@ -36,7 +37,7 @@ const en = {
     status: "v0.1.0 · pre-release · AGPL-3.0",
     quick: "Start in three steps",
     steps: [
-      { t: "Install", d: "One binary. No account, no API key.", cmd: "npx lockpick --version" },
+      { t: "Install", d: "One binary. No account, no API key.", cmd: "npx @lockpickhq/cli --version" },
       { t: "Scan your app", d: "Point it at the project folder.", cmd: "lockpick scan ./my-app" },
       { t: "Fix and re-check", d: "Preview the patch, then write it.", cmd: "lockpick fix ./my-app --dry-run" },
     ],
@@ -199,7 +200,7 @@ const pt: Dict = {
     status: "v0.1.0 · pré-lançamento · AGPL-3.0",
     quick: "Comece em três passos",
     steps: [
-      { t: "Instale", d: "Um binário só. Sem conta, sem chave de API.", cmd: "npx lockpick --version" },
+      { t: "Instale", d: "Um binário só. Sem conta, sem chave de API.", cmd: "npx @lockpickhq/cli --version" },
       { t: "Varra o seu app", d: "Aponte para a pasta do projeto.", cmd: "lockpick scan ./meu-app" },
       { t: "Corrija e confira", d: "Veja o patch antes e depois grave.", cmd: "lockpick fix ./meu-app --dry-run" },
     ],
