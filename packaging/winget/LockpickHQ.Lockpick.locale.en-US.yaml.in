@@ -1,0 +1,29 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.9.0.schema.json
+PackageIdentifier: LockpickHQ.Lockpick
+PackageVersion: @VERSION@
+PackageLocale: en-US
+Publisher: Lockpick
+PublisherUrl: https://getlockpick.com
+PublisherSupportUrl: https://github.com/lockpickhq/lockpick/issues
+Author: EduardoxDev
+PackageName: Lockpick
+PackageUrl: https://getlockpick.com
+License: AGPL-3.0-only
+LicenseUrl: https://github.com/lockpickhq/lockpick/blob/main/LICENSE
+ShortDescription: Security scanner for apps built with AI. Finds the holes, proves them, fixes them and re-checks.
+Description: |-
+  Lockpick scans an app folder on your machine for the security holes AI-built apps ship with
+  (leaked keys, Supabase tables without RLS, open Firebase rules, unverified Stripe webhooks,
+  vulnerable packages), shows the proof, and writes verified fixes. Everything runs locally:
+  no account, no telemetry.
+Moniker: lockpick
+Tags:
+  - security
+  - scanner
+  - supabase
+  - firebase
+  - stripe
+  - cli
+ReleaseNotesUrl: https://github.com/lockpickhq/lockpick/blob/main/CHANGELOG.md
+ManifestType: defaultLocale
+ManifestVersion: 1.9.0

@@ -1,0 +1,20 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.installer.1.9.0.schema.json
+PackageIdentifier: LockpickHQ.Lockpick
+PackageVersion: @VERSION@
+InstallerType: zip
+NestedInstallerType: portable
+NestedInstallerFiles:
+  - RelativeFilePath: lockpick.exe
+    PortableCommandAlias: lockpick
+Commands:
+  - lockpick
+ReleaseDate: @DATE@
+Installers:
+  - Architecture: x64
+    InstallerUrl: @BASE_URL@/lockpick-x86_64-pc-windows-msvc.zip
+    InstallerSha256: @SHA_x86_64-pc-windows-msvc@
+  - Architecture: arm64
+    InstallerUrl: @BASE_URL@/lockpick-aarch64-pc-windows-msvc.zip
+    InstallerSha256: @SHA_aarch64-pc-windows-msvc@
+ManifestType: installer
+ManifestVersion: 1.9.0

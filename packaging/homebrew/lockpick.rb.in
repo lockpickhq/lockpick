@@ -1,0 +1,41 @@
+# Homebrew formula for lockpick. Rendered by packaging/render.sh at release
+# time and pushed to github.com/lockpickhq/homebrew-tap as Formula/lockpick.rb.
+#   brew install lockpickhq/tap/lockpick
+class Lockpick < Formula
+  desc "Security scanner for AI-built apps: finds, proves and fixes the holes"
+  homepage "https://getlockpick.com"
+  version "@VERSION@"
+  license "AGPL-3.0-only"
+
+  on_macos do
+    on_arm do
+      url "@BASE_URL@/lockpick-aarch64-apple-darwin.tar.gz"
+      sha256 "@SHA_aarch64-apple-darwin@"
+    end
+    on_intel do
+      url "@BASE_URL@/lockpick-x86_64-apple-darwin.tar.gz"
+      sha256 "@SHA_x86_64-apple-darwin@"
+    end
+  end
+
+  on_linux do
+    on_arm do
+      url "@BASE_URL@/lockpick-aarch64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA_aarch64-unknown-linux-musl@"
+    end
+    on_intel do
+      url "@BASE_URL@/lockpick-x86_64-unknown-linux-musl.tar.gz"
+      sha256 "@SHA_x86_64-unknown-linux-musl@"
+    end
+  end
+
+  def install
+    bin.install "lockpick"
+  end
+
+  test do
+    assert_equal "lockpick #{version}", shell_output("#{bin}/lockpick --version").strip
+    (testpath/"app/package.json").write('{ "name": "app" }')
+    system bin/"lockpick", "scan", testpath/"app", "--fail-on", "none"
+  end
+end
