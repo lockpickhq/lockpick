@@ -1,6 +1,8 @@
 # getlockpick.com
 
-Site do Lockpick: landing em inglês (`/`) e português (`/pt/`), mais a página de marca (`/logos.html`). Astro estático, sem framework no cliente (um script pequeno embutido no HTML para abas, copiar, tema e o "replay" do terminal; a página funciona sem JS).
+Site do Lockpick: landing em inglês (`/`) e português (`/pt/`), página de download (`/download`, `/pt/download`), lista de espera (`/waitlist`, `/pt/lista`), contato Enterprise (`/contact`, `/pt/contato`), privacidade (`/privacy`, `/privacidade`) e a página de marca (`/logos.html`). Astro estático, sem framework no cliente (scripts pequenos para abas, copiar, tema, o "replay" do terminal, os formulários e a detecção do sistema no download; as páginas funcionam sem JS, só os formulários pedem JS).
+
+Os formulários postam para um Cloudflare Worker (`worker/`) que grava num banco D1. Ver [docs/CLOUDFLARE.md](../../docs/CLOUDFLARE.md).
 
 ```sh
 cd apps/site
@@ -10,14 +12,32 @@ npm run build      # gera dist/ (HTML estático)
 npm run preview    # serve dist/
 ```
 
+Com o Worker (API dos formulários) e um D1 local:
+
+```sh
+npm run worker:dev # http://localhost:8787, site + /api/*
+npm test           # build + testes ponta a ponta da API em wrangler dev
+node scripts/capture-forms.mjs   # navegador: preenche os formulários e salva capturas em capturas/
+```
+
 ## Deploy
 
-O site vai para o Cloudflare Pages a partir de `main` (root `apps/site`, build `npm run build`, saída `dist`). O passo a passo da conta e do DNS está em [docs/LANCAMENTO.md](../../docs/LANCAMENTO.md).
+O site é o Cloudflare Worker `lockpick` (domínio `getlockpick.com`): os arquivos de `dist/` como assets estáticos, mais o script `worker/index.ts` só para `/api/*`. Configuração em `wrangler.jsonc`.
+
+```sh
+npm run deploy     # build + migrações do D1 (--remote) + wrangler deploy
+```
+
+O que configurar na Cloudflare (banco D1, Turnstile, secrets `TURNSTILE_SECRET` e `ADMIN_TOKEN`), como exportar a lista e como apagar dados de alguém: [docs/CLOUDFLARE.md](../../docs/CLOUDFLARE.md).
+
+- `worker/`: `forms.ts` (lista de espera e contato: validação, honeypot, limite por IP, Turnstile, gravação), `admin.ts` (`/api/admin/waitlist.csv`, protegido pelo `ADMIN_TOKEN`), `releases.ts` (versão e SHA-256 da última release para a página de download), `notify.ts` (ponto para plugar o e-mail de confirmação).
+- `migrations/`: o esquema do D1.
 
 - `public/_headers`: cabeçalhos de segurança (CSP, HSTS, etc.) e `text/plain` para os instaladores. `scripts/postbuild.mjs` coloca na CSP o hash de cada `<script>` inline, sem `'unsafe-inline'`.
 - `public/_redirects`: `/dl/...` aponta para os binários publicados (ver [docs/RELEASING.md](../../docs/RELEASING.md)) e alguns atalhos.
 - `public/install` e `public/install.ps1`: os instaladores servidos em `getlockpick.com/install` e `/install.ps1`, testados em `packaging/test/`.
-- `src/pages/404.astro`: página de erro (o Pages serve `404.html` sozinho).
+- `src/pages/404.astro`: página de erro (`not_found_handling: "404-page"` no `wrangler.jsonc`).
+- Desktop: a página de download aponta para `/dl/latest/download/lockpick-desktop-<sistema>-<arch>.<ext>`, nomes fixos publicados pelo workflow de release (`desktop` em `.github/workflows/release.yml`). Se a última release ainda não tiver os instaladores, a página avisa e desliga os links.
 
 ## De onde vem o conteúdo
 

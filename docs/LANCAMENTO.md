@@ -7,7 +7,13 @@ só você pode fazer, na ordem. Cada passo diz como conferir que funcionou.
 
 Detalhes técnicos de cada canal: [RELEASING.md](RELEASING.md).
 
-## 1. Site no ar (Cloudflare Pages)
+## 1. Site no ar (Cloudflare)
+
+> Atualização: o site hoje é o **Worker `lockpick`** (assets estáticos + um
+> script para os formulários), publicado com `npm run deploy` em `apps/site`.
+> O banco D1, o Turnstile e os secrets estão em [CLOUDFLARE.md](CLOUDFLARE.md).
+> O roteiro abaixo (Pages) fica como histórico; o domínio e o DNS continuam
+> valendo.
 
 Cloudflare Pages: grátis, banda ilimitada, lê `_headers` e `_redirects` do
 próprio repositório (cabeçalhos de segurança, `/install`, `/install.ps1`,

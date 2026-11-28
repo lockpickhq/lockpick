@@ -7,7 +7,9 @@ a new version.
 ```sh
 # 1. bump `version` in Cargo.toml (workspace.package) and in the
 #    lockpick-engine dependency of crates/cli/Cargo.toml, run `cargo check`
-#    so Cargo.lock follows, and move the [Unreleased] notes of CHANGELOG.md
+#    so Cargo.lock follows; bump the desktop app to the same version
+#    (apps/desktop/package.json + package-lock.json, src-tauri/Cargo.toml +
+#    Cargo.lock, src-tauri/tauri.conf.json; the workflow checks they match), and move the [Unreleased] notes of CHANGELOG.md
 #    under a new "## [X.Y.Z] - YYYY-MM-DD" heading
 # 2. merge that to main, then tag the merge commit
 git tag -a v0.1.0 -m "lockpick 0.1.0"
@@ -23,6 +25,7 @@ Release > Run workflow) to build, sign and package everything as a dry run.
 | Job | Output | Needs |
 |---|---|---|
 | build | `lockpick-<target>.tar.gz` (Linux, macOS) / `.zip` (Windows) for the six targets below, each with `LICENSE`, `README.md`, `CHANGELOG.md` | nothing |
+| desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi`, `lockpick-desktop-macos-universal.dmg`, `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
 | sign | `SHA256SUMS` and `SHA256SUMS.sigstore.json` (Sigstore keyless, from the workflow's OIDC identity) | nothing |
 | publish binaries | a GitHub Release in `RELEASES_REPO` with all of the above and notes from `packaging/release-notes.sh` | secret `RELEASES_TOKEN` |
 | npm | `@lockpickhq/cli` plus six `@lockpickhq/cli-<os>-<cpu>` packages | secret `NPM_TOKEN` |
