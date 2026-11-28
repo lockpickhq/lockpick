@@ -15,6 +15,9 @@ explain:
     Chaves da AWS são caçadas por robôs que ligam servidores de mineração na
     sua conta em minutos. Dependendo das permissões, atacantes também leem
     seus buckets S3 e bancos de dados.
+attack:
+  en: "A bot finds the key and, within minutes, starts mining servers in every AWS region on your bill, then looks through your S3 buckets."
+  pt: "Um robô acha a chave e, em minutos, liga servidores de mineração em todas as regiões da AWS na sua conta e depois vasculha seus buckets S3."
 fix:
   en: >
     Deactivate and delete the key in AWS IAM, check CloudTrail and billing for

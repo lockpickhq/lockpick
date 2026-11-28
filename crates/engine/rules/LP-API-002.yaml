@@ -20,6 +20,9 @@ explain:
     formulário. Este arquivo grava no banco sem validar o que recebe (e, no
     pior caso, sem conferir quem chama), então atacantes alteram registros
     de outros usuários ou injetam campos inesperados.
+attack:
+  en: "Finds the action's id in the page's JavaScript, then sends it hand-crafted arguments (another user's id, a negative price, a huge text) that your form would never send."
+  pt: "Encontra o id da action no JavaScript da página e envia argumentos montados à mão (o id de outro usuário, um preço negativo, um texto gigante) que o seu formulário nunca enviaria."
 fix:
   en: >
     In each action, first get the current user and reject anonymous calls,

@@ -18,6 +18,9 @@ explain:
     está no código ou no site, atacantes podem tirar dinheiro da sua conta.
     Chaves de teste (sk_test_) não movem dinheiro real, mas expõem os dados de
     teste.
+attack:
+  en: "Copies the key and calls the Stripe API directly: lists your customers, issues refunds to their own card or reads your payouts."
+  pt: "Copia a chave e chama a API da Stripe direto: lista seus clientes, faz reembolsos para o próprio cartão ou lê seus repasses."
 fix:
   en: >
     Roll the key in the Stripe dashboard (Developers > API keys), store the

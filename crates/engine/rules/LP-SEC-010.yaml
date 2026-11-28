@@ -17,6 +17,9 @@ explain:
     para o repositório junto com o código. Quem tiver acesso ao repositório
     (ou a um fork público, um zip exportado, um notebook perdido) leva todas
     as chaves. Apagar o arquivo depois não o remove do histórico do git.
+attack:
+  en: "Gets access to the repository (a public fork, an ex-collaborator, a leaked zip) and reads every key from the file or from git history."
+  pt: "Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado) e lê todas as chaves do arquivo ou do histórico do git."
 fix:
   en: >
     Add `.env*` (and `!.env.example`) to .gitignore, run

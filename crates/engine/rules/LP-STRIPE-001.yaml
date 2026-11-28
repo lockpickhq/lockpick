@@ -17,6 +17,9 @@ explain:
     Qualquer pessoa pode enviar um `checkout.session.completed` falso e
     ganhar o pedido, os créditos ou a assinatura sem pagar. A Stripe assina
     todo evento; o código precisa conferir essa assinatura antes de agir.
+attack:
+  en: "Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free."
+  pt: "Envia um POST com um checkout.session.completed falso para a URL do seu webhook e recebe o pedido ou a assinatura de graça."
 fix:
   en: >
     Read the raw body (`await req.text()`), then call

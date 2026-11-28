@@ -15,6 +15,9 @@ explain:
     A chave de service account do Firebase/Google Cloud dá acesso de
     administrador ao projeto inteiro: ignora as regras do Firestore e do
     Storage, lê todos os usuários e pode apagar o banco.
+attack:
+  en: "Loads the key file into the Google Cloud SDK and gets admin access: reads every user, every document and can delete the project."
+  pt: "Carrega o arquivo da chave no SDK do Google Cloud e ganha acesso de admin: lê todo usuário, todo documento e pode apagar o projeto."
 fix:
   en: >
     In Google Cloud Console > IAM > Service accounts, delete this key and

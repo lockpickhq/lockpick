@@ -18,6 +18,9 @@ explain:
     "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
     altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela
     inteira.
+attack:
+  en: "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through."
+  pt: "Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de outros usuários; a policy `true` deixa passar."
 fix:
   en: >
     Replace `true` with a real condition, usually ownership:

@@ -17,6 +17,9 @@ explain:
     são copiadas para o JavaScript que todo visitante baixa. Colocar uma
     chave secreta ali publica a chave para a internet inteira, mesmo que o
     arquivo .env nunca vá para o git.
+attack:
+  en: "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed."
+  pt: "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada."
 fix:
   en: >
     Rename the variable without the public prefix (lockpick fix does it),

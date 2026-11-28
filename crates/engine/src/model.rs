@@ -113,7 +113,7 @@ pub struct Finding {
     pub client_exposed: bool,
     pub fingerprint: String,
     /// Machine-readable details used by fixers (table name, variable, ...).
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub meta: BTreeMap<String, String>,
 }
 
