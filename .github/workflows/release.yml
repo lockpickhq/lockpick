@@ -2,7 +2,8 @@
 #
 # Trigger: push a tag `vX.Y.Z` (the version must match Cargo.toml). Running it
 # by hand (Actions > Release > Run workflow) builds, signs and packages
-# everything as a dry run: nothing is published.
+# everything as a dry run: nothing is published. Pull requests that touch the
+# release machinery run the same dry run.
 #
 # Where the binaries go: the GitHub repository named by the `RELEASES_REPO`
 # variable (default lockpickhq/lockpick-releases), a public, releases-only
@@ -21,6 +22,12 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - packaging/**
+      - Cargo.toml
+      - crates/*/Cargo.toml
 
 permissions:
   contents: read
