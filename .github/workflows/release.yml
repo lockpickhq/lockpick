@@ -28,6 +28,9 @@ on:
       - packaging/**
       - Cargo.toml
       - crates/*/Cargo.toml
+      - apps/desktop/package.json
+      - apps/desktop/src-tauri/Cargo.toml
+      - apps/desktop/src-tauri/tauri.conf.json
 
 permissions:
   contents: read
@@ -54,6 +57,13 @@ jobs:
             exit 1
           fi
           grep -q "^## \[$version\]" CHANGELOG.md || { echo "::error::CHANGELOG.md has no section for $version"; exit 1; }
+          # The desktop app ships with the same version as the CLI.
+          for f in apps/desktop/package.json apps/desktop/src-tauri/tauri.conf.json; do
+            v="$(sed -n 's/^  "version": "\(.*\)",$/\1/p' "$f" | head -1)"
+            [ "$v" = "$version" ] || { echo "::error::$f has version $v, Cargo.toml has $version"; exit 1; }
+          done
+          v="$(sed -n 's/^version = "\(.*\)"/\1/p' apps/desktop/src-tauri/Cargo.toml | head -1)"
+          [ "$v" = "$version" ] || { echo "::error::apps/desktop/src-tauri/Cargo.toml has version $v, Cargo.toml has $version"; exit 1; }
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
   build:
@@ -117,9 +127,72 @@ jobs:
           path: dist/*
           if-no-files-found: error
 
+  # The desktop app (Tauri), unsigned for now: no code-signing certificates yet.
+  # Files get fixed names (no version), so the site can link to
+  # /dl/latest/download/lockpick-desktop-<os>-<arch>.<ext>.
+  desktop:
+    name: desktop (${{ matrix.name }})
+    needs: meta
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: linux, os: ubuntu-22.04, args: "", bundle: apps/desktop/src-tauri/target/release/bundle }
+          - { name: windows, os: windows-latest, args: "", bundle: apps/desktop/src-tauri/target/release/bundle }
+          - { name: macos, os: macos-latest, args: "--target universal-apple-darwin", bundle: apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.name == 'macos' && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+      - name: System libraries for the webview
+        if: matrix.name == 'linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+        working-directory: apps/desktop
+      - run: npx tauri build ${{ matrix.args }}
+        working-directory: apps/desktop
+      - name: Rename to the published names
+        shell: bash
+        env:
+          B: ${{ matrix.bundle }}
+          V: ${{ needs.meta.outputs.version }}
+        run: |
+          mkdir -p dist
+          one() { # one <glob> <name>: exactly one file must match
+            set -- $1 "$2"
+            [ $# -eq 2 ] && [ -f "$1" ] || { echo "::error::expected one file for $1"; exit 1; }
+            cp "$1" "dist/$2"
+          }
+          case "${{ matrix.name }}" in
+            windows)
+              one "$B/nsis/Lockpick_${V}_x64-setup.exe" lockpick-desktop-windows-x64-setup.exe
+              one "$B/msi/Lockpick_${V}_x64_*.msi" lockpick-desktop-windows-x64.msi ;;
+            macos)
+              one "$B/dmg/Lockpick_${V}_universal.dmg" lockpick-desktop-macos-universal.dmg ;;
+            linux)
+              one "$B/appimage/Lockpick_${V}_amd64.AppImage" lockpick-desktop-linux-x86_64.AppImage
+              one "$B/deb/Lockpick_${V}_amd64.deb" lockpick-desktop-linux-amd64.deb
+              one "$B/rpm/Lockpick-${V}-1.x86_64.rpm" lockpick-desktop-linux-x86_64.rpm ;;
+          esac
+          ls -l dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-desktop-${{ matrix.name }}
+          path: dist/*
+          if-no-files-found: error
+
   sign:
     name: checksums + signature
-    needs: [meta, build]
+    needs: [meta, build, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: read
