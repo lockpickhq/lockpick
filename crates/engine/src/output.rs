@@ -38,6 +38,7 @@ pub fn to_json(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
                 "evidence": f.evidence.as_ref().map(|e| e.get(lang).to_string()),
                 "client_exposed": f.client_exposed,
                 "explain": rule.map(|r| r.rule.explain.get(lang).trim().to_string()),
+                "attack": rule.map(|r| r.rule.attack.get(lang).trim().to_string()),
                 "fix": rule.map(|r| r.rule.fix.get(lang).trim().to_string()),
                 "autofix": rule.and_then(|r| r.rule.autofix.clone()),
                 "fingerprint": f.fingerprint,

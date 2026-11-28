@@ -1,0 +1,36 @@
+[package]
+name = "lockpick-desktop"
+description = "Lockpick desktop app: scan, prove and fix security holes in AI-built apps, on your machine"
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+authors = ["EduardoxDev"]
+repository = "https://github.com/lockpickhq/lockpick"
+rust-version = "1.82"
+publish = false
+
+# Its own workspace: Tauri needs system webview libraries the CLI does not.
+[workspace]
+
+[lib]
+name = "lockpick_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+anyhow = "1"
+lockpick-engine = { path = "../../../crates/engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

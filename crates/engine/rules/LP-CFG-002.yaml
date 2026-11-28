@@ -17,6 +17,9 @@ explain:
     quem pedir. Um `.env` ali entrega suas chaves em https://seu-site/.env; uma
     pasta `.git` deixa atacantes baixarem todo o seu código e histórico.
     Robôs pedem esses caminhos em todos os sites.
+attack:
+  en: "Runs a bot that requests /.env and /.git/config on every site it finds. Yours answers with the file: keys first, then the whole source code."
+  pt: "Roda um robô que pede /.env e /.git/config a todo site que encontra. O seu responde com o arquivo: primeiro as chaves, depois o código inteiro."
 fix:
   en: >
     Delete the file or folder from the served directory, make sure your

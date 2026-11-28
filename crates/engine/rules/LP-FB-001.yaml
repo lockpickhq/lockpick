@@ -17,6 +17,9 @@ explain:
     (`if true`, sem condição, ou a data do "modo de teste" de 30 dias). A
     configuração do Firebase no seu site é pública, então qualquer pessoa a
     usa para ler, sobrescrever ou apagar todos os documentos.
+attack:
+  en: "Copies the Firebase config from your page's JavaScript and uses the Firebase SDK in their own script to list, change or delete every document."
+  pt: "Copia a configuração do Firebase do JavaScript da sua página e usa o SDK do Firebase num script próprio para listar, alterar ou apagar todos os documentos."
 fix:
   en: >
     Require a signed-in user and check ownership, e.g.

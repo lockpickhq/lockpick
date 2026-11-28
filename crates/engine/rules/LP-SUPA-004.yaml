@@ -16,6 +16,9 @@ explain:
     Views do Postgres rodam com as permissões de quem as criou, não de quem
     consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
     então ela entrega linhas de tabelas que o RLS deveria proteger.
+attack:
+  en: "Requests the view through /rest/v1/<view> with the anon key and receives rows that RLS hides in the original tables."
+  pt: "Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS esconde nas tabelas originais."
 fix:
   en: >
     Recreate the view with `with (security_invoker = true)` (Postgres 15+),

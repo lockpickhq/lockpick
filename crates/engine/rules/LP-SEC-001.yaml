@@ -17,6 +17,9 @@ explain:
     todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
     todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
     nunca em código que vai para o git ou para o navegador.
+attack:
+  en: "Finds the key in your repository or in the site's JavaScript and uses it with the Supabase API, which then ignores every RLS rule."
+  pt: "Acha a chave no seu repositório ou no JavaScript do site e a usa na API do Supabase, que passa a ignorar todas as regras de RLS."
 fix:
   en: >
     1) In Supabase, go to Project Settings > API keys and roll (rotate) the

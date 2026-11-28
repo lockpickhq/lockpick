@@ -15,6 +15,9 @@ explain:
     `".read": true` ou `".write": true` deixa qualquer pessoa na internet
     baixar ou sobrescrever todo o seu Realtime Database com uma única
     requisição para https://<projeto>.firebaseio.com/.json
+attack:
+  en: "Requests https://<project>.firebaseio.com/.json once and gets the whole database, or sends a PUT that replaces it."
+  pt: "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui."
 fix:
   en: >
     Use auth-based rules, e.g. `".read": "auth != null && auth.uid === $uid"`

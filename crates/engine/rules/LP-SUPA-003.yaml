@@ -17,6 +17,9 @@ explain:
     Supabase com a chave service_role ou chama `auth.admin`. Tudo o que este
     código faz, qualquer visitante também faz: a chave vai junto com a página
     e ignora todas as policies de RLS.
+attack:
+  en: "Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin."
+  pt: "Abre o DevTools, pega a chave service_role da página e a usa para ler e alterar tudo, como admin."
 fix:
   en: >
     Use the anon/publishable key in the browser and protect data with RLS.

@@ -28,6 +28,8 @@ pub struct Rule {
     pub confidence: Confidence,
     pub title: L,
     pub explain: L,
+    /// How an attacker would actually use it, in one or two sentences.
+    pub attack: L,
     pub fix: L,
     #[serde(default)]
     pub references: Vec<String>,
@@ -260,6 +262,7 @@ impl CompiledRule {
         for (what, l) in [
             ("title", &rule.title),
             ("explain", &rule.explain),
+            ("attack", &rule.attack),
             ("fix", &rule.fix),
         ] {
             if l.en.trim().is_empty() || l.pt.trim().is_empty() {

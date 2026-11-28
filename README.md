@@ -119,6 +119,14 @@ git clone https://github.com/lockpickhq/lockpick && cd lockpick
 cargo install --path crates/cli
 ```
 
+### Desktop app
+
+For people who don't live in a terminal: drop the project folder, read the
+report in plain words (English and Portuguese), and fix with a reviewed diff,
+a backup and a verified re-check. Same engine, no network code. See
+[`apps/desktop`](apps/desktop/README.md); builds for Windows, macOS and Linux
+come from the `Desktop` workflow.
+
 ## Usage
 
 ```text

@@ -817,6 +817,13 @@ pub fn explain(r: &CompiledRule, lang: Lang) -> String {
     );
     labelled(
         &mut out,
+        &t(lang, "attack", "ataque"),
+        dim(),
+        rule.attack.get(lang),
+        Style::new(),
+    );
+    labelled(
+        &mut out,
         &t(lang, "fix", "como"),
         green(),
         rule.fix.get(lang),

@@ -16,6 +16,9 @@ explain:
     para você. Robôs acham chaves vazadas em minutos e podem gastar milhares
     de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir
     o DevTools e copiar.
+attack:
+  en: "A bot scraping GitHub and websites picks up the key within minutes and resells it or burns your credit running models."
+  pt: "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos."
 fix:
   en: >
     Revoke the key at platform.openai.com/api-keys, create a new one, keep it

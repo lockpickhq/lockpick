@@ -18,6 +18,9 @@ explain:
     de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
     enganar cliques e o X-Content-Type-Options evita confusão de tipo de
     arquivo.
+attack:
+  en: "Uses another weakness, such as an XSS or a page loaded inside an invisible frame on their site, and nothing in the browser stops it."
+  pt: "Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no site dele, e nada no navegador impede."
 fix:
   en: >
     Add them where your host reads headers: `headers()` in next.config,

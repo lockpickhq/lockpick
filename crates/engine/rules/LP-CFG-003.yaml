@@ -15,6 +15,9 @@ explain:
     Source maps reconstroem o seu código original e legível no DevTools do
     navegador, com comentários, rotas internas de API e regras de negócio.
     Isso facilita muito achar a próxima falha.
+attack:
+  en: "Opens DevTools > Sources and reads your original code, comments included, looking for hidden routes, admin checks and keys."
+  pt: "Abre DevTools > Fontes e lê o seu código original, com comentários, procurando rotas escondidas, checagens de admin e chaves."
 fix:
   en: >
     Turn them off for production (`productionBrowserSourceMaps: false` in

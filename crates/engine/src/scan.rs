@@ -10,8 +10,10 @@ use crate::rule::{CompiledDetector, CompiledRule, FileFilter, RuleSet, Scope};
 use crate::secrets;
 use anyhow::Result;
 use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
 use streaming_iterator::StreamingIterator;
 use tree_sitter::QueryCursor;
@@ -37,14 +39,50 @@ impl ScanOptions {
     }
 }
 
+/// A step of a scan, reported as it really happens (for progress bars).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[serde(tag = "stage", rename_all = "kebab-case")]
+pub enum Progress {
+    /// Walking the folder and reading text files.
+    Reading,
+    /// Files read; per-file rules are about to run.
+    Read { files: usize },
+    /// Per-file rules (secrets, regexes, tree-sitter queries).
+    Files { done: usize, total: usize },
+    /// A project-wide analyzer (Supabase schema replay, OSV, ...) finished.
+    Analyzer {
+        rule_id: String,
+        name: String,
+        done: usize,
+        total: usize,
+    },
+    /// Suppressions, de-duplication and fingerprints.
+    Finishing,
+}
+
 /// Scans a folder with the bundled rules.
 pub fn scan(root: &Path, opts: &ScanOptions) -> Result<Report> {
     scan_with(crate::rule::builtin_rules(), root, opts)
 }
 
 pub fn scan_with(rules: &RuleSet, root: &Path, opts: &ScanOptions) -> Result<Report> {
+    scan_with_progress(rules, root, opts, &|_| {})
+}
+
+/// Like [`scan_with`], calling `progress` at every real step. The callback
+/// may run on worker threads and is throttled to about 1% steps per stage.
+pub fn scan_with_progress(
+    rules: &RuleSet,
+    root: &Path,
+    opts: &ScanOptions,
+    progress: &(dyn Fn(Progress) + Sync),
+) -> Result<Report> {
     let start = Instant::now();
+    progress(Progress::Reading);
     let project = Project::load(root, &opts.load)?;
+    progress(Progress::Read {
+        files: project.files.len(),
+    });
     let active: Vec<&CompiledRule> = rules
         .rules
         .iter()
@@ -61,27 +99,49 @@ pub fn scan_with(rules: &RuleSet, root: &Path, opts: &ScanOptions) -> Result<Rep
         osv_paths: &opts.osv_paths,
     };
 
+    let total = project.files.len();
+    let step = (total / 100).max(1);
+    let done = AtomicUsize::new(0);
     let mut findings: Vec<Finding> = project
         .files
         .par_iter()
-        .flat_map_iter(|file| scan_file(file, &active))
+        .flat_map_iter(|file| {
+            let out = scan_file(file, &active);
+            let n = done.fetch_add(1, Ordering::Relaxed) + 1;
+            if n % step == 0 || n == total {
+                progress(Progress::Files { done: n, total });
+            }
+            out
+        })
         .collect();
 
-    let builtin_findings: Vec<Finding> = active
+    let analyzers: Vec<(&CompiledRule, &str)> = active
+        .iter()
+        .flat_map(|rule| {
+            rule.detectors.iter().filter_map(move |d| match d {
+                CompiledDetector::Builtin { name } => Some((*rule, name.as_str())),
+                _ => None,
+            })
+        })
+        .collect();
+    let a_total = analyzers.len();
+    let a_done = AtomicUsize::new(0);
+    let builtin_findings: Vec<Finding> = analyzers
         .par_iter()
-        .flat_map_iter(|rule| {
-            rule.detectors
-                .iter()
-                .filter_map(|d| match d {
-                    CompiledDetector::Builtin { name } => Some(builtin::run(name, rule, &ctx)),
-                    _ => None,
-                })
-                .flatten()
-                .collect::<Vec<_>>()
+        .flat_map_iter(|(rule, name)| {
+            let out = builtin::run(name, rule, &ctx);
+            progress(Progress::Analyzer {
+                rule_id: rule.rule.id.clone(),
+                name: name.to_string(),
+                done: a_done.fetch_add(1, Ordering::Relaxed) + 1,
+                total: a_total,
+            });
+            out
         })
         .collect();
     findings.extend(builtin_findings);
 
+    progress(Progress::Finishing);
     let findings = finish(&project, findings);
     let stats = builtin::stats(&project, &active);
     Ok(Report {

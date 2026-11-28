@@ -17,6 +17,9 @@ explain:
     (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com
     versões vulneráveis, principalmente de frameworks como o Next.js, porque
     o ataque já está pronto.
+attack:
+  en: "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site."
+  pt: "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site."
 fix:
   en: >
     Upgrade to the fixed version shown (`npm install <package>@<version>`,

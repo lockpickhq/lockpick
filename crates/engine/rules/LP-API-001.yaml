@@ -18,6 +18,9 @@ explain:
     Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
     são URLs públicas: qualquer pessoa as chama direto com curl, fora das
     telas e botões do seu app.
+attack:
+  en: "Opens DevTools, copies the route's URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people's data."
+  pt: "Abre o DevTools, copia a URL da rota na aba Rede e a chama com curl, sem fazer login, trocando os ids na requisição para ler ou alterar dados de outras pessoas."
 fix:
   en: >
     At the top of each handler, get the current user (e.g.

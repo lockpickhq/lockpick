@@ -16,6 +16,9 @@ explain:
     Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê
     (no git, num zip vazado, num print) consegue assinar o próprio token e
     entrar como qualquer usuário, inclusive administradores.
+attack:
+  en: "Uses the secret to sign their own session token saying \"I am the admin\", and your server trusts it."
+  pt: "Usa o segredo para assinar um token de sessão próprio dizendo \"sou o admin\", e o seu servidor confia."
 fix:
   en: >
     Generate a long random secret (`openssl rand -base64 32`), keep it in a

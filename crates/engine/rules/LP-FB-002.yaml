@@ -15,6 +15,9 @@ explain:
     Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram
     (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira
     hospedagem grátis de malware e a conta vem para você.
+attack:
+  en: "Uses the public config to list the bucket and download your users' uploads, or uploads malware and serves it from your domain."
+  pt: "Usa a configuração pública para listar o bucket e baixar os envios dos seus usuários, ou sobe malware e o distribui pelo seu domínio."
 fix:
   en: >
     Scope files by user, e.g. `match /users/{uid}/{file=**} { allow read,

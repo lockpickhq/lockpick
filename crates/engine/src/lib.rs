@@ -33,7 +33,7 @@ mod embedded {
 pub use i18n::{Lang, L};
 pub use model::{Confidence, Finding, Report, Severity, SnippetLine};
 pub use rule::{builtin_rules, CompiledRule, Rule, RuleSet};
-pub use scan::{scan, scan_with, ScanOptions};
+pub use scan::{scan, scan_with, scan_with_progress, Progress, ScanOptions};
 
 /// Engine version, shown in reports.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

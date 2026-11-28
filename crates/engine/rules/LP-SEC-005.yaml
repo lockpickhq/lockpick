@@ -15,6 +15,9 @@ explain:
     Chaves de API de IA (Anthropic, Groq, xAI, OpenRouter) são cobradas por
     uso. Quem copia a sua usa os modelos no seu cartão, e o provedor pode
     bloquear a conta por abuso.
+attack:
+  en: "Copies the key and points their own app or reseller proxy at the provider, billed to you."
+  pt: "Copia a chave e aponta o próprio app ou um proxy de revenda para o provedor, cobrado de você."
 fix:
   en: >
     Revoke the key in the provider console, create a new one, store it in a
