@@ -14,10 +14,10 @@ roda para `/api/*`; todo o resto é servido direto pelos assets.
 
 | | Antes | Agora |
 |---|---|---|
-| Deploy | `npx wrangler deploy --assets=./dist --name lockpick` | `npm run deploy` (em `apps/site`), que roda `astro build`, aplica as migrações do D1 e faz `wrangler deploy` lendo `apps/site/wrangler.jsonc` |
+| Deploy | `npx wrangler deploy --assets=./dist --name lockpick` | o mesmo comando continua funcionando (o wrangler agora lê `apps/site/wrangler.jsonc` e pega o script e o D1 de lá); o recomendado é `npx wrangler deploy`, ou `npm run deploy` em `apps/site` (build + deploy) |
 | Script | nenhum | `worker/index.ts` (só para `/api/*`, via `run_worker_first`) |
 | Página 404 | padrão da Cloudflare | `404.html` do site (`not_found_handling: "404-page"`) |
-| Binding D1 | — | `DB` → banco `lockpick` |
+| Binding D1 | — | `DB` → banco `lockpick`, **criado sozinho no primeiro deploy** (o wrangler procura um D1 com esse nome e cria se não existir); as tabelas o próprio Worker cria |
 | Variáveis (públicas, no `wrangler.jsonc`) | — | `TURNSTILE_SITE_KEY`, `RATE_LIMIT_PER_HOUR` (8), `RELEASES_REPO` |
 | Secrets (só no painel) | — | `TURNSTILE_SECRET`, `ADMIN_TOKEN` |
 
@@ -38,22 +38,25 @@ não é guardado: só um hash com chave, apagado depois de uma hora).
 ## Passo a passo (uma vez só)
 
 Tudo pelo painel em <https://dash.cloudflare.com>, na conta onde já está o
-Worker `lockpick`. Leva uns 15 minutos.
+Worker `lockpick`. Leva uns 10 minutos.
 
-### 1. Criar o banco D1
+> **Importante:** o Worker `lockpick` está ligado ao GitHub (Workers Builds):
+> cada merge em `main` publica o site sozinho. Então, depois do merge deste
+> PR, o site novo entra no ar sem ninguém rodar comando. Os formulários já
+> funcionam assim (sem Turnstile); faça os passos 2 e 3 logo depois para ligar
+> o anti-spam e a exportação.
 
-1. **Storage & Databases > D1 SQL Database > Create Database**.
-2. Nome: `lockpick`. Location: deixe automático. **Create**.
-3. Na página do banco, copie o **Database ID** (algo como
-   `a1b2c3d4-....`). Ele não é segredo.
-4. Coloque esse ID no arquivo `apps/site/wrangler.jsonc`, no lugar de
-   `00000000-0000-0000-0000-000000000000`, e faça commit (ou mande o ID para
-   quem cuida do repositório). Sem isso o deploy falha com "database not
-   found".
+### 1. Banco D1 (automático, só conferir)
 
-As tabelas são criadas sozinhas pelo `npm run deploy` (migrações em
-`apps/site/migrations/`). Se preferir pelo painel: abra o banco > **Console**
-e cole o conteúdo de `apps/site/migrations/0001_leads.sql`.
+Não precisa criar nada: no primeiro deploy depois do merge, o wrangler cria o
+banco D1 `lockpick` e liga ao Worker; na primeira inscrição, o Worker cria as
+tabelas (`apps/site/migrations/0001_leads.sql`).
+
+Para conferir: **Storage & Databases > D1 SQL Database** deve mostrar
+`lockpick`, e **Workers & Pages > lockpick > Bindings** deve mostrar `DB`.
+
+(Se você preferir criar antes pelo painel, use exatamente o nome `lockpick`:
+o deploy encontra pelo nome e usa o mesmo.)
 
 ### 2. Criar o Turnstile (anti-spam)
 
@@ -102,6 +105,15 @@ sempre responde 401.
 `npx wrangler secret put ADMIN_TOKEN`, dentro de `apps/site`.)
 
 ### 4. Publicar
+
+Normalmente nada a fazer: o merge em `main` publica (Workers Builds). Se o
+comando de deploy configurado em **Workers & Pages > lockpick > Settings >
+Build** for `npx wrangler deploy --assets=./dist --name lockpick`, ele continua
+funcionando; pode simplificar para `npx wrangler deploy`.
+
+Os secrets do passo 3 valem na hora, sem novo deploy. Depois de colocar a
+site key do Turnstile no `wrangler.jsonc` (passo 2), o próximo merge em `main`
+publica. Para publicar à mão:
 
 ```sh
 cd apps/site

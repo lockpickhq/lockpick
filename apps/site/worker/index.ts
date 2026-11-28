@@ -10,6 +10,7 @@
 import { handleForm } from "./forms";
 import { exportCsv } from "./admin";
 import { latestRelease } from "./releases";
+import { ensureSchema } from "./schema";
 import { json, type Env } from "./util";
 
 export default {
@@ -17,6 +18,7 @@ export default {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname.replace(/\/+$/, "")}`;
     try {
+      if (url.pathname.startsWith("/api/") && url.pathname !== "/api/config" && url.pathname !== "/api/releases/latest") await ensureSchema(env);
       switch (route) {
         case "POST /api/waitlist":
           return await handleForm("waitlist", request, env, ctx);

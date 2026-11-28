@@ -3,7 +3,8 @@
 //
 //   node scripts/test-worker.mjs
 //
-// Starts four local Workers with different settings (normal; low rate limit;
+// Starts four local Workers with different settings (normal, on an empty database
+// with no migrations applied; low rate limit;
 // Turnstile secret that always fails; Turnstile secret that always passes) and
 // checks the forms, validation, anti-spam, the admin export and the static site.
 // The two Turnstile cases call Cloudflare's siteverify with its documented test
@@ -35,9 +36,10 @@ const check = (name, ok, detail = "") => {
 };
 
 const children = [];
-async function start(name, port, vars) {
+// migrate=false starts from an empty database: the Worker must create its tables itself.
+async function start(name, port, vars, migrate = true) {
   const persist = fs.mkdtempSync(path.join(os.tmpdir(), `lockpick-${name}-`));
-  const mig = spawnSync(process.execPath, [wrangler, "d1", "migrations", "apply", "lockpick", "--local", "--persist-to", persist], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
+  const mig = !migrate ? { status: 0 } : spawnSync(process.execPath, [wrangler, "d1", "migrations", "apply", "lockpick", "--local", "--persist-to", persist], { cwd: root, encoding: "utf8", env: { ...process.env, CI: "1" } });
   if (mig.status !== 0) throw new Error(`migrations failed:\n${mig.stdout}\n${mig.stderr}`);
   const args = [wrangler, "dev", "--port", String(port), "--ip", "127.0.0.1", "--persist-to", persist, "--show-interactive-dev-session=false"];
   for (const [k, v] of Object.entries(vars)) args.push("--var", `${k}:${v}`);
@@ -70,7 +72,7 @@ const contact = (extra = {}) => ({ name: "Ana Souza", email: "ana@empresa.com.br
 
 try {
   const [main, limited, tsFail, tsPass] = await Promise.all([
-    start("main", 8811, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "1000" }),
+    start("main", 8811, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "1000" }, false),
     start("limited", 8812, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "3" }),
     offline ? null : start("ts-fail", 8813, { TURNSTILE_SECRET: TS_FAIL, TURNSTILE_SITE_KEY: "2x00000000000000000000AB" }),
     offline ? null : start("ts-pass", 8814, { TURNSTILE_SECRET: TS_PASS, TURNSTILE_SITE_KEY: "1x00000000000000000000AA", ADMIN_TOKEN: ADMIN }),
@@ -92,7 +94,7 @@ try {
 
   console.log("waitlist");
   let r = await post(b, "/api/waitlist", waitlist());
-  check("valid entry -> 200 ok", r.status === 200 && r.body?.ok === true, JSON.stringify(r.body));
+  check("valid entry -> 200 ok (tables created by the Worker on an empty database)", r.status === 200 && r.body?.ok === true, JSON.stringify(r.body));
   check("API responses carry no-store and nosniff", r.headers.get("cache-control") === "no-store" && r.headers.get("x-content-type-options") === "nosniff");
   r = await post(b, "/api/waitlist", waitlist({ email: "ANA@example.com", name: "Ana", projects: "2-5" }));
   check("same email + plan again -> 200 (updates, no duplicate)", r.status === 200 && r.body?.ok === true, JSON.stringify(r.body));

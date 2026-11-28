@@ -22,16 +22,16 @@ node scripts/capture-forms.mjs   # navegador: preenche os formulários e salva c
 
 ## Deploy
 
-O site é o Cloudflare Worker `lockpick` (domínio `getlockpick.com`): os arquivos de `dist/` como assets estáticos, mais o script `worker/index.ts` só para `/api/*`. Configuração em `wrangler.jsonc`.
+O site é o Cloudflare Worker `lockpick` (domínio `getlockpick.com`): os arquivos de `dist/` como assets estáticos, mais o script `worker/index.ts` só para `/api/*`. Configuração em `wrangler.jsonc`. O Worker está ligado ao repositório (Workers Builds): cada merge em `main` publica sozinho.
 
 ```sh
-npm run deploy     # build + migrações do D1 (--remote) + wrangler deploy
+npm run deploy     # build + wrangler deploy (cria o D1 na primeira vez)
 ```
 
 O que configurar na Cloudflare (banco D1, Turnstile, secrets `TURNSTILE_SECRET` e `ADMIN_TOKEN`), como exportar a lista e como apagar dados de alguém: [docs/CLOUDFLARE.md](../../docs/CLOUDFLARE.md).
 
 - `worker/`: `forms.ts` (lista de espera e contato: validação, honeypot, limite por IP, Turnstile, gravação), `admin.ts` (`/api/admin/waitlist.csv`, protegido pelo `ADMIN_TOKEN`), `releases.ts` (versão e SHA-256 da última release para a página de download), `notify.ts` (ponto para plugar o e-mail de confirmação).
-- `migrations/`: o esquema do D1.
+- `migrations/`: o esquema do D1 (o Worker também o aplica sozinho, `worker/schema.ts`).
 
 - `public/_headers`: cabeçalhos de segurança (CSP, HSTS, etc.) e `text/plain` para os instaladores. `scripts/postbuild.mjs` coloca na CSP o hash de cada `<script>` inline, sem `'unsafe-inline'`.
 - `public/_redirects`: `/dl/...` aponta para os binários publicados (ver [docs/RELEASING.md](../../docs/RELEASING.md)) e alguns atalhos.

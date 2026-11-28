@@ -10,7 +10,7 @@
     "worker:dev": "npm run build && wrangler d1 migrations apply lockpick --local && wrangler dev",
     "test": "npm run build && node scripts/test-worker.mjs",
     "typecheck:worker": "tsc -p worker/tsconfig.json",
-    "deploy": "npm run build && wrangler d1 migrations apply lockpick --remote && wrangler deploy",
+    "deploy": "npm run build && wrangler deploy",
     "capture-cli": "node scripts/capture-cli.mjs",
     "capture-rules": "node scripts/capture-rules.mjs",
     "build-logos": "node scripts/build-logos.mjs",
