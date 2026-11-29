@@ -17,7 +17,7 @@ roda para `/api/*`; todo o resto é servido direto pelos assets.
 | Deploy | `npx wrangler deploy --assets=./dist --name lockpick` | o mesmo comando continua funcionando (o wrangler agora lê `apps/site/wrangler.jsonc` e pega o script e o D1 de lá); o recomendado é `npx wrangler deploy`, ou `npm run deploy` em `apps/site` (build + deploy) |
 | Script | nenhum | `worker/index.ts` (só para `/api/*`, via `run_worker_first`) |
 | Página 404 | padrão da Cloudflare | `404.html` do site (`not_found_handling: "404-page"`) |
-| Binding D1 | — | `DB` → banco `lockpick`, **criado sozinho no primeiro deploy** (o wrangler procura um D1 com esse nome e cria se não existir); as tabelas o próprio Worker cria |
+| Binding D1 | — | `DB` → banco `lockpick`, **criado sozinho no primeiro deploy** (o wrangler procura um D1 com esse nome e cria se não existir; o token do build precisa da permissão D1 Edit, passo 1); as tabelas o próprio Worker cria |
 | Variáveis (públicas, no `wrangler.jsonc`) | — | `TURNSTILE_SITE_KEY`, `RATE_LIMIT_PER_HOUR` (8), `RELEASES_REPO` |
 | Secrets (só no painel) | — | `TURNSTILE_SECRET`, `ADMIN_TOKEN` |
 
@@ -41,22 +41,43 @@ Tudo pelo painel em <https://dash.cloudflare.com>, na conta onde já está o
 Worker `lockpick`. Leva uns 10 minutos.
 
 > **Importante:** o Worker `lockpick` está ligado ao GitHub (Workers Builds):
-> cada merge em `main` publica o site sozinho. Então, depois do merge deste
-> PR, o site novo entra no ar sem ninguém rodar comando. Os formulários já
-> funcionam assim (sem Turnstile); faça os passos 2 e 3 logo depois para ligar
-> o anti-spam e a exportação.
+> cada merge em `main` publica o site sozinho, e cada push numa branch gera
+> uma versão de prévia (é o check **Workers Builds: lockpick** do PR). **Faça
+> o passo 1 antes do merge**: sem ele esse build falha (a prévia do PR já
+> está falhando por isso) e o merge não publicaria o site novo. Os passos 2 e
+> 3 podem vir logo depois; os formulários já funcionam sem eles (sem
+> Turnstile e sem exportação).
 
-### 1. Banco D1 (automático, só conferir)
+### 1. Deixar o build criar o banco D1 (antes do merge)
 
-Não precisa criar nada: no primeiro deploy depois do merge, o wrangler cria o
-banco D1 `lockpick` e liga ao Worker; na primeira inscrição, o Worker cria as
-tabelas (`apps/site/migrations/0001_leads.sql`).
+O banco D1 `lockpick` é criado sozinho pelo build (e as tabelas, pelo
+próprio Worker, na primeira inscrição). Só que o token que o Workers Builds
+criou para o repositório só tem permissão de Workers, KV e R2, **não de D1**.
+Sem essa permissão o build não consegue achar nem criar o banco e falha. Dê a
+permissão uma vez:
 
-Para conferir: **Storage & Databases > D1 SQL Database** deve mostrar
-`lockpick`, e **Workers & Pages > lockpick > Bindings** deve mostrar `DB`.
+1. No painel, ícone de perfil (canto superior direito) > **My Profile** >
+   **API Tokens**.
+2. Na lista, o token do Workers Builds (nome parecido com
+   `lockpick build token` / `Workers Builds`) > **⋯** > **Edit**.
+   (Se não souber qual é: **Workers & Pages > lockpick > Settings > Build >
+   API token** mostra o nome.)
+3. Em **Permissions**, **+ Add more**: `Account` · `D1` · `Edit`. Mantenha
+   as permissões que já estavam.
+4. **Continue to summary** > **Update token**. O valor do token não muda; não
+   precisa copiar nada.
+5. **Workers & Pages > lockpick > Deployments** (ou **Builds**), no build que
+   falhou > **Retry build**. Ou peça para rodar de novo o check do PR.
 
-(Se você preferir criar antes pelo painel, use exatamente o nome `lockpick`:
-o deploy encontra pelo nome e usa o mesmo.)
+Na próxima build aparece no log `Creating new D1 Database "lockpick"` e
+`DB provisioned`. Para conferir: **Storage & Databases > D1 SQL Database**
+mostra `lockpick`.
+
+**Alternativa sem mexer no token:** crie o banco à mão em **Storage &
+Databases > D1 SQL Database > Create**, nome exatamente `lockpick`, e mande o
+**Database ID** para quem cuida do repositório. Ele entra como
+`"database_id"` em `apps/site/wrangler.jsonc` e o build passa a só ligar o
+banco existente (para isso não precisa de permissão de D1).
 
 ### 2. Criar o Turnstile (anti-spam)
 
