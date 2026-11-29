@@ -19,7 +19,8 @@ async function authorized(request: Request, env: Env): Promise<boolean> {
 /** A CSV cell. Cells that a spreadsheet would run as a formula get a leading quote. */
 export function cell(v: unknown): string {
   let s = v == null ? "" : String(v);
-  if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+  // After leading spaces too: some spreadsheets trim them, then run the formula.
+  if (/^[=+\-@\t\r]/.test(s.trimStart())) s = `'${s}`;
   return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 }
 

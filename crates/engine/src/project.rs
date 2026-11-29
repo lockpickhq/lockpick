@@ -9,7 +9,6 @@ use rayon::prelude::*;
 use regex::Regex;
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::OnceLock;
 
 const MAX_FILE_BYTES: u64 = 4 * 1024 * 1024;
@@ -30,6 +29,8 @@ const SKIP_DIRS: &[&str] = &[
     "bower_components",
     ".pnpm-store",
     ".yarn",
+    // Backups written by `lockpick fix` (they hold the original contents).
+    ".lockpick",
 ];
 
 const BINARY_EXTS: &[&str] = &[
@@ -206,7 +207,8 @@ pub struct LoadOptions {
     /// Replaces or adds file contents (relative path -> content). Used to
     /// verify fixes before writing them to disk.
     pub overlay: BTreeMap<String, String>,
-    /// Ask `git ls-files` which files are tracked (local, read-only).
+    /// Read `.git/index` to learn which files are tracked. Git itself is
+    /// never run: a project's `.git/config` could make it execute commands.
     pub use_git: bool,
 }
 
@@ -247,25 +249,6 @@ fn walk(root: &Path, respect_gitignore: bool) -> Vec<PathBuf> {
     out
 }
 
-fn git_tracked(root: &Path) -> Option<HashSet<String>> {
-    let out = Command::new("git")
-        .arg("-C")
-        .arg(root)
-        .args(["ls-files", "-z", "--cached"])
-        .output()
-        .ok()?;
-    if !out.status.success() {
-        return None;
-    }
-    Some(
-        String::from_utf8_lossy(&out.stdout)
-            .split('\0')
-            .filter(|s| !s.is_empty())
-            .map(|s| s.to_string())
-            .collect(),
-    )
-}
-
 fn read_text(path: &Path) -> Option<String> {
     let ext = path
         .extension()
@@ -298,7 +281,7 @@ impl Project {
             .filter_map(|p| rel_of(&root, p))
             .collect();
         let tracked = if opts.use_git {
-            git_tracked(&root)
+            crate::gitindex::tracked(&root)
         } else {
             None
         };

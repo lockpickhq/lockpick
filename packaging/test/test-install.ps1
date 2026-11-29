@@ -78,6 +78,10 @@ try {
     $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; LOCKPICK_DOWNLOAD_URL = "http://127.0.0.1:$port/redirect" }
     Check "follows redirects to the release host" ($r.Code -eq 0 -and (Test-Path (Join-Path $d "lockpick.exe"))) $r
 
+    $d = Join-Path $work "t8"
+    $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; LOCKPICK_DOWNLOAD_URL = "http://example.com" }
+    Check "refuses a plain http download URL" ($r.Code -ne 0 -and $r.Out -match "must be an https" -and -not (Test-Path (Join-Path $d "lockpick.exe"))) $r
+
     $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = (Join-Path $work "t1") }
     Check "reinstalls over an existing binary" ($r.Code -eq 0) $r
 

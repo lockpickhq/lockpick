@@ -3,8 +3,8 @@
 //
 //   node scripts/test-worker.mjs
 //
-// Starts four local Workers with different settings (normal, on an empty database
-// with no migrations applied; low rate limit;
+// Starts five local Workers with different settings (normal, on an empty database
+// with no migrations applied; low rate limit; a site key without its secret;
 // Turnstile secret that always fails; Turnstile secret that always passes) and
 // checks the forms, validation, anti-spam, the admin export and the static site.
 // The two Turnstile cases call Cloudflare's siteverify with its documented test
@@ -71,9 +71,11 @@ const waitlist = (extra = {}) => ({ email: "ana@example.com", plan: "pro", conse
 const contact = (extra = {}) => ({ name: "Ana Souza", email: "ana@empresa.com.br", company: "Empresa", size: "51-200", message: "Queremos rodar na nossa infra.", consent: true, lang: "pt", ...extra });
 
 try {
-  const [main, limited, tsFail, tsPass] = await Promise.all([
+  const [main, limited, noSecret, tsFail, tsPass] = await Promise.all([
     start("main", 8811, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "1000", TURNSTILE_SITE_KEY: "" }, false),
     start("limited", 8812, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "3", TURNSTILE_SITE_KEY: "" }),
+    // Production shape with the secret missing (rotation, new account): must fail closed.
+    start("no-secret", 8815, { ADMIN_TOKEN: ADMIN, TURNSTILE_SITE_KEY: "1x00000000000000000000AA" }),
     offline ? null : start("ts-fail", 8813, { TURNSTILE_SECRET: TS_FAIL, TURNSTILE_SITE_KEY: "2x00000000000000000000AB" }),
     offline ? null : start("ts-pass", 8814, { TURNSTILE_SECRET: TS_PASS, TURNSTILE_SITE_KEY: "1x00000000000000000000AA", ADMIN_TOKEN: ADMIN }),
   ]);
@@ -100,6 +102,8 @@ try {
   check("same email + plan again -> 200 (updates, no duplicate)", r.status === 200 && r.body?.ok === true, JSON.stringify(r.body));
   r = await post(b, "/api/waitlist", waitlist({ plan: "team", email: "bruno@example.com", company: "=HYPERLINK(\"http://x\")" }));
   check("team entry -> 200", r.status === 200, JSON.stringify(r.body));
+  r = await post(b, "/api/waitlist", waitlist({ plan: "team", email: "carla@example.com", name: " =1+1" }));
+  check("entry with a space before a formula -> 200", r.status === 200, JSON.stringify(r.body));
   r = await post(b, "/api/waitlist", { email: "not-an-email", plan: "gold", projects: "lots", lang: "pt" });
   check("bad email, plan, projects and no consent -> 422 with each field", r.status === 422 && r.body?.error === "invalid"
     && r.body.fields.email === "invalid" && r.body.fields.plan === "invalid" && r.body.fields.projects === "invalid" && r.body.fields.consent === "required", JSON.stringify(r.body));
@@ -145,10 +149,11 @@ try {
   c = await csv(b, { Authorization: `Bearer ${ADMIN}` });
   const rows = c.text.replace(/^﻿/, "").trim().split(/\r\n/);
   check("right token -> 200 text/csv attachment", c.status === 200 && (c.headers.get("content-type") ?? "").startsWith("text/csv") && (c.headers.get("content-disposition") ?? "").startsWith("attachment"), `${c.status} ${c.headers.get("content-type")}`);
-  check("header + 3 entries (duplicate merged, honeypot dropped)", rows.length === 4, c.text);
+  check("header + 4 entries (duplicate merged, honeypot dropped)", rows.length === 5, c.text);
   check("emails are lower-cased and the update kept the new name", rows.some((l) => l.includes(",waitlist,ana@example.com,pro,Ana,,2-5,")), c.text);
   check("honeypot entry was not stored", !c.text.includes("bot@example.com"));
   check("formula cells are neutralised", c.text.includes(`"'=HYPERLINK(""http://x"")"`), c.text);
+  check("formula after leading spaces is neutralised too", c.text.includes(",'=1+1,"), c.text);
   check("consent version is recorded", /,pt,\d{4}-\d{2}-\d{2},/.test(c.text), c.text);
   c = await csv(b, { "X-Admin-Token": ADMIN }, "?kind=contact");
   check("X-Admin-Token header and ?kind=contact", c.status === 200 && c.text.includes("ana@empresa.com.br") && !c.text.includes("ana@example.com"), c.text);
@@ -159,6 +164,12 @@ try {
   check("4th and 5th post from the same IP -> 429", codes.join(",") === "200,200,200,429,429", codes.join(","));
   const last = await post(limited.base, "/api/contact", contact());
   check("limit is shared by both forms, with Retry-After", last.status === 429 && last.headers.get("retry-after") === "3600" && last.body?.error === "rate_limited", `${last.status} ${JSON.stringify(last.body)}`);
+
+  console.log("Turnstile secret missing in production (fail closed)");
+  r = await post(noSecret.base, "/api/waitlist", waitlist({ turnstileToken: "XXXX.DUMMY.TOKEN.XXXX" }));
+  check("site key set, secret missing -> 403 captcha, nothing stored", r.status === 403 && r.body?.error === "captcha", JSON.stringify(r.body));
+  c = await csv(noSecret.base, { Authorization: `Bearer ${ADMIN}` });
+  check("...and nothing was stored", c.status === 200 && !c.text.includes("ana@example.com"), c.text);
 
   if (!offline) {
     console.log("Turnstile (Cloudflare test keys, needs network)");

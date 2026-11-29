@@ -15,12 +15,14 @@
 
 mod builtin;
 pub mod fix;
+mod gitindex;
 pub mod i18n;
 pub mod lang;
 pub mod model;
 pub mod output;
 pub mod project;
 pub mod rule;
+pub mod safe_fs;
 pub mod scan;
 pub mod secrets;
 #[doc(hidden)]

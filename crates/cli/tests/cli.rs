@@ -117,3 +117,79 @@ fn rules_and_explain() {
     assert!(out.contains("Row Level Security"), "{out}");
     assert_eq!(lockpick(&["explain", "LP-NOPE-999"]).status.code(), Some(2));
 }
+
+const OPEN_TABLE: &str = "create table public.orders (\n  id bigint primary key,\n  user_id uuid not null references auth.users\n);\n";
+
+fn rls_project(dir: &std::path::Path) -> PathBuf {
+    let mig = dir.join("supabase/migrations");
+    std::fs::create_dir_all(&mig).unwrap();
+    std::fs::write(mig.join("20240101000000_init.sql"), OPEN_TABLE).unwrap();
+    mig
+}
+
+/// M3: `lockpick fix` never writes without a confirmation, keeps a backup,
+/// and `--undo` puts the files back.
+#[test]
+fn fix_asks_first_backs_up_and_undoes() {
+    let tmp = tempfile::tempdir().unwrap();
+    let dir = tmp.path();
+    let mig = rls_project(dir);
+    let p = dir.to_str().unwrap();
+    let count = || std::fs::read_dir(&mig).unwrap().count();
+
+    // No terminal (stdin is closed here) and no --yes: refuse, write nothing.
+    let o = lockpick(&["fix", p]);
+    assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
+    assert!(String::from_utf8_lossy(&o.stderr).contains("--yes"));
+    assert_eq!(count(), 1);
+    assert!(!dir.join(".lockpick").exists());
+
+    let o = lockpick(&["fix", p, "--yes"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stdout(&o));
+    assert!(stdout(&o).contains("lockpick fix --undo"), "{}", stdout(&o));
+    assert_eq!(count(), 2);
+    assert_eq!(
+        std::fs::read_dir(dir.join(".lockpick/backups"))
+            .unwrap()
+            .count(),
+        1
+    );
+
+    let o = lockpick(&["fix", p, "--undo"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stdout(&o));
+    assert_eq!(count(), 1);
+    let o = lockpick(&["fix", p, "--undo"]);
+    assert!(
+        stdout(&o).contains("No `lockpick fix` to undo"),
+        "{}",
+        stdout(&o)
+    );
+}
+
+/// M2: escape sequences inside scanned files never reach the terminal.
+#[test]
+fn terminal_output_neutralises_escape_sequences() {
+    let tmp = tempfile::tempdir().unwrap();
+    let mig = tmp.path().join("supabase/migrations");
+    std::fs::create_dir_all(&mig).unwrap();
+    // OSC 52 (write the clipboard), a cursor-up + erase-line, and a bidi override.
+    let hostile = "create table public.orders ( -- \u{1b}]52;c;ZXZpbA==\u{7}\u{1b}[1A\u{1b}[2K\u{202e}\n  id bigint primary key,\n  user_id uuid\n);\n";
+    std::fs::write(mig.join("20240101000000_init.sql"), hostile).unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_lockpick"))
+        .args(["scan", tmp.path().to_str().unwrap()])
+        .env_remove("NO_COLOR")
+        .env("CLICOLOR_FORCE", "1")
+        .env_remove("LOCKPICK_LANG")
+        .output()
+        .unwrap();
+    let out = stdout(&o);
+    assert!(out.contains("LP-SUPA-001"), "{out}");
+    assert!(
+        out.contains('\u{1b}'),
+        "colors are on, so the test means something"
+    );
+    for bad in ["\u{1b}]52", "\u{7}", "\u{1b}[1A", "\u{1b}[2K", "\u{202e}"] {
+        assert!(!out.contains(bad), "{bad:?} reached the terminal");
+    }
+    assert!(out.contains("\u{fffd}]52;c;"), "{out}");
+}

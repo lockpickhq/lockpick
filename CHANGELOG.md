@@ -7,6 +7,77 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-11-29
+
+Security fix release. An internal audit of v0.1.1 found two high-severity
+problems that a **hostile project folder** can trigger when you scan or fix
+it with Lockpick. Both affect every earlier version (0.1.0 and 0.1.1) of the
+CLI (npm, crates.io, installers, Homebrew, winget) and of the desktop app.
+Update to 0.1.2, especially if you scan projects you did not write (a zip,
+a client's repository, a shared folder). We have no reports of either being
+exploited. Advisories: see the repository's Security tab.
+
+### Security
+
+- **Scanning no longer runs git (high).** To know which files are
+  committed, `lockpick scan` and the desktop app ran `git ls-files` inside the
+  scanned folder. Git reads that folder's `.git/config`, and a setting such as
+  `core.fsmonitor` makes git run a command: a project shipped with a crafted
+  `.git` folder could run code on your machine just by being scanned. Lockpick
+  now reads `.git/index` itself and never starts git.
+- **Fixes can no longer write outside the project (high).** `lockpick fix`
+  and the desktop app followed symlinks, so a project could plant a link
+  where a fix writes (an `.env.example`, or the predictable name of the RLS
+  migration) and have Lockpick overwrite a file elsewhere, such as a shell
+  profile. Every write now checks that the real path stays inside the project,
+  refuses symlinks and Windows junctions on the file and on every folder above
+  it, refuses files that changed since the fix was planned, and writes a new
+  temporary file that is renamed over the target. The desktop backup also
+  reads through the same check.
+- **Generated RLS migrations quote every name (medium).** Table, schema and
+  column names are only written as quoted identifiers, never raw (they used to
+  appear raw in a comment and in policy names), and a name with control
+  characters or quotes gets no migration, just a note to do it by hand.
+- **Terminal output is cleaned (medium).** Control characters from scanned
+  files (code, file names, diffs, messages) are replaced before printing, so a
+  file cannot rewrite the screen, set the clipboard (OSC 52), fake links
+  (OSC 8) or use bidirectional overrides.
+- **Desktop: the page can only name folders you chose.** Scans and fixes are
+  refused for any folder that was not picked in the dialog, dropped on the
+  window, or already in the history.
+- **Installer: HTTPS only.** `curl` no longer accepts plain http or a redirect
+  to http (`--proto '=https' --proto-redir '=https'`), `wget` runs with
+  `--https-only`, and both installers refuse a non-https
+  `LOCKPICK_DOWNLOAD_URL` (except a mirror on 127.0.0.1/localhost, for tests).
+- **Site:** the forms now fail closed when the Turnstile site key is set but
+  its secret is missing (they used to accept every post), and CSV export
+  neutralises formulas after leading spaces too.
+
+### Changed
+
+- `lockpick fix` now asks before writing: it shows the diff and the re-scan,
+  then `Write N files? [y/N]`. Outside a terminal (CI, scripts) it needs
+  `--yes`, and it refuses with exit code 2 otherwise. Before writing it saves
+  the original files to `.lockpick/backups/` (with a `.gitignore`, since they
+  may contain the secrets the fix removed), and `lockpick fix --undo` puts
+  back the last fix, refusing if you edited those files since. The scanner
+  skips `.lockpick/`.
+
+### Fixed
+
+- Fixes keep the file's line endings and BOM: patching a CRLF file no longer
+  leaves CRLF and LF lines mixed.
+
+### Not fixed yet (planned for 0.2)
+
+From the same audit: dependency advisory checks in CI, actions pinned by
+commit and a protected release environment, code signing for the desktop
+installers, double opt-in for the waitlist, shorter secret masking, expiry of
+desktop backups, a dedicated rate-limit key and retention jobs on the site.
+A local process racing Lockpick to swap a folder for a link between the check
+and the write is not covered by this release (it needs code already running
+on your machine).
+
 ## [0.1.1] - 2026-11-28
 
 ### Desktop app
@@ -70,6 +141,7 @@ First public release: a local, offline scanner for apps built with AI tools.
 - `cargo install lockpick-cli`.
 - Homebrew (`brew install lockpickhq/tap/lockpick`) and winget manifests.
 
-[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.1.1...HEAD
+[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.1.2...HEAD
+[0.1.2]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.2
 [0.1.1]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.1
 [0.1.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.0

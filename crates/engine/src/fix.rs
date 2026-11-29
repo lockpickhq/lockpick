@@ -10,10 +10,12 @@ use crate::lang::{self, Grammar};
 use crate::model::{Finding, Report};
 use crate::project::{FileKind, LoadOptions, Project};
 use crate::rule::builtin_rules;
+use crate::safe_fs;
 use crate::scan::{scan, ScanOptions};
 use crate::secrets;
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use regex::Regex;
+use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
@@ -71,17 +73,163 @@ impl FixPlan {
             .collect()
     }
 
-    /// Writes every patch to disk.
-    pub fn apply(&self, root: &Path) -> Result<()> {
+    /// Checks that every patch can be written: the path stays inside the
+    /// project with no symlink or junction on the way, and the file on disk
+    /// is still what the plan was made from.
+    pub fn check(&self, root: &Path) -> Result<()> {
         for p in &self.patches {
-            let path = root.join(&p.file);
-            if let Some(dir) = path.parent() {
-                std::fs::create_dir_all(dir)?;
+            safe_fs::check(root, &p.file)?;
+            let now = safe_fs::read(root, &p.file)?;
+            if now != p.before {
+                bail!("{} changed since the fix was planned; run it again", p.file);
             }
-            std::fs::write(&path, &p.after).with_context(|| format!("writing {}", p.file))?;
         }
         Ok(())
     }
+
+    /// Writes every patch to disk, after [`FixPlan::check`]. No backup: see
+    /// [`FixPlan::apply_with_backup`].
+    pub fn apply(&self, root: &Path) -> Result<()> {
+        self.check(root)?;
+        for p in &self.patches {
+            safe_fs::write(root, &p.file, &p.after)?;
+        }
+        Ok(())
+    }
+
+    /// Saves what is on disk to `.lockpick/backups/<id>.json`, then writes the
+    /// patches. Returns the backup id; [`undo`] puts the files back.
+    pub fn apply_with_backup(&self, root: &Path) -> Result<String> {
+        self.check(root)?;
+        let id = save_backup(root, self)?;
+        for p in &self.patches {
+            safe_fs::write(root, &p.file, &p.after)?;
+        }
+        Ok(id)
+    }
+}
+
+/// Where `lockpick fix` keeps its backups, relative to the project root.
+pub const BACKUP_DIR: &str = ".lockpick/backups";
+
+#[derive(Debug, Serialize, Deserialize)]
+struct BackupFile {
+    file: String,
+    /// `None`: the fix created the file.
+    before: Option<String>,
+    after: String,
+}
+
+#[derive(Debug, Serialize, Deserialize)]
+struct Backup {
+    id: String,
+    files: Vec<BackupFile>,
+    #[serde(default)]
+    undone: bool,
+}
+
+fn save_backup(root: &Path, plan: &FixPlan) -> Result<String> {
+    // Backups hold the original files, secrets included: keep them out of git.
+    if safe_fs::read(root, ".lockpick/.gitignore")?.is_none() {
+        safe_fs::write(
+            root,
+            ".lockpick/.gitignore",
+            "*
+",
+        )?;
+    }
+    let stamp = utc_stamp();
+    let mut n = 0;
+    let id = loop {
+        let id = if n == 0 {
+            stamp.to_string()
+        } else {
+            format!("{stamp}-{n}")
+        };
+        if safe_fs::read(root, &format!("{BACKUP_DIR}/{id}.json"))?.is_none() {
+            break id;
+        }
+        n += 1;
+    };
+    let b = Backup {
+        id: id.clone(),
+        files: plan
+            .patches
+            .iter()
+            .map(|p| BackupFile {
+                file: p.file.clone(),
+                before: p.before.clone(),
+                after: p.after.clone(),
+            })
+            .collect(),
+        undone: false,
+    };
+    safe_fs::write(
+        root,
+        &format!("{BACKUP_DIR}/{id}.json"),
+        &serde_json::to_string_pretty(&b)?,
+    )?;
+    Ok(id)
+}
+
+/// Undoes the most recent `lockpick fix` that is not undone yet, refusing if
+/// a file it wrote was edited since. Returns the backup id and the files put
+/// back, or `None` when there is nothing to undo.
+pub fn undo(root: &Path) -> Result<Option<(String, Vec<String>)>> {
+    safe_fs::check(root, &format!("{BACKUP_DIR}/x.json"))?;
+    let dir = root.join(BACKUP_DIR);
+    let mut ids: Vec<String> = match std::fs::read_dir(&dir) {
+        Ok(rd) => rd
+            .flatten()
+            .filter_map(|e| {
+                let name = e.file_name().to_string_lossy().into_owned();
+                let id = name.strip_suffix(".json")?;
+                id.bytes()
+                    .all(|c| c.is_ascii_digit() || c == b'-')
+                    .then(|| id.to_string())
+            })
+            .collect(),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => return Ok(None),
+        Err(e) => return Err(e).context("reading .lockpick/backups"),
+    };
+    // Newest first: same-second backups get a "-N" suffix.
+    ids.sort_by_key(|id| {
+        let (a, b) = id.split_once('-').unwrap_or((id, "0"));
+        (a.parse::<u64>().unwrap_or(0), b.parse::<u64>().unwrap_or(0))
+    });
+    for id in ids.into_iter().rev() {
+        let rel = format!("{BACKUP_DIR}/{id}.json");
+        let Some(text) = safe_fs::read(root, &rel)? else {
+            continue;
+        };
+        let mut b: Backup =
+            serde_json::from_str(&text).with_context(|| format!("reading {rel}"))?;
+        if b.undone {
+            continue;
+        }
+        let mut changed = Vec::new();
+        for f in &b.files {
+            if safe_fs::read(root, &f.file)?.as_deref() != Some(f.after.as_str()) {
+                changed.push(f.file.clone());
+            }
+        }
+        if !changed.is_empty() {
+            bail!(
+                "these files were edited after the fix, so undoing it could lose your work: {}",
+                changed.join(", ")
+            );
+        }
+        for f in &b.files {
+            match &f.before {
+                Some(text) => safe_fs::write(root, &f.file, text)?,
+                None => safe_fs::remove(root, &f.file)?,
+            }
+        }
+        b.undone = true;
+        safe_fs::write(root, &rel, &serde_json::to_string_pretty(&b)?)?;
+        return Ok(Some((id, b.files.into_iter().map(|f| f.file).collect())));
+    }
+    Ok(None)
 }
 
 /// Before/after counts per rule, from a re-scan with the plan applied.
@@ -211,9 +359,12 @@ pub fn plan(root: &Path, report: &Report, only_rules: &[String]) -> Result<FixPl
         .into_iter()
         .filter(|(_, (before, after, _))| before.as_deref() != Some(after.as_str()))
         .map(|(file, (before, after, rules))| Patch {
+            after: match &before {
+                Some(b) => keep_conventions(b, after),
+                None => after,
+            },
             file,
             before,
-            after,
             rules,
         })
         .collect();
@@ -222,6 +373,26 @@ pub fn plan(root: &Path, report: &Report, only_rules: &[String]) -> Result<FixPl
         notes,
         targeted,
     })
+}
+
+/// Gives a patched file the BOM and line endings of the original, so a fix
+/// never leaves a CRLF file with LF lines mixed in.
+fn keep_conventions(before: &str, after: String) -> String {
+    const BOM: char = '\u{feff}';
+    let mut out = after;
+    if before.starts_with(BOM) && !out.starts_with(BOM) {
+        // An insert at offset 0 lands before the BOM: move the BOM back up.
+        if let Some(i) = out.find(BOM) {
+            out.remove(i);
+        }
+        out.insert(0, BOM);
+    }
+    let crlf = before.matches("\r\n").count();
+    let lf = before.matches('\n').count();
+    if crlf > 0 && crlf * 2 >= lf {
+        out = out.replace("\r\n", "\n").replace('\n', "\r\n");
+    }
+    out
 }
 
 /// Re-scans the project as if the plan were applied, without touching disk.
@@ -425,6 +596,12 @@ fn utc_stamp() -> u64 {
     .unwrap_or(0)
 }
 
+/// A name that can go into generated SQL: no control characters (a newline
+/// would end a `--` comment), no quotes, at most Postgres' 63 bytes.
+fn sql_name_ok(name: &str) -> bool {
+    !name.is_empty() && name.len() <= 63 && !name.chars().any(|c| c.is_control() || c == '"')
+}
+
 fn ident(name: &str) -> String {
     if Regex::new(r"^[a-z_][a-z0-9_]*$").unwrap().is_match(name) {
         name.to_string()
@@ -471,23 +648,47 @@ fn enable_rls(
              -- public anon key can no longer read or change data it does not own.\n\
              -- Your server code using the service_role key is not affected.\n",
         );
+        let mut wrote = false;
         for f in fs {
             let (Some(schema), Some(table)) = (f.meta.get("schema"), f.meta.get("table")) else {
                 continue;
             };
+            let owner = f.meta.get("owner_column");
+            if ![schema, table]
+                .into_iter()
+                .chain(owner)
+                .all(|n| sql_name_ok(n))
+            {
+                notes.push(Note {
+                    rule_id: f.rule_id.clone(),
+                    text: L::new(
+                        format!("{}:{}: the table name has characters that are not safe to put in SQL, so no migration was written for it. Enable RLS on it by hand.", f.file, f.line),
+                        format!("{}:{}: o nome da tabela tem caracteres que não são seguros em SQL, então nenhuma migration foi gerada para ela. Ligue o RLS nela à mão.", f.file, f.line),
+                    ),
+                });
+                continue;
+            }
+            wrote = true;
             let full = format!("{}.{}", ident(schema), ident(table));
             sql.push_str(&format!(
                 "\nalter table {full} enable row level security;\n"
             ));
-            match f.meta.get("owner_column") {
+            match owner {
                 Some(owner) => {
+                    // Only quoted identifiers, never raw names, in the SQL and its comments.
                     let col = ident(owner);
                     let me = "(select auth.uid())";
-                    sql.push_str(&format!("\n-- Signed-in users can only see and change their own rows ({owner} = their user id).\n"));
-                    sql.push_str(&format!("create policy \"{table}_owner_select\" on {full}\n  for select to authenticated using ({me} = {col});\n"));
-                    sql.push_str(&format!("create policy \"{table}_owner_insert\" on {full}\n  for insert to authenticated with check ({me} = {col});\n"));
-                    sql.push_str(&format!("create policy \"{table}_owner_update\" on {full}\n  for update to authenticated using ({me} = {col}) with check ({me} = {col});\n"));
-                    sql.push_str(&format!("create policy \"{table}_owner_delete\" on {full}\n  for delete to authenticated using ({me} = {col});\n"));
+                    let policy = |cmd: &str| {
+                        format!(
+                            "\"{}\"",
+                            format!("{table}_owner_{cmd}").replace('"', "\"\"")
+                        )
+                    };
+                    sql.push_str(&format!("\n-- Signed-in users can only see and change their own rows ({col} = their user id).\n"));
+                    sql.push_str(&format!("create policy {} on {full}\n  for select to authenticated using ({me} = {col});\n", policy("select")));
+                    sql.push_str(&format!("create policy {} on {full}\n  for insert to authenticated with check ({me} = {col});\n", policy("insert")));
+                    sql.push_str(&format!("create policy {} on {full}\n  for update to authenticated using ({me} = {col}) with check ({me} = {col});\n", policy("update")));
+                    sql.push_str(&format!("create policy {} on {full}\n  for delete to authenticated using ({me} = {col});\n", policy("delete")));
                 }
                 None => {
                     sql.push_str("-- No owner column (user_id, owner_id, ...) was found, so no policy is created:\n-- only your server (service_role) can access this table until you add one.\n");
@@ -501,6 +702,9 @@ fn enable_rls(
                 }
             }
             targeted.push(f.fingerprint.clone());
+        }
+        if !wrote {
+            continue;
         }
         work.set(&rel, sql, &fs_rule(findings));
         notes.push(Note {
@@ -658,6 +862,18 @@ mod tests {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
         assert_eq!(civil_from_days(20_000), (2024, 10, 4));
         assert!(utc_stamp() > 20_240_000_000_000);
+    }
+
+    #[test]
+    fn keeps_bom_and_crlf() {
+        let k = |b: &str, a: &str| keep_conventions(b, a.to_string());
+        assert_eq!(k("a\r\nb\r\n", "a\r\nx\nb\r\n"), "a\r\nx\r\nb\r\n");
+        assert_eq!(k("a\nb\n", "a\nx\nb\n"), "a\nx\nb\n");
+        assert_eq!(k("\u{feff}a\n", "h\n\u{feff}a\n"), "\u{feff}h\na\n");
+        assert_eq!(
+            k("\u{feff}a\r\n", "\u{feff}a\r\nB=\n"),
+            "\u{feff}a\r\nB=\r\n"
+        );
     }
 
     #[test]
