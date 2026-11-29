@@ -1,0 +1,49 @@
+// The getlockpick.com Worker: the static site in dist/ (with _headers and
+// _redirects) plus the /api/* routes in worker/. Deploy: `npm run deploy`.
+// Setup of the D1 database and secrets: docs/CLOUDFLARE.md.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "lockpick",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    // Only the API runs the script; every other path is a static file.
+    "run_worker_first": ["/api/*"],
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      // No database_id: on the first deploy wrangler creates a D1 database called
+      // "lockpick" (or reuses the one with that name) and binds it. The Worker creates
+      // the tables itself (worker/schema.ts).
+      "database_name": "lockpick",
+      "migrations_dir": "migrations"
+    }
+  ],
+  // The schema file is imported as text by worker/schema.ts.
+  "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
+  "vars": {
+    // Public Turnstile site key (only valid on getlockpick.com). Empty: the forms
+    // show no widget; local dev and tests override it (.dev.vars / --var).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGYUa4ZfnUWcjdV1",
+    "RATE_LIMIT_PER_HOUR": "8",
+    "RELEASES_REPO": "lockpickhq/lockpick-releases"
+  },
+  // Secrets (never in this file): TURNSTILE_SECRET, ADMIN_TOKEN.
+  // Branch builds (Workers Builds "Previews") run `wrangler preview`, which needs
+  // this block. Previews get the public vars but no D1 binding, so a branch can
+  // never write to the real list (the forms answer 503 there); the production
+  // Turnstile key is only valid on getlockpick.com, so previews run without it.
+  "previews": {
+    "vars": {
+      "TURNSTILE_SITE_KEY": "",
+      "RATE_LIMIT_PER_HOUR": "8",
+      "RELEASES_REPO": "lockpickhq/lockpick-releases"
+    }
+  },
+  "observability": { "enabled": true }
+}

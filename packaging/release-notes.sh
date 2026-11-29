@@ -11,7 +11,20 @@ awk -v v="$version" '
 ' "$root/CHANGELOG.md"
 cat <<'NOTES'
 
-## Install
+## Desktop app
+
+| System | File |
+|---|---|
+| Windows 10/11 x64 | `lockpick-desktop-windows-x64-setup.exe` (or `.msi`) |
+| macOS 11+ (Apple silicon and Intel) | `lockpick-desktop-macos-universal.dmg` |
+| Linux x86_64 | `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` |
+
+Or pick it for your system at https://getlockpick.com/download. The
+installers are not code-signed yet, so Windows SmartScreen ("More info" >
+"Run anyway") and macOS Gatekeeper (System Settings > Privacy & Security >
+"Open Anyway") warn on first launch. Check the SHA-256 against `SHA256SUMS`.
+
+## Install the CLI
 
 ```sh
 # Linux, macOS

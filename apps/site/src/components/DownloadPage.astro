@@ -1,0 +1,125 @@
+---
+// /download and /pt/download: the desktop installers (the visitor's system first,
+// detected by src/scripts/download.ts), how to get past the unsigned-installer
+// warning, how to check the SHA-256, and the CLI install commands.
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, paths, desktop, dl, type Lang, type Os } from "../i18n";
+import { pages } from "../i18n-pages";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const d = pages[lang].download;
+const other = paths.download[lang === "pt" ? "en" : "pt"];
+const oses = Object.keys(desktop) as Os[];
+const primary = desktop.windows[0].file;
+const fmt = (s: string, v: Record<string, string>) => s.replace(/\{(\w+)\}/g, (_, k) => v[k]);
+
+const cli = [
+  { id: "windows", cmd: "irm https://getlockpick.com/install.ps1 | iex" },
+  { id: "macos", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
+  { id: "linux", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
+  { id: "npm", cmd: "npx @lockpickhq/cli scan" },
+  { id: "cargo", cmd: "cargo install lockpick-cli" },
+] as const;
+const verify: Record<Os, string> = {
+  windows: "Get-FileHash .\\lockpick-desktop-windows-x64-setup.exe -Algorithm SHA256",
+  macos: "shasum -a 256 lockpick-desktop-macos-universal.dmg",
+  linux: "sha256sum lockpick-desktop-linux-x86_64.AppImage",
+};
+---
+<Base lang={lang} title={d.title} description={d.description} alt={paths.download}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="sub" data-download data-for={d.for} data-detected-text={d.detected} data-os-names={JSON.stringify(d.os)} data-version-text={d.version}>
+    <section class="wrap page-head">
+      <p class="eyebrow">{d.eyebrow}</p>
+      <h1>{d.h1}</h1>
+      <p class="lead">{d.lead}</p>
+    </section>
+
+    <section class="wrap dl" id="desktop">
+      <div class="dl-top">
+        <div>
+          <h2 class="dl-h">{d.desktopT}</h2>
+          <p class="dl-d">{d.desktopD}</p>
+        </div>
+        <div class="dl-cta">
+          <a class="btn big" href={dl(primary)} data-primary data-file={primary}>{fmt(d.for, { os: d.os.windows })}</a>
+          <p class="dl-meta"><span data-detected hidden></span><span data-version></span></p>
+        </div>
+      </div>
+      <p class="dl-missing" data-missing hidden>{d.notYet}</p>
+      <div class="dl-os">
+        {oses.map((os) => (
+          <div class="dl-card" data-os={os}>
+            <h3>{d.os[os]}</h3>
+            <p class="dl-req">{d.req[os]}</p>
+            <ul>
+              {desktop[os].map((f) => (
+                <li>
+                  <a class="dl-file" href={dl(f.file)} data-file={f.file}>
+                    <span>{d.kinds[f.kind]}</span>
+                    <span class="arrow" aria-hidden="true">↓</span>
+                  </a>
+                  <p class="sha" hidden><span>{d.sha}</span> <code data-sha={f.file}>{d.shaLoading}</code></p>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p class="dl-sums"><a href={dl("SHA256SUMS")}>{d.shaAll}</a> · <a href="/releases">GitHub Releases ↗</a></p>
+    </section>
+
+    <section class="sec" id="unsigned">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">SmartScreen · Gatekeeper</p><h2>{d.unsignedT}</h2><p class="lead">{d.unsignedD}</p></header>
+        <div class="cols3">
+          {oses.map((os) => (
+            <div class="col" data-os-col={os}>
+              <h3>{d.os[os]}</h3>
+              <ol class="os-steps">{d.steps[os].map((s) => <li>{s}</li>)}</ol>
+            </div>
+          ))}
+        </div>
+        <div class="verify">
+          <h3>{d.verifyT}</h3>
+          <p>{d.verifyD}</p>
+          <div class="verify-cmds">
+            {oses.map((os) => (
+              <div class="install-cmd"><span class="vos">{d.os[os]}</span><code>{verify[os]}</code><button type="button" class="copy" data-copy={verify[os]} data-done={d.copied}>{d.copy}</button></div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" id="cli">
+      <div class="wrap">
+        <header class="sh"><p class="eyebrow">CLI</p><h2>{d.cliT}</h2><p class="lead">{d.cliD}</p></header>
+        <div class="install cli-tabs" data-tabs>
+          <div class="tabs-row" role="tablist" aria-label={d.cliT}>
+            {cli.map((m, i) => (
+              <button role="tab" type="button" id={`ct-${m.id}`} aria-controls={`cc-${m.id}`} aria-selected={i === 0 ? "true" : "false"} tabindex={i === 0 ? 0 : -1} data-cli={m.id}>{d.cliTabs[m.id]}</button>
+            ))}
+          </div>
+          {cli.map((m, i) => (
+            <div role="tabpanel" id={`cc-${m.id}`} aria-labelledby={`ct-${m.id}`} hidden={i !== 0}>
+              <div class="install-cmd">
+                <code><span class="D">$ </span>{m.cmd}</code>
+                <button type="button" class="copy" data-copy={m.cmd} data-done={d.copied}>{d.copy}</button>
+              </div>
+              <p class="cli-note">{d.cliNotes[m.id]}</p>
+            </div>
+          ))}
+        </div>
+        <p class="then">{d.then} <code>{lang === "pt" ? "lockpick scan ./meu-app" : "lockpick scan ./my-app"}</code></p>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>
+<script src="../scripts/download.ts"></script>

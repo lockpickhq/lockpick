@@ -1,0 +1,179 @@
+---
+// The Pro / Team waitlist and the Enterprise contact form. Both post JSON to the
+// Worker (worker/forms.ts); src/scripts/forms.ts does the validation, Turnstile
+// and the success / error states. Without JS the submit button stays disabled.
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, paths, CONTACT, type Lang } from "../i18n";
+import { pages } from "../i18n-pages";
+
+interface Props { lang: Lang; kind: "waitlist" | "contact" }
+const { lang, kind } = Astro.props;
+const t = dict[lang];
+const f = pages[lang].forms;
+const c = kind === "waitlist" ? pages[lang].waitlist : pages[lang].contact;
+const w = pages[lang].waitlist;
+const k = pages[lang].contact;
+const alt = kind === "waitlist" ? paths.waitlist : paths.contact;
+const other = alt[lang === "pt" ? "en" : "pt"];
+const plans = t.pricing.plans.filter((p) => p.name === "Pro" || p.name === "Team");
+const projects = ["1", "2-5", "6-20", "20+"];
+const privacy = paths.privacy[lang];
+const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{privacy}");
+---
+<Base lang={lang} title={c.title} description={c.description} alt={alt}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub">
+    <div class="form-grid">
+      <div class="form-intro">
+        <p class="eyebrow">{c.eyebrow}</p>
+        <h1>{c.h1}</h1>
+        <p class="lead">{c.lead}</p>
+      </div>
+      {kind === "waitlist" ? (
+          <div class="form-aside">
+            {plans.map((p) => (
+              <div class="mini-plan">
+                <h2><span>{p.name}</span><span class="amt-s">{p.price}<span class="per">{p.per}</span></span></h2>
+                <ul>{p.items.slice(1).map((it) => <li>{it}</li>)}</ul>
+              </div>
+            ))}
+            <div class="mini-plan free">
+              <h2><span>{w.meanwhile}</span></h2>
+              <p>{w.meanwhileD} <a href={paths.download[lang]}>{t.nav.download} →</a></p>
+            </div>
+          </div>
+        ) : (
+          <div class="form-aside">
+            <div class="mini-plan">
+              <h2><span>Enterprise</span></h2>
+              <ul>{t.pricing.plans.find((p) => p.name === "Enterprise")!.items.map((it) => <li>{it}</li>)}</ul>
+            </div>
+            <p class="direct">{k.direct} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+          </div>
+        )}
+
+      <div class="form-card" id="form">
+        <form
+          data-form={kind}
+          data-endpoint={`/api/${kind}`}
+          data-lang={lang}
+          data-errors={JSON.stringify(f.errors)}
+          data-sending={f.sending}
+          method="post"
+          novalidate
+        >
+          {kind === "waitlist" && (
+            <fieldset class="field">
+              <legend>{w.plan} <span class="req">{f.required}</span></legend>
+              <div class="seg">
+                {plans.map((p, i) => (
+                  <label>
+                    <input type="radio" name="plan" value={p.name.toLowerCase()} checked={i === 0} required />
+                    <span class="seg-name">{p.name}</span>
+                    <span class="seg-price">{p.price}{p.per}</span>
+                  </label>
+                ))}
+              </div>
+              <p class="field-err" id="err-plan" hidden></p>
+            </fieldset>
+          )}
+
+          {kind === "contact" && (
+            <div class="field">
+              <label for="f-name">{f.name} <span class="req">{f.required}</span></label>
+              <input id="f-name" name="name" type="text" autocomplete="name" maxlength="100" required aria-describedby="err-name" />
+              <p class="field-err" id="err-name" hidden></p>
+            </div>
+          )}
+
+          <div class="field">
+            <label for="f-email">{f.email} <span class="req">{f.required}</span></label>
+            <input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" required aria-describedby="err-email" />
+            <p class="field-err" id="err-email" hidden></p>
+          </div>
+
+          {kind === "waitlist" ? (
+            <>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-name">{f.name} <span class="opt">{f.optional}</span></label>
+                  <input id="f-name" name="name" type="text" autocomplete="name" maxlength="100" aria-describedby="err-name" />
+                  <p class="field-err" id="err-name" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="f-company">{f.company} <span class="opt">{f.optional}</span></label>
+                  <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="120" aria-describedby="err-company" />
+                  <p class="field-err" id="err-company" hidden></p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-projects">{w.projects} <span class="opt">{f.optional}</span></label>
+                <select id="f-projects" name="projects" aria-describedby="err-projects">
+                  <option value="">{w.projectsAny}</option>
+                  {projects.map((p) => <option value={p}>{p}</option>)}
+                </select>
+                <p class="field-err" id="err-projects" hidden></p>
+              </div>
+            </>
+          ) : (
+            <>
+              <div class="field-row">
+                <div class="field">
+                  <label for="f-company">{f.company} <span class="req">{f.required}</span></label>
+                  <input id="f-company" name="company" type="text" autocomplete="organization" maxlength="120" required aria-describedby="err-company" />
+                  <p class="field-err" id="err-company" hidden></p>
+                </div>
+                <div class="field">
+                  <label for="f-size">{k.size} <span class="req">{f.required}</span></label>
+                  <select id="f-size" name="size" required aria-describedby="err-size">
+                    <option value="">{k.choose}</option>
+                    {Object.entries(k.sizes).map(([v, l]) => <option value={v}>{l}</option>)}
+                  </select>
+                  <p class="field-err" id="err-size" hidden></p>
+                </div>
+              </div>
+              <div class="field">
+                <label for="f-message">{k.message} <span class="req">{f.required}</span></label>
+                <textarea id="f-message" name="message" rows="6" maxlength="2000" required placeholder={k.messageHint} aria-describedby="err-message"></textarea>
+                <p class="field-err" id="err-message" hidden></p>
+              </div>
+            </>
+          )}
+
+          <!-- Honeypot: hidden from people and screen readers; bots fill it. -->
+          <div class="hp" aria-hidden="true">
+            <label for="f-website">Website</label>
+            <input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" />
+          </div>
+
+          <div class="field check">
+            <input id="f-consent" name="consent" type="checkbox" required aria-describedby="err-consent" />
+            <label for="f-consent">{consentA}<a href={privacy} target="_blank" rel="noopener">{f.privacyLink}</a>{consentB}</label>
+            <p class="field-err" id="err-consent" hidden></p>
+          </div>
+
+          <div class="turnstile" data-turnstile hidden></div>
+
+          <p class="form-msg" role="alert" data-msg hidden></p>
+          <button class="btn submit" type="submit" disabled>{c.submit}</button>
+          <noscript><p class="form-note">{f.noscript}</p></noscript>
+        </form>
+
+        <div class="form-ok" data-ok hidden tabindex="-1">
+          <p class="ok-mark" aria-hidden="true">✓</p>
+          <h2>{c.okT}</h2>
+          <p data-ok-text data-template={c.okD}></p>
+          <div class="actions">
+            <a class="btn" href={kind === "waitlist" ? paths.download[lang] : paths.home[lang]}>{c.okCta}</a>
+            {kind === "waitlist" && <a class="btn ghost" href={paths.home[lang]}>{f.back}</a>}
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>
+<script src="../scripts/forms.ts"></script>

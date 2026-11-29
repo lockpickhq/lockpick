@@ -2,10 +2,11 @@
 import { Code } from "astro:components";
 import Base from "../layouts/Base.astro";
 import Term from "./Term.astro";
-import { dict, install, categoryOrder, GITHUB, DOCS, CONTACT, type Lang } from "../i18n";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, install, categoryOrder, paths, GITHUB, DOCS, type Lang } from "../i18n";
 import { output, finding, between, cliMeta, cliVersion, type Out } from "../lib/cli";
 import allRules from "../data/rules.json";
-import lockup from "../../public/brand/lockup.svg?raw";
 import initSql from "../data/examples/init.sql?raw";
 import stripeRoute from "../data/examples/stripe-route.ts.txt?raw";
 import fbRules from "../data/examples/firestore.rules?raw";
@@ -82,31 +83,10 @@ const mcpJson = `{
 }`;
 const themes = { light: "github-light", dark: "github-dark-default" } as const;
 const caption = fmt(t.demo.caption, { v: cliVersion, d: cliMeta.capturedAt });
-const base = lang === "pt" ? "/pt/" : "/";
-const navItems = [
-  ["how", t.nav.how], ["rules", t.nav.rules], ["demo", t.nav.demo], ["who", t.nav.who], ["pricing", t.nav.pricing], ["faq", t.nav.faq],
-] as const;
 ---
 <Base lang={lang} title={t.title} description={t.description}>
   <a class="skip" href="#main">{t.skip}</a>
-  <header class="top">
-    <div class="wrap top-in">
-      <a class="brand" href={base} aria-label="Lockpick" set:html={lockup} />
-      <nav class="links" aria-label={t.nav.menu}>
-        {navItems.map(([id, label]) => <a href={`#${id}`} data-nav={id}>{label}</a>)}
-        <a href={DOCS}>{t.nav.docs}</a>
-      </nav>
-      <div class="util">
-        <a href={GITHUB} class="icon" aria-label="GitHub">
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
-        </a>
-        <a href={t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>{t.nav.other}</a>
-        <button class="icon" type="button" aria-label={t.nav.theme} data-theme-toggle>
-          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor"/></svg>
-        </button>
-      </div>
-    </div>
-  </header>
+  <Header lang={lang} home />
 
   <main id="main">
     <!-- What it is -->
@@ -131,6 +111,7 @@ const navItems = [
           </div>
           <div class="actions">
             <a class="btn" href={DOCS}>{t.hero.docs}</a>
+            <a class="btn ghost" href={`${paths.download[lang]}#desktop`}>{t.hero.desktop}</a>
             <a class="btn ghost" href={GITHUB}>{t.hero.source} ↗</a>
             <span class="status">{t.hero.status}</span>
           </div>
@@ -333,7 +314,7 @@ const navItems = [
             </div>
           ))}
         </div>
-        <p class="note">{t.pricing.note}</p>
+        <p class="note">{t.pricing.note} <a href={paths.privacy[lang]}>{t.pricing.privacy}</a>.</p>
       </div>
     </section>
 
@@ -350,34 +331,5 @@ const navItems = [
     </section>
   </main>
 
-  <footer class="foot">
-    <div class="wrap foot-in">
-      <div class="foot-brand">
-        <span class="brand" set:html={lockup} />
-        <p>{t.footer.disclaimer}</p>
-      </div>
-      <div class="foot-cols">
-        <div>
-          <h2>{t.footer.product}</h2>
-          <a href="#how">{t.nav.how}</a>
-          <a href="#rules">{t.nav.rules}</a>
-          <a href="#pricing">{t.nav.pricing}</a>
-          <a href={DOCS}>{t.nav.docs}</a>
-        </div>
-        <div>
-          <h2>{t.footer.oss}</h2>
-          <a href={GITHUB}>GitHub</a>
-          <a href={`${GITHUB}/blob/main/LICENSE`}>AGPL-3.0</a>
-          <a href={`${GITHUB}/blob/main/SECURITY.md`}>{t.footer.security}</a>
-        </div>
-        <div>
-          <h2>{t.footer.company}</h2>
-          <a href={`mailto:${CONTACT}`}>{t.footer.contact}</a>
-          <a href="/logos.html">{t.footer.brand}</a>
-          <a href={t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"}>{t.nav.otherLabel}</a>
-        </div>
-      </div>
-    </div>
-    <div class="wrap foot-base"><span>© 2026 Lockpick</span><span>getlockpick.com</span></div>
-  </footer>
+  <Footer lang={lang} home />
 </Base>

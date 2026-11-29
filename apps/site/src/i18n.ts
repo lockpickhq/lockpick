@@ -5,6 +5,33 @@ export const DOCS = `${GITHUB}#readme`;
 export const CONTACT = "hello@getlockpick.com";
 export const SITE = "https://getlockpick.com";
 
+// Pages that exist in both languages. The site is built with format "preserve"
+// (download.astro -> download.html), and the Worker serves it at /download.
+export const paths = {
+  home: { en: "/", pt: "/pt/" },
+  download: { en: "/download", pt: "/pt/download" },
+  waitlist: { en: "/waitlist", pt: "/pt/lista" },
+  contact: { en: "/contact", pt: "/pt/contato" },
+  privacy: { en: "/privacy", pt: "/privacidade" },
+} as const;
+
+// Desktop installers. The Release workflow publishes them under these fixed
+// names, so /dl/latest/download/<file> (public/_redirects) always works.
+export const desktop = {
+  windows: [
+    { file: "lockpick-desktop-windows-x64-setup.exe", kind: "exe" },
+    { file: "lockpick-desktop-windows-x64.msi", kind: "msi" },
+  ],
+  macos: [{ file: "lockpick-desktop-macos-universal.dmg", kind: "dmg" }],
+  linux: [
+    { file: "lockpick-desktop-linux-x86_64.AppImage", kind: "appimage" },
+    { file: "lockpick-desktop-linux-amd64.deb", kind: "deb" },
+    { file: "lockpick-desktop-linux-x86_64.rpm", kind: "rpm" },
+  ],
+} as const;
+export type Os = keyof typeof desktop;
+export const dl = (file: string) => `/dl/latest/download/${file}`;
+
 export const install = [
   { id: "npx", label: "npx", cmd: "npx @lockpickhq/cli scan" },
   { id: "curl", label: "macOS / Linux", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
@@ -15,29 +42,29 @@ export const install = [
 export const categoryOrder = ["supabase", "secrets", "firebase", "payments", "nextjs", "config", "dependencies"] as const;
 export type Category = (typeof categoryOrder)[number];
 
-const waitlist = (plan: string) => `mailto:${CONTACT}?subject=${encodeURIComponent(`Lockpick ${plan} waitlist`)}`;
 
 const en = {
   title: "Lockpick: open source security scanner for AI-built apps",
   description:
     "Lockpick finds the holes AI-built apps ship with (leaked keys, Supabase tables without RLS, open Firebase rules, unsigned Stripe webhooks), shows the proof, writes the fix and re-checks it. Runs locally.",
   nav: {
-    how: "How it works", rules: "Rules", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs",
+    how: "How it works", rules: "Rules", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download",
     other: "PT", otherHref: "/pt/", otherLabel: "Português", theme: "Toggle theme", menu: "Sections",
   },
   skip: "Skip to content",
   hero: {
-    eyebrow: "Open source · runs on your machine",
+    eyebrow: "Open source · CLI and desktop app · runs on your machine",
     h1: "The security scanner for apps built with AI",
     sub: "Lockpick reads your project the way an attacker would, shows what someone could actually do with each hole, writes the fix and checks that it closed.",
     copy: "Copy",
     copied: "Copied",
     docs: "Read the docs",
+    desktop: "Download the desktop app",
     source: "GitHub",
-    status: "v0.1.0 · pre-release · AGPL-3.0",
+    status: "v0.1.1 · pre-release · AGPL-3.0",
     quick: "Start in three steps",
     steps: [
-      { t: "Install", d: "One binary. No account, no API key.", cmd: "npx @lockpickhq/cli --version" },
+      { t: "Install", d: "One binary, or the desktop app. No account, no API key.", cmd: "npx @lockpickhq/cli --version" },
       { t: "Scan your app", d: "Point it at the project folder.", cmd: "lockpick scan ./my-app" },
       { t: "Fix and re-check", d: "Preview the patch, then write it.", cmd: "lockpick fix ./my-app --dry-run" },
     ],
@@ -110,7 +137,7 @@ const en = {
       { t: "People who don't code", d: "Built for apps made with Lovable, Bolt or v0.", items: [
         { t: "Every finding in plain language: what's wrong and what to do", s: "" },
         { t: "lockpick fix writes the patch and lists what's left for you", s: "" },
-        { t: "Desktop app: drop a folder, read the report, fix in one click", s: "soon" },
+        { t: "Desktop app: drop a folder, read the report, fix in one click", s: "" },
       ] },
       { t: "Agencies", d: "Check every client app the same way.", items: [
         { t: "The same rules in every repository's CI", s: "" },
@@ -152,18 +179,20 @@ const en = {
     h2: "The scanner is free. The cloud is optional.",
     lead: "Paid plans add watching every deploy, testing the live site and opening fixes as pull requests.",
     note: "Paid plans open after launch. Join the waitlist and we'll send one email when they do. Prices exclude taxes.",
+    privacy: "How we handle your data",
     plans: [
-      { name: "Free", price: "$0", alt: "", per: "", cta: "Install", href: "#top", items: ["CLI, and the desktop app when it ships", "Unlimited local scans", "All open source rules", "lockpick fix with re-check", "JSON and SARIF output"] },
-      { name: "Pro", price: "$19", alt: "R$ 59 in Brazil", per: "/mo", cta: "Join the waitlist", href: waitlist("Pro"), items: ["Everything in Free", "Scan on every deploy", "Tests against your live site, with proof of ownership", "Fixes opened as pull requests and re-attacked", "Leaked-key assistant", "Public “Verified by Lockpick” page"] },
-      { name: "Team", price: "$79", alt: "R$ 249 in Brazil", per: "/mo", cta: "Join the waitlist", href: waitlist("Team"), items: ["Everything in Pro", "20 projects, 5 people", "Reports with your brand", "Shared dashboard and history", "Yearly: 2 months free"] },
-      { name: "Enterprise", price: "Custom", alt: "", per: "", cta: "Contact us", href: `mailto:${CONTACT}?subject=Lockpick%20Enterprise`, items: ["Self-hosted", "Commercial license", "SSO and audit log", "Support with an SLA"] },
+      { name: "Free", price: "$0", alt: "", per: "", cta: "Install", href: paths.download.en, items: ["CLI and desktop app", "Unlimited local scans", "All open source rules", "lockpick fix with re-check", "JSON and SARIF output"] },
+      { name: "Pro", price: "$19", alt: "R$ 59 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=pro`, items: ["Everything in Free", "Scan on every deploy", "Tests against your live site, with proof of ownership", "Fixes opened as pull requests and re-attacked", "Leaked-key assistant", "Public “Verified by Lockpick” page"] },
+      { name: "Team", price: "$79", alt: "R$ 249 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=team`, items: ["Everything in Pro", "20 projects, 5 people", "Reports with your brand", "Shared dashboard and history", "Yearly: 2 months free"] },
+      { name: "Enterprise", price: "Custom", alt: "", per: "", cta: "Contact us", href: paths.contact.en, items: ["Self-hosted", "Commercial license", "SSO and audit log", "Support with an SLA"] },
     ],
   },
   faq: {
     eyebrow: "09 · FAQ",
     h2: "Questions.",
     items: [
-      { q: "Is it free?", a: "Yes. The CLI and every rule are free and open source, with unlimited local scans. Only the optional cloud features (Pro, Team) are paid." },
+      { q: "Is it free?", a: "Yes. The CLI, the desktop app and every rule are free and open source, with unlimited local scans. Only the optional cloud features (Pro, Team) are paid." },
+      { q: "How do I get the desktop app?", a: "Download the installer for Windows, macOS or Linux from getlockpick.com/download. It's the same engine as the CLI, in a window: drop a folder, read the report, fix and re-check. No terminal needed." },
       { q: "Does my code leave my machine?", a: "No. A scan reads files on disk and prints a report. There's no account, no telemetry and no upload. The cloud features are opt-in and come later." },
       { q: "Which stacks does it understand?", a: "Today: Next.js, Vite, Supabase, Firebase, Stripe, the common AI and cloud API keys, and npm, pnpm, yarn and bun lockfiles. Each check is a rule you can read in crates/engine/rules." },
       { q: "Does a clean report mean my app is secure?", a: "No. Lockpick is an automated check for common holes. It catches the mistakes that cause most leaks in AI-built apps, but it doesn't prove that an app is secure." },
@@ -173,7 +202,7 @@ const en = {
     ],
   },
   footer: {
-    product: "Product", oss: "Open source", security: "Security policy", company: "Lockpick", brand: "Brand", contact: "Contact",
+    product: "Product", oss: "Open source", security: "Security policy", company: "Lockpick", brand: "Brand", contact: "Contact", privacy: "Privacy",
     disclaimer: "Lockpick is an automated check of common holes. It does not prove that an app is secure.",
   },
 };
@@ -185,22 +214,23 @@ const pt: Dict = {
   description:
     "O Lockpick acha as falhas com que apps feitos com IA vão ao ar (chaves vazadas, tabelas do Supabase sem RLS, regras do Firebase abertas, webhooks do Stripe sem assinatura), mostra a prova, escreve a correção e confere de novo. Roda na sua máquina.",
   nav: {
-    how: "Como funciona", rules: "Regras", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs",
+    how: "Como funciona", rules: "Regras", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar",
     other: "EN", otherHref: "/", otherLabel: "English", theme: "Alternar tema", menu: "Seções",
   },
   skip: "Pular para o conteúdo",
   hero: {
-    eyebrow: "Open source · roda na sua máquina",
+    eyebrow: "Open source · CLI e app desktop · roda na sua máquina",
     h1: "O scanner de segurança para apps feitos com IA",
     sub: "O Lockpick lê o seu projeto como um invasor leria, mostra o que alguém conseguiria fazer com cada falha, escreve a correção e confere que ela fechou.",
     copy: "Copiar",
     copied: "Copiado",
     docs: "Ler a documentação",
+    desktop: "Baixar o app desktop",
     source: "GitHub",
-    status: "v0.1.0 · pré-lançamento · AGPL-3.0",
+    status: "v0.1.1 · pré-lançamento · AGPL-3.0",
     quick: "Comece em três passos",
     steps: [
-      { t: "Instale", d: "Um binário só. Sem conta, sem chave de API.", cmd: "npx @lockpickhq/cli --version" },
+      { t: "Instale", d: "Um binário só, ou o app desktop. Sem conta, sem chave de API.", cmd: "npx @lockpickhq/cli --version" },
       { t: "Varra o seu app", d: "Aponte para a pasta do projeto.", cmd: "lockpick scan ./meu-app" },
       { t: "Corrija e confira", d: "Veja o patch antes e depois grave.", cmd: "lockpick fix ./meu-app --dry-run" },
     ],
@@ -273,7 +303,7 @@ const pt: Dict = {
       { t: "Quem não programa", d: "Feito para apps criados no Lovable, Bolt ou v0.", items: [
         { t: "Cada achado em linguagem simples: o que está errado e o que fazer", s: "" },
         { t: "O lockpick fix escreve o patch e lista o que falta você fazer", s: "" },
-        { t: "App desktop: arraste a pasta, leia o laudo, corrija em um clique", s: "soon" },
+        { t: "App desktop: arraste a pasta, leia o laudo, corrija em um clique", s: "" },
       ] },
       { t: "Agências", d: "Confira todo app de cliente do mesmo jeito.", items: [
         { t: "As mesmas regras na CI de todos os repositórios", s: "" },
@@ -315,18 +345,20 @@ const pt: Dict = {
     h2: "O scanner é grátis. A nuvem é opcional.",
     lead: "Os planos pagos acrescentam vigiar cada deploy, testar o site no ar e abrir as correções como pull request.",
     note: "Os planos pagos abrem depois do lançamento. Entre na lista e mandamos um único e-mail quando abrir. Preços sem impostos.",
+    privacy: "Como tratamos os seus dados",
     plans: [
-      { name: "Free", price: "R$ 0", alt: "", per: "", cta: "Instalar", href: "#top", items: ["CLI, e o app desktop quando sair", "Varreduras locais ilimitadas", "Todas as regras open source", "lockpick fix com reconferência", "Saída JSON e SARIF"] },
-      { name: "Pro", price: "R$ 59", alt: "US$ 19 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: waitlist("Pro"), items: ["Tudo do Free", "Varredura a cada deploy", "Testes no site no ar, com prova de posse", "Correções em pull request, reatacadas", "Assistente de chave vazada", "Página pública “Verified by Lockpick”"] },
-      { name: "Team", price: "R$ 249", alt: "US$ 79 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: waitlist("Team"), items: ["Tudo do Pro", "20 projetos, 5 pessoas", "Laudo com a sua marca", "Painel e histórico compartilhados", "Anual: 2 meses grátis"] },
-      { name: "Enterprise", price: "Sob consulta", alt: "", per: "", cta: "Falar com a gente", href: `mailto:${CONTACT}?subject=Lockpick%20Enterprise`, items: ["Instalado na sua infraestrutura", "Licença comercial", "SSO e log de auditoria", "Suporte com SLA"] },
+      { name: "Free", price: "R$ 0", alt: "", per: "", cta: "Instalar", href: paths.download.pt, items: ["CLI e app desktop", "Varreduras locais ilimitadas", "Todas as regras open source", "lockpick fix com reconferência", "Saída JSON e SARIF"] },
+      { name: "Pro", price: "R$ 59", alt: "US$ 19 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=pro`, items: ["Tudo do Free", "Varredura a cada deploy", "Testes no site no ar, com prova de posse", "Correções em pull request, reatacadas", "Assistente de chave vazada", "Página pública “Verified by Lockpick”"] },
+      { name: "Team", price: "R$ 249", alt: "US$ 79 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=team`, items: ["Tudo do Pro", "20 projetos, 5 pessoas", "Laudo com a sua marca", "Painel e histórico compartilhados", "Anual: 2 meses grátis"] },
+      { name: "Enterprise", price: "Sob consulta", alt: "", per: "", cta: "Falar com a gente", href: paths.contact.pt, items: ["Instalado na sua infraestrutura", "Licença comercial", "SSO e log de auditoria", "Suporte com SLA"] },
     ],
   },
   faq: {
     eyebrow: "09 · Dúvidas",
     h2: "Perguntas.",
     items: [
-      { q: "É grátis?", a: "Sim. A CLI e todas as regras são grátis e open source, com varreduras locais ilimitadas. Só os recursos opcionais de nuvem (Pro, Team) são pagos." },
+      { q: "É grátis?", a: "Sim. A CLI, o app desktop e todas as regras são grátis e open source, com varreduras locais ilimitadas. Só os recursos opcionais de nuvem (Pro, Team) são pagos." },
+      { q: "Como eu consigo o app desktop?", a: "Baixe o instalador para Windows, macOS ou Linux em getlockpick.com/pt/download. É o mesmo motor da CLI, numa janela: arraste a pasta, leia o laudo, corrija e confira de novo. Não precisa de terminal." },
       { q: "O meu código sai da minha máquina?", a: "Não. A varredura lê arquivos do disco e imprime um laudo. Não tem conta, telemetria nem upload. Os recursos de nuvem são opcionais e vêm depois." },
       { q: "Quais stacks ele entende?", a: "Hoje: Next.js, Vite, Supabase, Firebase, Stripe, as chaves de API de IA e de nuvem mais comuns, e lockfiles de npm, pnpm, yarn e bun. Cada checagem é uma regra que você pode ler em crates/engine/rules." },
       { q: "Laudo limpo quer dizer que o app é seguro?", a: "Não. O Lockpick é uma checagem automática das falhas comuns. Ele pega os erros por trás da maioria dos vazamentos em apps feitos com IA, mas não prova que um app é seguro." },
@@ -336,7 +368,7 @@ const pt: Dict = {
     ],
   },
   footer: {
-    product: "Produto", oss: "Open source", security: "Política de segurança", company: "Lockpick", brand: "Marca", contact: "Contato",
+    product: "Produto", oss: "Open source", security: "Política de segurança", company: "Lockpick", brand: "Marca", contact: "Contato", privacy: "Privacidade",
     disclaimer: "O Lockpick é uma checagem automática das falhas comuns. Ele não prova que um app é seguro.",
   },
 };
