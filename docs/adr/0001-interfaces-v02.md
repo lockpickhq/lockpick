@@ -51,8 +51,8 @@ O crate de schema **não depende do motor** (só `serde`): a nuvem, a Action e o
   "score": {                          // null quando status = "empty"
     "overall": 41, "grade": "D",
     "categories": [
-      { "id": "data", "score": 12, "grade": "F", "findings": 3, "worst": "critical" },
-      { "id": "secrets", "score": 58, "grade": "D", "findings": 4, "worst": "critical" }
+      { "id": "data", "score": 12, "tenths": 121, "grade": "F", "findings": 3, "worst": "critical" },
+      { "id": "secrets", "score": 58, "tenths": 583, "grade": "D", "findings": 4, "worst": "critical" }
       // só as categorias com regra rodando; ordem fixa (ver 1.5)
     ]
   },
@@ -108,7 +108,7 @@ Notas:
 Categorias, em ordem fixa: `data` (RLS/policies/regras de banco), `secrets`, `auth` (rotas e auth), `payments`, `dependencies`, `config`, `ai-cost`, `privacy` (LGPD), `other`.
 
 - A regra declara a categoria de nota no campo `category`. Enquanto o formato v2 das regras (M-R1) não chega, o motor mapeia os valores antigos: `supabase`/`firebase` → `data`, `nextjs` → `auth`, `secrets`, `payments`, `dependencies`, `config` iguais.
-- Cada categoria: penalidade `P = Σ peso(g) × log2(1 + n_g)` sobre as gravidades `g` presentes (`n_g` achados daquela gravidade na categoria; pesos crítico 60, alto 30, médio 12, baixo 4, info 0) e nota `round(100 × 40 / (40 + P))`. É **logarítmica** (o 1º crítico pesa muito, o 10º pouco a mais) e **nunca satura em 0**: tirar qualquer achado sempre aumenta o valor exato, então corrigir move a nota (um crítico sozinho = 40, um alto = 57, um médio = 77, um baixo = 91).
+- Cada categoria: penalidade `P = Σ peso(g) × log2(1 + n_g)` sobre as gravidades `g` presentes (`n_g` achados daquela gravidade na categoria; pesos crítico 60, alto 30, médio 12, baixo 4, info 0) e nota `100 × 40 / (40 + P)`, publicada inteira em `score` e em décimos em `tenths` (0–1000). É **logarítmica** (o 1º crítico pesa muito, o 10º pouco a mais) e **nunca satura em 0** (um crítico sozinho = 40, um alto = 57, um médio = 77, um baixo = 91). Corrigir sempre move a nota: o `score` inteiro sobe a cada fix enquanto há até 5 achados da mesma gravidade, e o `tenths` sobe até 25 (testado). Quem mostra delta ("Dados 12 → 58") usa `tenths` quando o inteiro não mudou.
 - Nota geral: média ponderada das categorias que têm pelo menos uma regra rodando (`data` e `secrets` pesam 2, o resto 1), **com teto** na pior categoria + 25.
 - Pasta sem projeto: `status = "empty"`, `score = null`. Nunca "A+ 100/100" para pasta vazia.
 - Letra: A+ ≥ 97, A ≥ 90, B ≥ 75, C ≥ 60, D ≥ 40, F < 40 (igual à v0.1).
@@ -176,8 +176,8 @@ pub fn undo(root: &Path) -> Result<Option<(String, Vec<String>)>>; // já existi
 ## 3. Progresso
 
 ```rust
-// Varredura (já existia; ganhou Skipped):
-pub enum Progress { Reading, Read { files }, Files { done, total }, Analyzer { rule_id, name, done, total }, Skipped { path, reason }, Finishing }
+// Varredura (igual à v0.1; os arquivos pulados vêm no laudo, em `skipped`, não no progresso):
+pub enum Progress { Reading, Read { files }, Files { done, total }, Analyzer { rule_id, name, done, total }, Finishing }
 // Correção:
 pub enum FixProgress { Checking, Journal, Staging { done, total }, Committing { done, total }, Committed, RolledBack { reason } }
 ```
