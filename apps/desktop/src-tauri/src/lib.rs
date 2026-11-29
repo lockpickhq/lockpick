@@ -6,14 +6,14 @@ mod ops;
 mod store;
 mod view;
 
-use crate::ops::{FixPreview, FixResult, FolderInfo, Loaded, Localized};
+use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded, Localized};
 use crate::store::{ProjectEntry, ScanSummary, Store};
 use crate::view::ReportView;
 use lockpick_engine::{builtin_rules, output, Lang, Progress, L};
 use serde::Serialize;
 use std::sync::Arc;
 use tauri::ipc::Channel;
-use tauri::{AppHandle, Manager, State, WebviewWindow};
+use tauri::{AppHandle, DragDropEvent, Manager, State, WebviewEvent, WebviewWindow};
 use tauri_plugin_dialog::DialogExt;
 
 /// Errors reach the screen in the user's language.
@@ -43,6 +43,7 @@ impl From<anyhow::Error> for AppError {
 
 type Res<T> = Result<T, AppError>;
 type Db<'a> = State<'a, Arc<Store>>;
+type Granted<'a> = State<'a, Arc<Access>>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -55,26 +56,39 @@ async fn blocking<T: Send + 'static>(
 }
 
 #[tauri::command]
-async fn pick_folder(app: AppHandle) -> Res<Option<FolderInfo>> {
+async fn pick_folder(app: AppHandle, access: Granted<'_>) -> Res<Option<FolderInfo>> {
+    let access = access.inner().clone();
     blocking(move || {
         let Some(picked) = app.dialog().file().blocking_pick_folder() else {
             return Ok(None);
         };
         let path = picked.into_path()?;
+        access.grant(&path);
         ops::folder_info(&path.display().to_string()).map(Some)
     })
     .await
 }
 
 #[tauri::command]
-async fn inspect_folder(path: String) -> Res<FolderInfo> {
-    blocking(move || ops::folder_info(&path)).await
+async fn inspect_folder(db: Db<'_>, access: Granted<'_>, path: String) -> Res<FolderInfo> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || {
+        access.check(&store, &path)?;
+        ops::folder_info(&path)
+    })
+    .await
 }
 
 #[tauri::command]
-async fn scan_project(db: Db<'_>, path: String, on_progress: Channel<Progress>) -> Res<ReportView> {
-    let store = db.inner().clone();
+async fn scan_project(
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    on_progress: Channel<Progress>,
+) -> Res<ReportView> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
+        access.check(&store, &path)?;
         ops::scan(&store, &path, &|p| {
             let _ = on_progress.send(p);
         })
@@ -106,14 +120,34 @@ async fn forget_project(db: Db<'_>, project_id: String) -> Res<()> {
 }
 
 #[tauri::command]
-async fn fix_preview(path: String, rule_id: String) -> Res<FixPreview> {
-    blocking(move || ops::preview(&path, &rule_id)).await
+async fn fix_preview(
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rule_id: String,
+) -> Res<FixPreview> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || {
+        access.check(&store, &path)?;
+        ops::preview(&path, &rule_id)
+    })
+    .await
 }
 
 #[tauri::command]
-async fn fix_apply(db: Db<'_>, path: String, rule_id: String, token: String) -> Res<FixResult> {
-    let store = db.inner().clone();
-    blocking(move || ops::apply(&store, &path, &rule_id, &token)).await
+async fn fix_apply(
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rule_id: String,
+    token: String,
+) -> Res<FixResult> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || {
+        access.check(&store, &path)?;
+        ops::apply(&store, &path, &rule_id, &token)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -206,7 +240,18 @@ pub fn run() {
         .setup(|app| {
             let dir = app.path().app_data_dir()?;
             app.manage(Arc::new(Store::new(dir)));
+            app.manage(Arc::new(Access::default()));
             Ok(())
+        })
+        // A folder dropped on the window is one the user chose. This runs on
+        // the main thread before the page can see the drop event.
+        .on_webview_event(|webview, event| {
+            if let WebviewEvent::DragDrop(DragDropEvent::Drop { paths, .. }) = event {
+                let access = webview.state::<Arc<Access>>();
+                for p in paths {
+                    access.grant(p);
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![
             pick_folder,

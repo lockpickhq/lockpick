@@ -6,7 +6,7 @@ mod render;
 use anyhow::{bail, Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
 use lockpick_engine::{fix, output, scan, Lang, ScanOptions, Severity};
-use std::io::Write;
+use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
@@ -81,8 +81,14 @@ enum Command {
         #[arg(default_value = ".")]
         path: PathBuf,
         /// Show the diff and the re-scan result without writing anything.
-        #[arg(long)]
+        #[arg(long, conflicts_with_all = ["yes", "undo"])]
         dry_run: bool,
+        /// Write without asking (required when not running in a terminal).
+        #[arg(short, long)]
+        yes: bool,
+        /// Put back the files changed by the last `lockpick fix`.
+        #[arg(long, conflicts_with_all = ["rules", "yes"])]
+        undo: bool,
         /// Only fix these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
         rules: Vec<String>,
@@ -139,7 +145,8 @@ fn main() -> ExitCode {
             {
                 return ExitCode::SUCCESS;
             }
-            let _ = writeln!(anstream::stderr(), "lockpick: {e:#}");
+            let msg = format!("{e:#}");
+            let _ = writeln!(anstream::stderr(), "lockpick: {}", render::clean(&msg));
             ExitCode::from(2)
         }
     }
@@ -155,6 +162,19 @@ fn write_out(output: Option<&Path>, text: &str) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Asks on the terminal before writing; anything but yes means no.
+fn confirm(plan: &fix::FixPlan, lang: Lang) -> Result<bool> {
+    let mut err = anstream::stderr().lock();
+    err.write_all(render::confirm_prompt(plan, lang).as_bytes())?;
+    err.flush()?;
+    let mut answer = String::new();
+    std::io::stdin().read_line(&mut answer)?;
+    Ok(matches!(
+        answer.trim().to_lowercase().as_str(),
+        "y" | "yes" | "s" | "sim"
+    ))
 }
 
 fn run(cli: Cli) -> Result<ExitCode> {
@@ -222,8 +242,15 @@ fn run(cli: Cli) -> Result<ExitCode> {
         Command::Fix {
             path,
             dry_run,
+            yes,
+            undo,
             rules: only,
         } => {
+            if undo {
+                let mut out = anstream::stdout().lock();
+                out.write_all(render::undone(fix::undo(&path)?, lang).as_bytes())?;
+                return Ok(ExitCode::SUCCESS);
+            }
             for id in &only {
                 if rules.get(id).is_none() {
                     bail!("unknown rule {id:?} (see `lockpick rules`)");
@@ -250,11 +277,26 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 )
                 .as_bytes(),
             )?;
-            if !dry_run && !plan.is_empty() {
-                plan.apply(&path)?;
-                let after = scan(&path, &opts)?;
-                out.write_all(render::applied(&plan, &before, &after, lang).as_bytes())?;
+            out.flush()?;
+            if dry_run || plan.is_empty() {
+                return Ok(ExitCode::SUCCESS);
             }
+            // Check the paths before asking, so the user is never asked to
+            // approve a write that would be refused.
+            plan.check(&path)?;
+            if !yes {
+                if !std::io::stdin().is_terminal() {
+                    bail!("not writing without confirmation: run it in a terminal, or pass --yes (review first with --dry-run)");
+                }
+                if !confirm(&plan, lang)? {
+                    out.write_all(render::not_written(lang).as_bytes())?;
+                    out.flush()?;
+                    return Ok(ExitCode::SUCCESS);
+                }
+            }
+            let backup = plan.apply_with_backup(&path)?;
+            let after = scan(&path, &opts)?;
+            out.write_all(render::applied(&plan, &before, &after, &backup, lang).as_bytes())?;
             out.flush()?;
             Ok(ExitCode::SUCCESS)
         }

@@ -5,11 +5,14 @@
 use crate::store::{self, Backup, BackupFile, Store, StoredScan};
 use crate::view::{self, ReportView, ScanKind};
 use anyhow::{bail, Result};
-use lockpick_engine::{builtin_rules, fix, scan_with_progress, Progress, Report, ScanOptions, L};
+use lockpick_engine::{
+    builtin_rules, fix, safe_fs, scan_with_progress, Progress, Report, ScanOptions, L,
+};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::fmt;
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 
 /// An error with a message in both languages, shown as is to the user.
 #[derive(Debug)]
@@ -47,6 +50,51 @@ pub fn folder(path: &str) -> Result<PathBuf> {
         Some(rest) if !rest.starts_with("UNC\\") => PathBuf::from(rest),
         _ => c,
     })
+}
+
+/// The folders the page may name: the ones the user picked in the system
+/// dialog or dropped on the window in this session, and the ones already in
+/// the history. Paths come from the page, so if it were ever compromised it
+/// still could not scan or rewrite any other folder on the disk.
+#[derive(Default)]
+pub struct Access {
+    granted: Mutex<HashSet<PathBuf>>,
+}
+
+impl Access {
+    /// Records a folder the user chose (dialog or drop). Files are ignored.
+    pub fn grant(&self, path: &Path) {
+        if let Ok(root) = folder(&path.display().to_string()) {
+            self.granted
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .insert(root);
+        }
+    }
+
+    /// The canonical folder, if the user chose it.
+    pub fn check(&self, store: &Store, path: &str) -> Result<PathBuf> {
+        let root = folder(path)?;
+        let granted = self
+            .granted
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .contains(&root);
+        let known = || {
+            store
+                .projects()
+                .iter()
+                .any(|p| folder(&p.path).is_ok_and(|r| r == root))
+        };
+        if granted || known() {
+            Ok(root)
+        } else {
+            Err(localized(
+                "Choose this folder (or drop it on the window) first.",
+                "Escolha esta pasta (ou arraste-a para a janela) primeiro.",
+            ))
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -182,14 +230,8 @@ fn known_rule(rule_id: &str) -> Result<String> {
 fn plan_for(root: &Path, rule_id: &str) -> Result<(Report, fix::FixPlan)> {
     let before = engine_scan(root, &|_| {})?;
     let plan = fix::plan(root, &before, &[rule_id.to_string()])?;
-    for p in &plan.patches {
-        let safe = Path::new(&p.file)
-            .components()
-            .all(|c| matches!(c, Component::Normal(_)));
-        if !safe {
-            bail!("fixer produced a path outside the project: {}", p.file);
-        }
-    }
+    // Inside the project, no symlink or junction on the way (engine check).
+    plan.check(root)?;
     Ok((before, plan))
 }
 
@@ -286,12 +328,8 @@ pub fn apply(store: &Store, path: &str, rule_id: &str, expected: &str) -> Result
     // Back up exactly what is on disk now, before writing anything.
     let mut files = Vec::new();
     for p in &plan.patches {
-        let disk = root.join(&p.file);
-        let before = if disk.exists() {
-            Some(std::fs::read_to_string(&disk)?)
-        } else {
-            None
-        };
+        // Never through a link: the backup must not copy a file from elsewhere.
+        let before = safe_fs::read(&root, &p.file)?;
         files.push(BackupFile {
             file: p.file.clone(),
             before,
@@ -353,8 +391,7 @@ pub fn undo(store: &Store, backup_id: &str) -> Result<ReportView> {
     let root = folder(&b.root)?;
     let mut changed = Vec::new();
     for f in &b.files {
-        let disk = root.join(&f.file);
-        let now = std::fs::read_to_string(&disk).ok();
+        let now = safe_fs::read(&root, &f.file)?;
         if now.as_deref().map(|t| store::hash(&[t])) != Some(f.after_hash.clone()) {
             changed.push(f.file.clone());
         }
@@ -372,10 +409,9 @@ pub fn undo(store: &Store, backup_id: &str) -> Result<ReportView> {
         ));
     }
     for f in &b.files {
-        let disk = root.join(&f.file);
         match &f.before {
-            Some(text) => std::fs::write(&disk, text)?,
-            None => std::fs::remove_file(&disk)?,
+            Some(text) => safe_fs::write(&root, &f.file, text)?,
+            None => safe_fs::remove(&root, &f.file)?,
         }
     }
     b.undone = true;
@@ -503,6 +539,48 @@ mod tests {
         std::fs::write(&route, "// edited by hand\n").unwrap();
         let err = undo(&store, &done.backup_id).unwrap_err();
         assert!(err.downcast_ref::<Localized>().is_some());
+    }
+
+    /// The page can only name folders the user chose or already scanned.
+    #[test]
+    fn ipc_paths_are_limited_to_chosen_folders() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        let other = tmp.path().join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        assert!(access.check(&store, &path).is_err());
+        assert!(access.check(&store, &other.display().to_string()).is_err());
+        access.grant(Path::new(&path));
+        assert!(access.check(&store, &path).is_ok());
+        assert!(access.check(&store, &format!("{path}/app")).is_err());
+        assert!(access.check(&store, &other.display().to_string()).is_err());
+        // Scanned before: in the history, so allowed in a new session too.
+        scan(&store, &path, &|_| {}).unwrap();
+        assert!(Access::default().check(&store, &path).is_ok());
+    }
+
+    /// A2: a symlink planted where the fix writes is refused, and the
+    /// backup does not copy the link's target.
+    #[test]
+    fn fix_refuses_planted_symlinks() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let victim = tmp.path().join("victim");
+        std::fs::write(&victim, "keep").unwrap();
+        let env = Path::new(&path).join(".env.example");
+        let _ = std::fs::remove_file(&env);
+        #[cfg(unix)]
+        let linked = std::os::unix::fs::symlink(&victim, &env).is_ok();
+        #[cfg(windows)]
+        let linked = std::os::windows::fs::symlink_file(&victim, &env).is_ok();
+        if !linked {
+            return;
+        }
+        let err = preview(&path, "LP-STRIPE-001").err().unwrap();
+        assert!(format!("{err:#}").contains("symlink"), "{err:#}");
+        assert!(apply(&store, &path, "LP-STRIPE-001", "any").is_err());
+        assert_eq!(std::fs::read_to_string(&victim).unwrap(), "keep");
     }
 
     #[test]

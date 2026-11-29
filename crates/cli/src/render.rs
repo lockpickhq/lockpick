@@ -7,6 +7,7 @@
 use anstyle::{Ansi256Color, AnsiColor, Color, Style};
 use lockpick_engine::fix::{FixPlan, Verification};
 use lockpick_engine::{CompiledRule, Finding, Lang, Report, RuleSet, Severity};
+use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write;
 use std::path::Path;
@@ -31,8 +32,31 @@ fn dim() -> Style {
     Style::new().dimmed()
 }
 
+/// Neutralises terminal control characters in text that comes from the
+/// scanned project (file names, code, diffs, messages): a file could
+/// otherwise rewrite the screen, set the clipboard (OSC 52) or fake links
+/// (OSC 8). C0 controls except tab and newline, DEL, C1 controls and the
+/// bidirectional overrides (Trojan Source) become U+FFFD.
+pub fn clean(text: &str) -> Cow<'_, str> {
+    let bad = |c: char| {
+        (c.is_control() && c != '\t' && c != '\n')
+            || matches!(c, '\u{202a}'..='\u{202e}' | '\u{2066}'..='\u{2069}')
+    };
+    if text.chars().any(bad) {
+        Cow::Owned(
+            text.chars()
+                .map(|c| if bad(c) { '\u{fffd}' } else { c })
+                .collect(),
+        )
+    } else {
+        Cow::Borrowed(text)
+    }
+}
+
+/// Styles `text`. Every piece of project text reaches the terminal through
+/// here, so this is also where it is cleaned of escape sequences.
 fn paint(s: Style, text: &str) -> String {
-    format!("{s}{text}{s:#}")
+    format!("{s}{}{s:#}", clean(text))
 }
 
 fn sev_style(s: Severity) -> Style {
@@ -712,7 +736,43 @@ pub fn fix_plan(
     out
 }
 
-pub fn applied(plan: &FixPlan, before: &Report, after: &Report, lang: Lang) -> String {
+pub fn confirm_prompt(plan: &FixPlan, lang: Lang) -> String {
+    let n = plan.patches.len();
+    format!(
+        "  {} {} ",
+        paint(brass(), "?"),
+        t(
+            lang,
+            &format!(
+                "Write {}? A backup goes to {}. [y/N]",
+                plural(n, "file", "files"),
+                lockpick_engine::fix::BACKUP_DIR
+            ),
+            &format!(
+                "Gravar {}? Um backup vai para {}. [s/N]",
+                plural(n, "arquivo", "arquivos"),
+                lockpick_engine::fix::BACKUP_DIR
+            ),
+        )
+    )
+}
+
+pub fn not_written(lang: Lang) -> String {
+    format!(
+        "  {}
+
+",
+        t(lang, "Nothing was written.", "Nada foi gravado.")
+    )
+}
+
+pub fn applied(
+    plan: &FixPlan,
+    before: &Report,
+    after: &Report,
+    backup: &str,
+    lang: Lang,
+) -> String {
     let mut out = String::new();
     let _ = writeln!(
         out,
@@ -734,15 +794,63 @@ pub fn applied(plan: &FixPlan, before: &Report, after: &Report, lang: Lang) -> S
             )
         )
     );
+    let _ = writeln!(
+        out,
+        "  {}",
+        paint(
+            dim(),
+            &format!("Backup: {}/{backup}.json", lockpick_engine::fix::BACKUP_DIR)
+        )
+    );
     next(
         &mut out,
         lang,
         &t(
             lang,
-            "git diff   # review, then commit",
-            "git diff   # revise e depois faça o commit",
+            "git diff   # review, then commit (undo: lockpick fix --undo)",
+            "git diff   # revise e faça o commit (desfazer: lockpick fix --undo)",
         ),
     );
+    let _ = writeln!(out);
+    out
+}
+
+pub fn undone(result: Option<(String, Vec<String>)>, lang: Lang) -> String {
+    let mut out = String::new();
+    match result {
+        None => {
+            let _ = writeln!(
+                out,
+                "  {}",
+                t(
+                    lang,
+                    "No `lockpick fix` to undo here.",
+                    "Não há `lockpick fix` para desfazer aqui."
+                )
+            );
+        }
+        Some((id, files)) => {
+            let _ = writeln!(
+                out,
+                "  {} {}",
+                paint(green(), "✓"),
+                t(
+                    lang,
+                    &format!(
+                        "Undid fix {id}: {} put back.",
+                        plural(files.len(), "file", "files")
+                    ),
+                    &format!(
+                        "Correção {id} desfeita: {} restaurado(s).",
+                        plural(files.len(), "arquivo", "arquivos")
+                    ),
+                )
+            );
+            for f in files {
+                let _ = writeln!(out, "    {}", paint(c256(110), &f));
+            }
+        }
+    }
     let _ = writeln!(out);
     out
 }
