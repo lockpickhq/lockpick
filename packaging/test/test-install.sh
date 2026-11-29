@@ -73,7 +73,16 @@ if LOCKPICK_DOWNLOAD_URL="http://127.0.0.1:$port/redirect" sh "$installer" --dir
     pass "follows redirects to the release host"
 else cat "$work/out8"; fail "follows redirects to the release host"; fi
 
-# 8. upgrade in place over an existing binary
+# 8. HTTPS only: a plain http mirror that is not on this machine is refused,
+#    and curl may not follow a redirect to http (B4, v0.1.1 audit)
+if LOCKPICK_DOWNLOAD_URL="http://example.com" sh "$installer" --dir "$work/t9" --no-modify-path >"$work/out9" 2>&1     || [ -e "$work/t9/lockpick" ]; then
+    cat "$work/out9"; fail "refuses a plain http download URL"
+else pass "refuses a plain http download URL"; fi
+if grep -q "curl --proto '=https' --proto-redir '=https' --tlsv1.2" "$installer" && grep -q "wget -q --https-only" "$installer"; then
+    pass "curl and wget are limited to https"
+else fail "curl and wget are limited to https"; fi
+
+# 9. upgrade in place over an existing binary
 if sh "$installer" --dir "$work/t1" --no-modify-path >"$work/out7" 2>&1 && [ -x "$work/t1/lockpick" ]; then
     pass "reinstalls over an existing binary"
 else cat "$work/out7"; fail "reinstalls over an existing binary"; fi

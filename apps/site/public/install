@@ -52,6 +52,14 @@ main() {
         esac
     done
 
+    # HTTPS only. Plain http is accepted only for a mirror on this machine
+    # (the installer tests serve a fake release on 127.0.0.1).
+    case "$base_url" in
+        https://*) allow_http=0 ;;
+        http://127.0.0.1|http://127.0.0.1:*|http://localhost|http://localhost:*) allow_http=1 ;;
+        *) die "LOCKPICK_DOWNLOAD_URL must be an https:// URL: $base_url" ;;
+    esac
+
     [ -n "$install_dir" ] || die "could not work out your home folder; pass --dir"
     version="${version#v}"
 
@@ -182,9 +190,15 @@ pick_downloader() {
 
 download() {
     if [ "$downloader" = "curl" ]; then
-        curl --proto '=https,http' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
-    else
+        if [ "$allow_http" = "1" ]; then
+            curl --proto '=https,http' --proto-redir '=https,http' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+        else
+            curl --proto '=https' --proto-redir '=https' --tlsv1.2 -fsSL --retry 3 -o "$2" "$1"
+        fi
+    elif [ "$allow_http" = "1" ]; then
         wget -q --tries=3 -O "$2" "$1"
+    else
+        wget -q --https-only --secure-protocol=TLSv1_2 --tries=3 -O "$2" "$1"
     fi
 }
 

@@ -39,6 +39,10 @@ function Install-Lockpick {
     $installDir = if ($env:LOCKPICK_INSTALL_DIR) { $env:LOCKPICK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "lockpick\bin" }
     $baseUrl = if ($env:LOCKPICK_DOWNLOAD_URL) { $env:LOCKPICK_DOWNLOAD_URL.TrimEnd("/") } else { $DefaultDownloadUrl }
     $requireSig = $env:LOCKPICK_REQUIRE_SIGNATURE -eq "1"
+    # HTTPS only. Plain http is accepted only for a mirror on this machine (the installer tests).
+    if ($baseUrl -notmatch '^https://' -and $baseUrl -notmatch '^http://(127\.0\.0\.1|localhost)(:\d+)?(/|$)') {
+        Fail "LOCKPICK_DOWNLOAD_URL must be an https:// URL: $baseUrl"
+    }
 
     Write-Host "lockpick installer" -ForegroundColor White
 

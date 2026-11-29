@@ -91,7 +91,16 @@ async function rateLimited(request: Request, env: Env): Promise<boolean> {
 }
 
 async function turnstileOk(token: unknown, request: Request, env: Env): Promise<boolean> {
-  if (!env.TURNSTILE_SECRET) return true; // local dev: no secret, no check
+  if (!env.TURNSTILE_SECRET) {
+    // Fail closed: with a site key configured (production), a missing secret
+    // must block the forms, never silently let bots through. Only local dev
+    // and tests run with neither.
+    if (env.TURNSTILE_SITE_KEY) {
+      console.error("TURNSTILE_SECRET is not set but TURNSTILE_SITE_KEY is: rejecting form posts");
+      return false;
+    }
+    return true;
+  }
   if (typeof token !== "string" || !token || token.length > 2048) return false;
   const form = new FormData();
   form.append("secret", env.TURNSTILE_SECRET);
