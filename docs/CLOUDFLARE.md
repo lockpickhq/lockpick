@@ -14,7 +14,8 @@ roda para `/api/*`; todo o resto é servido direto pelos assets.
 
 | | Antes | Agora |
 |---|---|---|
-| Deploy | `npx wrangler deploy --assets=./dist --name lockpick` | o mesmo comando continua funcionando (o wrangler agora lê `apps/site/wrangler.jsonc` e pega o script e o D1 de lá); o recomendado é `npx wrangler deploy`, ou `npm run deploy` em `apps/site` (build + deploy) |
+| Deploy | `npx wrangler deploy --assets=./dist --name lockpick` | `npx wrangler deploy`, sem argumentos (nome, script, assets e D1 vêm do `apps/site/wrangler.jsonc`); à mão, `npm run deploy` em `apps/site` (build + deploy) |
+| Prévias de branch | — | `npx wrangler preview`, com o bloco `previews` do `wrangler.jsonc` (sem D1: nunca grava na lista real) |
 | Script | nenhum | `worker/index.ts` (só para `/api/*`, via `run_worker_first`) |
 | Página 404 | padrão da Cloudflare | `404.html` do site (`not_found_handling: "404-page"`) |
 | Binding D1 | — | `DB` → banco `lockpick`, **criado sozinho no primeiro deploy** (o wrangler procura um D1 com esse nome e cria se não existir; o token do build precisa da permissão D1 Edit, passo 1); as tabelas o próprio Worker cria |
@@ -126,10 +127,28 @@ sempre responde 401.
 
 ### 4. Publicar
 
-Normalmente nada a fazer: o merge em `main` publica (Workers Builds). Se o
-comando de deploy configurado em **Workers & Pages > lockpick > Settings >
-Build** for `npx wrangler deploy --assets=./dist --name lockpick`, ele continua
-funcionando; pode simplificar para `npx wrangler deploy`.
+O merge em `main` publica sozinho (Workers Builds). Confira uma vez em
+**Workers & Pages > lockpick > Settings > Build**:
+
+| Campo | Valor |
+|---|---|
+| Root directory | `apps/site` |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Builds for non-production branches | ligado; o comando de prévia é `npx wrangler preview` |
+
+O **Deploy command deve ser só `npx wrangler deploy`**: nome, script, assets
+(`./dist`), D1 e variáveis vêm todos do `apps/site/wrangler.jsonc`. Não passe
+`--name`: um nome diferente de `lockpick` (por exemplo `lockpick-site`)
+publicaria outro Worker, fora do domínio `getlockpick.com`.
+
+**Prévias de branch (cada PR):** o Workers Builds roda `npx wrangler preview`,
+que exige o bloco `"previews"` no `wrangler.jsonc` (já está lá). A prévia
+recebe só as variáveis públicas, **sem o D1 e sem a site key do Turnstile**:
+um PR nunca grava na lista real, e na prévia os formulários respondem
+"algo deu errado" (503). As páginas, o `_headers` e o `_redirects` funcionam
+normalmente. O link da prévia aparece no check **Workers Builds: lockpick** do
+PR.
 
 Os secrets do passo 3 valem na hora, sem novo deploy. Depois de colocar a
 site key do Turnstile no `wrangler.jsonc` (passo 2), o próximo merge em `main`

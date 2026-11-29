@@ -34,5 +34,16 @@
     "RELEASES_REPO": "lockpickhq/lockpick-releases"
   },
   // Secrets (never in this file): TURNSTILE_SECRET, ADMIN_TOKEN.
+  // Branch builds (Workers Builds "Previews") run `wrangler preview`, which needs
+  // this block. Previews get the public vars but no D1 binding, so a branch can
+  // never write to the real list (the forms answer 503 there); the production
+  // Turnstile key is only valid on getlockpick.com, so previews run without it.
+  "previews": {
+    "vars": {
+      "TURNSTILE_SITE_KEY": "",
+      "RATE_LIMIT_PER_HOUR": "8",
+      "RELEASES_REPO": "lockpickhq/lockpick-releases"
+    }
+  },
   "observability": { "enabled": true }
 }

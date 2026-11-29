@@ -18,7 +18,10 @@ export default {
     const url = new URL(request.url);
     const route = `${request.method} ${url.pathname.replace(/\/+$/, "")}`;
     try {
-      if (url.pathname.startsWith("/api/") && url.pathname !== "/api/config" && url.pathname !== "/api/releases/latest") await ensureSchema(env);
+      const needsDb = url.pathname.startsWith("/api/") && url.pathname !== "/api/config" && url.pathname !== "/api/releases/latest";
+      // Branch previews have no D1 binding (see "previews" in wrangler.jsonc).
+      if (needsDb && !env.DB) return json({ ok: false, error: "unavailable" }, 503);
+      if (needsDb) await ensureSchema(env);
       switch (route) {
         case "POST /api/waitlist":
           return await handleForm("waitlist", request, env, ctx);
