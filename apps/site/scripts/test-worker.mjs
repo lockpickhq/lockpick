@@ -72,8 +72,8 @@ const contact = (extra = {}) => ({ name: "Ana Souza", email: "ana@empresa.com.br
 
 try {
   const [main, limited, tsFail, tsPass] = await Promise.all([
-    start("main", 8811, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "1000" }, false),
-    start("limited", 8812, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "3" }),
+    start("main", 8811, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "1000", TURNSTILE_SITE_KEY: "" }, false),
+    start("limited", 8812, { ADMIN_TOKEN: ADMIN, RATE_LIMIT_PER_HOUR: "3", TURNSTILE_SITE_KEY: "" }),
     offline ? null : start("ts-fail", 8813, { TURNSTILE_SECRET: TS_FAIL, TURNSTILE_SITE_KEY: "2x00000000000000000000AB" }),
     offline ? null : start("ts-pass", 8814, { TURNSTILE_SECRET: TS_PASS, TURNSTILE_SITE_KEY: "1x00000000000000000000AA", ADMIN_TOKEN: ADMIN }),
   ]);

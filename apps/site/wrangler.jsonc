@@ -27,8 +27,9 @@
   // The schema file is imported as text by worker/schema.ts.
   "rules": [{ "type": "Text", "globs": ["**/*.sql"], "fallthrough": true }],
   "vars": {
-    // Public Turnstile site key. Empty: the forms show no widget (local dev).
-    "TURNSTILE_SITE_KEY": "",
+    // Public Turnstile site key (only valid on getlockpick.com). Empty: the forms
+    // show no widget; local dev and tests override it (.dev.vars / --var).
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGYUa4ZfnUWcjdV1",
     "RATE_LIMIT_PER_HOUR": "8",
     "RELEASES_REPO": "lockpickhq/lockpick-releases"
   },

@@ -87,12 +87,11 @@ banco existente (para isso não precisa de permissão de D1).
 4. Widget Mode: **Managed**. Pre-clearance: não. **Create**.
 5. Copie as duas chaves:
    - **Site Key** (pública): vai no `apps/site/wrangler.jsonc`, em
-     `"TURNSTILE_SITE_KEY": ""`, e faça commit (ou mande para quem cuida do
-     repositório).
+     `"TURNSTILE_SITE_KEY"` (já está lá: `0x4AAAAAAGYUa4ZfnUWcjdV1`; se trocar
+     o widget, troque aqui e faça commit).
    - **Secret Key**: vai como secret no passo 3. Nunca no repositório.
 
-Sem a site key os formulários funcionam sem o widget (é assim no
-desenvolvimento local). Com a site key e sem o secret, o widget aparece mas o
+Sem a site key os formulários funcionam sem o widget. Com a site key e sem o secret, o widget aparece mas o
 servidor não confere o token; configure os dois.
 
 ### 3. Secrets do Worker
@@ -247,7 +246,11 @@ npm test               # build + testes da API (formulários, validação, anti-
 node scripts/capture-forms.mjs   # teste no navegador + capturas em capturas/
 ```
 
-Para testar a exportação local, crie `apps/site/.dev.vars` (fora do git) com
-`ADMIN_TOKEN=<32+ caracteres>`. Para ver o widget do Turnstile localmente, use
-as chaves de teste da Cloudflare (`TURNSTILE_SITE_KEY=1x00000000000000000000AA`,
-`TURNSTILE_SECRET=1x0000000000000000000000000000000AA`).
+A site key de produção só vale em `getlockpick.com`; no `localhost` o widget
+dela dá erro. Para desenvolver, crie `apps/site/.dev.vars` (fora do git), que
+tem prioridade sobre o `wrangler.jsonc`, com `TURNSTILE_SITE_KEY=` (vazio, sem
+widget) ou com as chaves de teste da Cloudflare
+(`TURNSTILE_SITE_KEY=1x00000000000000000000AA`,
+`TURNSTILE_SECRET=1x0000000000000000000000000000000AA`). Para testar a
+exportação, acrescente `ADMIN_TOKEN=<32+ caracteres>`. Os testes (`npm test`)
+já passam essas variáveis sozinhos.
