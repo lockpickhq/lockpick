@@ -138,7 +138,10 @@ lockpick scan [PATH]                 report in the terminal
     --rule <ID>                      run only some rules (repeatable)
     --osv-db <DIR>                   extra OSV advisories (offline folder)
     -v, --verbose                    plain-language "why" for every finding
-lockpick fix [PATH] [--dry-run] [--rule <ID>]
+lockpick fix [PATH] [--dry-run] [--rule <ID>] [--yes]
+    shows the diff and the re-scan, then asks before writing (--yes outside a
+    terminal); the original files are saved in .lockpick/backups/
+lockpick fix [PATH] --undo           put back the files of the last fix
 lockpick rules
 lockpick explain <ID>
 ```
