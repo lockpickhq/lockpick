@@ -1,5 +1,45 @@
-# cargo-deny: only licenses compatible with AGPL-3.0 may enter the binary.
+# cargo-deny policy for both Rust workspaces: the CLI/engine (root) and the
+# desktop app (apps/desktop/src-tauri, run with --manifest-path). CI runs
+# `cargo deny check` (advisories, bans, licenses, sources) on each one, so a
+# new RUSTSEC advisory, a crate from an unknown registry or git repository, or
+# an incompatible license fails the build.
+
+[graph]
+# Check every target we ship (and Linux, where the desktop pulls in GTK), not
+# only the host the check happens to run on.
+targets = [
+  "x86_64-unknown-linux-musl",
+  "aarch64-unknown-linux-musl",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-apple-darwin",
+  "aarch64-apple-darwin",
+  "x86_64-pc-windows-msvc",
+  "aarch64-pc-windows-msvc",
+]
+all-features = true
+
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+yanked = "deny"
+# Every vulnerability fails the check. Unmaintained crates fail only when a
+# workspace crate depends on them directly; transitive ones are reported by
+# the weekly Renovate dashboard instead of blocking unrelated pull requests.
+unmaintained = "workspace"
+unsound = "all"
+# Each ignore names the advisory, why it does not reach our binaries, and the
+# plan item that removes it. Remove the entry as soon as the reason is gone;
+# cargo-deny warns about ignores that no longer match anything.
+ignore = [
+  # glib 0.18 (Linux only, pulled in by Tauri's GTK 3 webview). The unsound
+  # code is `VariantStrIter`, which neither we nor Tauri/wry call. Goes away
+  # when Tauri moves to glib >= 0.20 (Renovate tracks the tauri bump).
+  { id = "RUSTSEC-2024-0429", reason = "glib 0.18 VariantStrIter is never used; desktop on Linux only, waits for Tauri to move to glib >= 0.20" },
+]
+
 [licenses]
+version = 2
+# Only licenses compatible with AGPL-3.0 may enter a binary we ship.
 allow = [
   "MIT",
   "Apache-2.0",
@@ -15,8 +55,22 @@ allow = [
 ]
 confidence-threshold = 0.9
 
-[bans]
-multiple-versions = "allow"
+[licenses.private]
+# Our own unpublished crates (the desktop app) are checked like the rest.
+ignore = false
 
-[advisories]
-yanked = "deny"
+[bans]
+# Duplicate versions are common in the Tauri tree; report them, do not block.
+multiple-versions = "warn"
+wildcards = "deny"
+# Path dependencies inside this repository are fine without a version.
+allow-wildcard-paths = true
+highlight = "all"
+
+[sources]
+# Everything comes from crates.io. A git dependency or another registry must
+# be added here on purpose, in review.
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []
