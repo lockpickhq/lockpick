@@ -1,0 +1,16 @@
+=== supabase/functions/_shared/auth.ts
+export async function requireAdmin(req: Request, admin: any) {
+  const token = req.headers.get("Authorization")!.replace("Bearer ", "");
+  const { data: { user } } = await admin.auth.getUser(token);
+  if (!user || user.app_metadata?.role !== "admin") throw new Response("forbidden", { status: 403 });
+  return user;
+}
+=== supabase/functions/ban-user/index.ts
+import { requireAdmin } from "../_shared/auth.ts";
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+Deno.serve(async (req) => {
+  await requireAdmin(req, admin);
+  const { userId } = await req.json();
+  await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+  return new Response("ok");
+});

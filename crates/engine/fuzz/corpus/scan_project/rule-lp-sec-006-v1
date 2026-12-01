@@ -1,0 +1,2 @@
+=== functions/admin.ts
+admin.initializeApp({ credential: admin.credential.cert({ projectId: "x", privateKey: "{{PEM}}\n{{FILL:64}}" }) });

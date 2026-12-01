@@ -1,0 +1,5 @@
+create function is_admin() returns boolean language plpgsql security definer as $$
+begin
+  set search_path = public;
+  return exists (select 1 from admins where user_id = auth.uid());
+end $$;

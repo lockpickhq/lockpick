@@ -1,0 +1,12 @@
+=== supabase/config.toml
+[functions.mp-webhook]
+verify_jwt = false
+=== supabase/functions/mp-webhook/index.ts
+import { createHmac, timingSafeEqual } from "node:crypto";
+Deno.serve(async (req) => {
+  const body = await req.text();
+  const expected = createHmac("sha256", Deno.env.get("MP_WEBHOOK_SECRET")!).update(body).digest("hex");
+  const got = req.headers.get("x-signature") ?? "";
+  if (!timingSafeEqual(new TextEncoder().encode(expected), new TextEncoder().encode(got))) return new Response("bad", { status: 401 });
+  return new Response("ok");
+});

@@ -1,0 +1,142 @@
+[
+  {
+    "format": 2,
+    "id": "LP-STRIPE-001",
+    "name": "stripe-webhook-unverified",
+    "severity": "critical",
+    "category": "payments",
+    "confidence": "high",
+    "stack": [
+      "stripe"
+    ],
+    "cwe": [
+      "CWE-345",
+      "CWE-347"
+    ],
+    "owasp": [
+      "A08:2021"
+    ],
+    "lgpd": false,
+    "title": {
+      "en": "Stripe webhook does not verify the signature",
+      "pt": "Webhook da Stripe não confere a assinatura"
+    },
+    "explain": {
+      "plain": {
+        "en": "The part of your app that hears \"payment approved\" from Stripe believes any message it gets. Someone can send a fake one and get the product without paying.\n",
+        "pt": "A parte do seu app que recebe o aviso de \"pagamento aprovado\" da Stripe acredita em qualquer mensagem. Alguém pode mandar um aviso falso e levar o produto sem pagar.\n"
+      },
+      "dev": {
+        "en": "This endpoint trusts whatever JSON it receives as a Stripe event. Anyone can POST a fake `checkout.session.completed` to it and get the order, credits or subscription without paying. Stripe signs every event; the code must check that signature before acting.\n",
+        "pt": "Este endpoint confia em qualquer JSON que recebe como evento da Stripe. Qualquer pessoa pode enviar um `checkout.session.completed` falso e ganhar o pedido, os créditos ou a assinatura sem pagar. A Stripe assina todo evento; o código precisa conferir essa assinatura antes de agir.\n"
+      },
+      "audit": {
+        "en": "Missing webhook signature verification (CWE-347). A file is in scope only with evidence that it is a Stripe webhook: it imports the Stripe SDK or reads the `stripe-signature` header, or compares the event type with a Stripe event name (`checkout.session.completed`, `invoice.paid`...); and it handles a POST and reads the event type. It is reported when nothing in the file calls `constructEvent`/`constructEventAsync` or another signature check. Verification done in a helper from another file is not followed.\n",
+        "pt": "Falta de verificação de assinatura do webhook (CWE-347). Um arquivo só entra na análise com evidência de que é um webhook da Stripe: importa o SDK da Stripe ou lê o cabeçalho `stripe-signature`, ou compara o tipo do evento com um nome de evento da Stripe (`checkout.session.completed`, `invoice.paid`...); e trata um POST e lê o tipo do evento. É apontado quando nada no arquivo chama `constructEvent`/`constructEventAsync` ou outra checagem de assinatura. Verificação feita num helper de outro arquivo não é seguida.\n"
+      }
+    },
+    "attack": {
+      "en": "Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free.",
+      "pt": "Envia um POST com um checkout.session.completed falso para a URL do seu webhook e recebe o pedido ou a assinatura de graça."
+    },
+    "fix": {
+      "en": "Read the raw body (`await req.text()`), then call `stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\"), process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick fix` rewrites App Router handlers for you.\n",
+      "pt": "Leia o corpo bruto (`await req.text()`), chame `stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\"), process.env.STRIPE_WEBHOOK_SECRET)` e devolva 400 se der erro. O `lockpick fix` reescreve handlers do App Router para você.\n"
+    },
+    "references": [
+      "https://docs.stripe.com/webhooks#verify-official-libraries"
+    ],
+    "autofix": "stripe-webhook-verify",
+    "detect": [
+      {
+        "kind": "regex",
+        "files": [
+          "**/app/**/route.{js,ts,mjs}",
+          "**/pages/api/**/*.{js,ts}",
+          "**/api/**/*.{js,ts,mjs}",
+          "**/functions/**/*.{js,ts}",
+          "**/server/**/*.{js,ts}"
+        ],
+        "exclude": [],
+        "file_must_match": [
+          "from\\s+[\"'](?:npm:)?stripe(?:@[^\"']*)?[\"']|from\\s+[\"'][^\"']*/stripe(?:\\.[cm]?[jt]s)?[\"']|require\\(\\s*[\"']stripe[\"']\\s*\\)|esm\\.sh/stripe|deno\\.land/x/stripe|\\bnew\\s+Stripe\\s*\\(|stripe-signature|[\"'](?:checkout\\.session\\.(?:completed|expired|async_payment_succeeded|async_payment_failed)|customer\\.subscription\\.(?:created|updated|deleted|paused|resumed|trial_will_end)|invoice\\.(?:paid|payment_succeeded|payment_failed)|payment_intent\\.(?:succeeded|payment_failed|canceled)|charge\\.(?:succeeded|refunded|failed))[\"']",
+          "\\b[\\w.]*\\.type\\s*[!=]==?|switch\\s*\\(\\s*[\\w.]+\\.type\\s*\\)|\\bcase\\s+[\"'](?:checkout|customer|invoice|payment_intent|charge)\\."
+        ],
+        "file_must_not_match": [
+          "constructEvent(?:Async)?\\(|webhooks\\.signature|verifyHeader|validateWebhook"
+        ],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "export\\s+(?:async\\s+function\\s+POST|const\\s+POST|default)|\\bDeno\\.serve\\(|\\bserve\\(|\\b(?:app|router)\\.post\\(|onRequest\\(",
+        "mask": false,
+        "message": null,
+        "severity": null,
+        "once_per_file": true
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "Next.js App Router",
+          "files": {
+            "app/api/webhooks/stripe/route.ts": "export async function POST(req: Request) {\n  const event = await req.json();\n  if (event.type === \"checkout.session.completed\") {\n    await markPaid(event.data.object.metadata.orderId);\n  }\n  return Response.json({ received: true });\n}\n"
+          }
+        },
+        {
+          "name": "Supabase Edge Function",
+          "files": {
+            "supabase/functions/stripe-webhook/index.ts": "Deno.serve(async (req) => {\n  const event = await req.json();\n  if (event.type === \"invoice.paid\") { /* grant credits */ }\n  return new Response(\"ok\");\n});\n"
+          }
+        },
+        {
+          "name": "Deno Edge Function with the npm SDK",
+          "files": {
+            "supabase/functions/billing/index.ts": "import Stripe from \"npm:stripe@14\";\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!);\nDeno.serve(async (req) => {\n  const event = await req.json();\n  switch (event.type) {\n    case \"customer.subscription.deleted\":\n      await cancel(event.data.object.customer);\n  }\n  return new Response(\"ok\");\n});\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": "verified with constructEvent",
+          "files": {
+            "app/api/webhooks/stripe/route.ts": "export async function POST(req: Request) {\n  const body = await req.text();\n  const event = stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\")!, process.env.STRIPE_WEBHOOK_SECRET!);\n  if (event.type === \"checkout.session.completed\") {}\n}\n"
+          }
+        },
+        {
+          "name": "verified in Deno with constructEventAsync",
+          "files": {
+            "supabase/functions/stripe-webhook/index.ts": "import Stripe from \"https://esm.sh/stripe@14?target=deno\";\nconst stripe = new Stripe(Deno.env.get(\"STRIPE_SECRET_KEY\")!);\nDeno.serve(async (req) => {\n  const event = await stripe.webhooks.constructEventAsync(await req.text(), req.headers.get(\"stripe-signature\")!, Deno.env.get(\"STRIPE_WEBHOOK_SECRET\")!);\n  if (event.type === \"invoice.paid\") {}\n  return new Response(\"ok\");\n});\n"
+          }
+        },
+        {
+          "name": "another payment provider, no Stripe at all (audit R3)",
+          "files": {
+            "supabase/functions/appypay-webhook/index.ts": "Deno.serve(async (req) => {\n  const event = await req.json();\n  // invoice paid through AppyPay / Multicaixa Express\n  if (event.type === \"payment.success\") {\n    await admin.from(\"invoices\").update({ status: \"paid\" }).eq(\"reference\", event.reference);\n  }\n  return new Response(\"ok\");\n});\n"
+          }
+        },
+        {
+          "name": "a Stripe column name is not Stripe",
+          "files": {
+            "app/api/webhooks/billing/route.ts": "export async function POST(req: Request) {\n  const event = await req.json();\n  if (event.type === \"subscription.created\") {\n    await db.update(users).set({ stripe_customer_id: null, plan: event.plan });\n  }\n  return Response.json({ ok: true });\n}\n"
+          }
+        },
+        {
+          "name": "creating a checkout session is not a webhook",
+          "files": {
+            "app/api/checkout/route.ts": "import Stripe from \"stripe\";\nconst stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);\nexport async function POST(req: Request) {\n  const session = await stripe.checkout.sessions.create({ mode: \"payment\", line_items: [] });\n  return Response.json({ url: session.url });\n}\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+app/api/webhooks/stripe/route.ts
+export async function POST(req: Request) {
+  const event = await req.json();
+  if (event.type === "checkout.session.completed") {
+    await markPaid(event.data.object.metadata.orderId);
+  }
+  return Response.json({ received: true });
+}

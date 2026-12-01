@@ -1,0 +1,3 @@
+=== supabase/config.toml
+[functions."legacy-hook"]
+verify_jwt = false

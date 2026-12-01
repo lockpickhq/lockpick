@@ -1,0 +1,18 @@
+{
+  "id": "next-without-security-headers",
+  "title": "Next.js app without security headers",
+  "stack": [
+    "nextjs"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-CFG-001",
+      "file": "next.config.js",
+      "verdict": "tp",
+      "note": "No CSP, X-Frame-Options or HSTS: clickjacking and injected scripts are not mitigated."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "policy-dropped-later",
+  "title": "Open policy dropped by a later migration",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-002",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "fp",
+      "note": "The open policy is dropped in 20240301; the replay must see the drop."
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SEC-005",
+    "name": "ai-provider-key",
+    "severity": "high",
+    "category": "secrets",
+    "confidence": "high",
+    "stack": [
+      "any"
+    ],
+    "cwe": [
+      "CWE-798"
+    ],
+    "owasp": [
+      "A07:2021"
+    ],
+    "lgpd": false,
+    "title": {
+      "en": "Anthropic or other AI provider key exposed",
+      "pt": "Chave da Anthropic ou de outro provedor de IA exposta"
+    },
+    "explain": {
+      "plain": {
+        "en": "A paid AI service key was found where others can see it. Anyone who copies it uses the service on your card.\n",
+        "pt": "Uma chave paga de serviço de IA está num lugar onde outras pessoas podem vê-la. Quem copiar usa o serviço no seu cartão.\n"
+      },
+      "dev": {
+        "en": "AI API keys (Anthropic, Groq, xAI, OpenRouter) are billed per use. Whoever copies yours runs models on your credit card, and the provider may ban the account for abuse.\n",
+        "pt": "Chaves de API de IA (Anthropic, Groq, xAI, OpenRouter) são cobradas por uso. Quem copia a sua usa os modelos no seu cartão, e o provedor pode bloquear a conta por abuso.\n"
+      },
+      "audit": {
+        "en": "Hard-coded credential: an Anthropic (`sk-ant-api03-`), Groq (`gsk_`), xAI (`xai-`) or OpenRouter (`sk-or-v1-`) key in source, config or build output; critical when it ships to browsers. Impact is mainly financial and account suspension for abuse. Lockpick matches the documented formats; providers without a distinctive prefix are covered only by LP-SEC-009 when the variable name is public.\n",
+        "pt": "Credencial no código: uma chave da Anthropic (`sk-ant-api03-`), Groq (`gsk_`), xAI (`xai-`) ou OpenRouter (`sk-or-v1-`) no código, na configuração ou no build; crítica quando vai para o navegador. O impacto é principalmente financeiro, além de suspensão da conta por abuso. O Lockpick compara com os formatos documentados; provedores sem prefixo próprio só são cobertos pela LP-SEC-009 quando o nome da variável é público.\n"
+      }
+    },
+    "attack": {
+      "en": "Copies the key and points their own app or reseller proxy at the provider, billed to you.",
+      "pt": "Copia a chave e aponta o próprio app ou um proxy de revenda para o provedor, cobrado de você."
+    },
+    "fix": {
+      "en": "Revoke the key in the provider console, create a new one, store it in a server-only environment variable and call the provider from a server route. Set a spending limit.\n",
+      "pt": "Revogue a chave no console do provedor, crie outra, guarde-a numa variável de ambiente só do servidor e chame o provedor por uma rota de servidor. Defina um limite de gasto.\n"
+    },
+    "references": [
+      "https://docs.anthropic.com/en/api/getting-started"
+    ],
+    "autofix": "secret-to-env",
+    "detect": [
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>sk-ant-(?:api|admin)\\d{2}-[A-Za-z0-9_-]{40,})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": null,
+        "env_name": "ANTHROPIC_API_KEY",
+        "message": null
+      },
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>gsk_[A-Za-z0-9]{48,})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": null,
+        "env_name": "GROQ_API_KEY",
+        "message": null
+      },
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>xai-[A-Za-z0-9]{70,})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": null,
+        "env_name": "XAI_API_KEY",
+        "message": null
+      },
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>sk-or-v1-[a-f0-9]{64})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": null,
+        "env_name": "OPENROUTER_API_KEY",
+        "message": null
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "lib/claude.ts": "const client = new Anthropic({ apiKey: \"sk-ant-api03-{{FILL:90}}\" });\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "server.js": "const groq = new Groq({ apiKey: \"gsk_{{FILL:52}}\" });\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "lib/claude.ts": "const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY });\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+lib/claude.ts
+const client = new Anthropic({ apiKey: "sk-ant-api03-{{FILL:90}}" });

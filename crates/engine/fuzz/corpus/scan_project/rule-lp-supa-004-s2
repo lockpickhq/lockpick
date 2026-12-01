@@ -1,0 +1,3 @@
+=== supabase/migrations/20240101000000_views.sql
+create view public.my_orders with (security_invoker = true) as
+  select * from public.orders;

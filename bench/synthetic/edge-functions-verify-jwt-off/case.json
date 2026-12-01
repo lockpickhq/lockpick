@@ -1,0 +1,44 @@
+{
+  "id": "edge-functions-verify-jwt-off",
+  "title": "Payment webhook with verify_jwt = false and no signature",
+  "stack": [
+    "supabase",
+    "edge-functions",
+    "payments"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-003",
+      "file": "supabase/functions/appypay-webhook/index.ts",
+      "verdict": "fp",
+      "note": "Server-side function; service_role there is expected."
+    },
+    {
+      "gap": "payment-webhook-unsigned",
+      "file": "supabase/functions/appypay-webhook/index.ts",
+      "verdict": "tp",
+      "note": "Anyone can POST status SUCCESS and mark any order as paid: no signature or shared secret."
+    },
+    {
+      "file": "supabase/config.toml",
+      "verdict": "tp",
+      "note": "verify_jwt = false on a function that writes with service_role.",
+      "rule": "LP-SUPA-006"
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    },
+    {
+      "rule": "LP-SUPA-005",
+      "file": "supabase/functions/appypay-webhook/index.ts",
+      "verdict": "tp",
+      "note": "Writes orders with service_role and checks nothing about the caller; for a payment webhook the missing check is the provider's signature (also kept as the payment-webhook-unsigned gap until a rule names it)."
+    }
+  ]
+}

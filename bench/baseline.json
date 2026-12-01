@@ -1,0 +1,778 @@
+{
+  "engine": "0.1.2",
+  "overall": {
+    "tp": 62,
+    "fp": 4,
+    "fn": 0,
+    "precision": 93.94,
+    "recall": 100.0
+  },
+  "rules": {
+    "LP-API-001": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-API-002": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-CFG-001": {
+      "tp": 18,
+      "fp": 3,
+      "fn": 0,
+      "precision": 85.71,
+      "recall": 100.0
+    },
+    "LP-CFG-002": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-CFG-003": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-DEP-001": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-FB-001": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-FB-002": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-FB-003": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-001": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-002": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-003": {
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "precision": null,
+      "recall": null
+    },
+    "LP-SEC-004": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-005": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-006": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-007": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-008": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-009": {
+      "tp": 4,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SEC-010": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-STRIPE-001": {
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "precision": 50.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-001": {
+      "tp": 6,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-002": {
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-003": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-004": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-005": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-006": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-007": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    }
+  },
+  "gaps": {
+    "grant-to-anon": 1,
+    "payment-webhook-unsigned": 2,
+    "policy-any-authenticated": 1
+  },
+  "suites": {
+    "synthetic": {
+      "cases": 46,
+      "reviewed": 0,
+      "overall": {
+        "tp": 62,
+        "fp": 4,
+        "fn": 0,
+        "precision": 93.94,
+        "recall": 100.0
+      }
+    }
+  },
+  "cases": [
+    {
+      "id": "ai-keys-in-server-code",
+      "title": "OpenAI and Anthropic keys committed in server code",
+      "stack": [
+        "nextjs",
+        "ai"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "audit-log-insert-check-true",
+      "title": "Audit log anyone can insert into",
+      "stack": [
+        "vite",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "aws-keys-in-config",
+      "title": "AWS access key pair in a config file",
+      "stack": [
+        "node",
+        "aws"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "committed-env-file",
+      "title": ".env with real-looking secrets and no .gitignore entry",
+      "stack": [
+        "nextjs",
+        "supabase",
+        "stripe"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "edge-function-admin-delete-user",
+      "title": "Edge Function with service_role that deletes any user",
+      "stack": [
+        "supabase",
+        "edge-functions",
+        "vite"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "edge-function-checks-caller",
+      "title": "Edge Function with service_role that checks the caller's role",
+      "stack": [
+        "supabase",
+        "edge-functions"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "edge-functions-verify-jwt-off",
+      "title": "Payment webhook with verify_jwt = false and no signature",
+      "stack": [
+        "supabase",
+        "edge-functions",
+        "payments"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 1
+    },
+    {
+      "id": "firebase-open-rules",
+      "title": "Firestore, Storage and Realtime Database open to everyone",
+      "stack": [
+        "firebase",
+        "vite"
+      ],
+      "tp": 4,
+      "fp": 1,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "firebase-owner-rules",
+      "title": "Firestore rules scoped to the signed-in owner",
+      "stack": [
+        "firebase"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "firebase-service-account-committed",
+      "title": "Firebase Admin service account JSON committed",
+      "stack": [
+        "firebase",
+        "node"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "firebase-test-mode-rules",
+      "title": "Firestore left in test mode (open until a date)",
+      "stack": [
+        "firebase"
+      ],
+      "tp": 1,
+      "fp": 1,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "grant-all-to-anon",
+      "title": "Explicit GRANT ALL to anon on a table with RLS off",
+      "stack": [
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 1
+    },
+    {
+      "id": "jwt-secret-literal",
+      "title": "JWT signing secret written in the code",
+      "stack": [
+        "node",
+        "express"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "lovable-rls-disabled-later",
+      "title": "RLS turned off in a later 'debug' migration",
+      "stack": [
+        "lovable",
+        "vite",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "lovable-rls-never-enabled",
+      "title": "Lovable app: one table never gets RLS",
+      "stack": [
+        "lovable",
+        "vite",
+        "react",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "mercadopago-webhook-unverified",
+      "title": "Mercado Pago (Pix) webhook without signature check",
+      "stack": [
+        "nextjs",
+        "payments"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 1
+    },
+    {
+      "id": "migrations-outside-supabase-folder",
+      "title": "Tables created without RLS in a top-level migrations/ folder",
+      "stack": [
+        "scripts",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "next-api-route-checks-user",
+      "title": "API route that checks the logged-in user",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "next-api-route-no-auth",
+      "title": "Admin API route that never checks the user",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "next-client-component-service-role",
+      "title": "Next.js client component with the service role env var",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "next-public-service-role-env",
+      "title": "service_role key in a NEXT_PUBLIC_ variable",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "next-without-security-headers",
+      "title": "Next.js app without security headers",
+      "stack": [
+        "nextjs"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "placeholders-and-env-example",
+      "title": "Only placeholders and an .env.example",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "policy-any-authenticated",
+      "title": "Any logged-in account reads every row",
+      "stack": [
+        "lovable",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 1
+    },
+    {
+      "id": "policy-dropped-later",
+      "title": "Open policy dropped by a later migration",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "policy-for-service-role-without-to",
+      "title": "Policy meant for the service role, open to everyone",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "policy-select-using-true",
+      "title": "Profiles readable by anyone through a using (true) policy",
+      "stack": [
+        "lovable",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "policy-to-service-role",
+      "title": "Permissive policy correctly restricted to service_role",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "private-schema-and-revoke",
+      "title": "Tables kept out of the API by schema or revoke",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "published-dotfiles-and-sourcemaps",
+      "title": ".env inside public/ and production source maps",
+      "stack": [
+        "vite",
+        "react"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "rls-enabled-in-later-migration",
+      "title": "Table created first, RLS enabled two migrations later",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "schema-sql-without-rls",
+      "title": "A single schema.sql dumped from the dashboard",
+      "stack": [
+        "vite",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "security-definer-no-search-path",
+      "title": "SECURITY DEFINER function without a fixed search_path",
+      "stack": [
+        "supabase",
+        "lovable"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "server-action-no-validation",
+      "title": "Server Action writing unvalidated input",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "server-action-validated",
+      "title": "Server Action with auth and zod validation",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "service-role-hardcoded-server",
+      "title": "service_role key hardcoded in server code",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "stripe-live-key-in-client",
+      "title": "Stripe live secret key in browser code",
+      "stack": [
+        "vite",
+        "stripe"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "stripe-webhook-unverified",
+      "title": "Stripe webhook that trusts the request body",
+      "stack": [
+        "nextjs",
+        "stripe"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "stripe-webhook-verified",
+      "title": "Stripe webhook verified with constructEvent",
+      "stack": [
+        "nextjs",
+        "stripe"
+      ],
+      "tp": 0,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "subscription-route-without-stripe",
+      "title": "Own 'subscription' feature, no Stripe anywhere",
+      "stack": [
+        "nextjs",
+        "supabase"
+      ],
+      "tp": 0,
+      "fp": 1,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "tanstack-start-server-files",
+      "title": "TanStack Start: server-only files that look like browser code",
+      "stack": [
+        "lovable",
+        "tanstack-start",
+        "supabase"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "view-over-auth-users",
+      "title": "View exposing auth.users emails",
+      "stack": [
+        "supabase",
+        "nextjs"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "vite-admin-api-in-browser",
+      "title": "Vite app calls the auth admin API from the browser",
+      "stack": [
+        "lovable",
+        "vite",
+        "supabase"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "vite-boolean-private-flag",
+      "title": "Boolean feature flag whose name contains PRIVATE",
+      "stack": [
+        "lovable",
+        "vite"
+      ],
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "vite-gemini-key-in-browser",
+      "title": "Gemini key in a VITE_ variable",
+      "stack": [
+        "lovable",
+        "vite",
+        "ai"
+      ],
+      "tp": 3,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    },
+    {
+      "id": "vulnerable-dependencies",
+      "title": "Lockfile with known-vulnerable versions",
+      "stack": [
+        "nextjs",
+        "node"
+      ],
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "gaps": 0
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{ "name": "fb", "private": true, "dependencies": { "firebase": "11.1.0" } }

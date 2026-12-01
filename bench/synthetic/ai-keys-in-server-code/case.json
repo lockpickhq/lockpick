@@ -1,0 +1,27 @@
+{
+  "id": "ai-keys-in-server-code",
+  "title": "OpenAI and Anthropic keys committed in server code",
+  "stack": [
+    "nextjs",
+    "ai"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-004",
+      "file": "app/api/chat/route.ts",
+      "verdict": "tp",
+      "note": "OpenAI key committed in the repository.",
+      "line": 3
+    },
+    {
+      "rule": "LP-SEC-005",
+      "file": "app/api/chat/route.ts",
+      "verdict": "tp",
+      "note": "Anthropic key committed in the repository.",
+      "line": 4
+    }
+  ]
+}

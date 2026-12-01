@@ -1,0 +1,169 @@
+name: Quality
+
+# Fuzzing (S10), the precision benchmark (Q1) and the desktop UI checks (D9,
+# Q6). Each part has its own README: crates/engine/fuzz, bench,
+# apps/desktop/tests.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz-smoke:
+    name: fuzz replay (stable, ${{ matrix.os }})
+    if: github.event_name != 'schedule'
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows too: there `\` and drive letters are path syntax.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: crates/engine/fuzz
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The compiler version comes from rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: crates/engine/fuzz
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --no-default-features --all-targets -- -D warnings
+      - name: Corpus replay and mutations
+        shell: bash
+        run: cargo test --locked --release --no-default-features
+        env:
+          LOCKPICK_FUZZ_ITERS: "2000"
+
+  fuzz-nightly:
+    name: fuzz ${{ matrix.target }} (libFuzzer, 10 min)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [sql_replay, lockfile, rule_loader, secrets, safe_paths, scan_project, fix_plan]
+    defaults:
+      run:
+        working-directory: crates/engine
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # libFuzzer needs nightly sanitizer flags; nothing built here ships.
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo +nightly install cargo-fuzz --locked --version 0.13.2
+      - name: Restore the grown corpus
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: crates/engine/fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: Fuzz
+        env:
+          TARGET: ${{ matrix.target }}
+        run: >
+          cargo +nightly fuzz run "$TARGET" --
+          -dict=fuzz/fuzz.dict -max_total_time=600 -rss_limit_mb=2048 -timeout=10
+      - name: Upload the reproducer
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: fuzz-crash-${{ matrix.target }}
+          path: crates/engine/fuzz/artifacts/${{ matrix.target }}/
+          if-no-files-found: ignore
+
+  bench:
+    name: benchmark (precision and recall)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: bench
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: bench
+      - run: cargo fmt --check
+      - run: cargo clippy --locked --release --all-targets -- -D warnings
+      - run: cargo test --locked --release
+      - name: No rule drops more than 2 points
+        run: cargo run --locked --release -- --baseline baseline.json --out results.json
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: bench-results
+          path: bench/results.json
+          if-no-files-found: ignore
+
+  desktop-ui:
+    name: desktop axe + visual regression
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    # The same image (and so the same fonts and Chromium) that made the
+    # baselines in apps/desktop/tests/__screenshots__/linux.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble@sha256:1507cbfc550a63a6b7396791ca4f00df17beb56342d2447b3f106c306f525579
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install the app and the tests
+        run: |
+          npm ci --prefix apps/desktop --no-audit --no-fund
+          npm ci --prefix apps/desktop/tests --no-audit --no-fund
+      # One run for both projects: one dev server (Vite refuses a second one
+      # for the same project while the first is still shutting down).
+      - name: axe and visual regression
+        working-directory: apps/desktop/tests
+        run: npx playwright test
+      - name: No baseline was missing
+        if: success() || failure()
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          new=$(git status --porcelain --untracked-files=all -- apps/desktop/tests/__screenshots__)
+          if [ -n "$new" ]; then
+            echo "$new"
+            echo "::error::New visual baselines were written. Review them in the desktop-ui-baselines artifact and commit them."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: desktop-ui-results
+          path: |
+            apps/desktop/tests/results/
+            apps/desktop/tests/report/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: desktop-ui-baselines
+          path: apps/desktop/tests/__screenshots__/
+          if-no-files-found: ignore

@@ -1,0 +1,4 @@
+=== .gitignore
+serviceAccountKey.json
+=== serviceAccountKey.json
+{ "type": "service_account", "private_key": "{{PEM}}\n{{FILL:64}}\n" }

@@ -1,0 +1,3 @@
+=== supabase/migrations/20240101000000_init.sql
+create table public.tmp_import (id int);
+drop table if exists public.tmp_import;

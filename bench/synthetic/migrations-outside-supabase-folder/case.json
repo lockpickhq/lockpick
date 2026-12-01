@@ -1,0 +1,27 @@
+{
+  "id": "migrations-outside-supabase-folder",
+  "title": "Tables created without RLS in a top-level migrations/ folder",
+  "stack": [
+    "scripts",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-001",
+      "file": "migrations/001_schema.sql",
+      "verdict": "tp",
+      "note": "leads holds emails and phones with no RLS.",
+      "line": 1
+    },
+    {
+      "rule": "LP-SUPA-001",
+      "file": "migrations/001_schema.sql",
+      "verdict": "tp",
+      "note": "jobs has no RLS either.",
+      "line": 2
+    }
+  ]
+}

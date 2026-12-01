@@ -1,0 +1,9 @@
+=== dist/assets/index-1.js
+const a="{{JWT:service_role}}",b=1;
+=== next.config.js
+module.exports = {}
+=== public/.env
+X=1
+=== firestore.rules
+rules_version = '2';
+service cloud.firestore { match /databases/{db}/documents { match /{d=**} { allow read, write: if true; } } }

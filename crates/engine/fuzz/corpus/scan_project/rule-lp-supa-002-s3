@@ -1,0 +1,3 @@
+=== supabase/migrations/20240101000000_init.sql
+create policy "own notes" on public.notes for all to authenticated
+  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);

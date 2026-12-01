@@ -1,0 +1,2 @@
+=== server/pay.js
+const stripe = require("stripe")("sk_test_{{FILL:48}}");

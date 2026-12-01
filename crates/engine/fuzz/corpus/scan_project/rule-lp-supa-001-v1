@@ -1,0 +1,6 @@
+=== supabase/migrations/20240101000000_init.sql
+create table profiles (id uuid primary key references auth.users, name text);
+alter table profiles enable row level security;
+=== supabase/migrations/20240201000000_debug.sql
+-- temporary, to debug the dashboard
+alter table public.profiles disable row level security;

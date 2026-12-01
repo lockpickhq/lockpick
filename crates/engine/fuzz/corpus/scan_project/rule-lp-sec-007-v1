@@ -1,0 +1,2 @@
+=== config.js
+module.exports = { aws_secret_access_key: "{{FILL:40}}" };

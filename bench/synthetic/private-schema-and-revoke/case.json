@@ -1,0 +1,19 @@
+{
+  "id": "private-schema-and-revoke",
+  "title": "Tables kept out of the API by schema or revoke",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-001",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "fp",
+      "note": "private schema is not exposed by PostgREST; jobs is revoked from anon and authenticated; temp tables are not exposed."
+    }
+  ]
+}

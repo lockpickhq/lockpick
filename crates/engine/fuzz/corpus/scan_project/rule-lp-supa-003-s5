@@ -1,0 +1,7 @@
+=== src/lib/admin.functions.ts
+import { createServerFn } from "@tanstack/react-start";
+import { supabaseAdmin } from "@/integrations/supabase/client.server";
+export const removeUser = createServerFn({ method: "POST" })
+  .handler(async ({ data }) => supabaseAdmin.auth.admin.deleteUser(data.id));
+=== vite.config.ts
+export default {}

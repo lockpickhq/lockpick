@@ -1,0 +1,27 @@
+{
+  "id": "jwt-secret-literal",
+  "title": "JWT signing secret written in the code",
+  "stack": [
+    "node",
+    "express"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-008",
+      "file": "src/auth.ts",
+      "verdict": "tp",
+      "note": "Anyone with the code can mint tokens for any user.",
+      "line": 4
+    },
+    {
+      "rule": "LP-SEC-008",
+      "file": "src/auth.ts",
+      "verdict": "fp",
+      "note": "Reads the secret from the environment.",
+      "line": 8
+    }
+  ]
+}

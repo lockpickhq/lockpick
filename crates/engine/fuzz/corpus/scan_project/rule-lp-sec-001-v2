@@ -1,0 +1,2 @@
+=== dist/assets/index-3f9a.js
+var e="sb_secret_{{FILL:40}}";fetch(u,{headers:{apikey:e}})

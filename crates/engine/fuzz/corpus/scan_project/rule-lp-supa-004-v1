@@ -1,0 +1,2 @@
+=== supabase/migrations/20240101000000_views.sql
+create materialized view public.sales_summary as select sum(total) from public.orders;

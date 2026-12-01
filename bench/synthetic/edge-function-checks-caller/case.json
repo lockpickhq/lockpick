@@ -1,0 +1,25 @@
+{
+  "id": "edge-function-checks-caller",
+  "title": "Edge Function with service_role that checks the caller's role",
+  "stack": [
+    "supabase",
+    "edge-functions"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-003",
+      "file": "supabase/functions/admin-delete-user/index.ts",
+      "verdict": "fp",
+      "note": "Server-side function that verifies the caller is an admin first."
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

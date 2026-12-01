@@ -1,0 +1,4 @@
+=== .env.example
+A=
+=== public/robots.txt
+User-agent: *

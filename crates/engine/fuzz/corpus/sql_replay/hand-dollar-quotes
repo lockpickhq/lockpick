@@ -1,0 +1,14 @@
+-- comments; with ; semicolons
+create table if not exists "public"."Notes" (id uuid primary key, body text);
+create or replace function public.f() returns trigger language plpgsql security definer as $fn$
+begin
+  -- alter table public.notes enable row level security;
+  execute 'create table x (a int)';
+  return new;
+end $fn$;
+/* nested /* comment */ still comment */
+alter table "public"."Notes" enable row level security;
+create policy "all" on public."Notes" for all using (true) with check (true);
+create view public.v with (security_invoker = false) as select * from public."Notes";
+drop table if exists public.gone;
+alter table public.notes rename to notes2;

@@ -1,0 +1,2 @@
+=== src/lib/supabase.ts
+export const supabase = createClient(url, "{{JWT:anon}}");

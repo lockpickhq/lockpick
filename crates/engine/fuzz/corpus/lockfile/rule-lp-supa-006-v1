@@ -1,0 +1,1 @@
+{ "scripts": { "deploy:fn": "supabase functions deploy send-email --no-verify-jwt" } }

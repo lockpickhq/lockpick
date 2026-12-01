@@ -1,0 +1,19 @@
+{
+  "id": "policy-to-service-role",
+  "title": "Permissive policy correctly restricted to service_role",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-002",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "fp",
+      "note": "using (true) only for service_role, which bypasses RLS anyway; users see their own rows."
+    }
+  ]
+}

@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_a.sql
+create function public.is_admin() returns boolean language sql security definer as $$ select true $$;
+=== supabase/migrations/20240201000000_b.sql
+alter function public.is_admin() set search_path = public, pg_temp;

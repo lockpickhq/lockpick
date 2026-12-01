@@ -1,0 +1,34 @@
+{
+  "id": "committed-env-file",
+  "title": ".env with real-looking secrets and no .gitignore entry",
+  "stack": [
+    "nextjs",
+    "supabase",
+    "stripe"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-010",
+      "file": ".env",
+      "verdict": "tp",
+      "note": ".env is not git-ignored, so it is committed with the keys."
+    },
+    {
+      "rule": "LP-SEC-001",
+      "file": ".env",
+      "verdict": "tp",
+      "note": "service_role key committed.",
+      "line": 1
+    },
+    {
+      "rule": "LP-SEC-002",
+      "file": ".env",
+      "verdict": "tp",
+      "note": "Stripe live key committed.",
+      "line": 2
+    }
+  ]
+}

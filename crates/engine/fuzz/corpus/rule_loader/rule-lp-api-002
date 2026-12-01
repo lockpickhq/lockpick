@@ -1,0 +1,134 @@
+[
+  {
+    "format": 2,
+    "id": "LP-API-002",
+    "name": "server-action-without-validation",
+    "severity": "high",
+    "category": "auth",
+    "confidence": "medium",
+    "stack": [
+      "nextjs"
+    ],
+    "cwe": [
+      "CWE-20",
+      "CWE-862"
+    ],
+    "owasp": [
+      "A01:2021",
+      "A03:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Server Action writes data without validating input",
+      "pt": "Server Action grava dados sem validar a entrada"
+    },
+    "explain": {
+      "plain": {
+        "en": "A form action in your app saves data and trusts whatever it receives. Anyone can call it with made-up values, not only through your form.\n",
+        "pt": "Uma ação de formulário do seu app grava dados e confia em tudo o que recebe. Qualquer pessoa pode chamá-la com valores inventados, não só pelo seu formulário.\n"
+      },
+      "dev": {
+        "en": "Every exported function in a \"use server\" file becomes a public endpoint that anyone can call with any arguments, not only your form. This file writes to the database without validating what it receives (and, in the worst case, without checking who is calling), so attackers can change other users' records or inject unexpected fields.\n",
+        "pt": "Toda função exportada num arquivo \"use server\" vira um endpoint público que qualquer pessoa pode chamar com quaisquer argumentos, não só o seu formulário. Este arquivo grava no banco sem validar o que recebe (e, no pior caso, sem conferir quem chama), então atacantes alteram registros de outros usuários ou injetam campos inesperados.\n"
+      },
+      "audit": {
+        "en": "Next.js Server Actions in a `\"use server\"` module are exposed as POST endpoints addressed by an action id present in the client bundle. Arguments are attacker-controlled. Lockpick flags modules that write to the database without schema validation (zod, yup or valibot `parse`): high when the module also never looks up the session, medium when it does. It does not prove the write is reachable with harmful input and does not follow validation done in imported helpers. Confidence: medium.\n",
+        "pt": "Server Actions do Next.js num módulo `\"use server\"` ficam expostas como endpoints POST, endereçados por um id de action que está no bundle do cliente. Os argumentos são controlados pelo atacante. O Lockpick aponta módulos que gravam no banco sem validação de schema (`parse` de zod, yup ou valibot): alta quando o módulo também nunca busca a sessão, média quando busca. Não prova que a gravação é alcançável com entrada nociva e não segue validação feita em helpers importados. Confiança: média.\n"
+      }
+    },
+    "attack": {
+      "en": "Finds the action's id in the page's JavaScript, then sends it hand-crafted arguments (another user's id, a negative price, a huge text) that your form would never send.",
+      "pt": "Encontra o id da action no JavaScript da página e envia argumentos montados à mão (o id de outro usuário, um preço negativo, um texto gigante) que o seu formulário nunca enviaria."
+    },
+    "fix": {
+      "en": "In each action, first get the current user and reject anonymous calls, then validate the input with a schema (e.g. `const data = Schema.parse(input)` with zod) and only write the fields you expect, scoped to that user.\n",
+      "pt": "Em cada action, primeiro pegue o usuário atual e recuse chamadas anônimas, depois valide a entrada com um schema (ex.: `const data = Schema.parse(input)` com zod) e grave só os campos esperados, sempre restritos àquele usuário.\n"
+    },
+    "references": [
+      "https://nextjs.org/docs/app/guides/data-security#server-actions"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "query",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [
+          "\\.(?:insert|update|upsert|delete)\\(|prisma\\.\\w+\\.(?:create|update|upsert|delete)|\\bdb\\.(?:insert|update|delete)|\\b(?:setDoc|addDoc|updateDoc|deleteDoc)\\("
+        ],
+        "file_must_not_match": [
+          "\\bz\\.|from\\s+[\"']zod|\\.parse\\(|safeParse|\\byup\\b|valibot|\\bv\\.parse",
+          "getUser\\(|\\bauth\\(\\)|getServerSession|currentUser\\(|getSession\\(|requireUser|requireAuth"
+        ],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "query": "(program\n  (expression_statement (string (string_fragment) @directive))\n  (export_statement\n    declaration: [\n      (function_declaration name: (identifier) @report)\n      (lexical_declaration (variable_declarator name: (identifier) @report))\n    ])\n  (#eq? @directive \"use server\"))\n",
+        "message": {
+          "en": "Actions in this file (starting with {report}) neither check the user nor validate input.",
+          "pt": "As actions deste arquivo (a começar por {report}) não conferem o usuário nem validam a entrada."
+        },
+        "severity": null,
+        "once_per_file": true
+      },
+      {
+        "kind": "query",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [
+          "\\.(?:insert|update|upsert|delete)\\(|prisma\\.\\w+\\.(?:create|update|upsert|delete)|\\bdb\\.(?:insert|update|delete)|\\b(?:setDoc|addDoc|updateDoc|deleteDoc)\\(",
+          "getUser\\(|\\bauth\\(\\)|getServerSession|currentUser\\(|getSession\\(|requireUser|requireAuth"
+        ],
+        "file_must_not_match": [
+          "\\bz\\.|from\\s+[\"']zod|\\.parse\\(|safeParse|\\byup\\b|valibot|\\bv\\.parse"
+        ],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "query": "(program\n  (expression_statement (string (string_fragment) @directive))\n  (export_statement\n    declaration: [\n      (function_declaration name: (identifier) @report)\n      (lexical_declaration (variable_declarator name: (identifier) @report))\n    ])\n  (#eq? @directive \"use server\"))\n",
+        "message": {
+          "en": "Actions in this file (starting with {report}) check the user but do not validate input.",
+          "pt": "As actions deste arquivo (a começar por {report}) conferem o usuário mas não validam a entrada."
+        },
+        "severity": "medium",
+        "once_per_file": true
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "app/actions.ts": "\"use server\";\nexport async function updateProfile(id: string, values: any) {\n  await supabase.from(\"profiles\").update(values).eq(\"id\", id);\n}\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "app/actions.ts": "'use server'\nexport const deletePost = async (id) => {\n  const { data: { user } } = await supabase.auth.getUser();\n  await supabase.from(\"posts\").delete().eq(\"id\", id);\n};\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "app/actions.ts": "\"use server\";\nimport { z } from \"zod\";\nconst Input = z.object({ name: z.string().max(80) });\nexport async function updateProfile(input: unknown) {\n  const { data: { user } } = await supabase.auth.getUser();\n  if (!user) throw new Error(\"Unauthorized\");\n  const values = Input.parse(input);\n  await supabase.from(\"profiles\").update(values).eq(\"id\", user.id);\n}\n"
+          }
+        },
+        {
+          "name": "not a server action",
+          "files": {
+            "lib/db.ts": "export async function save(v) { await supabase.from(\"x\").insert(v); }\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+app/actions.ts
+"use server";
+export async function updateProfile(id: string, values: any) {
+  await supabase.from("profiles").update(values).eq("id", id);
+}

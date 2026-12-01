@@ -1,0 +1,19 @@
+{
+  "id": "server-action-no-validation",
+  "title": "Server Action writing unvalidated input",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-API-002",
+      "file": "app/actions.ts",
+      "verdict": "tp",
+      "note": "Any visitor can call the action with any id and any columns (is_admin included)."
+    }
+  ]
+}

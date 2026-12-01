@@ -1,0 +1,3 @@
+=== supabase/migrations/0001_init.sql
+﻿create table public.notes (id uuid primary key);
+create table public.todos (id int);

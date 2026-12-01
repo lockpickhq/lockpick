@@ -1,0 +1,27 @@
+{
+  "id": "vulnerable-dependencies",
+  "title": "Lockfile with known-vulnerable versions",
+  "stack": [
+    "nextjs",
+    "node"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-DEP-001",
+      "file": "package.json",
+      "verdict": "tp",
+      "note": "next 14.1.0 has published advisories (SSRF, cache poisoning, middleware bypass). Installed per package-lock.json; the finding points at the line people edit.",
+      "line": 6
+    },
+    {
+      "rule": "LP-DEP-001",
+      "file": "package.json",
+      "verdict": "tp",
+      "note": "axios 1.6.0 has published advisories. Installed per package-lock.json; the finding points at the line people edit.",
+      "line": 5
+    }
+  ]
+}

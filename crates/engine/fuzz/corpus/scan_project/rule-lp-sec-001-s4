@@ -1,0 +1,4 @@
+=== .env.local
+SUPABASE_SERVICE_ROLE_KEY={{JWT:service_role}}
+=== .gitignore
+.env*.local

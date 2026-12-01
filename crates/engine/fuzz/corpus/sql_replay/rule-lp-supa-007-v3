@@ -1,0 +1,1 @@
+alter function public.f() reset search_path;

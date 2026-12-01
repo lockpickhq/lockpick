@@ -1,0 +1,106 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SUPA-002",
+    "name": "supabase-permissive-policy",
+    "severity": "high",
+    "category": "data",
+    "confidence": "high",
+    "stack": [
+      "supabase",
+      "postgres"
+    ],
+    "cwe": [
+      "CWE-284",
+      "CWE-863"
+    ],
+    "owasp": [
+      "A01:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Supabase RLS policy that allows everyone (using true)",
+      "pt": "Policy de RLS do Supabase que libera geral (using true)"
+    },
+    "explain": {
+      "plain": {
+        "en": "A protection rule on your database says \"let everyone in\". Depending on the rule, anyone can see or change your users' data.\n",
+        "pt": "Uma regra de proteção do seu banco diz \"deixa todo mundo entrar\". Dependendo da regra, qualquer pessoa vê ou altera os dados dos seus usuários.\n"
+      },
+      "dev": {
+        "en": "RLS is on, but this policy's condition is simply `true`, so it matches every row for every caller. AI tools often write it to \"make the error go away\". For writes (insert, update, delete) it means anyone can change or wipe your data; for reads, anyone can download the whole table.\n",
+        "pt": "O RLS está ligado, mas a condição desta policy é só `true`, então ela vale para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para \"fazer o erro sumir\". Em escrita (insert, update, delete) qualquer pessoa altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela inteira.\n"
+      },
+      "audit": {
+        "en": "Incorrect authorization (CWE-863): a permissive RLS policy on a `public` table whose `using`/`with check` is the constant `true` for a role other than `service_role`/`postgres`. Severity depends on the command (write vs. read) and the role (`anon`/`public` vs. `authenticated`). Lockpick evaluates the policy's final state after the migration replay; a `using (true)` read policy on intentionally public data (a catalog) is an accepted risk and can be suppressed with `lockpick-ignore`.\n",
+        "pt": "Autorização incorreta (CWE-863): uma policy de RLS permissiva numa tabela `public` cujo `using`/`with check` é a constante `true` para um papel que não é `service_role`/`postgres`. A gravidade depende do comando (escrita ou leitura) e do papel (`anon`/`public` ou `authenticated`). O Lockpick avalia o estado final da policy depois do replay das migrations; uma policy de leitura `using (true)` em dados públicos de propósito (um catálogo) é risco aceito e pode ser silenciada com `lockpick-ignore`.\n"
+      }
+    },
+    "attack": {
+      "en": "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through.",
+      "pt": "Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de outros usuários; a policy `true` deixa passar."
+    },
+    "fix": {
+      "en": "Replace `true` with a real condition, usually ownership: `using ((select auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for SELECT on data that is meant to be public.\n",
+      "pt": "Troque `true` por uma condição de verdade, normalmente de dono: `using ((select auth.uid()) = user_id)` e o mesmo no `with check`. Deixe `using (true)` só em SELECT de dados que são públicos de propósito.\n"
+    },
+    "references": [
+      "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "builtin",
+        "name": "supabase-permissive-policy"
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "anyone can update",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table public.notes (id bigint primary key, user_id uuid, body text);\nalter table public.notes enable row level security;\ncreate policy \"Enable all\" on public.notes for all using (true) with check (true);\n"
+          }
+        },
+        {
+          "name": "anyone can insert",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create policy \"insert\" on public.leads for insert to anon with check ( true );\n"
+          }
+        },
+        {
+          "name": "anyone can read",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create policy \"read\" on public.profiles for select using (true);\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": "owner only",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create policy \"own notes\" on public.notes for all to authenticated\n  using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);\n"
+          }
+        },
+        {
+          "name": "dropped later",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create policy \"Enable all\" on public.notes for all using (true);\n",
+            "supabase/migrations/20240301000000_fix.sql": "drop policy if exists \"Enable all\" on public.notes;\n"
+          }
+        },
+        {
+          "name": "service role only",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create policy \"server\" on public.jobs for all to service_role using (true);\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+supabase/migrations/20240101000000_init.sql
+create table public.notes (id bigint primary key, user_id uuid, body text);
+alter table public.notes enable row level security;
+create policy "Enable all" on public.notes for all using (true) with check (true);

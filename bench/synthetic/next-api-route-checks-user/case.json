@@ -1,0 +1,19 @@
+{
+  "id": "next-api-route-checks-user",
+  "title": "API route that checks the logged-in user",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-API-001",
+      "file": "app/api/orders/route.ts",
+      "verdict": "fp",
+      "note": "Checks the user and filters by user_id."
+    }
+  ]
+}

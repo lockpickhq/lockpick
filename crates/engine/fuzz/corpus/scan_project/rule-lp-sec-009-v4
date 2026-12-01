@@ -1,0 +1,4 @@
+=== .env
+VITE_FEATURE_FLAGS=sk_test_{{FILL:24}}
+=== src/main.ts
+console.log(import.meta.env.VITE_FEATURE_FLAGS);

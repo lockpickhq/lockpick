@@ -1,0 +1,18 @@
+{
+  "name": "@lockpick/desktop-tests",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "Accessibility (axe) and visual regression of the desktop state catalog",
+  "scripts": {
+    "test": "playwright test",
+    "a11y": "playwright test --project=a11y",
+    "visual": "playwright test --project=visual",
+    "visual:update": "playwright test --project=visual --update-snapshots"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@playwright/test": "1.65.1"
+  }
+}

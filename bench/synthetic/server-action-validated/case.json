@@ -1,0 +1,19 @@
+{
+  "id": "server-action-validated",
+  "title": "Server Action with auth and zod validation",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-API-002",
+      "file": "app/actions.ts",
+      "verdict": "fp",
+      "note": "Checks the user and validates input with zod."
+    }
+  ]
+}

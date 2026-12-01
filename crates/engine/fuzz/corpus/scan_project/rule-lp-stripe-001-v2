@@ -1,0 +1,11 @@
+=== supabase/functions/billing/index.ts
+import Stripe from "npm:stripe@14";
+const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!);
+Deno.serve(async (req) => {
+  const event = await req.json();
+  switch (event.type) {
+    case "customer.subscription.deleted":
+      await cancel(event.data.object.customer);
+  }
+  return new Response("ok");
+});

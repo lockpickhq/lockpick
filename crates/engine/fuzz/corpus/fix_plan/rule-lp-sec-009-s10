@@ -1,0 +1,4 @@
+=== .env
+VITE_SECRET_SANTA_DRAW_DAY=12
+=== src/draw.ts
+const day = Number(import.meta.env.VITE_SECRET_SANTA_DRAW_DAY);

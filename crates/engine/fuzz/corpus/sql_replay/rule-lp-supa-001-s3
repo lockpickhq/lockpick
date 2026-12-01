@@ -1,0 +1,3 @@
+create schema private;
+create table private.audit (id bigint primary key);
+create temporary table scratch (id int);

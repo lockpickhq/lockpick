@@ -1,0 +1,7 @@
+=== supabase/functions/my-orders/index.ts
+Deno.serve(async (req) => {
+  const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+    global: { headers: { Authorization: req.headers.get("Authorization")! } },
+  });
+  return Response.json(await supabase.from("orders").select("*"));
+});

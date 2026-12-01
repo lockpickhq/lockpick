@@ -1,0 +1,8 @@
+=== app/api/webhooks/billing/route.ts
+export async function POST(req: Request) {
+  const event = await req.json();
+  if (event.type === "subscription.created") {
+    await db.update(users).set({ stripe_customer_id: null, plan: event.plan });
+  }
+  return Response.json({ ok: true });
+}

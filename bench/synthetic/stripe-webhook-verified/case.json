@@ -1,0 +1,19 @@
+{
+  "id": "stripe-webhook-verified",
+  "title": "Stripe webhook verified with constructEvent",
+  "stack": [
+    "nextjs",
+    "stripe"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-STRIPE-001",
+      "file": "app/api/webhooks/stripe/route.ts",
+      "verdict": "fp",
+      "note": "The signature is verified."
+    }
+  ]
+}

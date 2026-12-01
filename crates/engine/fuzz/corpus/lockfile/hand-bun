@@ -1,0 +1,6 @@
+{
+  "lockfileVersion": 1,
+  "packages": {
+    "next": ["next@14.1.0", "", {}, "sha512-x"],
+  }
+}

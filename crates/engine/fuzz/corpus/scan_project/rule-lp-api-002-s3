@@ -1,0 +1,2 @@
+=== lib/db.ts
+export async function save(v) { await supabase.from("x").insert(v); }

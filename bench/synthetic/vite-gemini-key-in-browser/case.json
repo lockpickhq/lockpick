@@ -1,0 +1,34 @@
+{
+  "id": "vite-gemini-key-in-browser",
+  "title": "Gemini key in a VITE_ variable",
+  "stack": [
+    "lovable",
+    "vite",
+    "ai"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-009",
+      "file": ".env",
+      "verdict": "tp",
+      "note": "Anyone can copy the key from the bundle and run up the AI bill.",
+      "line": 2
+    },
+    {
+      "rule": "LP-SEC-009",
+      "file": "src/lib/gemini.ts",
+      "verdict": "tp",
+      "note": "Same key read in browser code.",
+      "line": 1
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

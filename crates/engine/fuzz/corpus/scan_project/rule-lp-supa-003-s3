@@ -1,0 +1,4 @@
+=== supabase/functions/admin/index.ts
+const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+=== vite.config.ts
+export default {}

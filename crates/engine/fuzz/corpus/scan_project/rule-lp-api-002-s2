@@ -1,0 +1,10 @@
+=== app/actions.ts
+"use server";
+import { z } from "zod";
+const Input = z.object({ name: z.string().max(80) });
+export async function updateProfile(input: unknown) {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Unauthorized");
+  const values = Input.parse(input);
+  await supabase.from("profiles").update(values).eq("id", user.id);
+}

@@ -1,0 +1,19 @@
+{
+  "id": "subscription-route-without-stripe",
+  "title": "Own 'subscription' feature, no Stripe anywhere",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-STRIPE-001",
+      "file": "app/api/newsletter/route.ts",
+      "verdict": "fp",
+      "note": "No Stripe in this file or project: the event names are the app's own, and the route checks the user."
+    }
+  ]
+}

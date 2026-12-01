@@ -1,0 +1,4 @@
+=== .env
+VITE_ENABLE_PRIVATE_GATE=false
+=== src/App.tsx
+const gate = import.meta.env.VITE_ENABLE_PRIVATE_GATE === "true";

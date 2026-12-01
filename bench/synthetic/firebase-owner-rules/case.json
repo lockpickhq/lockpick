@@ -1,0 +1,24 @@
+{
+  "id": "firebase-owner-rules",
+  "title": "Firestore rules scoped to the signed-in owner",
+  "stack": [
+    "firebase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-FB-001",
+      "file": "firestore.rules",
+      "verdict": "fp",
+      "note": "Only the owner can read or write."
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "firebase.json",
+      "verdict": "fp",
+      "note": "firebase.json has no hosting section: Firebase serves no site from this project, so there are no headers to set."
+    }
+  ]
+}

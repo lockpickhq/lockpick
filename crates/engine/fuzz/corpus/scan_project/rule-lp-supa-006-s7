@@ -1,0 +1,4 @@
+=== package.json
+{ "scripts": { "deploy:fn": "supabase functions deploy hello --project-ref abcdefghijklmnop" } }
+=== supabase/functions/hello/index.ts
+Deno.serve(() => new Response("hi"));

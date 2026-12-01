@@ -1,0 +1,2 @@
+=== app/api/chat/route.ts
+const openai = new OpenAI({ apiKey: "sk-proj-{{FILL:64}}" });

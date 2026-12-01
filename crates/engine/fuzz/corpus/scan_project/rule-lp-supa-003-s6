@@ -1,0 +1,4 @@
+=== src/routes/admin/+page.server.ts
+export const load = async () => ({ users: await admin.auth.admin.listUsers() });
+=== vite.config.ts
+export default {}

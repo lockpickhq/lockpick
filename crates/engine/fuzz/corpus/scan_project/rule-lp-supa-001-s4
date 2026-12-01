@@ -1,0 +1,3 @@
+=== supabase/migrations/20240101000000_init.sql
+create table public.jobs (id bigint primary key);
+revoke all on table public.jobs from anon, authenticated;

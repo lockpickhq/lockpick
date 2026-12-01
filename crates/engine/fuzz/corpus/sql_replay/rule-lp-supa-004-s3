@@ -1,0 +1,2 @@
+create view public.stats as select count(*) from public.orders;
+alter view public.stats set (security_invoker = on);

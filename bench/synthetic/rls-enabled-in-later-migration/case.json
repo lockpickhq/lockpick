@@ -1,0 +1,19 @@
+{
+  "id": "rls-enabled-in-later-migration",
+  "title": "Table created first, RLS enabled two migrations later",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-001",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "fp",
+      "note": "RLS is enabled by the next migration; the replay must follow the whole history."
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "stripe-webhook-unverified",
+  "title": "Stripe webhook that trusts the request body",
+  "stack": [
+    "nextjs",
+    "stripe"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-STRIPE-001",
+      "file": "app/api/webhooks/stripe/route.ts",
+      "verdict": "tp",
+      "note": "A forged checkout.session.completed marks any order as paid."
+    }
+  ]
+}

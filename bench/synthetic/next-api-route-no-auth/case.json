@@ -1,0 +1,19 @@
+{
+  "id": "next-api-route-no-auth",
+  "title": "Admin API route that never checks the user",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-API-001",
+      "file": "app/api/admin/users/route.ts",
+      "verdict": "tp",
+      "note": "Anyone on the internet lists every profile."
+    }
+  ]
+}

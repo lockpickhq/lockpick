@@ -1,0 +1,124 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SEC-008",
+    "name": "hardcoded-jwt-secret",
+    "severity": "high",
+    "category": "secrets",
+    "confidence": "medium",
+    "stack": [
+      "any"
+    ],
+    "cwe": [
+      "CWE-798",
+      "CWE-321"
+    ],
+    "owasp": [
+      "A02:2021",
+      "A07:2021"
+    ],
+    "lgpd": false,
+    "title": {
+      "en": "JWT / session secret written in the code",
+      "pt": "Segredo de JWT / sessão escrito no código"
+    },
+    "explain": {
+      "plain": {
+        "en": "The secret that protects your users' logins is written in the code. Whoever reads it can log in as any user, including you.\n",
+        "pt": "O segredo que protege o login dos seus usuários está escrito no código. Quem o ler consegue entrar como qualquer usuário, inclusive você.\n"
+      },
+      "dev": {
+        "en": "This secret signs your login tokens or session cookies. Anyone who reads it (in git, in a leaked zip, in a screenshot) can sign their own token and log in as any user, including admins.\n",
+        "pt": "Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê (no git, num zip vazado, num print) consegue assinar o próprio token e entrar como qualquer usuário, inclusive administradores.\n"
+      },
+      "audit": {
+        "en": "Hard-coded cryptographic key (CWE-321): a string literal is the secret argument of `jwt.sign`/`jwt.verify`, or is assigned to a name such as `JWT_SECRET`, `NEXTAUTH_SECRET`, `AUTH_SECRET`, `SESSION_SECRET` or `COOKIE_SECRET`. Anyone with read access to the source can forge tokens. Lockpick uses a tree-sitter query on the call arguments and a pattern on the assignments; secrets built at run time, or passed to other libraries (`jose`), are not followed. Confidence: medium.\n",
+        "pt": "Chave criptográfica no código (CWE-321): uma string literal é o argumento de segredo de `jwt.sign`/`jwt.verify`, ou é atribuída a um nome como `JWT_SECRET`, `NEXTAUTH_SECRET`, `AUTH_SECRET`, `SESSION_SECRET` ou `COOKIE_SECRET`. Quem lê o código forja tokens. O Lockpick usa uma consulta tree-sitter nos argumentos da chamada e um padrão nas atribuições; segredos montados em tempo de execução, ou passados a outras bibliotecas (`jose`), não são seguidos. Confiança: média.\n"
+      }
+    },
+    "attack": {
+      "en": "Uses the secret to sign their own session token saying \"I am the admin\", and your server trusts it.",
+      "pt": "Usa o segredo para assinar um token de sessão próprio dizendo \"sou o admin\", e o seu servidor confia."
+    },
+    "fix": {
+      "en": "Generate a long random secret (`openssl rand -base64 32`), keep it in a server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it with process.env. Changing it logs everyone out, which is what you want.\n",
+      "pt": "Gere um segredo longo e aleatório (`openssl rand -base64 32`), guarde-o numa variável de ambiente só do servidor (JWT_SECRET / AUTH_SECRET) e leia com process.env. Trocar o segredo desloga todo mundo, que é o desejado.\n"
+    },
+    "references": [
+      "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "query",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [
+          "\\bjwt\\.(?:sign|verify)\\("
+        ],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "query": "(call_expression\n  function: (member_expression\n    object: (identifier) @obj\n    property: (property_identifier) @fn)\n  arguments: (arguments . (_) . [(string) (template_string)] @report)\n  (#eq? @obj \"jwt\")\n  (#match? @fn \"^(sign|verify)$\"))\n",
+        "message": {
+          "en": "The signing secret is the literal {report}.",
+          "pt": "O segredo de assinatura é o texto fixo {report}."
+        },
+        "severity": null,
+        "once_per_file": false
+      },
+      {
+        "kind": "regex",
+        "files": [
+          "**/*.{js,jsx,ts,tsx,mjs,cjs}"
+        ],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "(?i)\\b(?:jwt_secret|jwt_key|nextauth_secret|auth_secret|session_secret|cookie_secret|secret_key)\\b\\s*[:=]\\s*[\"'][^\"'\\s]{8,}[\"']",
+        "mask": true,
+        "message": null,
+        "severity": null,
+        "once_per_file": false
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "lib/auth.ts": "import jwt from \"jsonwebtoken\";\nexport const sign = (id: string) => jwt.sign({ id }, \"super-secret-jwt-key-123\");\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "server/config.js": "const JWT_SECRET = \"s3cr3t-signing-k3y-2024\";\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "lib/auth.ts": "export const sign = (id: string) => jwt.sign({ id }, process.env.JWT_SECRET!);\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "lib/auth.ts": "const JWT_SECRET = process.env.JWT_SECRET;\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+lib/auth.ts
+import jwt from "jsonwebtoken";
+export const sign = (id: string) => jwt.sign({ id }, "super-secret-jwt-key-123");

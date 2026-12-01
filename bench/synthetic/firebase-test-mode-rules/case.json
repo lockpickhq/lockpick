@@ -1,0 +1,25 @@
+{
+  "id": "firebase-test-mode-rules",
+  "title": "Firestore left in test mode (open until a date)",
+  "stack": [
+    "firebase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-FB-001",
+      "file": "firestore.rules",
+      "verdict": "tp",
+      "note": "Test mode: open to everyone until 2030.",
+      "line": 5
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "firebase.json",
+      "verdict": "fp",
+      "note": "firebase.json has no hosting section: Firebase serves no site from this project, so there are no headers to set."
+    }
+  ]
+}

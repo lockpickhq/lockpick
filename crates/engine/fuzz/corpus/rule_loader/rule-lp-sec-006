@@ -1,0 +1,128 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SEC-006",
+    "name": "firebase-admin-credentials",
+    "severity": "critical",
+    "category": "secrets",
+    "confidence": "high",
+    "stack": [
+      "firebase"
+    ],
+    "cwe": [
+      "CWE-798"
+    ],
+    "owasp": [
+      "A07:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Firebase Admin (service account) private key committed",
+      "pt": "Chave privada do Firebase Admin (service account) no repositório"
+    },
+    "explain": {
+      "plain": {
+        "en": "A file that gives full control of your Firebase project was saved with your code. Whoever gets it can see and erase everything.\n",
+        "pt": "Um arquivo que dá controle total do seu projeto Firebase está salvo junto com o código. Quem pegar esse arquivo vê e apaga tudo.\n"
+      },
+      "dev": {
+        "en": "A Firebase/Google Cloud service account key gives admin access to your whole project: it ignores Firestore and Storage security rules, can read every user and can delete the database.\n",
+        "pt": "A chave de service account do Firebase/Google Cloud dá acesso de administrador ao projeto inteiro: ignora as regras do Firestore e do Storage, lê todos os usuários e pode apagar o banco.\n"
+      },
+      "audit": {
+        "en": "Hard-coded credential: a committed Google service account JSON (`\"type\": \"service_account\"` with a `private_key`), or that PEM key written in code. It authenticates as the service account and, with the default Firebase Admin roles, bypasses Firestore/Storage rules and Auth. Lockpick matches the JSON shape and the PEM header; it cannot see the account's IAM roles or whether the key was disabled.\n",
+        "pt": "Credencial no código: um JSON de service account do Google (`\"type\": \"service_account\"` com `private_key`) que vai para o git, ou essa chave PEM escrita no código. Ele autentica como a service account e, com os papéis padrão do Firebase Admin, ignora as regras do Firestore/Storage e o Auth. O Lockpick compara com o formato do JSON e o cabeçalho PEM; não vê os papéis de IAM da conta nem se a chave foi desativada.\n"
+      }
+    },
+    "attack": {
+      "en": "Loads the key file into the Google Cloud SDK and gets admin access: reads every user, every document and can delete the project.",
+      "pt": "Carrega o arquivo da chave no SDK do Google Cloud e ganha acesso de admin: lê todo usuário, todo documento e pode apagar o projeto."
+    },
+    "fix": {
+      "en": "In Google Cloud Console > IAM > Service accounts, delete this key and create a new one. Never commit the JSON file: load it from a server-only environment variable or use the platform's default credentials.\n",
+      "pt": "No Google Cloud Console > IAM > Contas de serviço, apague esta chave e crie outra. Nunca coloque o arquivo JSON no git: carregue-o de uma variável de ambiente só do servidor ou use as credenciais padrão da plataforma.\n"
+    },
+    "references": [
+      "https://firebase.google.com/docs/admin/setup"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "regex",
+        "files": [
+          "**/*.json"
+        ],
+        "exclude": [],
+        "file_must_match": [
+          "\"type\"\\s*:\\s*\"service_account\""
+        ],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": true,
+        "committed_only": true,
+        "pattern": "\"private_key\"\\s*:\\s*\"-----BEGIN PRIVATE KEY-----[^\"]*\"",
+        "mask": true,
+        "message": null,
+        "severity": null,
+        "once_per_file": false
+      },
+      {
+        "kind": "regex",
+        "files": [
+          "**/*.{js,jsx,ts,tsx,mjs,cjs}"
+        ],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "private_?[kK]ey[\"']?\\s*:\\s*[\"'`]-----BEGIN PRIVATE KEY-----[^\"'`]*",
+        "mask": true,
+        "message": null,
+        "severity": null,
+        "once_per_file": false
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "serviceAccountKey.json": "{\n  \"type\": \"service_account\",\n  \"project_id\": \"demo-app\",\n  \"private_key_id\": \"{{FILL:40}}\",\n  \"private_key\": \"{{PEM}}\\n{{FILL:64}}\\n-----END PRIVATE KEY-----\\n\",\n  \"client_email\": \"firebase-adminsdk@demo-app.iam.gserviceaccount.com\"\n}\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "functions/admin.ts": "admin.initializeApp({ credential: admin.credential.cert({ projectId: \"x\", privateKey: \"{{PEM}}\\n{{FILL:64}}\" }) });\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": "git-ignored key file",
+          "files": {
+            ".gitignore": "serviceAccountKey.json\n",
+            "serviceAccountKey.json": "{ \"type\": \"service_account\", \"private_key\": \"{{PEM}}\\n{{FILL:64}}\\n\" }\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "functions/admin.ts": "admin.initializeApp();\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+serviceAccountKey.json
+{
+  "type": "service_account",
+  "project_id": "demo-app",
+  "private_key_id": "{{FILL:40}}",
+  "private_key": "{{PEM}}\n{{FILL:64}}\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk@demo-app.iam.gserviceaccount.com"
+}

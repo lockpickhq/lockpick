@@ -1,0 +1,2 @@
+=== supabase/migrations/20240101000000_init.sql
+create policy "read" on public.profiles for select using (true);

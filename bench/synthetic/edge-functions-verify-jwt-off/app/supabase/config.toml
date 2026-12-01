@@ -1,0 +1,4 @@
+project_id = "lockpickfixture0000"
+
+[functions.appypay-webhook]
+verify_jwt = false

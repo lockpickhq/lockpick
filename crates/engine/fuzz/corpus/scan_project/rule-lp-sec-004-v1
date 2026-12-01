@@ -1,0 +1,4 @@
+=== src/ai.ts
+const key = "sk-proj-{{FILL:64}}";
+=== vite.config.ts
+export default {}

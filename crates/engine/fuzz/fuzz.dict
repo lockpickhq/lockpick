@@ -1,0 +1,57 @@
+# libFuzzer dictionary: cargo fuzz run <target> -- -dict=fuzz.dict
+# tests/corpus.rs reads this file too, for its mutation pass.
+# Escapes: \xHH, \\ and \" (libFuzzer's format).
+
+# Line endings, BOM, the multi-file separator of files().
+"\x0D\x0A"
+"\xEF\xBB\xBF"
+"\x0A=== "
+
+# Fixture placeholders (expanded by the harness, never committed expanded).
+"{{JWT:service_role}}"
+"{{JWT:anon}}"
+"{{FILL:40}}"
+"{{PEM}}"
+
+# SQL replay.
+"create table "
+"alter table "
+" enable row level security;"
+" disable row level security;"
+"create policy \"p\" on "
+" using (true)"
+" with check (true)"
+" to anon"
+"create view "
+"security_invoker"
+"security definer"
+"public."
+"$$"
+"--"
+"/*"
+"*/"
+
+# JS/TS, env and frameworks.
+"\""
+"'"
+"`"
+"process.env."
+"import.meta.env."
+"NEXT_PUBLIC_"
+"VITE_"
+"'use client';\x0A"
+"export async function POST(req) {"
+"stripe.webhooks.constructEvent("
+"createClient("
+
+# Lockfiles.
+"node_modules/"
+"\"version\": \""
+"lockfileVersion"
+
+# Paths.
+".."
+"/"
+"\\"
+"C:"
+"\x00"

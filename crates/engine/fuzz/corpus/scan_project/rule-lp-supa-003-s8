@@ -1,0 +1,4 @@
+=== src/server/api/users.ts
+export default defineEventHandler(() => admin.auth.admin.listUsers());
+=== vite.config.ts
+export default {}
