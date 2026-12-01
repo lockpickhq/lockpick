@@ -1,0 +1,187 @@
+# ADR 0002: IPC do desktop na v0.2 (comandos, eventos, permissões)
+
+- **Status:** proposto para a fase 2 (Experiência). Mudanças depois do merge: PR que edita este arquivo, revisado pelo Desktop-Rust e pelo Desktop-UI.
+- **Dono:** Desktop-Rust (`apps/desktop/src-tauri/**`).
+- **Quem segue:** Desktop-UI (`apps/desktop/src/**`, em especial `src/lib/api.ts` e `src/lib/types.ts`), Integrações (fase 3), Segurança (revisão).
+- **Base:** ADR 0001 (laudo v1, `FixPlan::token`/`apply_tx`, `FixProgress`).
+
+Este documento fecha a fronteira entre a página (Svelte) e o Rust no app desktop. A regra é a da v0.1, agora escrita e testada: **a página pede, o Rust decide**. Caminhos, rede, disco fora do projeto, diálogos e notificações só acontecem no Rust; a página só chama os comandos listados aqui.
+
+---
+
+## 1. Regras gerais
+
+1. **Lista fechada de comandos.** O `build.rs` declara no `AppManifest` exatamente os comandos da seção 3. Cada um vira a permissão `allow-<comando>` e a capability `main` concede só essas. Comando fora da lista é recusado pelo Tauri antes de chegar ao Rust (teste em `src-tauri/tests/ipc.rs`). Comando novo = editar este ADR + o manifesto + a capability no mesmo PR.
+2. **Nenhum plugin exposto à página.** Diálogo, atualização, notificação, instância única e vigilância são chamados só pelo Rust. A capability não tem `dialog:*`, `updater:*`, `notification:*`, `fs:*`, `shell:*` nem `http:*`.
+3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Fora disso, o erro é `not-authorized` (seção 2).
+4. **Ids são opacos.** `project_id`, `scan_id`, `backup_id`, `tx_id` só aceitam `[A-Za-z0-9-]`, até 64 caracteres. Qualquer outra coisa é recusada antes de tocar o disco.
+5. **Erros** chegam como `AppError` (seção 2), nunca como texto solto.
+6. **Rede (D26).** Só o módulo `net` do Rust abre conexão, só para hosts fixos e só com o recurso ligado. A CSP continua `connect-src ipc: http://ipc.localhost`. Com tudo desligado, uma sessão inteira faz 0 conexões (teste).
+7. **Sem telemetria.** Nada é enviado sobre uso, erros ou conteúdo. A única coisa que pode sair na v0.2 é a checagem de atualização, se ligada.
+
+## 2. Erros
+
+```ts
+type AppError = {
+  en: string;            // texto pronto para o usuário
+  pt: string;
+  code?: ErrorCode;      // novo, opcional: a UI escolhe o estado (D7) sem ler o texto
+};
+type ErrorCode =
+  | "not-authorized"     // pasta nunca escolhida (D27)
+  | "not-found"          // pasta/arquivo sumiu
+  | "not-a-folder"
+  | "stale-plan"         // o projeto mudou desde a prévia: token diferente
+  | "conflict"           // duas regras no mesmo trecho
+  | "edited-since"       // desfazer recusado: arquivo editado depois do fix
+  | "pending-tx"         // há transação interrompida; chame tx_recover
+  | "no-autofix"
+  | "network-off"        // recurso de rede desligado (D26)
+  | "keychain"           // chaveiro do sistema indisponível (D28)
+  | "internal";
+```
+
+`code` é aditivo: código desconhecido = `internal`.
+
+## 3. Comandos
+
+Os nomes dos argumentos estão como a página manda (camelCase; o Tauri converte). Os tipos de retorno estão em TypeScript; os que já existem em `src/lib/types.ts` mantêm o nome.
+
+### 3.1 Pastas e varredura (já existiam)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `pick_folder` | — | `FolderInfo \| null` | Abre o diálogo do sistema e autoriza a pasta escolhida. |
+| `inspect_folder` | `path` | `FolderInfo` | Exige pasta autorizada. |
+| `scan_project` | `path`, `onProgress: Channel<Progress>` | `Report` (ReportView) | Igual à v0.1. |
+| `list_projects` | — | `ProjectEntry[]` | Lê só o índice; não abre varreduras. |
+| `list_history` | `projectId`, `limit?`, `before?` | `ScanSummary[]` | **Mudou:** paginado (D29). Sem `limit` devolve tudo, como antes. `before` = `scanned_at` do último item recebido. Lê um índice por projeto, não as varreduras inteiras. |
+| `load_scan` | `projectId`, `scanId` | `Loaded` | |
+| `forget_project` | `projectId` | `ForgetResult` | **Mudou:** apaga também os backups do projeto (D28) e para a vigilância (D19). `{ scans: number, backups: number }`. |
+
+`FolderInfo` ganha `pending_tx: string[]` (ids de transações interrompidas no projeto; ver 3.3). Vazio no caso normal.
+
+### 3.2 Correção (migrada para `FixPlan::token` + `apply_tx`)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `fix_preview` | `path`, `ruleId` | `FixPreview` | O `token` agora é o `FixPlan::token()` do motor (32 hex). `FixPreview` ganha `conflicts: { file: string, rules: string[] }[]`; com conflito, `fix_apply` recusa com `conflict`. |
+| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup do desktop é cifrado (D28) e é gravado antes; se a transação falhar, o backup é apagado. |
+| `fix_undo` | `backupId` | `Report` | **Mudou:** a raiz guardada no backup também passa pela checagem de pasta autorizada. |
+
+O lote (`selection` com várias regras e fingerprints) é da fase 3 (Fix-lote); o formato será `fix_preview { path, selection: { rules: string[], fingerprints: string[] } }`, com `ruleId` continuando aceito.
+
+### 3.3 Recuperação de transação (novo)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `tx_recover` | `path` | `Recovered[]` | Desfaz as transações interrompidas (motor `fix::recover`). `Recovered = { tx_id, restored: string[], conflicts: string[] }`. Com `conflicts` não vazio, a UI mostra os arquivos e pede para o usuário conferir. |
+
+A UI descobre que precisa disso pelo `pending_tx` do `FolderInfo` e pelo erro `pending-tx`.
+
+### 3.4 Backups (D28, novo)
+
+| Comando | Argumentos | Retorno |
+|---|---|---|
+| `backup_status` | — | `BackupStatus` |
+| `backup_set_retention` | `days: number` (1–365) | `BackupStatus` |
+
+```ts
+type BackupStatus = {
+  encrypted: true;                    // sempre: não existe modo sem cifra
+  key_store: "system" | "file";       // "file" = chaveiro indisponível; a chave fica num arquivo 0600 no diretório do app. A UI mostra um aviso.
+  retention_days: number;             // padrão 30
+  count: number;
+  bytes: number;
+};
+```
+
+Backups vencidos são apagados ao abrir o app e a cada hora. Backups em texto da v0.1 são cifrados na primeira abertura da v0.2.
+
+### 3.5 Privacidade e rede (D26, novo)
+
+| Comando | Argumentos | Retorno |
+|---|---|---|
+| `privacy_list` | — | `NetFeature[]` |
+| `privacy_set` | `id: NetFeatureId`, `enabled: boolean` | `NetFeature[]` |
+
+```ts
+type NetFeatureId = "updates";        // fase 3 acrescenta "github", "webhooks", "advisories", "live-proof"
+type NetFeature = {
+  id: NetFeatureId;
+  enabled: boolean;
+  asked: boolean;                     // false: a UI ainda não perguntou (primeira execução, D23)
+  hosts: string[];                    // exatamente para onde pode conectar
+  purpose: { en: string; pt: string };
+  sends: { en: string; pt: string };  // o que sai, em linguagem simples
+};
+```
+
+O painel "Privacidade" lista `privacy_list()` inteiro. Desligar um recurso fecha o que estiver em andamento.
+
+### 3.6 Atualização (D23, novo)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `update_check` | — | `UpdateInfo \| null` | Erro `network-off` se `updates` estiver desligado. |
+| `update_install` | `onProgress: Channel<UpdateProgress>` | `void` | Baixa, confere a assinatura minisign (obrigatória) e instala; o app reinicia. Pacote com assinatura errada é recusado. |
+| `update_set_channel` | `channel: "stable" \| "beta"` | `void` | |
+
+```ts
+type UpdateInfo = { version: string; date: string | null; notes: string | null; channel: "stable" | "beta" };
+type UpdateProgress = { stage: "downloading", done: number, total: number | null } | { stage: "verifying" } | { stage: "installing" };
+```
+
+Com `updates` ligado, o Rust checa sozinho ao abrir e a cada 24 h, e avisa pelo evento `update-available`. A checagem é um `GET` num arquivo estático (`latest.json` da release): não manda versão, sistema nem id; o servidor vê só o IP, como em qualquer download.
+
+### 3.7 Vigilância (D19, novo)
+
+| Comando | Argumentos | Retorno |
+|---|---|---|
+| `watch_start` | `path` | `WatchState` |
+| `watch_stop` | `path` | `void` |
+| `watch_list` | — | `WatchState[]` |
+| `watch_set_notify` | `enabled: boolean` | `void` |
+
+```ts
+type WatchState = { project_id: string; path: string; since: number; last_scan_id: string | null };
+```
+
+Debounce de 500 ms; ignora `.git`, `node_modules`, `.lockpick`, `target`, `dist`, `build`, `.next`. Cada revarredura que muda o conjunto de fingerprints vira um item do histórico com `kind: "watch"` (`ScanKind` ganha o valor `"watch"`). A comparação usa só fingerprint (ADR 0001 §1.4). Se um achado que um fix tinha verificado volta, o Rust manda uma notificação nativa (desligável) e o evento `watch-regressed`.
+
+### 3.8 App e janela
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `app_info` | — | `AppInfo` | Ganha `startup_ms` (do início do processo até a chamada) para a medição do D29. |
+| `window_ready` | — | `void` | Novo (D29). A janela nasce invisível e aparece quando a página chama isto depois do primeiro conteúdo pintado; se a página não chamar em 1,5 s, o Rust mostra a janela assim mesmo. |
+| `export_report` | igual | igual | |
+| `print_report` | — | `void` | |
+
+## 4. Eventos (Rust → página)
+
+A página só escuta (`core:event:allow-listen`/`allow-unlisten`); não emite.
+
+| Evento | Payload | Quando |
+|---|---|---|
+| `open-folder` | `FolderInfo` | D24: o app foi aberto de novo com uma pasta (arrastada no ícone ou por argumento). A pasta já está autorizada; a janela já foi focada. A UI abre/varre como num arrastar. |
+| `update-available` | `UpdateInfo` | D23, só com `updates` ligado. |
+| `watch-update` | `{ project_id, scan_id, new: string[], gone: string[], report: Report }` | D19, a cada revarredura que muda algo. `new`/`gone` são fingerprints. |
+| `watch-regressed` | `{ project_id, scan_id, findings: { fingerprint, rule_id, file, line }[] }` | D19, um achado já verificado como corrigido voltou. |
+| `backup-warning` | `{ key_store: "file" }` | D28, uma vez por sessão se o chaveiro do sistema não estiver disponível. |
+
+O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`).
+
+## 5. Segurança da janela (S18)
+
+- **CSP:** a atual, mais `require-trusted-types-for 'script'` e `trusted-types` só com as políticas que o Svelte e o Tauri usam, se o build do Svelte for compatível (verificado no PR do S18; se não for, fica documentado o porquê e o que falta).
+- **Isolation pattern** do Tauri: as mensagens de IPC passam por um iframe isolado (`src-tauri/isolation/`) que confere a forma antes de assinar. Um script injetado na página não forja um IPC válido sem passar por ele.
+- **Capability única `main`**, só para a janela `main`, só com os `allow-<comando>` da seção 3 e `core:event:allow-listen`/`allow-unlisten`.
+- **Fuzz/propriedade** dos argumentos: caminhos (`..`, links, junções, `\\?\`, UNC, NUL, Unicode), ids, `ruleId`, `token`, `format`, `days`. Propriedade: nenhuma entrada fora das pastas autorizadas leva a ler, varrer ou gravar.
+
+## 6. Decisões e alternativas
+
+- **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
+- **Updater só no Rust** com endpoint estático: a página não consegue apontar o updater para outro servidor, e a checagem não carrega dados.
+- **Instância única** com o plugin oficial; a pasta recebida pelo argumento é tratada como escolha do usuário (é o próprio usuário quem arrasta no ícone).
+- **Vigilância** revarre o projeto inteiro até o cache incremental do Motor-desempenho (M-P1) chegar; a interface acima não muda quando ele chegar.
