@@ -1,0 +1,175 @@
+// GENERATED from packages/tokens/tokens.json by scripts/build.mjs. Do not edit.
+export declare const tokens: {
+  readonly "font": {
+    readonly "mono": "\"Geist Mono Variable\", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
+    readonly "sans": "\"Geist Variable\", ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", sans-serif";
+  };
+  readonly "text": {
+    readonly "2xs": "11px";
+    readonly "xs": "11.5px";
+    readonly "sm": "12px";
+    readonly "md": "12.5px";
+    readonly "base": "13px";
+    readonly "lg": "14px";
+    readonly "xl": "16px";
+    readonly "2xl": "18px";
+    readonly "3xl": "22px";
+    readonly "4xl": "28px";
+    readonly "5xl": "40px";
+    readonly "6xl": "52px";
+  };
+  readonly "leading": {
+    readonly "none": "1";
+    readonly "tight": "1.15";
+    readonly "snug": "1.4";
+    readonly "body": "1.55";
+    readonly "loose": "1.6";
+  };
+  readonly "tracking": {
+    readonly "display": "-0.04em";
+    readonly "title": "-0.03em";
+    readonly "eyebrow": "0.02em";
+  };
+  readonly "space": {
+    readonly "1": "4px";
+    readonly "2": "8px";
+    readonly "3": "12px";
+    readonly "4": "16px";
+    readonly "5": "24px";
+    readonly "6": "32px";
+    readonly "7": "48px";
+    readonly "8": "64px";
+    readonly "9": "96px";
+    readonly "10": "128px";
+  };
+  readonly "radius": {
+    readonly "none": "0";
+  };
+  readonly "size": {
+    readonly "control-sm": "28px";
+    readonly "control": "34px";
+    readonly "control-lg": "40px";
+    readonly "icon-sm": "16px";
+    readonly "icon": "20px";
+    readonly "icon-stroke": "1.5px";
+    readonly "focus-ring": "2px";
+    readonly "scrollbar": "10px";
+    readonly "titlebar": "36px";
+  };
+  readonly "motion": {
+    readonly "duration-instant": "80ms";
+    readonly "duration-fast": "120ms";
+    readonly "duration": "160ms";
+    readonly "duration-slow": "200ms";
+    readonly "duration-max": "250ms";
+    readonly "stagger": "24ms";
+    readonly "stagger-max": "8";
+    readonly "progress-cycle": "960ms";
+    readonly "ease": "cubic-bezier(0.2, 0, 0, 1)";
+    readonly "ease-in": "cubic-bezier(0.4, 0, 1, 1)";
+    readonly "ease-out": "cubic-bezier(0, 0, 0.2, 1)";
+    readonly "linear": "linear";
+  };
+  readonly "layer": {
+    readonly "base": "0";
+    readonly "sticky": "5";
+    readonly "overlay": "20";
+    readonly "toast": "30";
+    readonly "titlebar": "40";
+  };
+  readonly "color": {
+    readonly "dark": {
+      readonly "bg": "#0b0b0b";
+      readonly "bg-1": "#0f0f0f";
+      readonly "bg-2": "#141414";
+      readonly "bg-3": "#1a1a1a";
+      readonly "line": "#222222";
+      readonly "line-2": "#303030";
+      readonly "fg": "#ededed";
+      readonly "fg-2": "#a3a3a3";
+      readonly "fg-3": "#8c8c8c";
+      readonly "btn-bg": "#ededed";
+      readonly "btn-fg": "#0b0b0b";
+      readonly "ok": "#3ccf6e";
+      readonly "ok-bg": "rgba(60, 207, 110, 0.08)";
+      readonly "add": "#3ccf6e";
+      readonly "add-bg": "rgba(60, 207, 110, 0.09)";
+      readonly "del": "#ff6b6b";
+      readonly "del-bg": "rgba(255, 107, 107, 0.09)";
+      readonly "sev-critical": "#ff6b6b";
+      readonly "sev-high": "#ff9933";
+      readonly "sev-medium": "#d7af5f";
+      readonly "sev-low": "#a8a8a8";
+      readonly "sev-info": "#87afd7";
+      readonly "scrim": "rgba(0, 0, 0, 0.6)";
+      readonly "shadow": "0 12px 40px rgba(0, 0, 0, 0.35)";
+      readonly "shadow-sm": "0 4px 16px rgba(0, 0, 0, 0.3)";
+      readonly "lp-cat-data": "#8ab4f8";
+      readonly "lp-cat-secrets": "#c58af9";
+      readonly "lp-cat-auth": "#5fc9bf";
+      readonly "lp-cat-payments": "#8fd16a";
+      readonly "lp-cat-dependencies": "#e58fc6";
+      readonly "lp-cat-config": "#a7b4c2";
+      readonly "lp-cat-ai-cost": "#b8c97a";
+      readonly "lp-cat-privacy": "#9fa8ff";
+      readonly "lp-cat-other": "#a3a3a3";
+    };
+    readonly "light": {
+      readonly "bg": "#fafaf9";
+      readonly "bg-1": "#f6f6f4";
+      readonly "bg-2": "#f1f1ef";
+      readonly "bg-3": "#e9e9e6";
+      readonly "line": "#e4e4e1";
+      readonly "line-2": "#d2d2ce";
+      readonly "fg": "#111111";
+      readonly "fg-2": "#4f4f4f";
+      readonly "fg-3": "#626260";
+      readonly "btn-bg": "#111111";
+      readonly "btn-fg": "#fafaf9";
+      readonly "ok": "#0b6a2e";
+      readonly "ok-bg": "rgba(11, 106, 46, 0.08)";
+      readonly "add": "#0b6a2e";
+      readonly "add-bg": "rgba(11, 106, 46, 0.08)";
+      readonly "del": "#b62424";
+      readonly "del-bg": "rgba(182, 36, 36, 0.07)";
+      readonly "sev-critical": "#b62424";
+      readonly "sev-high": "#9c4900";
+      readonly "sev-medium": "#7c5913";
+      readonly "sev-low": "#5a5a5a";
+      readonly "sev-info": "#2f6299";
+      readonly "scrim": "rgba(17, 17, 17, 0.35)";
+      readonly "shadow": "0 12px 40px rgba(17, 17, 17, 0.14)";
+      readonly "shadow-sm": "0 4px 16px rgba(17, 17, 17, 0.1)";
+      readonly "lp-cat-data": "#1f5fbf";
+      readonly "lp-cat-secrets": "#7a3fc0";
+      readonly "lp-cat-auth": "#0f6e66";
+      readonly "lp-cat-payments": "#3b7212";
+      readonly "lp-cat-dependencies": "#9e3076";
+      readonly "lp-cat-config": "#4a5868";
+      readonly "lp-cat-ai-cost": "#5a6510";
+      readonly "lp-cat-privacy": "#4549b8";
+      readonly "lp-cat-other": "#5a5a5a";
+    };
+    readonly "terminal": {
+      readonly "t-bg": "#0e0e0e";
+      readonly "t-line": "#242424";
+      readonly "t-fg": "#d4d4d4";
+      readonly "t-dim": "#868686";
+      readonly "t-r": "#ff5f5f";
+      readonly "t-o": "#ff8700";
+      readonly "t-y": "#d7af5f";
+      readonly "t-b": "#87afd7";
+      readonly "t-b2": "#87afff";
+      readonly "t-m": "#a8a8a8";
+      readonly "t-g": "#5fd75f";
+    };
+  };
+  readonly "alias": {
+    readonly "lp-sev-critical": "var(--sev-critical)";
+    readonly "lp-sev-high": "var(--sev-high)";
+    readonly "lp-sev-medium": "var(--sev-medium)";
+    readonly "lp-sev-low": "var(--sev-low)";
+    readonly "lp-sev-info": "var(--sev-info)";
+  };
+};
+export default tokens;

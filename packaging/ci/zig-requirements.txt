@@ -1,0 +1,7 @@
+# Zig, the C toolchain cargo-zigbuild uses for the static musl builds.
+# Installed with `pip install --require-hashes -r`, so a changed wheel on PyPI
+# fails the build instead of reaching a release. Hashes from
+# https://pypi.org/pypi/ziglang/0.15.2/json (Linux x86_64 and aarch64 runners).
+ziglang==0.15.2 \
+    --hash=sha256:806316453d1ede7174ed3fefb8e5348154629089c3bb5fe812dfd0e172fac130 \
+    --hash=sha256:edc0aa60ec964a4cf462d40f68d7de242ddf37fd9a80f2afaee6397059463230

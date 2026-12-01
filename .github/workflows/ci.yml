@@ -5,8 +5,13 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+# Every job asks for what it needs; nothing gets write access here.
+permissions: {}
+
+# A new push to the same pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   CARGO_TERM_COLOR: always
@@ -15,23 +20,65 @@ jobs:
   lint:
     name: fmt + clippy
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          components: rustfmt, clippy
-      - uses: Swatinem/rust-cache@v2
+          persist-credentials: false
+      # The compiler version comes from rust-toolchain.toml.
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
-  licenses:
-    name: dependency licenses
+  supply-chain:
+    name: supply chain (cargo-deny, npm audit)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: EmbarkStudios/cargo-deny-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          command: check licenses bans
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Install cargo-deny (pinned, checksum verified)
+        run: sh packaging/ci/install-tool.sh cargo-deny
+      - name: cargo deny (CLI and engine)
+        run: cargo deny --locked check
+      - name: cargo deny (desktop app)
+        run: cargo deny --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --config deny.toml check
+      - name: The policy blocks a known advisory
+        run: sh packaging/test/test-deny-policy.sh
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # Production dependencies only: what ships in the app and on the site.
+      - name: npm audit (desktop)
+        working-directory: apps/desktop
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit (site)
+        working-directory: apps/site
+        run: npm audit --omit=dev --audit-level=high
+
+  workflows:
+    name: workflow security (zizmor)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Template injection, excessive permissions, credentials left in the
+      # checkout, cache poisoning in release jobs, and actions not pinned to
+      # a commit SHA (see .github/zizmor.yml) fail the build.
+      - uses: zizmorcore/zizmor-action@45d7276c9ca790aabd705e31ca99c6185c3e76dd # v0.8.1
+        with:
+          advanced-security: false
+          version: 1.32.0
+          persona: regular
+          min-severity: low
 
   test:
     name: test (${{ matrix.os }})
@@ -40,21 +87,25 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
-      - run: cargo test --workspace
-      - run: cargo build --release -p lockpick-cli
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+      - run: cargo test --workspace --locked
+      - run: cargo build --release --locked -p lockpick-cli
       - name: Performance (medium project under 5 s)
-        run: cargo test --release -p lockpick-engine --test examples -- --ignored
+        run: cargo test --release --locked -p lockpick-engine --test examples -- --ignored
       - name: Scan the examples
         shell: bash
         run: |
           ./target/release/lockpick scan examples/next-supabase-safe
           ./target/release/lockpick scan examples/vite-firebase-safe
           ./target/release/lockpick scan examples/next-supabase-vulnerable --fail-on none --sarif -o vuln.sarif
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: lockpick-${{ matrix.os }}
           path: |
@@ -65,12 +116,16 @@ jobs:
   site:
     name: site build
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     defaults:
       run:
         working-directory: apps/site
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -84,6 +139,26 @@ jobs:
       - name: Worker API end to end (wrangler dev, local D1)
         run: node scripts/test-worker.mjs
 
+  tokens:
+    name: design tokens
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: packages/tokens
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # No dependencies to install: the generated files in dist/ must match
+      # tokens.json, and the tests check contrast, theme parity and the scale.
+      - run: npm run check
+      - run: npm test
+
   installers:
     name: installers (${{ matrix.os }})
     strategy:
@@ -91,9 +166,13 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
       - name: install (sh)
         if: runner.os != 'Windows'
         run: sh packaging/test/test-install.sh
@@ -105,7 +184,7 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./packaging/test/test-install.ps1
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
       - name: npm launcher
@@ -114,14 +193,23 @@ jobs:
   packaging:
     name: packaging checks
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: Swatinem/rust-cache@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: shellcheck
-        run: shellcheck -s sh apps/site/public/install packaging/*.sh packaging/test/*.sh
+        run: shellcheck -s sh apps/site/public/install packaging/*.sh packaging/ci/*.sh packaging/test/*.sh
       - name: Installer parses under dash and bash
         run: dash -n apps/site/public/install && bash -n apps/site/public/install
+      # B4: the installer must refuse plain http and http redirects.
+      - name: Installer downloads are HTTPS only
+        run: |
+          grep -q -- "--proto '=https' --proto-redir '=https' --tlsv1.2" apps/site/public/install
+          grep -q -- "--https-only" apps/site/public/install
       - name: Release notes and package manifests render
         run: |
           version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)"
@@ -135,5 +223,10 @@ jobs:
           sh packaging/render.sh "$version" /tmp/SUMS /tmp/out
           ruby -c /tmp/out/homebrew/lockpick.rb
           python3 -c "import sys, yaml; [yaml.safe_load(open(f)) for f in sys.argv[1:]]" /tmp/out/winget/manifests/l/LockpickHQ/Lockpick/*/*.yaml
+      - name: SBOMs generate (CLI and desktop)
+        run: |
+          sh packaging/ci/install-tool.sh cargo-cyclonedx
+          sh packaging/sbom.sh /tmp/sbom
+          ls -l /tmp/sbom
       - name: crates.io package (dry run)
         run: cargo publish --workspace --locked --dry-run
