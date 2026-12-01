@@ -55,6 +55,14 @@ allow = [
 ]
 confidence-threshold = 0.9
 
+# Narrow exceptions: one crate, one license, and why.
+exceptions = [
+  # Typst (the PDF engine of crates/report) numbers pages with it. Dual
+  # licensed 0BSD OR CC0-1.0; 0BSD is more permissive than MIT and compatible
+  # with AGPL-3.0. Allowed for this crate only, not globally.
+  { name = "roman-numerals-rs", allow = ["0BSD"] },
+]
+
 [licenses.private]
 # Our own unpublished crates (the desktop app) are checked like the rest.
 ignore = false
