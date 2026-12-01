@@ -1,0 +1,589 @@
+{
+  "$defs": {
+    "BySeverity": {
+      "properties": {
+        "critical": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "high": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "info": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "low": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "medium": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "type": "object"
+    },
+    "Category": {
+      "description": "Score categories, in report order.",
+      "oneOf": [
+        {
+          "enum": [
+            "secrets",
+            "payments",
+            "dependencies",
+            "config",
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "data",
+          "description": "Row Level Security, policies, database and storage rules.",
+          "type": "string"
+        },
+        {
+          "const": "auth",
+          "description": "Routes and authentication.",
+          "type": "string"
+        },
+        {
+          "const": "ai-cost",
+          "description": "AI keys and routes that run up a bill.",
+          "type": "string"
+        },
+        {
+          "const": "privacy",
+          "description": "Personal data (LGPD).",
+          "type": "string"
+        }
+      ]
+    },
+    "CategoryScore": {
+      "properties": {
+        "findings": {
+          "description": "Findings in this category.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "grade": {
+          "type": "string"
+        },
+        "id": {
+          "$ref": "#/$defs/Category"
+        },
+        "score": {
+          "description": "0-100.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tenths": {
+          "description": "The same score in tenths (0-1000): it still moves when `score` does not.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "worst": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Worst severity in this category, `null` when it has no findings."
+        }
+      },
+      "required": [
+        "id",
+        "score",
+        "tenths",
+        "grade",
+        "findings"
+      ],
+      "type": "object"
+    },
+    "Confidence": {
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "type": "string"
+    },
+    "Finding": {
+      "properties": {
+        "attack": {
+          "type": "string"
+        },
+        "autofix": {
+          "description": "Name of the automatic fix, when there is one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "client_exposed": {
+          "description": "True when the code ships to every visitor's browser.",
+          "type": "boolean"
+        },
+        "column": {
+          "description": "1-based.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "confidence": {
+          "$ref": "#/$defs/Confidence"
+        },
+        "evidence": {
+          "description": "What an attacker can do with this, concretely.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "explain": {
+          "type": "string"
+        },
+        "file": {
+          "description": "Relative path with `/` separators.",
+          "type": "string"
+        },
+        "fingerprint": {
+          "description": "32 hex digits. Stable across edits elsewhere in the file: it does not\ndepend on line, column, severity, message or engine version.",
+          "type": "string"
+        },
+        "fix": {
+          "type": "string"
+        },
+        "line": {
+          "description": "1-based.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "references": {
+          "default": [],
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity"
+        },
+        "snippet": {
+          "default": [],
+          "description": "The code that triggered the rule, secrets masked.",
+          "items": {
+            "$ref": "#/$defs/SnippetLine"
+          },
+          "type": "array"
+        },
+        "title": {
+          "description": "The rule's title plus this finding's own detail.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "fingerprint",
+        "rule_id",
+        "severity",
+        "confidence",
+        "category",
+        "title",
+        "file",
+        "line",
+        "column",
+        "client_exposed",
+        "explain",
+        "attack",
+        "fix"
+      ],
+      "type": "object"
+    },
+    "Group": {
+      "description": "The findings of one rule.",
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/Category"
+        },
+        "count": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fingerprints": {
+          "description": "Its findings, in report order.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rule_id": {
+          "type": "string"
+        },
+        "severity": {
+          "$ref": "#/$defs/Severity",
+          "description": "Worst severity among its findings."
+        },
+        "title": {
+          "description": "The rule's title.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule_id",
+        "severity",
+        "category",
+        "title",
+        "count",
+        "fingerprints"
+      ],
+      "type": "object"
+    },
+    "Project": {
+      "properties": {
+        "detected": {
+          "type": "boolean"
+        },
+        "markers": {
+          "default": [],
+          "description": "Why the folder looks like a project (`package.json`, `supabase/config.toml`, ...).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "detected"
+      ],
+      "type": "object"
+    },
+    "Score": {
+      "properties": {
+        "categories": {
+          "description": "Categories with at least one rule that ran, in fixed order.",
+          "items": {
+            "$ref": "#/$defs/CategoryScore"
+          },
+          "type": "array"
+        },
+        "grade": {
+          "description": "`A+`, `A`, `B`, `C`, `D` or `F`.",
+          "type": "string"
+        },
+        "overall": {
+          "description": "0-100: weighted mean of the categories, capped at the worst one + 25.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "overall",
+        "grade",
+        "categories"
+      ],
+      "type": "object"
+    },
+    "Severity": {
+      "enum": [
+        "info",
+        "low",
+        "medium",
+        "high",
+        "critical"
+      ],
+      "type": "string"
+    },
+    "SkipReason": {
+      "enum": [
+        "too-large",
+        "not-utf8-name",
+        "unreadable",
+        "path-too-long",
+        "walk-error",
+        "other"
+      ],
+      "type": "string"
+    },
+    "Skipped": {
+      "properties": {
+        "path": {
+          "description": "Relative path with `/` separators.",
+          "type": "string"
+        },
+        "reason": {
+          "$ref": "#/$defs/SkipReason"
+        }
+      },
+      "required": [
+        "path",
+        "reason"
+      ],
+      "type": "object"
+    },
+    "SnippetLine": {
+      "properties": {
+        "highlight": {
+          "type": "boolean"
+        },
+        "line": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "text": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "text",
+        "highlight"
+      ],
+      "type": "object"
+    },
+    "Stats": {
+      "properties": {
+        "code_rules": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files_scanned": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files_skipped": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "packages": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "rules_run": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "secret_rules": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sql_files": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "tables": {
+          "default": 0,
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "files_scanned",
+        "files_skipped",
+        "rules_run",
+        "duration_ms"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "oneOf": [
+        {
+          "enum": [
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "ok",
+          "description": "A project was scanned.",
+          "type": "string"
+        },
+        {
+          "const": "empty",
+          "description": "Nothing to scan: no project markers, no score.",
+          "type": "string"
+        }
+      ]
+    },
+    "Summary": {
+      "properties": {
+        "by_severity": {
+          "$ref": "#/$defs/BySeverity",
+          "description": "Sums to `findings`."
+        },
+        "findings": {
+          "description": "Locations (= `findings.length`).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "fixable": {
+          "description": "Locations with an automatic fix.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "groups": {
+          "description": "Distinct problems (= `groups.length`).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "findings",
+        "groups",
+        "by_severity",
+        "fixable"
+      ],
+      "type": "object"
+    },
+    "Tool": {
+      "properties": {
+        "name": {
+          "description": "`lockpick`.",
+          "type": "string"
+        },
+        "rules": {
+          "description": "Digest of the rule set that ran.",
+          "type": "string"
+        },
+        "version": {
+          "description": "Engine version.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "version",
+        "rules"
+      ],
+      "type": "object"
+    }
+  },
+  "$id": "https://getlockpick.com/schema/report.v1.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A Lockpick scan report. Inside v1 every change is additive: readers ignore fields they do not know and read unknown enum values as \"other\".",
+  "properties": {
+    "findings": {
+      "default": [],
+      "description": "Ordered by severity (worst first), rule, file, line, column.",
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "type": "array"
+    },
+    "groups": {
+      "default": [],
+      "description": "Findings grouped by rule, worst first.",
+      "items": {
+        "$ref": "#/$defs/Group"
+      },
+      "type": "array"
+    },
+    "lang": {
+      "description": "Language of the texts (`title`, `explain`, ...): `en` or `pt`.",
+      "type": "string"
+    },
+    "project": {
+      "$ref": "#/$defs/Project"
+    },
+    "root": {
+      "description": "The scanned folder as the user gave it, with `/` separators. The only\nabsolute path in the report: anything published off the machine uses\n`.` instead (see [`Report::redact_root`]).",
+      "type": "string"
+    },
+    "schema": {
+      "description": "Always `lockpick.report.v1`.",
+      "type": "string"
+    },
+    "score": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Score"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "`null` when `status` is `empty`: a folder with no project gets no grade."
+    },
+    "skipped": {
+      "default": [],
+      "description": "Files the scan could not look at, and why.",
+      "items": {
+        "$ref": "#/$defs/Skipped"
+      },
+      "type": "array"
+    },
+    "stats": {
+      "$ref": "#/$defs/Stats"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "summary": {
+      "$ref": "#/$defs/Summary",
+      "description": "Every count shown anywhere comes from here."
+    },
+    "tool": {
+      "$ref": "#/$defs/Tool"
+    }
+  },
+  "required": [
+    "schema",
+    "tool",
+    "lang",
+    "root",
+    "status",
+    "project",
+    "stats",
+    "summary"
+  ],
+  "title": "Lockpick report v1",
+  "type": "object"
+}

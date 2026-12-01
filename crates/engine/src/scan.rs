@@ -4,14 +4,15 @@
 use crate::builtin;
 use crate::i18n::L;
 use crate::lang;
-use crate::model::{Finding, Report, Severity, SnippetLine};
+use crate::model::{Category, Finding, Report, Severity, SnippetLine};
 use crate::project::{FileKind, LoadOptions, Project, SourceFile};
 use crate::rule::{CompiledDetector, CompiledRule, FileFilter, RuleSet, Scope};
 use crate::secrets;
 use anyhow::Result;
 use rayon::prelude::*;
 use serde::Serialize;
-use std::collections::{BTreeMap, HashSet};
+use sha2::{Digest, Sha256};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Instant;
@@ -144,6 +145,15 @@ pub fn scan_with_progress(
     progress(Progress::Finishing);
     let findings = finish(&project, findings);
     let stats = builtin::stats(&project, &active);
+    let rule_categories = active
+        .iter()
+        .map(|r| {
+            (
+                r.rule.id.clone(),
+                Category::from_rule(&r.rule.category, &r.rule.id),
+            )
+        })
+        .collect();
     Ok(Report {
         root: root.display().to_string(),
         findings,
@@ -151,6 +161,9 @@ pub fn scan_with_progress(
         rules_run: active.len(),
         duration_ms: start.elapsed().as_millis(),
         stats,
+        project: Some(project.info.clone()),
+        skipped: project.skipped.clone(),
+        rule_categories,
     })
 }
 
@@ -172,14 +185,129 @@ fn finish(project: &Project, mut findings: Vec<Finding>) -> Vec<Finding> {
     });
     let mut seen = HashSet::new();
     findings.retain(|f| seen.insert((f.rule_id.clone(), f.file.clone(), f.line)));
-    for f in &mut findings {
-        let line = project
-            .file(&f.file)
-            .map(|s| s.line_text(f.line).trim().to_string())
-            .unwrap_or_default();
-        f.fingerprint = fingerprint(&[&f.rule_id, &f.file, &line]);
-    }
+    fingerprint_all(project, &mut findings);
     findings
+}
+
+/// Meta keys that name what a finding is about, independent of where it
+/// sits in the file. Offsets (`secret_start`, ...) and lists that shrink as
+/// things get fixed (`missing`, `vars`) are left out on purpose.
+const IDENTITY_KEYS: &[&str] = &[
+    "schema", "table", "policy", "view", "package", "advisory", "var",
+];
+
+/// What a finding is anchored to (ADR 0001, section 1.4): `meta.anchor`,
+/// else its identity keys, else the flagged line, normalized.
+fn anchor(project: &Project, f: &Finding) -> String {
+    if let Some(a) = f.meta.get("anchor") {
+        return format!("a:{a}");
+    }
+    let ids: Vec<String> = IDENTITY_KEYS
+        .iter()
+        .filter_map(|k| f.meta.get(*k).map(|v| format!("{k}={v}")))
+        .collect();
+    if !ids.is_empty() {
+        return format!("m:{}", ids.join("\u{1f}"));
+    }
+    let Some(file) = project.file(&f.file) else {
+        return String::new();
+    };
+    let mut line = file.line_text(f.line).to_string();
+    // The finding's own secret never goes into the hash.
+    let span = (
+        f.meta
+            .get("secret_start")
+            .and_then(|s| s.parse::<usize>().ok()),
+        f.meta
+            .get("secret_end")
+            .and_then(|s| s.parse::<usize>().ok()),
+    );
+    if let (Some(s), Some(e)) = span {
+        if let Some(value) = file.content.get(s..e) {
+            for part in value.lines().filter(|p| !p.is_empty()) {
+                line = line.replace(part, "\u{1f}");
+            }
+        }
+    }
+    format!("l:{}", normalize_line(&line))
+}
+
+/// Collapses whitespace and drops long opaque tokens (keys, hashes, ids), so
+/// the anchor survives re-indentation and never carries a secret.
+pub fn normalize_line(line: &str) -> String {
+    let mut out = String::new();
+    for word in line.split_whitespace() {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(&drop_opaque(word));
+    }
+    out
+}
+
+fn drop_opaque(word: &str) -> String {
+    let opaque = |c: char| c.is_ascii_alphanumeric() || "+/=_-.".contains(c);
+    let mut out = String::new();
+    let mut run = String::new();
+    let flush = |run: &mut String, out: &mut String| {
+        let letters = run.chars().any(|c| c.is_ascii_alphabetic());
+        let digits = run.chars().any(|c| c.is_ascii_digit());
+        if run.len() >= 16 && letters && digits {
+            out.push('\u{1f}');
+        } else {
+            out.push_str(run);
+        }
+        run.clear();
+    };
+    for c in word.chars() {
+        if opaque(c) {
+            run.push(c);
+        } else {
+            flush(&mut run, &mut out);
+            out.push(c);
+        }
+    }
+    flush(&mut run, &mut out);
+    out
+}
+
+/// Gives every finding its stable fingerprint: rule, file, anchor and the
+/// occurrence among findings with the same three, in file order.
+fn fingerprint_all(project: &Project, findings: &mut [Finding]) {
+    let mut order: Vec<usize> = (0..findings.len()).collect();
+    order.sort_by(|&a, &b| {
+        let (x, y) = (&findings[a], &findings[b]);
+        (&x.rule_id, &x.file, x.line, x.column).cmp(&(&y.rule_id, &y.file, y.line, y.column))
+    });
+    let mut seen: HashMap<(String, String, String), usize> = HashMap::new();
+    for i in order {
+        let a = anchor(project, &findings[i]);
+        let f = &mut findings[i];
+        let n = seen
+            .entry((f.rule_id.clone(), f.file.clone(), a.clone()))
+            .or_insert(0);
+        f.fingerprint = stable_fingerprint(&f.rule_id, &f.file, &a, *n);
+        *n += 1;
+    }
+}
+
+/// `sha256("lockpick-fp-v2\0" rule \0 file \0 anchor \0 occurrence)`, first 128 bits.
+pub fn stable_fingerprint(rule_id: &str, file: &str, anchor: &str, occurrence: usize) -> String {
+    let mut h = Sha256::new();
+    for part in [
+        "lockpick-fp-v2",
+        rule_id,
+        file,
+        anchor,
+        &occurrence.to_string(),
+    ] {
+        h.update(part.as_bytes());
+        h.update([0u8]);
+    }
+    h.finalize()[..16]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
 }
 
 /// `lockpick-ignore` (optionally followed by rule ids) on the line or the
@@ -201,7 +329,8 @@ fn is_suppressed(file: &SourceFile, line: usize, rule_id: &str) -> bool {
     })
 }
 
-/// FNV-1a, stable across platforms and versions.
+/// FNV-1a, stable across platforms and versions. Not used for findings any
+/// more (see [`stable_fingerprint`]); kept for callers hashing their own data.
 pub fn fingerprint(parts: &[&str]) -> String {
     let mut h: u64 = 0xcbf29ce484222325;
     for p in parts {
@@ -321,7 +450,7 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                 }
                 CompiledDetector::Query {
                     filter,
-                    queries,
+                    query,
                     message,
                     severity,
                     once_per_file,
@@ -330,7 +459,7 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     if !applies(filter, file) {
                         continue;
                     }
-                    let Some((_, query)) = queries.iter().find(|(qg, _)| *qg == g) else {
+                    let Some(query) = query.get(g) else {
                         continue;
                     };
                     if tree.is_none() {

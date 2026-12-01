@@ -1,33 +1,91 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Embeds every `rules/*.yaml` and `data/osv/*.json` file into the engine binary,
-//! so the CLI works offline and ships as a single file.
+//! Pre-compiles the bundled rules and embeds the offline OSV snapshot, so the
+//! CLI works offline and ships as a single file.
+//!
+//! Every `rules/*.yaml` is parsed with the engine's own rule types
+//! (`src/rule_spec.rs`) and validated here: a rule with a typo, a missing
+//! translation or a regex that does not compile fails the build. The engine
+//! then reads the validated rules as compact JSON, so YAML is never parsed
+//! at run time and `serde_yaml` stays out of the binary.
+//!
+//! The generated code only names files relative to `CARGO_MANIFEST_DIR` and
+//! `OUT_DIR`, never an absolute path of the machine that built it.
 
+#![allow(dead_code)]
+
+use sha2::{Digest, Sha256};
 use std::{env, fs, path::Path};
 
-fn embed(dir: &str, ext: &str, out: &mut String, name: &str) {
+#[path = "src/i18n.rs"]
+mod i18n;
+#[path = "src/model.rs"]
+mod model;
+#[path = "src/rule_spec.rs"]
+mod rule_spec;
+
+fn files(dir: &str, ext: &str) -> Vec<std::path::PathBuf> {
     let mut entries: Vec<_> = fs::read_dir(dir)
         .unwrap_or_else(|e| panic!("reading {dir}: {e}"))
         .filter_map(|e| e.ok().map(|e| e.path()))
         .filter(|p| p.extension().is_some_and(|x| x == ext))
         .collect();
     entries.sort();
-    out.push_str(&format!("pub static {name}: &[(&str, &str)] = &[\n"));
-    for p in entries {
-        let abs = fs::canonicalize(&p).unwrap();
-        let file = p.file_name().unwrap().to_string_lossy().to_string();
-        out.push_str(&format!(
-            "    ({file:?}, include_str!({:?})),\n",
-            abs.to_string_lossy()
-        ));
-    }
-    out.push_str("];\n");
     println!("cargo:rerun-if-changed={dir}");
+    entries
+}
+
+fn name_of(p: &Path) -> String {
+    p.file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_else(|| panic!("{} has a name that is not UTF-8", p.display()))
+        .to_string()
 }
 
 fn main() {
-    let mut out = String::new();
-    embed("rules", "yaml", &mut out, "RULE_FILES");
-    embed("data/osv", "json", &mut out, "OSV_FILES");
-    let dest = Path::new(&env::var("OUT_DIR").unwrap()).join("embedded.rs");
-    fs::write(dest, out).unwrap();
+    for f in ["src/i18n.rs", "src/model.rs", "src/rule_spec.rs"] {
+        println!("cargo:rerun-if-changed={f}");
+    }
+    let out_dir = env::var("OUT_DIR").expect("cargo sets OUT_DIR");
+    let out = Path::new(&out_dir);
+
+    let mut rules = Vec::new();
+    let mut errors = Vec::new();
+    for p in files("rules", "yaml") {
+        let file = name_of(&p);
+        let src = fs::read_to_string(&p).unwrap_or_else(|e| panic!("reading {file}: {e}"));
+        match serde_yaml::from_str::<rule_spec::Rule>(&src) {
+            Ok(rule) => match rule.validate() {
+                Ok(()) => rules.push(rule),
+                Err(e) => errors.push(format!("{file}: {e}")),
+            },
+            Err(e) => errors.push(format!("{file}: {e}")),
+        }
+    }
+    let rules = match rule_spec::sorted_unique(rules) {
+        Ok(r) => r,
+        Err(e) => {
+            errors.push(e);
+            Vec::new()
+        }
+    };
+    if !errors.is_empty() {
+        panic!("invalid bundled rules:\n  {}", errors.join("\n  "));
+    }
+    let json = serde_json::to_string(&rules).expect("rules serialize");
+    let digest = Sha256::digest(json.as_bytes());
+    let digest: String = digest[..8].iter().map(|b| format!("{b:02x}")).collect();
+    fs::write(out.join("rules.json"), &json).expect("writing rules.json");
+
+    let mut code = String::new();
+    code.push_str("pub static RULES_JSON: &str = include_str!(concat!(env!(\"OUT_DIR\"), \"/rules.json\"));\n");
+    code.push_str(&format!("pub const RULES_DIGEST: &str = {digest:?};\n"));
+    code.push_str("pub static OSV_FILES: &[(&str, &str)] = &[\n");
+    for p in files("data/osv", "json") {
+        let file = name_of(&p);
+        code.push_str(&format!(
+            "    ({file:?}, include_str!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/data/osv/\", {file:?}))),\n"
+        ));
+    }
+    code.push_str("];\n");
+    fs::write(out.join("embedded.rs"), code).expect("writing embedded.rs");
 }

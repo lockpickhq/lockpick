@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Machine-readable reports: Lockpick JSON and SARIF 2.1.0.
+//! Machine-readable reports: the Lockpick report (`lockpick.report.v1`) and
+//! SARIF 2.1.0.
 
 use crate::i18n::Lang;
-use crate::model::{Report, Severity};
+use crate::model::{Category, Confidence, Finding, Report, Severity, SkipReason};
 use crate::rule::RuleSet;
+use lockpick_report_schema as schema;
 use serde_json::{json, Value};
+use sha2::{Digest, Sha256};
 
 /// Full title of a finding: rule title plus the finding's own message.
-pub fn finding_title(rules: &RuleSet, f: &crate::Finding, lang: Lang) -> String {
+pub fn finding_title(rules: &RuleSet, f: &Finding, lang: Lang) -> String {
     let base = rules
         .get(&f.rule_id)
         .map(|r| r.rule.title.get(lang).to_string())
@@ -18,47 +21,207 @@ pub fn finding_title(rules: &RuleSet, f: &crate::Finding, lang: Lang) -> String 
     }
 }
 
-/// Stable JSON for scripts and integrations, texts in `lang`.
-pub fn to_json(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
-    let findings: Vec<Value> = report
-        .findings
+/// Digest of a rule set for `tool.rules`: the build-time digest for the
+/// bundled rules, else the same kind of hash over the rules given.
+fn rules_digest(rules: &RuleSet) -> String {
+    if std::ptr::eq(rules, crate::rule::builtin_rules()) {
+        return crate::rule::builtin_rules_digest().to_string();
+    }
+    let specs: Vec<&crate::Rule> = rules.rules.iter().map(|r| &r.rule).collect();
+    let json = serde_json::to_string(&specs).unwrap_or_default();
+    Sha256::digest(json.as_bytes())[..8]
+        .iter()
+        .map(|b| format!("{b:02x}"))
+        .collect()
+}
+
+fn sev(s: Severity) -> schema::Severity {
+    match s {
+        Severity::Info => schema::Severity::Info,
+        Severity::Low => schema::Severity::Low,
+        Severity::Medium => schema::Severity::Medium,
+        Severity::High => schema::Severity::High,
+        Severity::Critical => schema::Severity::Critical,
+    }
+}
+
+fn cat(c: Category) -> schema::Category {
+    match c {
+        Category::Data => schema::Category::Data,
+        Category::Secrets => schema::Category::Secrets,
+        Category::Auth => schema::Category::Auth,
+        Category::Payments => schema::Category::Payments,
+        Category::Dependencies => schema::Category::Dependencies,
+        Category::Config => schema::Category::Config,
+        Category::AiCost => schema::Category::AiCost,
+        Category::Privacy => schema::Category::Privacy,
+        Category::Other => schema::Category::Other,
+    }
+}
+
+fn skip_reason(r: SkipReason) -> schema::SkipReason {
+    match r {
+        SkipReason::TooLarge => schema::SkipReason::TooLarge,
+        SkipReason::NotUtf8Name => schema::SkipReason::NotUtf8Name,
+        SkipReason::Unreadable => schema::SkipReason::Unreadable,
+        SkipReason::PathTooLong => schema::SkipReason::PathTooLong,
+        SkipReason::WalkError => schema::SkipReason::WalkError,
+        SkipReason::Other => schema::SkipReason::Other,
+    }
+}
+
+/// The report in the published format, `lockpick.report.v1` (ADR 0001),
+/// texts in `lang`. Deterministic: the same scan gives the same document,
+/// apart from `stats.duration_ms`.
+pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report {
+    let mut ordered: Vec<&Finding> = report.findings.iter().collect();
+    ordered.sort_by(|a, b| {
+        b.severity
+            .cmp(&a.severity)
+            .then_with(|| a.rule_id.cmp(&b.rule_id))
+            .then_with(|| a.file.cmp(&b.file))
+            .then_with(|| a.line.cmp(&b.line))
+            .then_with(|| a.column.cmp(&b.column))
+    });
+    let text = |l: &crate::L| l.get(lang).trim().to_string();
+    let findings: Vec<schema::Finding> = ordered
         .iter()
         .map(|f| {
-            let rule = rules.get(&f.rule_id);
-            json!({
-                "rule_id": f.rule_id,
-                "severity": f.severity,
-                "confidence": rule.map(|r| r.rule.confidence),
-                "category": rule.map(|r| r.rule.category.clone()),
-                "title": finding_title(rules, f, lang),
-                "file": f.file,
-                "line": f.line,
-                "column": f.column,
-                "snippet": f.snippet,
-                "evidence": f.evidence.as_ref().map(|e| e.get(lang).to_string()),
-                "client_exposed": f.client_exposed,
-                "explain": rule.map(|r| r.rule.explain.get(lang).trim().to_string()),
-                "attack": rule.map(|r| r.rule.attack.get(lang).trim().to_string()),
-                "fix": rule.map(|r| r.rule.fix.get(lang).trim().to_string()),
-                "autofix": rule.and_then(|r| r.rule.autofix.clone()),
-                "fingerprint": f.fingerprint,
-            })
+            let rule = rules.get(&f.rule_id).map(|r| &r.rule);
+            schema::Finding {
+                fingerprint: f.fingerprint.clone(),
+                rule_id: f.rule_id.clone(),
+                severity: sev(f.severity),
+                confidence: match rule.map(|r| r.confidence).unwrap_or_default() {
+                    Confidence::Low => schema::Confidence::Low,
+                    Confidence::Medium => schema::Confidence::Medium,
+                    Confidence::High => schema::Confidence::High,
+                },
+                category: cat(report.category_of(&f.rule_id)),
+                title: finding_title(rules, f, lang),
+                file: f.file.clone(),
+                line: f.line as u64,
+                column: f.column as u64,
+                snippet: f
+                    .snippet
+                    .iter()
+                    .map(|s| schema::SnippetLine {
+                        line: s.line as u64,
+                        text: s.text.clone(),
+                        highlight: s.highlight,
+                    })
+                    .collect(),
+                evidence: f.evidence.as_ref().map(|e| e.get(lang).to_string()),
+                client_exposed: f.client_exposed,
+                explain: rule.map(|r| text(&r.explain)).unwrap_or_default(),
+                attack: rule.map(|r| text(&r.attack)).unwrap_or_default(),
+                fix: rule.map(|r| text(&r.fix)).unwrap_or_default(),
+                autofix: rule.and_then(|r| r.autofix.clone()),
+                references: rule.map(|r| r.references.clone()).unwrap_or_default(),
+            }
         })
         .collect();
-    let summary: serde_json::Map<String, Value> = Severity::ALL_DESC
+    let groups: Vec<schema::Group> = report
+        .groups()
         .iter()
-        .map(|s| (s.as_str().to_string(), json!(report.count(*s))))
+        .map(|g| schema::Group {
+            rule_id: g.rule_id.to_string(),
+            severity: sev(g.severity),
+            category: cat(report.category_of(g.rule_id)),
+            title: rules
+                .get(g.rule_id)
+                .map(|r| r.rule.title.get(lang).to_string())
+                .unwrap_or_else(|| g.rule_id.to_string()),
+            count: g.findings.len() as u64,
+            fingerprints: g.findings.iter().map(|f| f.fingerprint.clone()).collect(),
+        })
         .collect();
-    json!({
-        "tool": "lockpick",
-        "version": crate::VERSION,
-        "root": report.root,
-        "files_scanned": report.files_scanned,
-        "rules_run": report.rules_run,
-        "duration_ms": report.duration_ms,
-        "summary": summary,
-        "findings": findings,
-    })
+    let by = |s| report.count(s) as u64;
+    let summary = schema::Summary {
+        findings: findings.len() as u64,
+        groups: groups.len() as u64,
+        by_severity: schema::BySeverity {
+            critical: by(Severity::Critical),
+            high: by(Severity::High),
+            medium: by(Severity::Medium),
+            low: by(Severity::Low),
+            info: by(Severity::Info),
+        },
+        fixable: findings.iter().filter(|f| f.autofix.is_some()).count() as u64,
+    };
+    let card = report.scorecard();
+    let score = match (card.overall, card.grade) {
+        (Some(overall), Some(grade)) => Some(schema::Score {
+            overall,
+            grade: grade.to_string(),
+            categories: card
+                .categories
+                .iter()
+                .map(|c| schema::CategoryScore {
+                    id: cat(c.category),
+                    score: c.score,
+                    tenths: c.tenths,
+                    grade: c.grade.to_string(),
+                    findings: c.findings as u64,
+                    worst: c.worst.map(sev),
+                })
+                .collect(),
+        }),
+        _ => None,
+    };
+    // Reports saved before v0.2 carry no project info: they were projects.
+    let project = report.project.clone().unwrap_or(crate::model::ProjectInfo {
+        detected: true,
+        markers: Vec::new(),
+    });
+    let s = &report.stats;
+    schema::Report {
+        schema: schema::SCHEMA_ID.to_string(),
+        tool: schema::Tool {
+            name: "lockpick".to_string(),
+            version: crate::VERSION.to_string(),
+            rules: rules_digest(rules),
+        },
+        lang: lang.to_string(),
+        root: report.root.replace('\\', "/"),
+        status: if report.is_project() {
+            schema::Status::Ok
+        } else {
+            schema::Status::Empty
+        },
+        project: schema::Project {
+            detected: project.detected,
+            markers: project.markers,
+        },
+        stats: schema::Stats {
+            files_scanned: report.files_scanned as u64,
+            files_skipped: report.skipped.len() as u64,
+            rules_run: report.rules_run as u64,
+            duration_ms: u64::try_from(report.duration_ms).unwrap_or(u64::MAX),
+            sql_files: s.sql_files as u64,
+            tables: s.tables as u64,
+            packages: s.packages as u64,
+            secret_rules: s.secret_rules as u64,
+            code_rules: s.code_rules as u64,
+        },
+        skipped: report
+            .skipped
+            .iter()
+            .map(|k| schema::Skipped {
+                path: k.path.clone(),
+                reason: skip_reason(k.reason),
+            })
+            .collect(),
+        score,
+        summary,
+        groups,
+        findings,
+    }
+}
+
+/// [`to_report`] as JSON, for `--format json` and integrations.
+pub fn to_json(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
+    serde_json::to_value(to_report(report, rules, lang)).expect("the report serializes")
 }
 
 fn level(s: Severity) -> &'static str {
@@ -126,7 +289,7 @@ pub fn to_sarif(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
                         "region": { "startLine": f.line, "startColumn": f.column },
                     }
                 }],
-                "partialFingerprints": { "lockpick/v1": f.fingerprint },
+                "partialFingerprints": { "lockpick/v2": f.fingerprint },
                 "properties": { "security-severity": f.severity.score() },
             })
         })
@@ -146,4 +309,94 @@ pub fn to_sarif(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
             "results": results,
         }]
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::scan::{scan, ScanOptions};
+    use std::path::{Path, PathBuf};
+
+    fn example(name: &str) -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../examples")
+            .join(name)
+    }
+
+    fn report_of(dir: &Path, lang: Lang) -> schema::Report {
+        let r = scan(dir, &ScanOptions::default()).unwrap();
+        let mut out = to_report(&r, crate::rule::builtin_rules(), lang);
+        out.redact_root();
+        out.stats.duration_ms = 0;
+        out
+    }
+
+    /// `LOCKPICK_BLESS=1 cargo test -p lockpick-engine output::` writes the
+    /// compatibility fixtures of the schema crate from the example apps.
+    /// They are never rewritten after a release: old reports must keep reading.
+    #[test]
+    fn report_v1_is_consistent_and_deterministic() {
+        let fixtures =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join("../report-schema/tests/fixtures");
+        for (name, lang) in [
+            ("next-supabase-vulnerable", Lang::Pt),
+            ("vite-firebase-vulnerable", Lang::En),
+            ("next-supabase-safe", Lang::En),
+        ] {
+            let a = report_of(&example(name), lang);
+            a.check().unwrap_or_else(|e| panic!("{name}: {e}"));
+            assert_eq!(a.status, schema::Status::Ok);
+            assert!(a.score.is_some());
+            let b = report_of(&example(name), lang);
+            assert_eq!(
+                serde_json::to_string(&a).unwrap(),
+                serde_json::to_string(&b).unwrap(),
+                "{name}: same scan, different report"
+            );
+            for f in &a.findings {
+                assert_eq!(f.fingerprint.len(), 32);
+                assert!(!f.explain.is_empty() && !f.title.is_empty());
+            }
+            if std::env::var_os("LOCKPICK_BLESS").is_some() {
+                let text = serde_json::to_string_pretty(&a).unwrap() + "\n";
+                std::fs::write(fixtures.join(format!("{name}.json")), text).unwrap();
+            }
+        }
+        let vuln = report_of(&example("next-supabase-vulnerable"), Lang::En);
+        assert!(vuln.summary.by_severity.critical > 0);
+        assert!(vuln.summary.fixable > 0);
+        assert!(vuln.summary.groups < vuln.summary.findings);
+        let v = serde_json::to_value(&vuln).unwrap();
+        assert_eq!(v["schema"], "lockpick.report.v1");
+        assert_eq!(v["tool"]["rules"], crate::rule::builtin_rules_digest());
+    }
+
+    #[test]
+    fn empty_folder_has_no_score() {
+        let tmp = tempfile::tempdir().unwrap();
+        let r = report_of(tmp.path(), Lang::En);
+        r.check().unwrap();
+        assert_eq!(r.status, schema::Status::Empty);
+        assert_eq!(r.score, None);
+        let v = serde_json::to_value(&r).unwrap();
+        assert!(v["score"].is_null());
+        if std::env::var_os("LOCKPICK_BLESS").is_some() {
+            let fixtures =
+                Path::new(env!("CARGO_MANIFEST_DIR")).join("../report-schema/tests/fixtures");
+            let text = serde_json::to_string_pretty(&r).unwrap() + "\n";
+            std::fs::write(fixtures.join("empty-folder.json"), text).unwrap();
+        }
+    }
+
+    #[test]
+    fn sarif_uses_the_stable_fingerprint() {
+        let r = scan(
+            &example("next-supabase-vulnerable"),
+            &ScanOptions::default(),
+        )
+        .unwrap();
+        let s = to_sarif(&r, crate::rule::builtin_rules(), Lang::En);
+        let fp = &s["runs"][0]["results"][0]["partialFingerprints"]["lockpick/v2"];
+        assert_eq!(fp.as_str().map(str::len), Some(32));
+    }
 }

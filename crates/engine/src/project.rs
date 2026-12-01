@@ -4,6 +4,7 @@
 
 use crate::builtin::boundary;
 use crate::lang::Grammar;
+use crate::model::{ProjectInfo, SkipReason, Skipped};
 use anyhow::{Context, Result};
 use ignore::WalkBuilder;
 use rayon::prelude::*;
@@ -68,6 +69,9 @@ pub struct SourceFile {
     pub client: bool,
     /// Tracked by git, or not ignored by `.gitignore` (so it gets committed).
     pub committed: bool,
+    /// The bytes on disk are not valid UTF-8: `content` has replacement
+    /// characters, so it is scanned but never rewritten by a fixer.
+    pub lossy: bool,
     line_starts: Vec<usize>,
 }
 
@@ -94,6 +98,7 @@ impl SourceFile {
             in_bundle,
             client,
             committed,
+            lossy: false,
             line_starts,
         }
     }
@@ -200,10 +205,16 @@ fn in_vite_src(rel: &str, vite_roots: &[String]) -> bool {
 }
 
 pub struct Project {
+    /// Canonical path. On Windows that is a verbatim (`\\?\`) path, so
+    /// files past the 260-character limit are read like any other (M-Q3).
     pub root: PathBuf,
     pub files: Vec<SourceFile>,
     /// Served folders (public/, dist/, ...) that contain a `.git` folder.
     pub served_git_dirs: Vec<String>,
+    /// Files that could not be read, sorted by path.
+    pub skipped: Vec<Skipped>,
+    /// Whether this looks like a project at all (M-Q2).
+    pub info: ProjectInfo,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -226,7 +237,103 @@ fn rel_of(root: &Path, p: &Path) -> Option<String> {
     (!s.is_empty()).then_some(s)
 }
 
+/// Like [`rel_of`], but `None` when a component is not valid Unicode: such a
+/// path cannot be reported exactly, and a fixer must never write to a lossy
+/// name (it would create a different file).
+fn exact_rel_of(root: &Path, p: &Path) -> Option<String> {
+    let r = p.strip_prefix(root).ok()?;
+    if r.components().all(|c| c.as_os_str().to_str().is_some()) {
+        rel_of(root, p)
+    } else {
+        None
+    }
+}
+
+/// Files that make a folder a project worth scoring (M-Q2).
+const MANIFESTS: &[&str] = &[
+    "package.json",
+    "deno.json",
+    "deno.jsonc",
+    "firebase.json",
+    "firestore.rules",
+    "storage.rules",
+    "database.rules.json",
+    "vercel.json",
+    "netlify.toml",
+    "wrangler.toml",
+    "wrangler.json",
+    "requirements.txt",
+    "pyproject.toml",
+];
+
+fn project_info(files: &[SourceFile]) -> ProjectInfo {
+    let mut markers: Vec<String> = files
+        .iter()
+        .filter(|f| {
+            MANIFESTS.contains(&f.name())
+                || f.rel == "supabase/config.toml"
+                || f.rel.ends_with("/supabase/config.toml")
+        })
+        .map(|f| f.rel.clone())
+        .collect();
+    if markers.is_empty() {
+        // No manifest: any code, SQL or env file is still something to check.
+        markers.extend(
+            files
+                .iter()
+                .filter(|f| {
+                    matches!(
+                        f.kind,
+                        FileKind::Code | FileKind::Sql | FileKind::Env | FileKind::EnvExample
+                    )
+                })
+                .map(|f| f.rel.clone()),
+        );
+    }
+    markers.truncate(8);
+    ProjectInfo {
+        detected: !markers.is_empty(),
+        markers,
+    }
+}
+
+/// Maps an I/O error to why the file was skipped.
+fn skip_reason(e: &std::io::Error) -> SkipReason {
+    // ERROR_FILENAME_EXCED_RANGE on Windows; ENAMETOOLONG on Linux (36) and
+    // macOS (63).
+    let too_long = if cfg!(windows) {
+        e.raw_os_error() == Some(206)
+    } else {
+        matches!(e.raw_os_error(), Some(36) | Some(63))
+    };
+    if too_long {
+        SkipReason::PathTooLong
+    } else {
+        SkipReason::Unreadable
+    }
+}
+
+fn walk_error_path(err: &ignore::Error) -> Option<&Path> {
+    match err {
+        ignore::Error::WithPath { path, .. } => Some(path),
+        ignore::Error::WithDepth { err, .. } | ignore::Error::WithLineNumber { err, .. } => {
+            walk_error_path(err)
+        }
+        ignore::Error::Loop { child, .. } => Some(child),
+        _ => None,
+    }
+}
+
 fn walk(root: &Path, respect_gitignore: bool) -> Vec<PathBuf> {
+    walk_reporting(root, respect_gitignore, &mut Vec::new())
+}
+
+/// Walks the folder; entries the walk cannot open go to `skipped`.
+fn walk_reporting(
+    root: &Path,
+    respect_gitignore: bool,
+    skipped: &mut Vec<Skipped>,
+) -> Vec<PathBuf> {
     let mut out = Vec::new();
     let walker = WalkBuilder::new(root)
         .hidden(false)
@@ -245,31 +352,60 @@ fn walk(root: &Path, respect_gitignore: bool) -> Vec<PathBuf> {
                     || name == "cache" && e.path().parent().is_some_and(|p| p.ends_with(".next"))))
         })
         .build();
-    for e in walker.flatten() {
-        if e.file_type().is_some_and(|t| t.is_file()) {
-            out.push(e.into_path());
+    for e in walker {
+        match e {
+            Ok(e) if e.file_type().is_some_and(|t| t.is_file()) => out.push(e.into_path()),
+            Ok(_) => {}
+            Err(err) => {
+                let path = walk_error_path(&err)
+                    .and_then(|p| rel_of(root, p))
+                    .unwrap_or_else(|| ".".to_string());
+                let reason = match err.io_error().map(skip_reason) {
+                    Some(SkipReason::PathTooLong) => SkipReason::PathTooLong,
+                    _ => SkipReason::WalkError,
+                };
+                skipped.push(Skipped { path, reason });
+            }
         }
     }
     out
 }
 
-fn read_text(path: &Path) -> Option<String> {
+/// What reading one file gave.
+enum Read {
+    /// Text, and whether invalid UTF-8 was replaced.
+    Text(String, bool),
+    /// Binary (by extension or content): not interesting, not reported.
+    Binary,
+    Skip(SkipReason),
+}
+
+fn read_text(path: &Path) -> Read {
     let ext = path
         .extension()
         .map(|e| e.to_string_lossy().to_ascii_lowercase())
         .unwrap_or_default();
     if BINARY_EXTS.contains(&ext.as_str()) {
-        return None;
+        return Read::Binary;
     }
-    let meta = std::fs::metadata(path).ok()?;
+    let meta = match std::fs::metadata(path) {
+        Ok(m) => m,
+        Err(e) => return Read::Skip(skip_reason(&e)),
+    };
     if meta.len() > MAX_FILE_BYTES {
-        return None;
+        return Read::Skip(SkipReason::TooLarge);
     }
-    let bytes = std::fs::read(path).ok()?;
+    let bytes = match std::fs::read(path) {
+        Ok(b) => b,
+        Err(e) => return Read::Skip(skip_reason(&e)),
+    };
     if bytes[..bytes.len().min(8000)].contains(&0) {
-        return None;
+        return Read::Binary;
     }
-    Some(String::from_utf8_lossy(&bytes).into_owned())
+    match String::from_utf8(bytes) {
+        Ok(s) => Read::Text(s, false),
+        Err(e) => Read::Text(String::from_utf8_lossy(e.as_bytes()).into_owned(), true),
+    }
 }
 
 impl Project {
@@ -279,7 +415,8 @@ impl Project {
             .with_context(|| format!("cannot open folder {}", root.display()))?;
         anyhow::ensure!(root.is_dir(), "{} is not a folder", root.display());
 
-        let all = walk(&root, false);
+        let mut skipped = Vec::new();
+        let all = walk_reporting(&root, false, &mut skipped);
         let not_ignored: HashSet<String> = walk(&root, true)
             .iter()
             .filter_map(|p| rel_of(&root, p))
@@ -290,10 +427,16 @@ impl Project {
             None
         };
 
-        let rels: Vec<(String, PathBuf)> = all
-            .into_iter()
-            .filter_map(|p| rel_of(&root, &p).map(|r| (r, p)))
-            .collect();
+        let mut rels: Vec<(String, PathBuf)> = Vec::with_capacity(all.len());
+        for p in all {
+            match exact_rel_of(&root, &p) {
+                Some(r) => rels.push((r, p)),
+                None => skipped.extend(rel_of(&root, &p).map(|path| Skipped {
+                    path,
+                    reason: SkipReason::NotUtf8Name,
+                })),
+            }
+        }
 
         let vite_roots: Vec<String> = rels
             .iter()
@@ -308,23 +451,36 @@ impl Project {
             })
             .collect();
 
-        let mut files: Vec<SourceFile> = rels
+        let read: Vec<Result<SourceFile, Skipped>> = rels
             .par_iter()
             .filter_map(|(rel, path)| {
-                let content = match opts.overlay.get(rel) {
-                    Some(c) => c.clone(),
-                    None => read_text(path)?,
+                let (content, lossy) = match opts.overlay.get(rel) {
+                    Some(c) => (c.clone(), false),
+                    None => match read_text(path) {
+                        Read::Text(c, lossy) => (c, lossy),
+                        Read::Binary => return None,
+                        Read::Skip(reason) => {
+                            return Some(Err(Skipped {
+                                path: rel.clone(),
+                                reason,
+                            }))
+                        }
+                    },
                 };
                 let committed =
                     tracked.as_ref().is_some_and(|t| t.contains(rel)) || not_ignored.contains(rel);
-                Some(SourceFile::new(
-                    rel.clone(),
-                    content,
-                    committed,
-                    &vite_roots,
-                ))
+                let mut f = SourceFile::new(rel.clone(), content, committed, &vite_roots);
+                f.lossy = lossy;
+                Some(Ok(f))
             })
             .collect();
+        let mut files = Vec::with_capacity(read.len());
+        for r in read {
+            match r {
+                Ok(f) => files.push(f),
+                Err(s) => skipped.push(s),
+            }
+        }
 
         let existing: HashSet<String> = files.iter().map(|f| f.rel.clone()).collect();
         for (rel, content) in &opts.overlay {
@@ -368,11 +524,16 @@ impl Project {
             }
         }
         served_git_dirs.sort();
+        skipped.sort();
+        skipped.dedup();
+        let info = project_info(&files);
 
         Ok(Project {
             root,
             files,
             served_git_dirs,
+            skipped,
+            info,
         })
     }
 

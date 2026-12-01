@@ -3,7 +3,8 @@
 //!
 //! Fixers never touch the disk on their own: they build a [`FixPlan`] (new
 //! file contents). The caller can show the diff, re-scan with the plan as an
-//! overlay to prove the findings close, and only then write it.
+//! overlay to prove the findings close, and only then write it, in one
+//! transaction (see [`tx`]): every file changes, or none does.
 
 use crate::i18n::L;
 use crate::lang::{self, Grammar};
@@ -16,9 +17,13 @@ use crate::secrets;
 use anyhow::{bail, Context, Result};
 use regex::Regex;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
+
+pub mod tx;
+pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Recovered};
 
 #[derive(Debug, Clone)]
 pub struct Patch {
@@ -53,12 +58,42 @@ pub struct Note {
     pub text: L,
 }
 
+/// Two rules rewrote the same lines of a file. The plan is coherent (each
+/// fixer saw the other's result), but one rule's change cannot be taken
+/// without the other's, so the plan is not applied until this is resolved.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Conflict {
+    pub file: String,
+    pub rules: Vec<String>,
+}
+
+/// What a batch fixes: rules, single findings, or both (their union). Both
+/// empty: everything that has an automatic fix.
+#[derive(Debug, Clone, Default)]
+pub struct Selection {
+    pub rules: Vec<String>,
+    pub fingerprints: Vec<String>,
+}
+
+impl Selection {
+    fn wants(&self, f: &Finding) -> bool {
+        (self.rules.is_empty() && self.fingerprints.is_empty())
+            || self
+                .rules
+                .iter()
+                .any(|r| r.eq_ignore_ascii_case(&f.rule_id))
+            || self.fingerprints.contains(&f.fingerprint)
+    }
+}
+
 #[derive(Debug, Default)]
 pub struct FixPlan {
+    /// One per file, sorted by path.
     pub patches: Vec<Patch>,
     pub notes: Vec<Note>,
     /// Fingerprints of the findings the plan addresses.
     pub targeted: Vec<String>,
+    pub conflicts: Vec<Conflict>,
 }
 
 impl FixPlan {
@@ -73,39 +108,79 @@ impl FixPlan {
             .collect()
     }
 
-    /// Checks that every patch can be written: the path stays inside the
-    /// project with no symlink or junction on the way, and the file on disk
-    /// is still what the plan was made from.
+    /// One token for the whole plan: a hash of every patch's file, content
+    /// before and content after. The user approves a token; applying with
+    /// it fails if the plan changed in between.
+    pub fn token(&self) -> String {
+        let mut h = Sha256::new();
+        h.update(b"lockpick-fix-v1");
+        for p in &self.patches {
+            h.update([0]);
+            h.update(p.file.as_bytes());
+            match &p.before {
+                Some(b) => {
+                    h.update([0, 1]);
+                    h.update(b.as_bytes());
+                }
+                None => h.update([0, 2]),
+            }
+            h.update([0]);
+            h.update(p.after.as_bytes());
+        }
+        h.finalize()[..16]
+            .iter()
+            .map(|b| format!("{b:02x}"))
+            .collect()
+    }
+
+    /// Checks that every patch can be written: no conflict, the path stays
+    /// inside the project with no symlink or junction on the way, the file
+    /// is UTF-8 text, and it is still byte for byte what the plan was made
+    /// from.
     pub fn check(&self, root: &Path) -> Result<()> {
+        if let Some(c) = self.conflicts.first() {
+            bail!(
+                "{}: the fixes of {} change the same lines; fix one rule at a time",
+                c.file,
+                c.rules.join(" and ")
+            );
+        }
         for p in &self.patches {
             safe_fs::check(root, &p.file)?;
-            let now = safe_fs::read(root, &p.file)?;
-            if now != p.before {
+            let now = safe_fs::read_bytes(root, &p.file)?;
+            if now
+                .as_deref()
+                .is_some_and(|b| std::str::from_utf8(b).is_err())
+            {
+                bail!(
+                    "{} is not UTF-8 text, so Lockpick will not rewrite it; fix it by hand",
+                    p.file
+                );
+            }
+            if now.as_deref() != p.before.as_deref().map(str::as_bytes) {
                 bail!("{} changed since the fix was planned; run it again", p.file);
             }
         }
         Ok(())
     }
 
-    /// Writes every patch to disk, after [`FixPlan::check`]. No backup: see
-    /// [`FixPlan::apply_with_backup`].
+    /// Writes every patch in one transaction ([`FixPlan::apply_tx`]). No
+    /// backup: see [`FixPlan::apply_with_backup`].
     pub fn apply(&self, root: &Path) -> Result<()> {
-        self.check(root)?;
-        for p in &self.patches {
-            safe_fs::write(root, &p.file, &p.after)?;
-        }
-        Ok(())
+        self.apply_tx(root, &ApplyOptions::default(), &|_| {})
+            .map(|_| ())
     }
 
-    /// Saves what is on disk to `.lockpick/backups/<id>.json`, then writes the
-    /// patches. Returns the backup id; [`undo`] puts the files back.
+    /// Like [`FixPlan::apply`], saving what is on disk to
+    /// `.lockpick/backups/<id>.json` first. Returns the backup id; [`undo`]
+    /// puts the files back.
     pub fn apply_with_backup(&self, root: &Path) -> Result<String> {
-        self.check(root)?;
-        let id = save_backup(root, self)?;
-        for p in &self.patches {
-            safe_fs::write(root, &p.file, &p.after)?;
-        }
-        Ok(id)
+        let opts = ApplyOptions {
+            backup: true,
+            ..Default::default()
+        };
+        let applied = self.apply_tx(root, &opts, &|_| {})?;
+        Ok(applied.backup_id.unwrap_or_default())
     }
 }
 
@@ -128,7 +203,7 @@ struct Backup {
     undone: bool,
 }
 
-fn save_backup(root: &Path, plan: &FixPlan) -> Result<String> {
+pub(crate) fn save_backup(root: &Path, plan: &FixPlan) -> Result<String> {
     // Backups hold the original files, secrets included: keep them out of git.
     if safe_fs::read(root, ".lockpick/.gitignore")?.is_none() {
         safe_fs::write(
@@ -243,6 +318,10 @@ pub struct Verification {
 struct Work<'a> {
     project: &'a Project,
     files: BTreeMap<String, (Option<String>, String, BTreeSet<String>)>,
+    /// Per file, the lines (of its current text) each rule changed.
+    touched: BTreeMap<String, BTreeMap<String, BTreeSet<usize>>>,
+    /// Per file, rules that changed the same lines.
+    conflicts: BTreeMap<String, BTreeSet<String>>,
 }
 
 impl<'a> Work<'a> {
@@ -254,6 +333,8 @@ impl<'a> Work<'a> {
     }
 
     fn set(&mut self, rel: &str, content: String, rule: &str) {
+        let prev = self.get(rel).unwrap_or_default();
+        self.track(rel, &prev, &content, rule);
         let original = self.project.file(rel).map(|f| f.content.clone());
         let entry = self
             .files
@@ -261,6 +342,52 @@ impl<'a> Work<'a> {
             .or_insert_with(|| (original, String::new(), BTreeSet::new()));
         entry.1 = content;
         entry.2.insert(rule.to_string());
+    }
+
+    /// Records which lines `rule` changed going from `prev` to `next`, and a
+    /// conflict when it rewrote lines another rule had changed.
+    fn track(&mut self, rel: &str, prev: &str, next: &str, rule: &str) {
+        let diff = similar::TextDiff::from_lines(prev, next);
+        let ops = diff.ops();
+        let marks = self.touched.entry(rel.to_string()).or_default();
+        let mut clashed = Vec::new();
+        for (other, lines) in marks.iter_mut() {
+            let mut kept = BTreeSet::new();
+            for &l in lines.iter() {
+                let moved = ops.iter().find_map(|op| match *op {
+                    similar::DiffOp::Equal {
+                        old_index,
+                        new_index,
+                        len,
+                    } if (old_index..old_index + len).contains(&l) => {
+                        Some(new_index + l - old_index)
+                    }
+                    _ => None,
+                });
+                match moved {
+                    Some(n) => {
+                        kept.insert(n);
+                    }
+                    None if other != rule => clashed.push(other.clone()),
+                    None => {}
+                }
+            }
+            *lines = kept;
+        }
+        let mine = marks.entry(rule.to_string()).or_default();
+        for op in ops {
+            if matches!(
+                op.tag(),
+                similar::DiffTag::Insert | similar::DiffTag::Replace
+            ) {
+                mine.extend(op.new_range());
+            }
+        }
+        if !clashed.is_empty() {
+            let c = self.conflicts.entry(rel.to_string()).or_default();
+            c.extend(clashed);
+            c.insert(rule.to_string());
+        }
     }
 
     /// Adds `NAME=` to `.env.example` next to the nearest package.json.
@@ -315,23 +442,28 @@ pub fn fixable_rules() -> Vec<&'static str> {
 
 /// Builds patches for the findings in `report` (optionally only some rules).
 pub fn plan(root: &Path, report: &Report, only_rules: &[String]) -> Result<FixPlan> {
+    let sel = Selection {
+        rules: only_rules.to_vec(),
+        fingerprints: Vec::new(),
+    };
+    plan_selection(root, report, &sel)
+}
+
+/// Builds one plan for a batch: several rules, hand-picked findings, or both.
+pub fn plan_selection(root: &Path, report: &Report, sel: &Selection) -> Result<FixPlan> {
     let project = Project::load(root, &LoadOptions::default())?;
     let mut work = Work {
         project: &project,
         files: BTreeMap::new(),
+        touched: BTreeMap::new(),
+        conflicts: BTreeMap::new(),
     };
     let mut notes = Vec::new();
     let mut targeted = Vec::new();
     let rules = builtin_rules();
 
-    let wanted = |f: &&Finding| {
-        only_rules.is_empty()
-            || only_rules
-                .iter()
-                .any(|r| r.eq_ignore_ascii_case(&f.rule_id))
-    };
     let mut by_fixer: BTreeMap<&str, Vec<&Finding>> = BTreeMap::new();
-    for f in report.findings.iter().filter(wanted) {
+    for f in report.findings.iter().filter(|f| sel.wants(f)) {
         if let Some(fixer) = rules
             .get(&f.rule_id)
             .and_then(|r| r.rule.autofix.as_deref())
@@ -354,6 +486,14 @@ pub fn plan(root: &Path, report: &Report, only_rules: &[String]) -> Result<FixPl
         enable_rls(&mut work, fs, &mut notes, &mut targeted);
     }
 
+    let conflicts = work
+        .conflicts
+        .iter()
+        .map(|(file, rules)| Conflict {
+            file: file.clone(),
+            rules: rules.iter().cloned().collect(),
+        })
+        .collect();
     let patches = work
         .files
         .into_iter()
@@ -372,6 +512,7 @@ pub fn plan(root: &Path, report: &Report, only_rules: &[String]) -> Result<FixPl
         patches,
         notes,
         targeted,
+        conflicts,
     })
 }
 
@@ -874,6 +1015,56 @@ mod tests {
             k("\u{feff}a\r\n", "\u{feff}a\r\nB=\n"),
             "\u{feff}a\r\nB=\r\n"
         );
+    }
+
+    #[test]
+    fn two_rules_on_the_same_lines_conflict() {
+        let tmp = tempfile::tempdir().unwrap();
+        std::fs::write(tmp.path().join("x.ts"), "a\nb\nc\n").unwrap();
+        let project = Project::load(tmp.path(), &LoadOptions::default()).unwrap();
+        let mut work = Work {
+            project: &project,
+            files: BTreeMap::new(),
+            touched: BTreeMap::new(),
+            conflicts: BTreeMap::new(),
+        };
+        work.set("x.ts", "a\nB\nc\n".into(), "LP-A-001");
+        // Another line, and lines inserted above: no conflict.
+        work.set("x.ts", "a\nB\nC\n".into(), "LP-B-001");
+        work.set("x.ts", "top\na\nB\nC\n".into(), "LP-C-001");
+        // The same rule again on its own line: still fine.
+        work.set("x.ts", "top\na\nB2\nC\n".into(), "LP-A-001");
+        assert!(work.conflicts.is_empty());
+        // A third rule rewrites the line LP-A-001 changed.
+        work.set("x.ts", "top\na\nBB\nC\n".into(), "LP-D-001");
+        let c = &work.conflicts["x.ts"];
+        assert_eq!(c.iter().collect::<Vec<_>>(), ["LP-A-001", "LP-D-001"]);
+    }
+
+    #[test]
+    fn selection_takes_rules_and_findings() {
+        let f = |rule: &str, fp: &str| Finding {
+            rule_id: rule.into(),
+            severity: crate::Severity::High,
+            file: "a".into(),
+            line: 1,
+            column: 1,
+            snippet: Vec::new(),
+            message: None,
+            evidence: None,
+            client_exposed: false,
+            fingerprint: fp.into(),
+            meta: BTreeMap::new(),
+        };
+        let all = Selection::default();
+        assert!(all.wants(&f("LP-X-001", "1")));
+        let sel = Selection {
+            rules: vec!["lp-x-001".into()],
+            fingerprints: vec!["9".into()],
+        };
+        assert!(sel.wants(&f("LP-X-001", "1")));
+        assert!(sel.wants(&f("LP-Y-001", "9")));
+        assert!(!sel.wants(&f("LP-Y-001", "1")));
     }
 
     #[test]

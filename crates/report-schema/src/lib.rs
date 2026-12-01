@@ -1,0 +1,419 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! # Lockpick report, `lockpick.report.v1`
+//!
+//! The JSON document a scan produces: the same contract for the CLI, the
+//! desktop app, the GitHub Action and the cloud (ADR 0001, section 1).
+//!
+//! Inside v1 every change is additive: a new field is optional or has a
+//! default, and readers ignore fields they do not know (no type here uses
+//! `deny_unknown_fields`). An enum value a reader does not know (a new
+//! category, a new skip reason) reads as `other`.
+//!
+//! ```
+//! let text = r#"{"schema":"lockpick.report.v1","tool":{"name":"lockpick","version":"0.2.0","rules":"9f2c"},
+//!   "lang":"en","root":".","status":"empty","project":{"detected":false,"markers":[]},
+//!   "stats":{"files_scanned":0,"files_skipped":0,"rules_run":24,"duration_ms":3},
+//!   "score":null,"summary":{"findings":0,"groups":0,
+//!   "by_severity":{"critical":0,"high":0,"medium":0,"low":0,"info":0},"fixable":0}}"#;
+//! let report: lockpick_report_schema::Report = serde_json::from_str(text).unwrap();
+//! report.check().unwrap();
+//! assert!(report.score.is_none());
+//! ```
+
+use serde::{Deserialize, Serialize};
+
+/// Value of [`Report::schema`].
+pub const SCHEMA_ID: &str = "lockpick.report.v1";
+
+/// Where the JSON Schema of this version is published.
+pub const SCHEMA_URL: &str = "https://getlockpick.com/schema/report.v1.json";
+
+/// The JSON Schema (draft 2020-12) of this version, as published.
+pub const JSON_SCHEMA: &str = include_str!("../schema/report.v1.json");
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[cfg_attr(test, schemars(title = "Lockpick report v1"))]
+pub struct Report {
+    /// Always `lockpick.report.v1`.
+    pub schema: String,
+    pub tool: Tool,
+    /// Language of the texts (`title`, `explain`, ...): `en` or `pt`.
+    pub lang: String,
+    /// The scanned folder as the user gave it, with `/` separators. The only
+    /// absolute path in the report: anything published off the machine uses
+    /// `.` instead (see [`Report::redact_root`]).
+    pub root: String,
+    pub status: Status,
+    pub project: Project,
+    pub stats: Stats,
+    /// Files the scan could not look at, and why.
+    #[serde(default)]
+    pub skipped: Vec<Skipped>,
+    /// `null` when `status` is `empty`: a folder with no project gets no grade.
+    pub score: Option<Score>,
+    /// Every count shown anywhere comes from here.
+    pub summary: Summary,
+    /// Findings grouped by rule, worst first.
+    #[serde(default)]
+    pub groups: Vec<Group>,
+    /// Ordered by severity (worst first), rule, file, line, column.
+    #[serde(default)]
+    pub findings: Vec<Finding>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Tool {
+    /// `lockpick`.
+    pub name: String,
+    /// Engine version.
+    pub version: String,
+    /// Digest of the rule set that ran.
+    pub rules: String,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum Status {
+    /// A project was scanned.
+    Ok,
+    /// Nothing to scan: no project markers, no score.
+    Empty,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Project {
+    pub detected: bool,
+    /// Why the folder looks like a project (`package.json`, `supabase/config.toml`, ...).
+    #[serde(default)]
+    pub markers: Vec<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Stats {
+    pub files_scanned: u64,
+    pub files_skipped: u64,
+    pub rules_run: u64,
+    pub duration_ms: u64,
+    #[serde(default)]
+    pub sql_files: u64,
+    #[serde(default)]
+    pub tables: u64,
+    #[serde(default)]
+    pub packages: u64,
+    #[serde(default)]
+    pub secret_rules: u64,
+    #[serde(default)]
+    pub code_rules: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Skipped {
+    /// Relative path with `/` separators.
+    pub path: String,
+    pub reason: SkipReason,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum SkipReason {
+    TooLarge,
+    NotUtf8Name,
+    Unreadable,
+    PathTooLong,
+    WalkError,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Score {
+    /// 0-100: weighted mean of the categories, capped at the worst one + 25.
+    pub overall: u32,
+    /// `A+`, `A`, `B`, `C`, `D` or `F`.
+    pub grade: String,
+    /// Categories with at least one rule that ran, in fixed order.
+    pub categories: Vec<CategoryScore>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct CategoryScore {
+    pub id: Category,
+    /// 0-100.
+    pub score: u32,
+    /// The same score in tenths (0-1000): it still moves when `score` does not.
+    pub tenths: u32,
+    pub grade: String,
+    /// Findings in this category.
+    pub findings: u64,
+    /// Worst severity in this category, `null` when it has no findings.
+    pub worst: Option<Severity>,
+}
+
+/// Score categories, in report order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum Category {
+    /// Row Level Security, policies, database and storage rules.
+    Data,
+    Secrets,
+    /// Routes and authentication.
+    Auth,
+    Payments,
+    Dependencies,
+    Config,
+    /// AI keys and routes that run up a bill.
+    AiCost,
+    /// Personal data (LGPD).
+    Privacy,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Severity {
+    Info,
+    Low,
+    Medium,
+    High,
+    Critical,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "lowercase")]
+pub enum Confidence {
+    Low,
+    Medium,
+    High,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Summary {
+    /// Locations (= `findings.length`).
+    pub findings: u64,
+    /// Distinct problems (= `groups.length`).
+    pub groups: u64,
+    /// Sums to `findings`.
+    pub by_severity: BySeverity,
+    /// Locations with an automatic fix.
+    pub fixable: u64,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct BySeverity {
+    pub critical: u64,
+    pub high: u64,
+    pub medium: u64,
+    pub low: u64,
+    pub info: u64,
+}
+
+impl BySeverity {
+    pub fn get(&self, s: Severity) -> u64 {
+        match s {
+            Severity::Critical => self.critical,
+            Severity::High => self.high,
+            Severity::Medium => self.medium,
+            Severity::Low => self.low,
+            Severity::Info => self.info,
+        }
+    }
+
+    pub fn total(&self) -> u64 {
+        self.critical + self.high + self.medium + self.low + self.info
+    }
+}
+
+/// The findings of one rule.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Group {
+    pub rule_id: String,
+    /// Worst severity among its findings.
+    pub severity: Severity,
+    pub category: Category,
+    /// The rule's title.
+    pub title: String,
+    pub count: u64,
+    /// Its findings, in report order.
+    pub fingerprints: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Finding {
+    /// 32 hex digits. Stable across edits elsewhere in the file: it does not
+    /// depend on line, column, severity, message or engine version.
+    pub fingerprint: String,
+    pub rule_id: String,
+    pub severity: Severity,
+    pub confidence: Confidence,
+    pub category: Category,
+    /// The rule's title plus this finding's own detail.
+    pub title: String,
+    /// Relative path with `/` separators.
+    pub file: String,
+    /// 1-based.
+    pub line: u64,
+    /// 1-based.
+    pub column: u64,
+    /// The code that triggered the rule, secrets masked.
+    #[serde(default)]
+    pub snippet: Vec<SnippetLine>,
+    /// What an attacker can do with this, concretely.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub evidence: Option<String>,
+    /// True when the code ships to every visitor's browser.
+    pub client_exposed: bool,
+    pub explain: String,
+    pub attack: String,
+    pub fix: String,
+    /// Name of the automatic fix, when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub autofix: Option<String>,
+    #[serde(default)]
+    pub references: Vec<String>,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct SnippetLine {
+    pub line: u64,
+    pub text: String,
+    pub highlight: bool,
+}
+
+impl Report {
+    /// Replaces the absolute root with `.`, for reports that leave the machine.
+    pub fn redact_root(&mut self) {
+        self.root = ".".to_string();
+    }
+
+    /// Checks what the types cannot: the schema id and that every count in
+    /// `summary` and `groups` agrees with `findings` (one count, C1).
+    pub fn check(&self) -> Result<(), String> {
+        if self.schema != SCHEMA_ID {
+            return Err(format!("not a {SCHEMA_ID} report: {:?}", self.schema));
+        }
+        let n = self.findings.len() as u64;
+        let s = &self.summary;
+        if s.findings != n {
+            return Err(format!("summary.findings is {}, not {n}", s.findings));
+        }
+        if s.by_severity.total() != n {
+            return Err(format!(
+                "summary.by_severity sums to {}, not {n}",
+                s.by_severity.total()
+            ));
+        }
+        for sev in [
+            Severity::Critical,
+            Severity::High,
+            Severity::Medium,
+            Severity::Low,
+            Severity::Info,
+        ] {
+            let real = self.findings.iter().filter(|f| f.severity == sev).count() as u64;
+            if s.by_severity.get(sev) != real {
+                return Err(format!(
+                    "summary.by_severity disagrees with findings for {sev:?}"
+                ));
+            }
+        }
+        if s.groups != self.groups.len() as u64 {
+            return Err(format!(
+                "summary.groups is {}, not {}",
+                s.groups,
+                self.groups.len()
+            ));
+        }
+        if s.fixable > n {
+            return Err("summary.fixable is larger than summary.findings".into());
+        }
+        let grouped: u64 = self.groups.iter().map(|g| g.count).sum();
+        if grouped != n {
+            return Err(format!("groups count {grouped} findings, not {n}"));
+        }
+        for g in &self.groups {
+            if g.fingerprints.len() as u64 != g.count {
+                return Err(format!(
+                    "group {} lists {} fingerprints for {} findings",
+                    g.rule_id,
+                    g.fingerprints.len(),
+                    g.count
+                ));
+            }
+        }
+        match (&self.status, &self.score) {
+            (Status::Empty, Some(_)) => return Err("an empty folder has no score".into()),
+            (Status::Ok, None) => return Err("a scanned project needs a score".into()),
+            _ => {}
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The schema the types describe, as published.
+    fn generated() -> String {
+        let mut schema = serde_json::to_value(schemars::schema_for!(Report)).unwrap();
+        let obj = schema.as_object_mut().unwrap();
+        obj.insert("$id".into(), SCHEMA_URL.into());
+        obj.insert(
+            "description".into(),
+            "A Lockpick scan report. Inside v1 every change is additive: readers ignore fields they do not know and read unknown enum values as \"other\".".into(),
+        );
+        let mut text = serde_json::to_string_pretty(&schema).unwrap();
+        text.push('\n');
+        text
+    }
+
+    /// `LOCKPICK_BLESS=1 cargo test -p lockpick-report-schema` rewrites the file.
+    #[test]
+    fn published_schema_matches_the_types() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/schema/report.v1.json");
+        let want = generated();
+        if std::env::var_os("LOCKPICK_BLESS").is_some() {
+            std::fs::write(path, &want).unwrap();
+            return;
+        }
+        assert_eq!(
+            JSON_SCHEMA.replace("\r\n", "\n"),
+            want,
+            "schema/report.v1.json is out of date: run with LOCKPICK_BLESS=1"
+        );
+        let v: serde_json::Value = serde_json::from_str(JSON_SCHEMA).unwrap();
+        assert_eq!(v["$schema"], "https://json-schema.org/draft/2020-12/schema");
+    }
+
+    #[test]
+    fn unknown_fields_and_values_are_read() {
+        let c: Category = serde_json::from_str("\"quantum\"").unwrap();
+        assert_eq!(c, Category::Other);
+        let r: SkipReason = serde_json::from_str("\"cosmic-ray\"").unwrap();
+        assert_eq!(r, SkipReason::Other);
+        let t: Tool =
+            serde_json::from_str(r#"{"name":"lockpick","version":"9","rules":"x","new":1}"#)
+                .unwrap();
+        assert_eq!(t.version, "9");
+    }
+}
