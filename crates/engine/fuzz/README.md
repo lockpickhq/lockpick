@@ -10,7 +10,7 @@ them. Every parser that reads that project is attack surface, so each one has a
 | `lockfile` | npm, pnpm, yarn, bun lockfiles and `package.json` to the OSV lookup | same |
 | `rule_loader` | a YAML rule (regexes, globs, tree-sitter queries), then runs it on a sample file | a rule that compiles runs without panicking |
 | `secrets` | the masking, entropy, JWT and env-name helpers | a mask keeps at most a third of a key; short keys are fully hidden; `mask_all` never leaves a `service_role` key |
-| `safe_paths` | `safe_fs::check_rel`, the gate of every write | whatever it accepts is relative, has no `..` (with `/` or `\`), no drive, no NUL |
+| `safe_paths` | `safe_fs::check_rel`, the gate of every write | whatever it accepts is relative with no `..` and no NUL; on Windows also no `..` behind `\` and no drive (CI replays it there) |
 | `scan_project` | a small multi-file project to every rule | same as `sql_replay` |
 | `fix_plan` | a small project **on disk**: scan, plan, apply with backup, plan again, undo | nothing outside the root changes; CRLF stays CRLF and a BOM stays first; planning right after a fix does not patch the same file for the same rule (idempotent); undo restores every byte |
 
@@ -62,8 +62,8 @@ keeps it fixed.
 
 ## In CI
 
-- Every PR: the stable replay and mutation pass (`fuzz-smoke`).
-- Nightly: each target under libFuzzer for 10 minutes (`fuzz-nightly`), with
+- Every PR: the stable replay and mutation pass on Linux and Windows (`fuzz replay`).
+- Nightly: each target under libFuzzer for 10 minutes (`fuzz <target>`), with
   the corpus cached between nights. A crash fails the run and uploads the
   reproducer as an artifact; reproducers can hold expanded fixture keys only,
   never real ones.

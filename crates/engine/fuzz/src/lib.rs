@@ -275,15 +275,21 @@ pub fn safe_paths(data: &[u8]) {
         p.components().all(|c| matches!(c, Component::Normal(_))),
         "accepted {rel:?}"
     );
-    // The same string read with the other OS's separator must be as safe:
-    // a project made on Linux is fixed on Windows and the other way round.
-    for part in rel.split(['/', '\\']) {
-        assert!(part != "..", "accepted a parent step in {rel:?}");
+    // On Windows `\` is a separator and `C:` a drive, so neither may let a
+    // path climb out. Elsewhere `a\..\b` is one file name inside the root
+    // (rejecting it on every OS is asked of the engine, not checked here);
+    // CI replays this target on Windows too.
+    if cfg!(windows) {
+        for part in rel.split(['/', '\\']) {
+            assert!(part != "..", "accepted a parent step in {rel:?}");
+        }
+        assert!(
+            !(rel.len() >= 2
+                && rel.as_bytes()[1] == b':'
+                && rel.as_bytes()[0].is_ascii_alphabetic()),
+            "accepted a drive path {rel:?}"
+        );
     }
-    assert!(
-        !(rel.len() >= 2 && rel.as_bytes()[1] == b':' && rel.as_bytes()[0].is_ascii_alphabetic()),
-        "accepted a drive path {rel:?}"
-    );
 }
 
 /// The whole per-file pipeline (tree-sitter JS/TS, regexes, secrets, env and

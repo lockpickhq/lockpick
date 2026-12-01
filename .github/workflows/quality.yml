@@ -20,9 +20,14 @@ env:
 
 jobs:
   fuzz-smoke:
-    name: fuzz replay (stable)
+    name: fuzz replay (stable, ${{ matrix.os }})
     if: github.event_name != 'schedule'
-    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Windows too: there `\` and drive letters are path syntax.
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     defaults:
       run:
         working-directory: crates/engine/fuzz
@@ -37,6 +42,7 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --no-default-features --all-targets -- -D warnings
       - name: Corpus replay and mutations
+        shell: bash
         run: cargo test --release --no-default-features
         env:
           LOCKPICK_FUZZ_ITERS: "2000"
@@ -120,13 +126,11 @@ jobs:
         run: |
           npm ci --prefix apps/desktop --no-audit --no-fund
           npm ci --prefix apps/desktop/tests --no-audit --no-fund
-      - name: axe
+      # One run for both projects: one dev server (Vite refuses a second one
+      # for the same project while the first is still shutting down).
+      - name: axe and visual regression
         working-directory: apps/desktop/tests
-        run: npx playwright test --project=a11y
-      - name: Visual regression
-        if: success() || failure()
-        working-directory: apps/desktop/tests
-        run: npx playwright test --project=visual
+        run: npx playwright test
       - uses: actions/upload-artifact@v4
         if: failure()
         with:
