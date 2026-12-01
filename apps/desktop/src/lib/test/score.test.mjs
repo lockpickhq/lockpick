@@ -38,13 +38,17 @@ test("format 1 stack names and rule ids map to categories", () => {
   assert.equal(categoryOf("weird", "LP-ZZZ-001"), "other");
 });
 
-test("the overall score matches the one the engine recorded in the fixture", () => {
+test("the scorecard matches the engine's, when the fixture recorded one", (t) => {
+  // Fixtures recorded before the v0.2 IPC (docs/adr/0002) carry the v0.1 score,
+  // which saturated at 0; those only show the mirror gives a real, rising score.
   const fx = JSON.parse(readFileSync(new URL("../../demo/fixture.json", import.meta.url), "utf8"));
+  const [before, after] = [fx.report, fx.fix.report].map((r) => computeScorecard(r.findings));
+  assert.ok(after.overall > before.overall, "the recorded fix raises the overall score");
+  if (!fx.report.scorecard) return t.skip("fixture predates the v0.2 scorecard: regenerate after #13");
   for (const r of [fx.report, fx.fix.report]) {
     const card = computeScorecard(r.findings);
+    assert.deepEqual(card, r.scorecard, r.scan_id);
     assert.equal(card.overall, r.score, r.scan_id);
-    assert.equal(card.grade, r.grade, r.scan_id);
-    if (r.scorecard) assert.deepEqual(card, r.scorecard);
   }
 });
 
