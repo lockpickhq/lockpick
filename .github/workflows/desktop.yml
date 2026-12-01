@@ -3,9 +3,9 @@ name: Desktop
 on:
   push:
     branches: [main]
-    paths: ["apps/desktop/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
+    paths: ["apps/desktop/**", "packages/tokens/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["apps/desktop/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
+    paths: ["apps/desktop/**", "packages/tokens/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions: {}
@@ -47,6 +47,10 @@ jobs:
       - run: npm run check
         working-directory: apps/desktop
       - run: npm run build
+        working-directory: apps/desktop
+      # The state catalog and the mock engine are for development only.
+      - name: No demo code in the production build
+        run: node src/demo/catalog/assert-not-in-build.mjs
         working-directory: apps/desktop
       - run: cargo fmt --check
         working-directory: apps/desktop/src-tauri

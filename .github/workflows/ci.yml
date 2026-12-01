@@ -139,6 +139,26 @@ jobs:
       - name: Worker API end to end (wrangler dev, local D1)
         run: node scripts/test-worker.mjs
 
+  tokens:
+    name: design tokens
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: packages/tokens
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # No dependencies to install: the generated files in dist/ must match
+      # tokens.json, and the tests check contrast, theme parity and the scale.
+      - run: npm run check
+      - run: npm test
+
   installers:
     name: installers (${{ matrix.os }})
     strategy:

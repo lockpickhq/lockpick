@@ -217,6 +217,10 @@ jobs:
           export SOURCE_DATE_EPOCH
           # shellcheck disable=SC2086 # ARGS is empty or one flag and its value
           npx --no-install tauri build $ARGS
+      # tauri build ran `npm run build`: the dev-only demo must not ship.
+      - name: No demo code in the release build
+        working-directory: apps/desktop
+        run: node src/demo/catalog/assert-not-in-build.mjs
       - name: Rename to the published names
         shell: bash
         run: |
