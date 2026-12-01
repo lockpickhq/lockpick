@@ -1,0 +1,160 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-SUPA-007
+name: postgres-security-definer-without-search-path
+severity: medium
+category: data
+stack: [supabase, postgres]
+cwe: [CWE-426, CWE-269]
+owasp: [A01:2021, A05:2021]
+lgpd: false
+title:
+  en: SECURITY DEFINER function does not pin its search_path
+  pt: Função SECURITY DEFINER sem search_path fixo
+explain:
+  plain:
+    en: >
+      A database function runs with the powers of its owner instead of the
+      person calling it, and it does not say where to look up the tables it
+      uses. Someone who can create objects in the database could slip in a
+      fake table or function and make it run with those powers.
+    pt: >
+      Uma função do banco roda com o poder do dono dela, não de quem chama,
+      e não diz onde procurar as tabelas que usa. Quem consegue criar
+      objetos no banco pode colocar uma tabela ou função falsa no caminho e
+      fazê-la rodar com esse poder.
+  dev:
+    en: >
+      `SECURITY DEFINER` makes the function run as its owner (usually
+      `postgres`, which bypasses RLS). Without `set search_path`, every
+      unqualified name inside it (`profiles`, `now()`, `lower()`) is
+      resolved with the caller's `search_path`, so a schema the caller
+      controls can shadow them. Add `set search_path = ''` and qualify every
+      name (`public.profiles`), or at least pin it to `public, pg_temp`.
+    pt: >
+      `SECURITY DEFINER` faz a função rodar como o dono dela (em geral
+      `postgres`, que ignora RLS). Sem `set search_path`, cada nome sem
+      schema lá dentro (`profiles`, `now()`, `lower()`) é resolvido com o
+      `search_path` de quem chama, então um schema que essa pessoa controla
+      pode tomar o lugar deles. Use `set search_path = ''` e qualifique todo
+      nome (`public.profiles`), ou ao menos fixe `public, pg_temp`.
+  audit:
+    en: >
+      Untrusted search path (CWE-426) leading to privilege escalation
+      (CWE-269), the pattern behind PostgreSQL's own guidance on writing
+      SECURITY DEFINER functions and Supabase's `function_search_path_mutable`
+      lint. Lockpick replays every `create`, `alter` and `drop` of functions
+      and procedures in the SQL files, in migration order, and reports the
+      final state: definer with no `set search_path` clause (a `reset
+      search_path` or `security invoker` later is honored). A `set
+      search_path` inside the body does not count, because it runs after
+      name resolution has begun. Exploitation needs the caller to be able to
+      create objects in a schema on the path (`public` before PostgreSQL 15,
+      or any schema with CREATE granted), which Lockpick does not check;
+      hence medium severity.
+    pt: >
+      Caminho de busca não confiável (CWE-426) que leva a escalada de
+      privilégio (CWE-269), o padrão por trás da orientação do próprio
+      PostgreSQL para funções SECURITY DEFINER e do lint
+      `function_search_path_mutable` do Supabase. O Lockpick reexecuta todo
+      `create`, `alter` e `drop` de funções e procedures nos arquivos SQL,
+      na ordem das migrations, e aponta o estado final: definer sem a
+      cláusula `set search_path` (um `reset search_path` ou `security
+      invoker` posterior é respeitado). Um `set search_path` dentro do corpo
+      não conta, porque roda depois que a resolução de nomes já começou. A
+      exploração exige que quem chama possa criar objetos num schema do
+      caminho (`public` antes do PostgreSQL 15, ou qualquer schema com
+      CREATE liberado), o que o Lockpick não confere; por isso a gravidade é
+      média.
+attack:
+  en: "Creates `pg_temp.lower()` or a table named like one the function reads in a schema they control, then calls the function so it runs their object as the owner."
+  pt: "Cria um `pg_temp.lower()` ou uma tabela com o nome de uma que a função lê num schema que controla e chama a função, que roda o objeto dele como o dono."
+fix:
+  en: >
+    Add `set search_path = ''` to the function definition (between the
+    `security definer` and `as $$`) and write every table and function
+    inside it with its schema (`public.profiles`, `pg_catalog.now()`). For
+    an existing function, `alter function public.name(args) set search_path
+    = ''` in a new migration.
+  pt: >
+    Acrescente `set search_path = ''` na definição da função (entre o
+    `security definer` e o `as $$`) e escreva toda tabela e função lá
+    dentro com o schema (`public.profiles`, `pg_catalog.now()`). Para uma
+    função que já existe, `alter function public.nome(args) set search_path
+    = ''` numa migration nova.
+references:
+  - https://www.postgresql.org/docs/current/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY
+  - https://supabase.com/docs/guides/database/database-advisors?lint=0011_function_search_path_mutable
+detect:
+  - kind: builtin
+    name: postgres-definer-search-path
+tests:
+  positive:
+    - name: trigger helper from a starter template
+      files:
+        supabase/migrations/20240101000000_profiles.sql: |
+          create or replace function public.handle_new_user()
+          returns trigger
+          language plpgsql
+          security definer
+          as $$
+          begin
+            insert into profiles (id, email) values (new.id, new.email);
+            return new;
+          end;
+          $$;
+    - name: search_path set only inside the body
+      files:
+        schema.sql: |
+          create function is_admin() returns boolean language plpgsql security definer as $$
+          begin
+            set search_path = public;
+            return exists (select 1 from admins where user_id = auth.uid());
+          end $$;
+    - name: made definer by a later migration
+      files:
+        supabase/migrations/20240101000000_a.sql: |
+          create function public.count_orders() returns bigint language sql as $$ select count(*) from orders $$;
+        supabase/migrations/20240201000000_b.sql: |
+          alter function public.count_orders() security definer;
+    - name: search_path reset later
+      files:
+        supabase/migrations/20240101000000_a.sql: |
+          create function public.f() returns int language sql security definer set search_path = '' as $$ select 1 $$;
+        supabase/migrations/20240201000000_b.sql: |
+          alter function public.f() reset search_path;
+  negative:
+    - name: pinned to an empty search_path
+      files:
+        supabase/migrations/20240101000000_profiles.sql: |
+          create or replace function public.handle_new_user()
+          returns trigger
+          language plpgsql
+          security definer
+          set search_path = ''
+          as $$
+          begin
+            insert into public.profiles (id, email) values (new.id, new.email);
+            return new;
+          end;
+          $$;
+    - name: invoker function needs no pin
+      files:
+        schema.sql: |
+          create function public.my_orders() returns setof orders language sql stable as $$ select * from orders where user_id = auth.uid() $$;
+    - name: fixed by a later migration
+      files:
+        supabase/migrations/20240101000000_a.sql: |
+          create function public.is_admin() returns boolean language sql security definer as $$ select true $$;
+        supabase/migrations/20240201000000_b.sql: |
+          alter function public.is_admin() set search_path = public, pg_temp;
+    - name: dropped later
+      files:
+        supabase/migrations/20240101000000_a.sql: |
+          create function public.old() returns int language sql security definer as $$ select 1 $$;
+        supabase/migrations/20240201000000_b.sql: |
+          drop function if exists public.old();
+    - name: the words only in a comment-like string
+      files:
+        schema.sql: |
+          create function public.note() returns text language sql as 'select ''security definer''';
