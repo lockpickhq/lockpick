@@ -1,0 +1,42 @@
+{
+  "schema": "lockpick.report.v1",
+  "tool": {
+    "name": "lockpick",
+    "version": "0.1.2",
+    "rules": "f6b2fd7b534e4c6e"
+  },
+  "lang": "en",
+  "root": ".",
+  "status": "empty",
+  "project": {
+    "detected": false,
+    "markers": []
+  },
+  "stats": {
+    "files_scanned": 0,
+    "files_skipped": 0,
+    "rules_run": 24,
+    "duration_ms": 0,
+    "sql_files": 0,
+    "tables": 0,
+    "packages": 0,
+    "secret_rules": 6,
+    "code_rules": 18
+  },
+  "skipped": [],
+  "score": null,
+  "summary": {
+    "findings": 0,
+    "groups": 0,
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "medium": 0,
+      "low": 0,
+      "info": 0
+    },
+    "fixable": 0
+  },
+  "groups": [],
+  "findings": []
+}

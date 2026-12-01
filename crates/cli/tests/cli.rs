@@ -63,7 +63,7 @@ fn json_and_sarif() {
     let json: serde_json::Value =
         serde_json::from_slice(&lockpick(&["scan", vuln.to_str().unwrap(), "--json"]).stdout)
             .unwrap();
-    assert!(json["summary"]["critical"].as_u64().unwrap() > 0);
+    assert!(json["summary"]["by_severity"]["critical"].as_u64().unwrap() > 0);
     let f = &json["findings"][0];
     for key in [
         "rule_id",
