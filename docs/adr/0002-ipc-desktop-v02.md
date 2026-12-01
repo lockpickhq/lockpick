@@ -13,8 +13,8 @@ Este documento fecha a fronteira entre a página (Svelte) e o Rust no app deskto
 
 1. **Lista fechada de comandos.** O `build.rs` declara no `AppManifest` exatamente os comandos da seção 3. Cada um vira a permissão `allow-<comando>` e a capability `main` concede só essas. Comando fora da lista é recusado pelo Tauri antes de chegar ao Rust (teste em `src-tauri/tests/ipc.rs`). Comando novo = editar este ADR + o manifesto + a capability no mesmo PR.
 2. **Nenhum plugin exposto à página.** Diálogo, atualização, notificação, instância única e vigilância são chamados só pelo Rust. A capability não tem `dialog:*`, `updater:*`, `notification:*`, `fs:*`, `shell:*` nem `http:*`.
-3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Fora disso, o erro é `not-authorized` (seção 2).
-4. **Ids são opacos.** `project_id`, `scan_id`, `backup_id`, `tx_id` só aceitam `[A-Za-z0-9-]`, até 64 caracteres. Qualquer outra coisa é recusada antes de tocar o disco.
+3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Raiz de disco, pasta pessoal e pasta do sistema nunca são autorizadas, venham de onde vierem. O comando usa a raiz canônica que a checagem devolveu, sem resolver a string da página de novo. Fora disso, o erro é `not-authorized` (seção 2).
+4. **Ids são opacos.** `project_id`, `scan_id`, `backup_id`, `tx_id` só aceitam `[A-Za-z0-9-]`, até 64 caracteres, e nunca um nome reservado do Windows (`CON`, `NUL`, `COM1`...). `ruleId` tem até 32 caracteres do mesmo conjunto e `token` é exatamente 32 caracteres hex minúsculos. Qualquer outra coisa é recusada antes de tocar o disco.
 5. **Erros** chegam como `AppError` (seção 2), nunca como texto solto.
 6. **Rede (D26).** Só o módulo `net` do Rust abre conexão, só para hosts fixos e só com o recurso ligado. A CSP continua `connect-src ipc: http://ipc.localhost`. Com tudo desligado, uma sessão inteira faz 0 conexões (teste).
 7. **Sem telemetria.** Nada é enviado sobre uso, erros ou conteúdo. A única coisa que pode sair na v0.2 é a checagem de atualização, se ligada.
@@ -95,7 +95,7 @@ type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "c
 | Comando | Argumentos | Retorno | Notas |
 |---|---|---|---|
 | `fix_preview` | `path`, `ruleId` | `FixPreview` | O `token` agora é o `FixPlan::token()` do motor (32 hex). `FixPreview` ganha `conflicts: { file: string, rules: string[] }[]`; com conflito, `fix_apply` recusa com `conflict`. |
-| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` (opcional: sem ele, a v0.1 continua funcionando) | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup do desktop é cifrado (D28) e é gravado antes; se a transação falhar, o backup é apagado. |
+| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` (opcional: sem ele, a v0.1 continua funcionando) | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup de desfazer é gravado antes, fora do projeto; se a transação falhar, ele é apagado. **Até o PR do D28 entrar, esse backup fica em JSON sem cifra** no diretório do app, apagado depois de 30 dias, e perde o conteúdo antigo quando o fix é desfeito. A cifra (seção 3.4) chega no PR do D28. |
 | `fix_undo` | `backupId` | `Report` | **Mudou:** a raiz guardada no backup também passa pela checagem de pasta autorizada. |
 
 O lote (`selection` com várias regras e fingerprints) é da fase 3 (Fix-lote); o formato será `fix_preview { path, selection: { rules: string[], fingerprints: string[] } }`, com `ruleId` continuando aceito.
@@ -125,7 +125,7 @@ type BackupStatus = {
 };
 ```
 
-Backups vencidos são apagados ao abrir o app e a cada hora. Backups em texto da v0.1 são cifrados na primeira abertura da v0.2.
+**Estado (PR #13):** pendente, vem no PR do D28. Hoje: retenção fixa de 30 dias aplicada ao abrir o app, e o backup desfeito não guarda mais os arquivos antigos. Com o D28: backups vencidos são apagados ao abrir o app e a cada hora, e os backups em texto da v0.1 são cifrados na primeira abertura da v0.2.
 
 ### 3.5 Privacidade e rede (D26, novo)
 
@@ -203,14 +203,14 @@ O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`)
 
 ## 5. Segurança da janela (S18)
 
-- **CSP:** a atual, mais `trusted-types svelte-trusted-html lockpick-report` (só essas duas políticas podem existir). O Svelte 5 já cria a `svelte-trusted-html` para os templates. O `require-trusted-types-for 'script'` liga quando o `{@html}` do `PrintReport.svelte` passar por uma política `lockpick-report` que recebe só HTML já escapado (pedido ao Desktop-UI); até lá, ligar quebraria a impressão do laudo.
-- **Isolation pattern** do Tauri: as mensagens de IPC passam por um iframe isolado (`src-tauri/isolation/`) antes de serem cifradas. O hook deixa passar só os comandos da seção 3 (com strings sem NUL e de tamanho razoável) e o encanamento de eventos/canais do `@tauri-apps/api`; o resto chega ao Rust renomeado para `lockpick_refused_by_isolation` e a promessa rejeita com "not allowed". O `style-src` libera só o hash do `<style>` que o próprio Tauri injeta para esconder esse iframe.
+- **CSP:** a atual, mais `trusted-types svelte-trusted-html lockpick-report`. **Hoje é modo só-nome:** limita quais políticas podem ser criadas, mas os sinks (`innerHTML`, `{@html}`) ainda aceitam string comum. O Svelte 5 já cria a `svelte-trusted-html` para os templates. O `require-trusted-types-for 'script'` liga quando o `{@html}` do `PrintReport.svelte` passar por uma política `lockpick-report` que recebe só HTML já escapado (pedido ao Desktop-UI); até lá, ligar quebraria a impressão do laudo.
+- **Isolation pattern** do Tauri: as mensagens de IPC passam por um iframe isolado (`src-tauri/isolation/`). O hook encaminha como vieram só os comandos da seção 3 (com strings sem NUL e de tamanho razoável) e o encanamento de eventos/canais do `@tauri-apps/api`; o resto chega ao Rust renomeado para `lockpick_refused_by_isolation`, e a promessa rejeita com "not allowed". **O hook é um filtro de conveniência, não fronteira de segurança:** o Tauri cifra os argumentos mas não o nome do comando e não tem proteção contra replay, então um script já dentro da página consegue contorná-lo. A fronteira é o Rust: a ACL (`capabilities/main.json`) e as checagens de cada comando, que repetem tudo o que o hook confere (tamanho do `html`, ids, `ruleId`, `token`, NUL nos caminhos). O `style-src` libera só o hash do `<style>` que o próprio Tauri injeta para esconder esse iframe.
 - **Capability única `main`**, só para a janela `main`, só com os `allow-<comando>` da seção 3 e `core:event:allow-listen`/`allow-unlisten`.
 - **Fuzz/propriedade** dos argumentos: caminhos (`..`, links, junções, `\\?\`, UNC, NUL, Unicode), ids, `ruleId`, `token`, `format`, `days`. Propriedade: nenhuma entrada fora das pastas autorizadas leva a ler, varrer ou gravar.
 
 ## 6. Decisões e alternativas
 
-- **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
+- **Backups do desktop fora do projeto e cifrados** (no diretório do app; a cifra chega com o D28), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
 - **Updater só no Rust** com endpoint estático: a página não consegue apontar o updater para outro servidor, e a checagem não carrega dados.
 - **Instância única** com o plugin oficial; a pasta recebida pelo argumento é tratada como escolha do usuário (é o próprio usuário quem arrasta no ícone).
 - **Cancelar varredura**: o motor ainda não aceita cancelamento no meio (ScanOptions não tem sinal de parada). Até o Motor-núcleo/Motor-desempenho acrescentar isso, `cancel_scan` responde na hora e descarta o resultado, e a varredura termina em segundo plano sem gravar nada. A interface não muda quando o motor parar de verdade.

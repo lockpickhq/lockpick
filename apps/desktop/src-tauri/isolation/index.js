@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// Tauri isolation hook (S18, ADR 0002 section 5). A script injected into
-// the page could call the IPC directly; here, in an iframe the page cannot
-// reach, only the commands of ADR 0002 and the event/channel plumbing of
-// @tauri-apps/api go through, with string arguments of sane size. Anything
-// else never reaches Rust. Rust checks everything again: this is a second
-// wall, not the first.
+// Tauri isolation hook (S18, ADR 0002 section 5): a convenience filter, not
+// a security boundary. Only the commands of ADR 0002 and the event/channel
+// plumbing of @tauri-apps/api are forwarded as sent. A script already in
+// the page can get around it (Tauri encrypts the arguments, not the command
+// name, and has no replay protection), so the boundary is Rust: Tauri's
+// access control (capabilities/main.json) and the checks in every command.
 "use strict";
 
 const COMMANDS = new Set([

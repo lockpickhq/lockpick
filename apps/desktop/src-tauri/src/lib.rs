@@ -113,11 +113,11 @@ async fn scan_project(
     *lock(&scans.current) = Some(cancel.clone());
     let flag = cancel.clone();
     let work = blocking(move || {
-        access.check(&store, &path)?;
+        let root = access.check(&store, &path)?;
         let stopped = || flag.flag.load(Ordering::Relaxed);
         ops::scan(
             &store,
-            &path,
+            &root,
             &|p| {
                 if !stopped() {
                     let _ = on_progress.send(p);
@@ -192,8 +192,8 @@ async fn fix_preview(
 ) -> Res<FixPreview> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
-        access.check(&store, &path)?;
-        ops::preview(&path, &rule_id)
+        let root = access.check(&store, &path)?;
+        ops::preview(&root, &rule_id)
     })
     .await
 }
@@ -212,8 +212,8 @@ async fn fix_apply<R: Runtime>(
     let (store, access) = (db.inner().clone(), access.inner().clone());
     let channel: Option<Channel<FixProgress>> = on_progress.map(|c| c.channel_on(webview));
     blocking(move || {
-        access.check(&store, &path)?;
-        ops::apply(&store, &path, &rule_id, &token, &|p| {
+        let root = access.check(&store, &path)?;
+        ops::apply(&store, &root, &rule_id, &token, &|p| {
             if let Some(c) = &channel {
                 let _ = c.send(p);
             }
@@ -237,6 +237,9 @@ async fn tx_recover(db: Db<'_>, access: Granted<'_>, path: String) -> Res<Vec<Re
     })
     .await
 }
+
+/// Largest rendered report `export_report` accepts.
+const MAX_HTML: usize = 32 * 1024 * 1024;
 
 /// Saves a report where the user chooses, through the system dialog. The
 /// page never picks the path. `html` is the rendered report for "html".
@@ -268,7 +271,12 @@ async fn export_report<R: Runtime>(
             "html" => (
                 "html",
                 "HTML",
-                html.ok_or_else(|| anyhow::anyhow!("missing html"))?,
+                match html {
+                    // The same limit as the isolation hook, enforced here.
+                    Some(h) if h.len() <= MAX_HTML => h,
+                    Some(_) => anyhow::bail!("the report is too large to save"),
+                    None => anyhow::bail!("missing html"),
+                },
             ),
             other => anyhow::bail!("unknown format {other}"),
         };
@@ -379,7 +387,11 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             let dir = std::env::var_os("LOCKPICK_DATA_DIR")
                 .map(PathBuf::from)
                 .unwrap_or(dir);
-            app.manage(Arc::new(Store::new(dir)));
+            let store = Arc::new(Store::new(dir));
+            // Undo backups hold the files a fix changed: none outlives the
+            // retention period (encryption comes with D28).
+            let _ = store.purge_backups(store::now_ms());
+            app.manage(store);
             app.manage(Arc::new(Access::default()));
             app.manage(Scans::default());
             app.manage(Startup {

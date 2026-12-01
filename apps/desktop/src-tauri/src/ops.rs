@@ -63,11 +63,38 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// A whole disk, the home folder or the system folder is never a project:
+/// granting one would open every project under it at once (PR13-7).
+pub fn too_broad(root: &Path) -> bool {
+    if root.parent().is_none() {
+        return true;
+    }
+    let same = |other: Option<PathBuf>| {
+        other
+            .and_then(|o| folder(&o.display().to_string()).ok())
+            .is_some_and(|o| o == root)
+    };
+    same(std::env::home_dir())
+        || same(std::env::var_os("SystemRoot").map(PathBuf::from))
+        || same(std::env::var_os("USERPROFILE").map(PathBuf::from))
+}
+
+fn too_broad_error() -> anyhow::Error {
+    localized(
+        Code::NotAuthorized,
+        "Choose the project folder itself, not a whole disk, your home folder or the system folder.",
+        "Escolha a pasta do projeto, não um disco inteiro, a sua pasta pessoal ou a pasta do sistema.",
+    )
+}
+
 impl Access {
-    /// Records a folder the user chose. Files are ignored. Returns the
-    /// canonical folder when it was one.
+    /// Records a folder the user chose. Files and folders that are
+    /// [`too_broad`] are ignored. Returns the canonical folder when granted.
     pub fn grant(&self, path: &Path) -> Option<PathBuf> {
         let root = folder(&path.display().to_string()).ok()?;
+        if too_broad(&root) {
+            return None;
+        }
         lock(&self.granted).insert(root.clone());
         Some(root)
     }
@@ -85,6 +112,9 @@ impl Access {
     /// a project is always its whole root.
     pub fn check(&self, store: &Store, path: &str) -> Result<PathBuf> {
         let root = folder(path)?;
+        if too_broad(&root) {
+            return Err(too_broad_error());
+        }
         let granted = lock(&self.granted).contains(&root);
         let known = || {
             store
@@ -202,20 +232,21 @@ fn record(store: &Store, root: &Path, report: Report, r: Record) -> Result<Store
 
 /// Scans a folder and saves the result in its history, unless the scan was
 /// cancelled meanwhile: then nothing is saved.
+/// `root` is the canonical folder [`Access::check`] returned: never resolved
+/// again from the page's string.
 pub fn scan(
     store: &Store,
-    path: &str,
+    root: &Path,
     progress: &(dyn Fn(Progress) + Sync),
     is_cancelled: &dyn Fn() -> bool,
 ) -> Result<ReportView> {
-    let root = folder(path)?;
-    let report = engine_scan(&root, progress)?;
+    let report = engine_scan(root, progress)?;
     if is_cancelled() {
         return Err(cancelled());
     }
     let s = record(
         store,
-        &root,
+        root,
         report,
         Record {
             kind: ScanKind::Scan,
@@ -224,7 +255,7 @@ pub fn scan(
             backup_id: None,
         },
     )?;
-    Ok(to_view(&s, &root))
+    Ok(to_view(&s, root))
 }
 
 #[derive(Serialize)]
@@ -268,6 +299,15 @@ pub struct FixPreview {
 }
 
 fn known_rule(rule_id: &str) -> Result<String> {
+    // Rule ids look like `LP-SUPA-001`: refuse anything else before work.
+    if rule_id.is_empty()
+        || rule_id.len() > 32
+        || !rule_id
+            .bytes()
+            .all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    {
+        bail!("unknown rule");
+    }
     match builtin_rules().get(rule_id) {
         Some(r) if r.rule.autofix.is_some() => Ok(r.rule.id.clone()),
         Some(_) => Err(localized(
@@ -352,11 +392,10 @@ fn checks(rule_id: &str, before: &Report, after: &Report) -> Vec<RuleCheck> {
     }]
 }
 
-pub fn preview(path: &str, rule_id: &str) -> Result<FixPreview> {
-    let root = folder(path)?;
+pub fn preview(root: &Path, rule_id: &str) -> Result<FixPreview> {
     let rule_id = known_rule(rule_id)?;
-    let (before, plan) = plan_for(&root, &rule_id)?;
-    let v = fix::verify(&root, &before, &plan, &ScanOptions::new())?;
+    let (before, plan) = plan_for(root, &rule_id)?;
+    let v = fix::verify(root, &before, &plan, &ScanOptions::new())?;
     let still = fingerprints(&v.after);
     let patches = plan
         .patches
@@ -436,12 +475,20 @@ fn pending_error(root: &Path) -> Result<()> {
 /// its token) in one engine transaction, after saving a backup for undo.
 pub fn apply(
     store: &Store,
-    path: &str,
+    root: &Path,
     rule_id: &str,
     expected: &str,
     progress: &(dyn Fn(FixProgress) + Sync),
 ) -> Result<FixResult> {
-    let root = folder(path)?;
+    // A token is 32 lowercase hex characters (FixPlan::token).
+    if expected.len() != 32
+        || !expected
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
+        return Err(stale());
+    }
+    let root = root.to_path_buf();
     let rule_id = known_rule(rule_id)?;
     pending_error(&root)?;
     let (before, plan) = plan_for(&root, &rule_id)?;
@@ -539,6 +586,10 @@ pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportVie
     let mut created = Vec::new();
     for f in &b.files {
         let now = safe_fs::read(&root, &f.file)?;
+        // Already as before the fix: an earlier undo got this far.
+        if now == f.before {
+            continue;
+        }
         if now.as_deref().map(|t| store::hash(&[t])) != Some(f.after_hash.clone()) {
             changed.push(f.file.clone());
             continue;
@@ -571,11 +622,18 @@ pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportVie
         plan.apply_tx(&root, &ApplyOptions::default(), &|_| {})?;
     }
     // Files the fix created hold nothing of the user's: removed after the
-    // rewrites went through.
-    for file in &created {
-        safe_fs::remove(&root, file)?;
+    // rewrites went through, each one checked again just before.
+    for f in b.files.iter().filter(|f| created.contains(&f.file)) {
+        let now = safe_fs::read(&root, &f.file)?;
+        if now.as_deref().map(|t| store::hash(&[t])) == Some(f.after_hash.clone()) {
+            safe_fs::remove(&root, &f.file)?;
+        }
     }
+    // An undone fix cannot be undone again: keep no copy of the old files.
     b.undone = true;
+    for f in &mut b.files {
+        f.before = None;
+    }
     store.save_backup(&b)?;
     let report = engine_scan(&root, &|_| {})?;
     let s = record(
@@ -642,6 +700,10 @@ mod tests {
         }
     }
 
+    fn root(path: &str) -> PathBuf {
+        folder(path).unwrap()
+    }
+
     fn example() -> (tempfile::TempDir, String) {
         let tmp = tempfile::tempdir().unwrap();
         let src = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -659,9 +721,12 @@ mod tests {
         access.grant(Path::new(&path));
 
         let stages = std::sync::Mutex::new(Vec::new());
-        let r = scan(&store, &path, &|p| stages.lock().unwrap().push(p), &|| {
-            false
-        })
+        let r = scan(
+            &store,
+            &root(&path),
+            &|p| stages.lock().unwrap().push(p),
+            &|| false,
+        )
         .unwrap();
         assert!(r.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
         let stages = stages.into_inner().unwrap();
@@ -674,14 +739,14 @@ mod tests {
             .unwrap();
         assert!(!finding.attack.pt.is_empty() && !finding.attack.en.is_empty());
 
-        let p = preview(&path, "LP-STRIPE-001").unwrap();
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
         assert!(!p.patches.is_empty());
         assert!(p.closes > 0);
-        assert!(apply(&store, &path, "LP-STRIPE-001", "stale", &|_| {}).is_err());
+        assert!(apply(&store, &root(&path), "LP-STRIPE-001", "stale", &|_| {}).is_err());
 
         let route = Path::new(&path).join("app/api/webhooks/stripe/route.ts");
         let original = std::fs::read_to_string(&route).unwrap();
-        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        let done = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         assert!(!done.verified.is_empty());
         assert!(done.still_open.is_empty());
         assert_eq!(done.checks[0].after, 0);
@@ -691,6 +756,9 @@ mod tests {
         assert_eq!(std::fs::read_to_string(&route).unwrap(), original);
         assert!(back.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
         assert!(undo(&store, &access, &done.backup_id).is_err());
+        // The undone backup no longer holds the original files.
+        let kept = store.load_backup(&done.backup_id).unwrap();
+        assert!(kept.undone && kept.files.iter().all(|f| f.before.is_none()));
 
         let last = store.load_scan(&r.project_id, &back.scan_id);
         assert!(last.is_ok(), "{:#}", last.err().unwrap());
@@ -707,8 +775,8 @@ mod tests {
         let store = Store::new(tmp.path().join("data"));
         let access = Access::default();
         access.grant(Path::new(&path));
-        let p = preview(&path, "LP-STRIPE-001").unwrap();
-        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
+        let done = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         let route = Path::new(&path).join("app/api/webhooks/stripe/route.ts");
         std::fs::write(&route, "// edited by hand\n").unwrap();
         let err = undo(&store, &access, &done.backup_id).err().unwrap();
@@ -730,7 +798,7 @@ mod tests {
         assert!(access.check(&store, &format!("{path}/app")).is_err());
         assert!(access.check(&store, &other.display().to_string()).is_err());
         // Scanned before: in the history, so allowed in a new session too.
-        scan(&store, &path, &|_| {}, &|| false).unwrap();
+        scan(&store, &root(&path), &|_| {}, &|| false).unwrap();
         assert!(Access::default().check(&store, &path).is_ok());
     }
 
@@ -751,16 +819,16 @@ mod tests {
         if !linked {
             return;
         }
-        let err = preview(&path, "LP-STRIPE-001").err().unwrap();
+        let err = preview(&root(&path), "LP-STRIPE-001").err().unwrap();
         assert!(format!("{err:#}").contains("symlink"), "{err:#}");
-        assert!(apply(&store, &path, "LP-STRIPE-001", "any", &|_| {}).is_err());
+        assert!(apply(&store, &root(&path), "LP-STRIPE-001", "any", &|_| {}).is_err());
         assert_eq!(std::fs::read_to_string(&victim).unwrap(), "keep");
     }
 
     #[test]
     fn rejects_rules_without_fixer_and_files() {
         let (_tmp, path) = example();
-        assert!(preview(&path, "LP-SUPA-002").is_err());
+        assert!(preview(&root(&path), "LP-SUPA-002").is_err());
         assert!(folder(&format!("{path}/package.json")).is_err());
     }
 
@@ -769,8 +837,8 @@ mod tests {
     fn undo_needs_a_chosen_folder() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
-        let p = preview(&path, "LP-STRIPE-001").unwrap();
-        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
+        let done = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         // A backup that points at a folder neither chosen nor in the history.
         let other = tmp.path().join("other");
         std::fs::create_dir_all(&other).unwrap();
@@ -794,12 +862,12 @@ mod tests {
     fn stale_token_and_progress() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
-        let p = preview(&path, "LP-STRIPE-001").unwrap();
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
         assert_eq!(p.token.len(), 32);
         assert!(p.conflicts.is_empty());
         let err = apply(
             &store,
-            &path,
+            &root(&path),
             "LP-STRIPE-001",
             "0".repeat(32).as_str(),
             &|_| {},
@@ -813,7 +881,7 @@ mod tests {
         // Nothing saved for a fix that did not happen.
         assert!(store.backup_count() == 0);
         let stages = Mutex::new(Vec::new());
-        apply(&store, &path, "LP-STRIPE-001", &p.token, &|s| {
+        apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|s| {
             stages.lock().unwrap().push(s)
         })
         .unwrap();
@@ -828,29 +896,29 @@ mod tests {
     fn pending_transactions_are_reported_and_recovered() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
-        let root = folder(&path).unwrap();
-        let tx = root.join(".lockpick/tx");
+        let dir = root(&path);
+        let tx = dir.join(".lockpick/tx");
         std::fs::create_dir_all(&tx).unwrap();
         std::fs::write(tx.join("20260101T000000Z-1-0.json"), "{ cut short").unwrap();
-        assert_eq!(folder_info(&root, false).unwrap().pending_tx.len(), 1);
-        let p = preview(&path, "LP-STRIPE-001").unwrap();
-        let err = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {})
+        assert_eq!(folder_info(&dir, false).unwrap().pending_tx.len(), 1);
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
+        let err = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {})
             .err()
             .unwrap();
         assert_eq!(
             err.downcast_ref::<Localized>().unwrap().code,
             Code::PendingTx
         );
-        tx_recover(&root).unwrap();
-        assert!(folder_info(&root, false).unwrap().pending_tx.is_empty());
-        apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        tx_recover(&dir).unwrap();
+        assert!(folder_info(&dir, false).unwrap().pending_tx.is_empty());
+        apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
     }
 
     #[test]
     fn cancelled_scans_are_not_saved() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
-        let err = scan(&store, &path, &|_| {}, &|| true).err().unwrap();
+        let err = scan(&store, &root(&path), &|_| {}, &|| true).err().unwrap();
         assert_eq!(
             err.downcast_ref::<Localized>().unwrap().code,
             Code::Cancelled
@@ -871,7 +939,7 @@ mod tests {
         assert!(access.is_example(Path::new(&a.path)));
         assert!(access.check(&store, &a.path).is_ok());
         assert!(Path::new(&a.path).join("package.json").is_file());
-        let r = scan(&store, &a.path, &|_| {}, &|| false).unwrap();
+        let r = scan(&store, &root(&a.path), &|_| {}, &|| false).unwrap();
         assert!(r.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
         // Its parent (the temp folder) is not granted.
         let parent = Path::new(&a.path).parent().unwrap().display().to_string();
@@ -883,6 +951,70 @@ mod tests {
         }
     }
 
+    /// PR13-7: a whole disk or the home folder is never granted.
+    #[test]
+    fn broad_folders_are_never_projects() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        let disk = std::path::Path::new(if cfg!(windows) { "C:\\" } else { "/" });
+        assert!(access.grant(disk).is_none());
+        assert!(access.check(&store, &disk.display().to_string()).is_err());
+        if let Some(home) = std::env::home_dir() {
+            assert!(access.grant(&home).is_none());
+            let err = access
+                .check(&store, &home.display().to_string())
+                .err()
+                .unwrap();
+            assert_eq!(
+                err.downcast_ref::<Localized>().unwrap().code,
+                Code::NotAuthorized
+            );
+        }
+    }
+
+    /// PR13-6: malformed rule ids and tokens are refused before any work.
+    #[test]
+    fn malformed_rule_ids_and_tokens() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        assert!(preview(&root(&path), &"A".repeat(33)).is_err());
+        assert!(preview(&root(&path), "../LP-STRIPE-001").is_err());
+        for token in ["", "zz", &"G".repeat(32), &"a".repeat(33)] {
+            let err = apply(&store, &root(&path), "LP-STRIPE-001", token, &|_| {})
+                .err()
+                .unwrap();
+            assert_eq!(
+                err.downcast_ref::<Localized>().unwrap().code,
+                Code::StalePlan
+            );
+        }
+    }
+
+    /// PR13-5: an undo cut short after the rewrites finishes on retry.
+    #[test]
+    fn undo_resumes_after_a_partial_run() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        access.grant(Path::new(&path));
+        let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
+        let done = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        // Put one rewritten file back by hand, as a crashed undo would.
+        let b = store.load_backup(&done.backup_id).unwrap();
+        let first = b.files.iter().find(|f| f.before.is_some()).unwrap();
+        std::fs::write(
+            Path::new(&path).join(&first.file),
+            first.before.as_ref().unwrap(),
+        )
+        .unwrap();
+        undo(&store, &access, &done.backup_id).unwrap();
+        for f in &b.files {
+            let now = std::fs::read_to_string(Path::new(&path).join(&f.file)).ok();
+            assert_eq!(now, f.before);
+        }
+    }
+
     /// Records real engine output for the browser preview used to capture
     /// screenshots: `cargo test write_demo_fixture -- --ignored`.
     #[test]
@@ -891,15 +1023,18 @@ mod tests {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
         let events = std::sync::Mutex::new(Vec::new());
-        let first = scan(&store, &path, &|p| events.lock().unwrap().push(p), &|| {
-            false
-        })
+        let first = scan(
+            &store,
+            &root(&path),
+            &|p| events.lock().unwrap().push(p),
+            &|| false,
+        )
         .unwrap();
-        let preview_stripe = preview(&path, "LP-STRIPE-001").unwrap();
-        let preview_rls = preview(&path, "LP-SUPA-001").unwrap();
+        let preview_stripe = preview(&root(&path), "LP-STRIPE-001").unwrap();
+        let preview_rls = preview(&root(&path), "LP-SUPA-001").unwrap();
         let fixed = apply(
             &store,
-            &path,
+            &root(&path),
             "LP-STRIPE-001",
             &preview_stripe.token,
             &|_| {},
