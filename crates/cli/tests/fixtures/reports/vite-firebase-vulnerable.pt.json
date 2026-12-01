@@ -1,0 +1,652 @@
+{
+  "findings": [
+    {
+      "attack": "Copia a configuração do Firebase do JavaScript da sua página e usa o SDK do Firebase num script próprio para listar, alterar ou apagar todos os documentos.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 7,
+      "confidence": "high",
+      "explain": "Suas regras do Firestore liberam acesso sem conferir quem está pedindo (`if true`, sem condição, ou a data do \"modo de teste\" de 30 dias). A configuração do Firebase no seu site é pública, então qualquer pessoa a usa para ler, sobrescrever ou apagar todos os documentos.",
+      "file": "firestore.rules",
+      "fingerprint": "d7e28c263e44a0a413d908b708ad1e2d",
+      "fix": "Exija usuário logado e confira o dono, por exemplo `allow read, write: if request.auth != null && request.auth.uid == userId;` dentro de `match /users/{userId}`. Publique com `firebase deploy --only firestore:rules`.",
+      "line": 5,
+      "references": [
+        "https://firebase.google.com/docs/firestore/security/insecure-rules"
+      ],
+      "rule_id": "LP-FB-001",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 4,
+          "text": "    match /{document=**} {"
+        },
+        {
+          "highlight": true,
+          "line": 5,
+          "text": "      allow read, write: if true;"
+        },
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "    }"
+        }
+      ],
+      "title": "Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes documentos."
+    },
+    {
+      "attack": "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "explain": "`\".read\": true` ou `\".write\": true` deixa qualquer pessoa na internet baixar ou sobrescrever todo o seu Realtime Database com uma única requisição para https://<projeto>.firebaseio.com/.json",
+      "file": "database.rules.json",
+      "fingerprint": "091870e509e5b67bd774f29375bc6b48",
+      "fix": "Use regras baseadas em login, por exemplo `\".read\": \"auth != null && auth.uid === $uid\"` dentro de `\"users\": { \"$uid\": { ... } }`, e publique com `firebase deploy --only database`.",
+      "line": 3,
+      "references": [
+        "https://firebase.google.com/docs/database/security"
+      ],
+      "rule_id": "LP-FB-003",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "  \"rules\": {"
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "    \".read\": true,"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": "    \".write\": true"
+        }
+      ],
+      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer read no banco."
+    },
+    {
+      "attack": "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "explain": "`\".read\": true` ou `\".write\": true` deixa qualquer pessoa na internet baixar ou sobrescrever todo o seu Realtime Database com uma única requisição para https://<projeto>.firebaseio.com/.json",
+      "file": "database.rules.json",
+      "fingerprint": "74481c11ecd28464418d0840d517e370",
+      "fix": "Use regras baseadas em login, por exemplo `\".read\": \"auth != null && auth.uid === $uid\"` dentro de `\"users\": { \"$uid\": { ... } }`, e publique com `firebase deploy --only database`.",
+      "line": 4,
+      "references": [
+        "https://firebase.google.com/docs/database/security"
+      ],
+      "rule_id": "LP-FB-003",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 3,
+          "text": "    \".read\": true,"
+        },
+        {
+          "highlight": true,
+          "line": 4,
+          "text": "    \".write\": true"
+        },
+        {
+          "highlight": false,
+          "line": 5,
+          "text": "  }"
+        }
+      ],
+      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer write no banco."
+    },
+    {
+      "attack": "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos.",
+      "autofix": "secret-to-env",
+      "category": "secrets",
+      "client_exposed": true,
+      "column": 21,
+      "confidence": "high",
+      "explain": "Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem para você. Robôs acham chaves vazadas em minutos e podem gastar milhares de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir o DevTools e copiar.",
+      "file": ".env",
+      "fingerprint": "bcb556674d7783f51f8b3992955156ba",
+      "fix": "Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa variável só do servidor (OPENAI_API_KEY) e chame a OpenAI por uma rota de servidor que confere quem está pedindo. Defina um limite de gasto mensal.",
+      "line": 3,
+      "references": [
+        "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+      ],
+      "rule_id": "LP-SEC-004",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes"
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        }
+      ],
+      "title": "Chave de API da OpenAI exposta"
+    },
+    {
+      "attack": "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos.",
+      "autofix": "secret-to-env",
+      "category": "secrets",
+      "client_exposed": true,
+      "column": 229,
+      "confidence": "high",
+      "explain": "Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem para você. Robôs acham chaves vazadas em minutos e podem gastar milhares de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir o DevTools e copiar.",
+      "file": "dist/assets/index-4f2a9c1e.js",
+      "fingerprint": "d9d72cbc220e0c10e3525319c2c08480",
+      "fix": "Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa variável só do servidor (OPENAI_API_KEY) e chame a OpenAI por uma rota de servidor que confere quem está pedindo. Defina um limite de gasto mensal.",
+      "line": 1,
+      "references": [
+        "https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety"
+      ],
+      "rule_id": "LP-SEC-004",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": true,
+          "line": 1,
+          "text": "…ini\",messages:[{role:\"user\",content:`Summarize: ${t}`}]},{headers:{Authorization:\"Bearer sk-proj-Lk…3Kd5\"}});return e.data.choices[0].message.content}export{s};"
+        },
+        {
+          "highlight": false,
+          "line": 2,
+          "text": ""
+        }
+      ],
+      "title": "Chave de API da OpenAI exposta"
+    },
+    {
+      "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_ são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave secreta ali publica a chave para a internet inteira, mesmo que o arquivo .env nunca vá para o git.",
+      "file": ".env",
+      "fingerprint": "4af2c8522051710fe8ef79a9a2d658a8",
+      "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
+      "line": 3,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes"
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        }
+      ],
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador."
+    },
+    {
+      "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 59,
+      "confidence": "high",
+      "explain": "Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_ são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave secreta ali publica a chave para a internet inteira, mesmo que o arquivo .env nunca vá para o git.",
+      "file": "src/lib/ai.ts",
+      "fingerprint": "a19f950002ecc9d924d244e7b06a655d",
+      "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
+      "line": 7,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "    { model: \"gpt-4o-mini\", messages: [{ role: \"user\", content: `Summarize: ${text}` }] },"
+        },
+        {
+          "highlight": true,
+          "line": 7,
+          "text": "    { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },"
+        },
+        {
+          "highlight": false,
+          "line": 8,
+          "text": "  );"
+        }
+      ],
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador."
+    },
+    {
+      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "category": "dependencies",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "evidence": "Versão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.8.2: rode `npm install axios@1.8.2`.",
+      "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
+      "file": "package.json",
+      "fingerprint": "0b7e8b1ad4f5573ea53261043046c09b",
+      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "line": 13,
+      "references": [
+        "https://osv.dev"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 12,
+          "text": "    \"react-dom\": \"18.2.0\","
+        },
+        {
+          "highlight": true,
+          "line": 13,
+          "text": "    \"axios\": \"1.6.0\","
+        },
+        {
+          "highlight": false,
+          "line": 14,
+          "text": "    \"vite\": \"5.0.0\""
+        }
+      ],
+      "title": "Dependência com falha conhecida: axios@1.6.0 tem 1 falha conhecida: CVE-2025-27152 (high): axios sends requests (and credentials) to absolute URLs, enabling SSRF"
+    },
+    {
+      "attack": "Usa a configuração pública para listar o bucket e baixar os envios dos seus usuários, ou sobe malware e o distribui pelo seu domínio.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 7,
+      "confidence": "high",
+      "explain": "Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira hospedagem grátis de malware e a conta vem para você.",
+      "file": "storage.rules",
+      "fingerprint": "cfc9de3b0d4088a5033b9039492c21e8",
+      "fix": "Separe os arquivos por usuário, por exemplo `match /users/{uid}/{file=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`, e limite tamanho e tipo com `request.resource.size` e `contentType`.",
+      "line": 5,
+      "references": [
+        "https://firebase.google.com/docs/storage/security"
+      ],
+      "rule_id": "LP-FB-002",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 4,
+          "text": "    match /{allPaths=**} {"
+        },
+        {
+          "highlight": true,
+          "line": 5,
+          "text": "      allow read, write;"
+        },
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "    }"
+        }
+      ],
+      "title": "Regras do Firebase Storage abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes arquivos."
+    },
+    {
+      "attack": "Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado) e lê todas as chaves do arquivo ou do histórico do git.",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Este arquivo .env guarda segredos e não está no .gitignore, então vai para o repositório junto com o código. Quem tiver acesso ao repositório (ou a um fork público, um zip exportado, um notebook perdido) leva todas as chaves. Apagar o arquivo depois não o remove do histórico do git.",
+      "file": ".env",
+      "fingerprint": "a5145bd03beb1385a79c83550c014ba6",
+      "fix": "Adicione `.env*` (e `!.env.example`) ao .gitignore, rode `git rm --cached <arquivo>`, troque todas as chaves listadas e mantenha um .env.example com valores vazios para documentar o que é preciso.",
+      "line": 3,
+      "references": [
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      ],
+      "rule_id": "LP-SEC-010",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes"
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        }
+      ],
+      "title": "Arquivo .env com segredos vai para o git: `.env` vai para o git com: VITE_OPENAI_API_KEY."
+    },
+    {
+      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "category": "dependencies",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "evidence": "Versão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 5.4.15: rode `npm install vite@5.4.15`.",
+      "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
+      "file": "package.json",
+      "fingerprint": "0dc10e011b65deeccd7cd3c7b30309f9",
+      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "line": 14,
+      "references": [
+        "https://osv.dev"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "medium",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 13,
+          "text": "    \"axios\": \"1.6.0\","
+        },
+        {
+          "highlight": true,
+          "line": 14,
+          "text": "    \"vite\": \"5.0.0\""
+        },
+        {
+          "highlight": false,
+          "line": 15,
+          "text": "  }"
+        }
+      ],
+      "title": "Dependência com falha conhecida: vite@5.0.0 tem 1 falha conhecida: CVE-2025-30208 (medium): Vite dev server lets attackers read arbitrary files (server.fs.deny bypass)"
+    },
+    {
+      "attack": "Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no site dele, e nada no navegador impede.",
+      "category": "config",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o Content-Security-Policy limita quais scripts podem rodar (reduz o estrago de um XSS), o X-Frame-Options impede outros sites de embutir o seu para enganar cliques e o X-Content-Type-Options evita confusão de tipo de arquivo.",
+      "file": "firebase.json",
+      "fingerprint": "b6a40558255873610e00140af945825f",
+      "fix": "Adicione onde a sua hospedagem lê cabeçalhos: `headers()` no next.config, `\"headers\"` no vercel.json ou firebase.json, ou um arquivo `_headers` na Netlify. Comece com `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e um Content-Security-Policy.",
+      "line": 1,
+      "references": [
+        "https://nextjs.org/docs/app/api-reference/config/next-config-js/headers",
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "rule_id": "LP-CFG-001",
+      "severity": "low",
+      "snippet": [
+        {
+          "highlight": true,
+          "line": 1,
+          "text": "{"
+        },
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "  \"hosting\": {"
+        }
+      ],
+      "title": "Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+    },
+    {
+      "attack": "Abre DevTools > Fontes e lê o seu código original, com comentários, procurando rotas escondidas, checagens de admin e chaves.",
+      "category": "config",
+      "client_exposed": false,
+      "column": 12,
+      "confidence": "high",
+      "explain": "Source maps reconstroem o seu código original e legível no DevTools do navegador, com comentários, rotas internas de API e regras de negócio. Isso facilita muito achar a próxima falha.",
+      "file": "vite.config.ts",
+      "fingerprint": "6cf3152974a4a5d311cee5ae01dfef80",
+      "fix": "Desligue em produção (`productionBrowserSourceMaps: false` no next.config, `build.sourcemap: false` ou `\"hidden\"` no vite.config) e envie os maps de forma privada para a ferramenta de erros, se precisar.",
+      "line": 6,
+      "references": [
+        "https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps",
+        "https://vite.dev/config/build-options#build-sourcemap"
+      ],
+      "rule_id": "LP-CFG-003",
+      "severity": "low",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 5,
+          "text": "  plugins: [react()],"
+        },
+        {
+          "highlight": true,
+          "line": 6,
+          "text": "  build: { sourcemap: true },"
+        },
+        {
+          "highlight": false,
+          "line": 7,
+          "text": "});"
+        }
+      ],
+      "title": "Source maps publicados em produção"
+    }
+  ],
+  "groups": [
+    {
+      "category": "data",
+      "count": 1,
+      "fingerprints": [
+        "d7e28c263e44a0a413d908b708ad1e2d"
+      ],
+      "rule_id": "LP-FB-001",
+      "severity": "critical",
+      "title": "Regras do Firestore abertas para todo mundo"
+    },
+    {
+      "category": "data",
+      "count": 2,
+      "fingerprints": [
+        "091870e509e5b67bd774f29375bc6b48",
+        "74481c11ecd28464418d0840d517e370"
+      ],
+      "rule_id": "LP-FB-003",
+      "severity": "critical",
+      "title": "Firebase Realtime Database aberto para todo mundo"
+    },
+    {
+      "category": "secrets",
+      "count": 2,
+      "fingerprints": [
+        "bcb556674d7783f51f8b3992955156ba",
+        "d9d72cbc220e0c10e3525319c2c08480"
+      ],
+      "rule_id": "LP-SEC-004",
+      "severity": "critical",
+      "title": "Chave de API da OpenAI exposta"
+    },
+    {
+      "category": "secrets",
+      "count": 2,
+      "fingerprints": [
+        "4af2c8522051710fe8ef79a9a2d658a8",
+        "a19f950002ecc9d924d244e7b06a655d"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
+    },
+    {
+      "category": "dependencies",
+      "count": 2,
+      "fingerprints": [
+        "0b7e8b1ad4f5573ea53261043046c09b",
+        "0dc10e011b65deeccd7cd3c7b30309f9"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "high",
+      "title": "Dependência com falha conhecida"
+    },
+    {
+      "category": "data",
+      "count": 1,
+      "fingerprints": [
+        "cfc9de3b0d4088a5033b9039492c21e8"
+      ],
+      "rule_id": "LP-FB-002",
+      "severity": "high",
+      "title": "Regras do Firebase Storage abertas para todo mundo"
+    },
+    {
+      "category": "secrets",
+      "count": 1,
+      "fingerprints": [
+        "a5145bd03beb1385a79c83550c014ba6"
+      ],
+      "rule_id": "LP-SEC-010",
+      "severity": "high",
+      "title": "Arquivo .env com segredos vai para o git"
+    },
+    {
+      "category": "config",
+      "count": 1,
+      "fingerprints": [
+        "b6a40558255873610e00140af945825f"
+      ],
+      "rule_id": "LP-CFG-001",
+      "severity": "low",
+      "title": "Cabeçalhos de segurança do navegador não configurados"
+    },
+    {
+      "category": "config",
+      "count": 1,
+      "fingerprints": [
+        "6cf3152974a4a5d311cee5ae01dfef80"
+      ],
+      "rule_id": "LP-CFG-003",
+      "severity": "low",
+      "title": "Source maps publicados em produção"
+    }
+  ],
+  "lang": "pt",
+  "project": {
+    "detected": true,
+    "markers": [
+      "database.rules.json",
+      "firebase.json",
+      "firestore.rules",
+      "package.json",
+      "storage.rules"
+    ]
+  },
+  "root": ".",
+  "schema": "lockpick.report.v1",
+  "score": {
+    "categories": [
+      {
+        "findings": 4,
+        "grade": "F",
+        "id": "data",
+        "score": 21,
+        "tenths": 211,
+        "worst": "critical"
+      },
+      {
+        "findings": 5,
+        "grade": "F",
+        "id": "secrets",
+        "score": 19,
+        "tenths": 191,
+        "worst": "critical"
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "auth",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "payments",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 2,
+        "grade": "D",
+        "id": "dependencies",
+        "score": 49,
+        "tenths": 488,
+        "worst": "high"
+      },
+      {
+        "findings": 2,
+        "grade": "B",
+        "id": "config",
+        "score": 86,
+        "tenths": 863,
+        "worst": "low"
+      }
+    ],
+    "grade": "D",
+    "overall": 44
+  },
+  "skipped": [],
+  "stats": {
+    "code_rules": 21,
+    "duration_ms": 0,
+    "files_scanned": 14,
+    "files_skipped": 0,
+    "packages": 4,
+    "rules_run": 27,
+    "secret_rules": 6,
+    "sql_files": 0,
+    "tables": 0
+  },
+  "status": "ok",
+  "summary": {
+    "by_severity": {
+      "critical": 7,
+      "high": 3,
+      "info": 0,
+      "low": 2,
+      "medium": 1
+    },
+    "findings": 13,
+    "fixable": 4,
+    "groups": 9
+  },
+  "tool": {
+    "name": "lockpick",
+    "rules": "5424a1a2b798d9c0",
+    "version": "0.1.2"
+  }
+}
