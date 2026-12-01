@@ -1,22 +1,53 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-001
 name: supabase-service-role-key
 severity: critical
 category: secrets
+stack: [supabase]
+cwe: [CWE-798, CWE-200]
+owasp: [A07:2021]
+lgpd: true
 title:
   en: Supabase service_role key exposed
   pt: Chave service_role do Supabase exposta
 explain:
-  en: >
-    The service_role key is the master key of your Supabase project: it skips
-    every Row Level Security policy. Anyone who finds it can read, change and
-    delete all data of all your users. It must only live on a server, never
-    in code that is committed or sent to the browser.
-  pt: >
-    A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora
-    todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
-    todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
-    nunca em código que vai para o git ou para o navegador.
+  plain:
+    en: >
+      The master key of your database was found where others can see it.
+      With it, anyone can read, change and delete all the data of all your
+      users.
+    pt: >
+      A chave-mestra do seu banco de dados está num lugar onde outras pessoas
+      podem vê-la. Com ela, qualquer um lê, altera e apaga todos os dados de
+      todos os seus usuários.
+  dev:
+    en: >
+      The service_role key is the master key of your Supabase project: it skips
+      every Row Level Security policy. Anyone who finds it can read, change and
+      delete all data of all your users. It must only live on a server, never
+      in code that is committed or sent to the browser.
+    pt: >
+      A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora
+      todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
+      todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
+      nunca em código que vai para o git ou para o navegador.
+  audit:
+    en: >
+      Hard-coded credential: a Supabase key with the `service_role` claim
+      (legacy JWT, decoded without verification) or a `sb_secret_` key appears
+      in source, config or build output. The holder bypasses RLS on every
+      table. A git-ignored `.env` file is accepted as the right place for it. The key may already be
+      rotated; the finding stands until it is removed from the code and the
+      history.
+    pt: >
+      Credencial no código: uma chave do Supabase com a claim `service_role`
+      (JWT antigo, lido sem verificar a assinatura) ou uma chave `sb_secret_`
+      aparece no código, na configuração ou no build. Quem a tem ignora o RLS de
+      todas as tabelas. Um `.env` ignorado pelo git é aceito como o lugar
+      certo para ela. A chave
+      pode já ter sido trocada; o achado vale até ela sair do código e do
+      histórico.
 attack:
   en: "Finds the key in your repository or in the site's JavaScript and uses it with the Supabase API, which then ignores every RLS rule."
   pt: "Acha a chave no seu repositório ou no JavaScript do site e a usa na API do Supabase, que passa a ignorar todas as regras de RLS."
@@ -45,7 +76,7 @@ detect:
     pattern: '\b(?P<secret>sb_secret_[A-Za-z0-9_-]{20,})'
     env_name: SUPABASE_SECRET_KEY
 tests:
-  vulnerable:
+  positive:
     - name: committed .env
       files:
         .env: |
@@ -59,7 +90,7 @@ tests:
       files:
         dist/assets/index-3f9a.js: |
           var e="sb_secret_{{FILL:40}}";fetch(u,{headers:{apikey:e}})
-  safe:
+  negative:
     - name: anon key is public by design
       files:
         src/lib/supabase.ts: |

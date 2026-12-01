@@ -1,22 +1,50 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-010
 name: env-file-committed
 severity: high
 category: secrets
+stack: [any]
+cwe: [CWE-538, CWE-798]
+owasp: [A05:2021, A07:2021]
+lgpd: false
 title:
   en: .env file with secrets goes into git
   pt: Arquivo .env com segredos vai para o git
 explain:
-  en: >
-    This .env file holds secrets and is not ignored by git, so it gets
-    pushed with your code. Anyone with access to the repository (or to a
-    public fork, a zip export or a leaked laptop) gets every key in it.
-    Deleting the file later does not remove it from git history.
-  pt: >
-    Este arquivo .env guarda segredos e não está no .gitignore, então vai
-    para o repositório junto com o código. Quem tiver acesso ao repositório
-    (ou a um fork público, um zip exportado, um notebook perdido) leva todas
-    as chaves. Apagar o arquivo depois não o remove do histórico do git.
+  plain:
+    en: >
+      A file with your passwords and keys is being saved together with your
+      code. Anyone who gets a copy of the code gets the keys too.
+    pt: >
+      Um arquivo com suas senhas e chaves está sendo salvo junto com o
+      código. Quem pegar uma cópia do código leva as chaves também.
+  dev:
+    en: >
+      This .env file holds secrets and is not ignored by git, so it gets
+      pushed with your code. Anyone with access to the repository (or to a
+      public fork, a zip export or a leaked laptop) gets every key in it.
+      Deleting the file later does not remove it from git history.
+    pt: >
+      Este arquivo .env guarda segredos e não está no .gitignore, então vai
+      para o repositório junto com o código. Quem tiver acesso ao repositório
+      (ou a um fork público, um zip exportado, um notebook perdido) leva todas
+      as chaves. Apagar o arquivo depois não o remove do histórico do git.
+  audit:
+    en: >
+      Sensitive file committed to version control: a `.env` file (not an
+      example template) that git tracks, or that `.gitignore` does not exclude,
+      holds values for sensitive variable names. Lockpick reads `.git/index`
+      and `.gitignore` without running git, lists only variable names (never
+      values) and does not inspect older commits, so a secret removed from the
+      working tree can still be in the history.
+    pt: >
+      Arquivo sensível no controle de versão: um `.env` (que não é modelo de
+      exemplo) rastreado pelo git, ou que o `.gitignore` não exclui, guarda
+      valores de variáveis sensíveis. O Lockpick lê o `.git/index` e o
+      `.gitignore` sem rodar o git, lista só os nomes das variáveis (nunca os
+      valores) e não olha commits antigos, então um segredo apagado da pasta
+      ainda pode estar no histórico.
 attack:
   en: "Gets access to the repository (a public fork, an ex-collaborator, a leaked zip) and reads every key from the file or from git history."
   pt: "Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado) e lê todas as chaves do arquivo ou do histórico do git."
@@ -35,12 +63,12 @@ detect:
   - kind: builtin
     name: env-committed
 tests:
-  vulnerable:
+  positive:
     - files:
         .env: |
           DATABASE_URL=postgres://app:hunter2hunter2@db.example.com/app
           OPENAI_API_KEY=sk-{{FILL:40}}
-  safe:
+  negative:
     - name: ignored
       files:
         .gitignore: |

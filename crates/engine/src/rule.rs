@@ -21,7 +21,10 @@ use std::sync::OnceLock;
 use tree_sitter::Query;
 
 use crate::i18n::L;
-pub use crate::rule_spec::{Detector, FileFilterSpec, Rule, RuleTests, Scope, TestCase, BUILTINS};
+pub use crate::rule_spec::{
+    Detector, Explain, ExplainLevel, FileFilterSpec, Rule, RuleTests, Scope, TestCase, BUILTINS,
+    CATEGORIES, RULE_FORMAT, STACKS,
+};
 
 /// A regex compiled on first use. Patterns are validated at build time, so
 /// compiling cannot fail for bundled rules.
