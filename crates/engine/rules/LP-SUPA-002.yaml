@@ -1,23 +1,54 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SUPA-002
 name: supabase-permissive-policy
 severity: high
-category: supabase
+category: data
+stack: [supabase, postgres]
+cwe: [CWE-284, CWE-863]
+owasp: [A01:2021]
+lgpd: true
 title:
   en: Supabase RLS policy that allows everyone (using true)
   pt: Policy de RLS do Supabase que libera geral (using true)
 explain:
-  en: >
-    RLS is on, but this policy's condition is simply `true`, so it matches
-    every row for every caller. AI tools often write it to "make the error
-    go away". For writes (insert, update, delete) it means anyone can change
-    or wipe your data; for reads, anyone can download the whole table.
-  pt: >
-    O RLS está ligado, mas a condição desta policy é só `true`, então ela vale
-    para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para
-    "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
-    altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela
-    inteira.
+  plain:
+    en: >
+      A protection rule on your database says "let everyone in". Depending
+      on the rule, anyone can see or change your users' data.
+    pt: >
+      Uma regra de proteção do seu banco diz "deixa todo mundo entrar".
+      Dependendo da regra, qualquer pessoa vê ou altera os dados dos seus
+      usuários.
+  dev:
+    en: >
+      RLS is on, but this policy's condition is simply `true`, so it matches
+      every row for every caller. AI tools often write it to "make the error
+      go away". For writes (insert, update, delete) it means anyone can change
+      or wipe your data; for reads, anyone can download the whole table.
+    pt: >
+      O RLS está ligado, mas a condição desta policy é só `true`, então ela vale
+      para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para
+      "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
+      altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela
+      inteira.
+  audit:
+    en: >
+      Incorrect authorization (CWE-863): a permissive RLS policy on a
+      `public` table whose `using`/`with check` is the constant `true` for a
+      role other than `service_role`/`postgres`. Severity depends on the command
+      (write vs. read) and the role (`anon`/`public` vs. `authenticated`).
+      Lockpick evaluates the policy's final state after the migration replay; a
+      `using (true)` read policy on intentionally public data (a catalog) is an
+      accepted risk and can be suppressed with `lockpick-ignore`.
+    pt: >
+      Autorização incorreta (CWE-863): uma policy de RLS permissiva numa
+      tabela `public` cujo `using`/`with check` é a constante `true` para um
+      papel que não é `service_role`/`postgres`. A gravidade depende do comando
+      (escrita ou leitura) e do papel (`anon`/`public` ou `authenticated`). O
+      Lockpick avalia o estado final da policy depois do replay das migrations;
+      uma policy de leitura `using (true)` em dados públicos de propósito (um
+      catálogo) é risco aceito e pode ser silenciada com `lockpick-ignore`.
 attack:
   en: "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through."
   pt: "Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de outros usuários; a policy `true` deixa passar."
@@ -36,7 +67,7 @@ detect:
   - kind: builtin
     name: supabase-permissive-policy
 tests:
-  vulnerable:
+  positive:
     - name: anyone can update
       files:
         supabase/migrations/20240101000000_init.sql: |
@@ -51,7 +82,7 @@ tests:
       files:
         supabase/migrations/20240101000000_init.sql: |
           create policy "read" on public.profiles for select using (true);
-  safe:
+  negative:
     - name: owner only
       files:
         supabase/migrations/20240101000000_init.sql: |

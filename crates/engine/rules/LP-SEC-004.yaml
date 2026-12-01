@@ -1,21 +1,50 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-004
 name: openai-api-key
 severity: high
 category: secrets
+stack: [any]
+cwe: [CWE-798]
+owasp: [A07:2021]
+lgpd: false
 title:
   en: OpenAI API key exposed
   pt: Chave de API da OpenAI exposta
 explain:
-  en: >
-    With your OpenAI key, anyone can run models on your bill. Bots find leaked
-    keys within minutes and can burn thousands of dollars in a day. A key used
-    from the browser is always leaked: anyone can open DevTools and copy it.
-  pt: >
-    Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem
-    para você. Robôs acham chaves vazadas em minutos e podem gastar milhares
-    de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir
-    o DevTools e copiar.
+  plain:
+    en: >
+      Your paid OpenAI key was found where others can see it. Anyone who
+      copies it uses the service and the bill comes to you.
+    pt: >
+      A sua chave paga da OpenAI está num lugar onde outras pessoas podem
+      vê-la. Quem copiar usa o serviço e a conta vem para você.
+  dev:
+    en: >
+      With your OpenAI key, anyone can run models on your bill. Bots find leaked
+      keys within minutes and can burn thousands of dollars in a day. A key used
+      from the browser is always leaked: anyone can open DevTools and copy it.
+    pt: >
+      Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem
+      para você. Robôs acham chaves vazadas em minutos e podem gastar milhares
+      de dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir
+      o DevTools e copiar.
+  audit:
+    en: >
+      Hard-coded credential: an OpenAI API key (`sk-proj-`, `sk-svcacct-`,
+      `sk-admin-`, or a legacy key with the `T3BlbkFJ` marker) in source, config or build output; critical when it ships
+      to browsers. Impact is financial (usage billed to the owner) and, for
+      project keys with file or assistant access, data exposure. Lockpick
+      matches the key format; it does not check whether the key is still valid
+      or its spending limit.
+    pt: >
+      Credencial no código: uma chave de API da OpenAI (`sk-proj-`,
+      `sk-svcacct-`, `sk-admin-` ou uma chave antiga com o marcador
+      `T3BlbkFJ`) no código, na configuração ou no build; crítica quando vai
+      para o navegador. O impacto é financeiro (uso cobrado do dono) e, em
+      chaves de projeto com acesso a arquivos ou assistants, exposição de
+      dados. O Lockpick compara com o formato da chave; não confere se ela
+      ainda vale nem o limite de gasto.
 attack:
   en: "A bot scraping GitHub and websites picks up the key within minutes and resells it or burns your credit running models."
   pt: "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos."
@@ -36,7 +65,7 @@ detect:
     pattern: '\b(?P<secret>sk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}T3BlbkFJ[A-Za-z0-9_-]{20,}|sk-(?:proj|svcacct|admin)-[A-Za-z0-9_-]{40,})'
     env_name: OPENAI_API_KEY
 tests:
-  vulnerable:
+  positive:
     - name: project key in server code
       files:
         app/api/chat/route.ts: |
@@ -47,7 +76,7 @@ tests:
           export default {}
         src/ai.ts: |
           const key = "sk-proj-{{FILL:64}}";
-  safe:
+  negative:
     - files:
         app/api/chat/route.ts: |
           const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });

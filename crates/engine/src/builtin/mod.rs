@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Built-in analyzers: checks that need the whole project, not one file.
 
+pub(crate) mod boundary;
 mod config;
 mod deps;
 mod env;
@@ -26,6 +27,7 @@ pub fn run(name: &str, rule: &CompiledRule, ctx: &Ctx) -> Vec<Finding> {
         "public-dotfiles" => config::public_dotfiles(rule, ctx.project),
         "security-headers" => config::security_headers(rule, ctx.project),
         "osv-dependencies" => deps::vulnerable_dependencies(rule, ctx),
+        "public-env-secret" => env::public_env_secrets(rule, ctx.project),
         _ => Vec::new(),
     }
 }
