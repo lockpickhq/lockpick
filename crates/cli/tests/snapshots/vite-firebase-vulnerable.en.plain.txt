@@ -1,0 +1,49 @@
+
+  ▚ lockpick 0.1.2 · local scan · nothing leaves this machine
+  Checked   14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 0 ms
+
+   D   44/100 · 9 problems in 13 places
+
+  Data             ██░░░░░░░░  21           Secrets          ██░░░░░░░░  19
+  Routes and auth  ██████████ 100           Payments         ██████████ 100
+  Dependencies     █████░░░░░  49           Config           █████████░  86
+
+  ◆ CRITICAL  Firestore security rules open to everyone
+              LP-FB-001 · firestore.rules:5
+              ▶ 5 │       allow read, write: if true;
+              fix    Require a signed-in user and check ownership, e.g.
+
+  ◆ CRITICAL  Firebase Realtime Database open to everyone  ×2
+              LP-FB-003 · database.rules.json:3 · database.rules.json:4
+              ▶ 3 │     ".read": true,
+              fix    Use auth-based rules, e.g.
+
+  ◆ CRITICAL  OpenAI API key exposed  ×2
+              LP-SEC-004 · .env:3 · +1 more  ! in every visitor's browser
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              fix    Revoke the key at platform.openai.com/api-keys, create a new one, keep it…
+
+  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×2
+              LP-SEC-009 · .env:3 · src/lib/ai.ts:7
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              fix    Rename the variable without the public prefix (lockpick fix does it),…
+
+  ● HIGH      Dependency with a known vulnerability  ×2
+              LP-DEP-001 · package.json:13 · package.json:14
+              ▶ 13 │     "axios": "1.6.0",
+
+  ● HIGH      Firebase Storage rules open to everyone
+              LP-FB-002 · storage.rules:5
+              ▶ 5 │       allow read, write;
+
+  ● HIGH      .env file with secrets goes into git
+              LP-SEC-010 · .env:3
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+
+  ■ LOW       Browser security headers are not configured · firebase.json:1  LP-CFG-001
+  ■ LOW       Source maps published in production · vite.config.ts:6  LP-CFG-003
+
+  Found     ◆ 7 critical · ● 3 high · ▬ 1 medium · ■ 2 low   all details: --verbose
+            Lockpick is an automated check of common holes. It does not prove that an app is secure.
+  Next      lockpick fix . --dry-run   # fixes 4 places and re-checks
+

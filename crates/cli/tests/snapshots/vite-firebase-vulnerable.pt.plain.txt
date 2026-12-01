@@ -1,0 +1,49 @@
+
+  ▚ lockpick 0.1.2 · varredura local · nada sai desta máquina
+  Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms
+
+   D   44/100 · 9 problemas em 13 lugares
+
+  Dados            ██░░░░░░░░  21           Segredos         ██░░░░░░░░  19
+  Rotas e auth     ██████████ 100           Pagamentos       ██████████ 100
+  Dependências     █████░░░░░  49           Configuração     █████████░  86
+
+  ◆ CRÍTICA   Regras do Firestore abertas para todo mundo
+              LP-FB-001 · firestore.rules:5
+              ▶ 5 │       allow read, write: if true;
+              como   Exija usuário logado e confira o dono, por exemplo `allow read, write: if…
+
+  ◆ CRÍTICA   Firebase Realtime Database aberto para todo mundo  ×2
+              LP-FB-003 · database.rules.json:3 · database.rules.json:4
+              ▶ 3 │     ".read": true,
+              como   Use regras baseadas em login, por exemplo `".read": "auth != null &&…
+
+  ◆ CRÍTICA   Chave de API da OpenAI exposta  ×2
+              LP-SEC-004 · .env:3 · +1 outro  ! no navegador de todo visitante
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              como   Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa…
+
+  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×2
+              LP-SEC-009 · .env:3 · src/lib/ai.ts:7
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              como   Renomeie a variável sem o prefixo público (o lockpick fix faz isso),…
+
+  ● ALTA      Dependência com falha conhecida  ×2
+              LP-DEP-001 · package.json:13 · package.json:14
+              ▶ 13 │     "axios": "1.6.0",
+
+  ● ALTA      Regras do Firebase Storage abertas para todo mundo
+              LP-FB-002 · storage.rules:5
+              ▶ 5 │       allow read, write;
+
+  ● ALTA      Arquivo .env com segredos vai para o git
+              LP-SEC-010 · .env:3
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+
+  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados · firebase.json:1  LP-CFG-001
+  ■ BAIXA     Source maps publicados em produção · vite.config.ts:6  LP-CFG-003
+
+  Achados   ◆ 7 críticas · ● 3 altas · ▬ 1 média · ■ 2 baixas   detalhes: --verbose
+            O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
+  Próximo   lockpick fix . --dry-run   # corrige 4 lugares e reconfere
+

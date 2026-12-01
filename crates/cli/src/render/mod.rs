@@ -6,29 +6,32 @@
 
 use anstyle::{Ansi256Color, AnsiColor, Color, Style};
 use lockpick_engine::fix::{FixPlan, Verification};
-use lockpick_engine::{CompiledRule, Finding, Lang, Report, RuleSet, Severity};
+use lockpick_engine::{CompiledRule, Lang, Report, RuleSet, Severity};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write;
 use std::path::Path;
 
-const WIDTH: usize = 96;
-/// Column where finding details start (after "  ◆ CRITICAL  ").
-const COL: usize = 14;
+mod report;
+pub use report::{report, ReportView};
 
-fn c256(n: u8) -> Style {
+pub(crate) const WIDTH: usize = 96;
+/// Column where finding details start (after "  ◆ CRITICAL  ").
+pub(crate) const COL: usize = 14;
+
+pub(crate) fn c256(n: u8) -> Style {
     Style::new().fg_color(Some(Color::Ansi256(Ansi256Color(n))))
 }
-fn brass() -> Style {
+pub(crate) fn brass() -> Style {
     c256(179)
 }
-fn green() -> Style {
+pub(crate) fn green() -> Style {
     Style::new().fg_color(Some(Color::Ansi(AnsiColor::Green)))
 }
-fn bold() -> Style {
+pub(crate) fn bold() -> Style {
     Style::new().bold()
 }
-fn dim() -> Style {
+pub(crate) fn dim() -> Style {
     Style::new().dimmed()
 }
 
@@ -55,11 +58,11 @@ pub fn clean(text: &str) -> Cow<'_, str> {
 
 /// Styles `text`. Every piece of project text reaches the terminal through
 /// here, so this is also where it is cleaned of escape sequences.
-fn paint(s: Style, text: &str) -> String {
+pub(crate) fn paint(s: Style, text: &str) -> String {
     format!("{s}{}{s:#}", clean(text))
 }
 
-fn sev_style(s: Severity) -> Style {
+pub(crate) fn sev_style(s: Severity) -> Style {
     match s {
         Severity::Critical => Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightRed))),
         Severity::High => c256(208),
@@ -68,7 +71,7 @@ fn sev_style(s: Severity) -> Style {
     }
 }
 
-fn glyph(s: Severity) -> &'static str {
+pub(crate) fn glyph(s: Severity) -> &'static str {
     match s {
         Severity::Critical => "◆",
         Severity::High => "●",
@@ -77,30 +80,48 @@ fn glyph(s: Severity) -> &'static str {
     }
 }
 
-fn t(lang: Lang, en: &str, pt: &str) -> String {
+pub(crate) fn t(lang: Lang, en: &str, pt: &str) -> String {
     match lang {
         Lang::En => en.to_string(),
         Lang::Pt => pt.to_string(),
     }
 }
 
-/// Length as shown on screen (ANSI escape codes take no space).
-fn visible_len(s: &str) -> usize {
+/// Length as shown on screen: CSI sequences (colors) and OSC sequences
+/// (hyperlinks, ended by BEL or ESC \) take no space.
+pub(crate) fn visible_len(s: &str) -> usize {
+    enum St {
+        Text,
+        Esc,
+        Csi,
+        Osc,
+        OscEsc,
+    }
     let mut n = 0;
-    let mut in_esc = false;
+    let mut st = St::Text;
     for c in s.chars() {
-        match (in_esc, c) {
-            (false, '\u{1b}') => in_esc = true,
-            (true, 'm') => in_esc = false,
-            (true, _) => {}
-            (false, _) => n += 1,
-        }
+        st = match (st, c) {
+            (St::Text, '\u{1b}') => St::Esc,
+            (St::Text, _) => {
+                n += 1;
+                St::Text
+            }
+            (St::Esc, '[') => St::Csi,
+            (St::Esc, ']') => St::Osc,
+            (St::Esc, _) => St::Text,
+            (St::Csi, '\u{40}'..='\u{7e}') => St::Text,
+            (St::Csi, _) => St::Csi,
+            (St::Osc, '\u{7}') => St::Text,
+            (St::Osc, '\u{1b}') => St::OscEsc,
+            (St::Osc, _) => St::Osc,
+            (St::OscEsc, _) => St::Text,
+        };
     }
     n
 }
 
 /// Word-wraps `text`, indenting every line to column `indent`.
-fn wrap(text: &str, indent: usize, style: Style) -> String {
+pub(crate) fn wrap(text: &str, indent: usize, style: Style) -> String {
     let pad = " ".repeat(indent);
     let mut out = String::new();
     for para in text.trim().split('\n') {
@@ -121,7 +142,13 @@ fn wrap(text: &str, indent: usize, style: Style) -> String {
 }
 
 /// "label  text" at the details column, text wrapped under itself.
-fn labelled(out: &mut String, label: &str, label_style: Style, text: &str, style: Style) {
+pub(crate) fn labelled(
+    out: &mut String,
+    label: &str,
+    label_style: Style,
+    text: &str,
+    style: Style,
+) {
     let body = wrap(text, COL + 7, style);
     let mut lines = body.lines();
     if let Some(first) = lines.next() {
@@ -138,7 +165,7 @@ fn labelled(out: &mut String, label: &str, label_style: Style, text: &str, style
     }
 }
 
-fn brand_line(out: &mut String, lang: Lang, what: &str) {
+pub(crate) fn brand_line(out: &mut String, lang: Lang, what: &str) {
     let _ = writeln!(
         out,
         "\n  {} {}",
@@ -158,21 +185,11 @@ fn brand_line(out: &mut String, lang: Lang, what: &str) {
     );
 }
 
-fn check(out: &mut String, label: &str, detail: &str) {
-    let _ = writeln!(
-        out,
-        "  {} {:<32}{}",
-        paint(green(), "✓"),
-        label,
-        paint(dim(), detail)
-    );
-}
-
-fn plural(n: usize, one: &str, many: &str) -> String {
+pub(crate) fn plural(n: usize, one: &str, many: &str) -> String {
     format!("{n} {}", if n == 1 { one } else { many })
 }
 
-fn grade_badge(letter: &str) -> String {
+pub(crate) fn grade_badge(letter: &str) -> String {
     let s = match letter {
         "A+" | "A" => green(),
         "B" => c256(111),
@@ -191,349 +208,13 @@ pub fn disclaimer(lang: Lang) -> String {
     )
 }
 
-fn next(out: &mut String, lang: Lang, cmd: &str) {
+pub(crate) fn next(out: &mut String, lang: Lang, cmd: &str) {
     let _ = writeln!(
         out,
         "  {}{}",
         paint(dim(), &format!("{:<10}", t(lang, "Next", "Próximo"))),
         paint(brass(), cmd)
     );
-}
-
-/// Short headline: the finding's own message, else the rule title.
-fn headline(f: &Finding, rule: Option<&CompiledRule>, lang: Lang) -> String {
-    match (&f.message, rule) {
-        (Some(m), _) => m.get(lang).to_string(),
-        (None, Some(r)) => r.rule.title.get(lang).to_string(),
-        (None, None) => f.rule_id.clone(),
-    }
-}
-
-fn snippet(out: &mut String, f: &Finding) {
-    let w = f
-        .snippet
-        .iter()
-        .map(|s| s.line.to_string().len())
-        .max()
-        .unwrap_or(1);
-    let pad = " ".repeat(COL);
-    for s in &f.snippet {
-        let num = format!("{:>w$}", s.line);
-        if s.highlight {
-            let _ = writeln!(
-                out,
-                "{pad}{} {} {}",
-                paint(sev_style(f.severity), "▶"),
-                paint(bold(), &num),
-                paint(bold(), &format!("│ {}", s.text))
-            );
-        } else {
-            let _ = writeln!(
-                out,
-                "{pad}  {}",
-                paint(dim(), &format!("{num} │ {}", s.text))
-            );
-        }
-    }
-}
-
-pub fn report(
-    report: &Report,
-    rules: &RuleSet,
-    lang: Lang,
-    path: &Path,
-    min: Option<Severity>,
-    verbose: bool,
-) -> String {
-    let mut out = String::new();
-    let st = &report.stats;
-    brand_line(&mut out, lang, &t(lang, "local scan", "varredura local"));
-    let _ = writeln!(out);
-    check(
-        &mut out,
-        &t(lang, "Read your files", "Li seus arquivos"),
-        &t(
-            lang,
-            &plural(report.files_scanned, "file", "files"),
-            &plural(report.files_scanned, "arquivo", "arquivos"),
-        ),
-    );
-    check(
-        &mut out,
-        &t(lang, "Checked your database", "Conferi seu banco de dados"),
-        &t(
-            lang,
-            &format!(
-                "{} · {}",
-                plural(st.sql_files, "SQL file", "SQL files"),
-                plural(st.tables, "table", "tables")
-            ),
-            &format!(
-                "{} · {}",
-                plural(st.sql_files, "arquivo SQL", "arquivos SQL"),
-                plural(st.tables, "tabela", "tabelas")
-            ),
-        ),
-    );
-    check(
-        &mut out,
-        &t(
-            lang,
-            "Looked for keys and secrets",
-            "Procurei chaves e segredos",
-        ),
-        &t(
-            lang,
-            &plural(st.secret_rules, "rule", "rules"),
-            &plural(st.secret_rules, "regra", "regras"),
-        ),
-    );
-    check(
-        &mut out,
-        &t(lang, "Checked dependencies", "Conferi as dependências"),
-        &t(
-            lang,
-            &plural(st.packages, "package", "packages"),
-            &plural(st.packages, "pacote", "pacotes"),
-        ),
-    );
-    check(
-        &mut out,
-        &t(
-            lang,
-            "Checked code and config",
-            "Conferi código e configuração",
-        ),
-        &format!(
-            "{} · {} ms",
-            t(
-                lang,
-                &plural(st.code_rules, "rule", "rules"),
-                &plural(st.code_rules, "regra", "regras")
-            ),
-            report.duration_ms
-        ),
-    );
-
-    let (score, letter) = report.score();
-    let problems = report.problems().len();
-    let _ = writeln!(out);
-    if report.findings.is_empty() {
-        let _ = writeln!(
-            out,
-            "  {}  {}",
-            grade_badge(letter),
-            paint(
-                bold(),
-                &t(
-                    lang,
-                    &format!(
-                        "{score}/100 · no way in found by {} rules",
-                        report.rules_run
-                    ),
-                    &format!(
-                        "{score}/100 · nenhuma brecha encontrada pelas {} regras",
-                        report.rules_run
-                    )
-                )
-            )
-        );
-        let _ = writeln!(out, "\n  {}", paint(dim(), &disclaimer(lang)));
-        next(
-            &mut out,
-            lang,
-            &format!(
-                "lockpick scan {} --sarif -o lockpick.sarif   {}",
-                path.display(),
-                t(lang, "# run it in CI", "# rode na CI")
-            ),
-        );
-        let _ = writeln!(out);
-        return out;
-    }
-    let _ = writeln!(
-        out,
-        "  {}  {}",
-        grade_badge(letter),
-        paint(
-            bold(),
-            &t(
-                lang,
-                &format!(
-                    "{score}/100 · we found {} into your app",
-                    plural(problems, "way", "ways")
-                ),
-                &format!(
-                    "{score}/100 · encontramos {} no seu app",
-                    plural(problems, "brecha", "brechas")
-                )
-            )
-        )
-    );
-
-    let mut fix_shown = HashSet::new();
-    let mut hidden = 0;
-    for f in &report.findings {
-        if min.is_some_and(|m| f.severity < m) {
-            hidden += 1;
-            continue;
-        }
-        let rule = rules.get(&f.rule_id);
-        let label = format!("{} {}", glyph(f.severity), f.severity.label().get(lang));
-        let _ = writeln!(out);
-        let head = wrap(&headline(f, rule, lang), COL, bold());
-        let mut lines = head.lines();
-        let _ = writeln!(
-            out,
-            "  {}{}",
-            paint(sev_style(f.severity).bold(), &format!("{label:<12}")),
-            lines.next().unwrap_or("").trim_start()
-        );
-        for l in lines {
-            let _ = writeln!(out, "{l}");
-        }
-        let title = rule
-            .map(|r| r.rule.title.get(lang).to_string())
-            .unwrap_or_default();
-        let sub = if f.message.is_some() {
-            format!("{} · {title}", f.rule_id)
-        } else {
-            f.rule_id.clone()
-        };
-        let _ = writeln!(out, "{}{}", " ".repeat(COL), paint(dim(), &sub));
-        let _ = writeln!(
-            out,
-            "{}{}",
-            " ".repeat(COL),
-            paint(c256(110), &format!("{}:{}", f.file, f.line))
-        );
-        if f.client_exposed {
-            let _ = writeln!(
-                out,
-                "{}{}",
-                " ".repeat(COL),
-                paint(
-                    sev_style(Severity::Critical),
-                    &t(
-                        lang,
-                        "! visible to anyone: this ships to every visitor's browser",
-                        "! visível para qualquer um: isto vai para o navegador de todo visitante"
-                    )
-                )
-            );
-        }
-        snippet(&mut out, f);
-        if let Some(e) = &f.evidence {
-            labelled(
-                &mut out,
-                &t(lang, "proof", "prova"),
-                dim(),
-                e.get(lang),
-                Style::new(),
-            );
-        }
-        if let Some(r) = rule {
-            if verbose {
-                labelled(
-                    &mut out,
-                    &t(lang, "why", "porquê"),
-                    dim(),
-                    r.rule.explain.get(lang),
-                    Style::new(),
-                );
-            }
-            if fix_shown.insert(f.rule_id.clone()) || verbose {
-                labelled(
-                    &mut out,
-                    &t(lang, "fix", "como"),
-                    green(),
-                    r.rule.fix.get(lang),
-                    Style::new(),
-                );
-            }
-        }
-    }
-
-    let _ = writeln!(out);
-    let parts: Vec<String> = Severity::ALL_DESC
-        .iter()
-        .filter(|s| report.count(**s) > 0)
-        .map(|s| {
-            paint(
-                sev_style(*s),
-                &format!(
-                    "{} {} {}",
-                    glyph(*s),
-                    report.count(*s),
-                    s.label().get(lang).to_lowercase()
-                ),
-            )
-        })
-        .collect();
-    let blank = " ".repeat(10);
-    let _ = writeln!(
-        out,
-        "  {}{}",
-        paint(dim(), &format!("{:<10}", t(lang, "Found", "Achados"))),
-        parts.join(&paint(dim(), " · "))
-    );
-    if hidden > 0 {
-        let _ = writeln!(
-            out,
-            "  {blank}{}",
-            paint(
-                dim(),
-                &t(
-                    lang,
-                    &format!("{hidden} hidden by --min-severity"),
-                    &format!("{hidden} ocultos por --min-severity")
-                )
-            )
-        );
-    }
-    if !verbose {
-        let _ = writeln!(
-            out,
-            "  {blank}{}",
-            paint(
-                dim(),
-                &t(
-                    lang,
-                    "Plain-language explanations: --verbose or lockpick explain <ID>",
-                    "Explicações em linguagem simples: --verbose ou lockpick explain <ID>"
-                )
-            )
-        );
-    }
-    let _ = writeln!(out, "  {blank}{}", paint(dim(), &disclaimer(lang)));
-    let fixable = report
-        .findings
-        .iter()
-        .filter(|f| {
-            rules
-                .get(&f.rule_id)
-                .is_some_and(|r| r.rule.autofix.is_some())
-        })
-        .count();
-    if fixable > 0 {
-        next(
-            &mut out,
-            lang,
-            &format!(
-                "lockpick fix {} --dry-run   {}",
-                path.display(),
-                t(
-                    lang,
-                    &format!("# patches {fixable} findings and re-checks them"),
-                    &format!("# corrige {fixable} achados e reconfere")
-                )
-            ),
-        );
-    } else if let Some(f) = report.findings.first() {
-        next(&mut out, lang, &format!("lockpick explain {}", f.rule_id));
-    }
-    let _ = writeln!(out);
-    out
 }
 
 fn diff_lines(out: &mut String, lines: &[&str]) {
@@ -949,5 +630,34 @@ pub fn explain(r: &CompiledRule, lang: Lang) -> String {
         );
         let _ = writeln!(out);
     }
+    out
+}
+
+/// A coded error for stderr (C12): what happened, what to do next, the
+/// technical detail and where it is documented.
+pub fn error(e: &crate::errors::CliError, lang: Lang) -> String {
+    let mut out = String::new();
+    let pad = " ".repeat(COL);
+    let head = wrap(e.message.get(lang), COL, bold());
+    let mut lines = head.lines();
+    let _ = writeln!(
+        out,
+        "\n  {} {}{}",
+        paint(sev_style(Severity::Critical).bold(), "✗"),
+        paint(sev_style(Severity::Critical), &format!("{:<10}", e.code)),
+        lines.next().unwrap_or("").trim_start()
+    );
+    for l in lines {
+        let _ = writeln!(out, "{l}");
+    }
+    if let Some(h) = &e.hint {
+        out.push_str(&wrap(h.get(lang), COL, brass()));
+    }
+    if let Some(d) = &e.detail {
+        let label = t(lang, "detail", "detalhe");
+        out.push_str(&wrap(&format!("{label}: {d}"), COL, dim()));
+    }
+    let _ = writeln!(out, "{pad}{}", paint(dim(), &e.url()));
+    let _ = writeln!(out);
     out
 }

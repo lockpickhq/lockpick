@@ -1,0 +1,359 @@
+
+  ▚ lockpick 0.1.2 · local scan · nothing leaves this machine
+  Checked   15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms
+
+   F   28/100 · 16 problems in 21 places
+
+  Data             ██░░░░░░░░  20           Secrets          ██░░░░░░░░  16
+  Routes and auth  █████░░░░░  46           Payments         ████░░░░░░  40
+  Dependencies     ███░░░░░░░  31           Config           ████░░░░░░  38
+
+  ◆ CRITICAL  .env or .git published with the website: `public/.env.production` is published
+              with your site.
+              LP-CFG-002
+              public/.env.production:1
+              ▶ 1 │ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com
+                2 │ 
+              proof  Anyone can download it: curl https://<your-site>/.env.production
+              why    Files inside public/, static/ or the build output are served to anyone who
+                     asks for them. A `.env` there hands out your keys at
+                     https://your-site/.env; a `.git` folder lets attackers download your whole
+                     source code and history. Bots request these paths on every site.
+              attack Runs a bot that requests /.env and /.git/config on every site it finds.
+                     Yours answers with the file: keys first, then the whole source code.
+              fix    Delete the file or folder from the served directory, make sure your static
+                     server denies dotfiles, redeploy, and rotate any key that was in it.
+              more   https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
+
+  ◆ CRITICAL  Dependency with a known vulnerability  ×2
+              LP-DEP-001
+              package.json:10
+              next@14.1.0 has 3 known vulnerabilities: CVE-2025-29927 (critical): Authorization
+              bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery
+              in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning
+                 9 │   "dependencies": {
+              ▶ 10 │     "next": "14.1.0",
+                11 │     "react": "18.2.0",
+              proof  Installed version 14.1.0 (from package-lock.json). Fixed in 14.2.25: run
+                     `npm install next@14.2.25`.
+              package.json:15
+              jsonwebtoken@8.5.1 has 1 known vulnerability: CVE-2022-23540 (high): jsonwebtoken
+              accepts unsigned tokens when no algorithm is set
+                14 │     "stripe": "14.10.0",
+              ▶ 15 │     "jsonwebtoken": "8.5.1"
+                16 │   }
+              proof  Installed version 8.5.1 (from package-lock.json). Fixed in 9.0.0: run `npm
+                     install jsonwebtoken@9.0.0`.
+              why    A package installed in this project has a publicly known vulnerability (CVE
+                     / GitHub advisory). Attackers scan the internet for apps running vulnerable
+                     versions, especially of frameworks like Next.js, because the exploit is
+                     already written.
+              attack Looks up the version your site runs, downloads the public exploit for that
+                     advisory and points it at your site.
+              fix    Upgrade to the fixed version shown (`npm install <package>@<version>`, or
+                     the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
+                     checks an offline snapshot of advisories; pass `--osv-db <folder>` with an
+                     OSV export for full coverage.
+              more   https://osv.dev
+
+  ◆ CRITICAL  Supabase service_role key exposed
+              LP-SEC-001
+              .env:4
+              ! visible to anyone: this ships to every visitor's browser
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              why    The service_role key is the master key of your Supabase project: it skips
+                     every Row Level Security policy. Anyone who finds it can read, change and
+                     delete all data of all your users. It must only live on a server, never in
+                     code that is committed or sent to the browser.
+              attack Finds the key in your repository or in the site's JavaScript and uses it
+                     with the Supabase API, which then ignores every RLS rule.
+              fix    1) In Supabase, go to Project Settings > API keys and roll (rotate) the
+                     service_role / secret key now. 2) Put the new key only in a server-side,
+                     git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a
+                     NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable
+                     key plus RLS policies.
+              more   https://supabase.com/docs/guides/api/api-keys
+
+  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×4
+              LP-SEC-009
+              .env:4
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every
+              browser.
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              app/api/admin/users/route.ts:6
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every
+              browser.
+                5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                7 │ );
+              app/api/webhooks/stripe/route.ts:6
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every
+              browser.
+                5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                7 │ );
+              app/dashboard/page.tsx:8
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every
+              browser.
+                7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                9 │ );
+              why    Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are
+                     copied into the JavaScript that every visitor downloads. Putting a secret
+                     key there publishes it to the whole internet, even if the .env file itself
+                     is never committed.
+              attack Opens your site, searches the downloaded JavaScript for the variable's
+                     value and copies the key. No hacking needed.
+              fix    Rename the variable without the public prefix (lockpick fix does it),
+                     rotate the key because it was already published, and move the code that
+                     uses it to the server (a Next.js route handler, a Supabase Edge Function or
+                     a Firebase Function). Then rebuild and redeploy.
+              more   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+              more   https://vite.dev/guide/env-and-mode
+
+  ◆ CRITICAL  Stripe webhook does not verify the signature
+              LP-STRIPE-001
+              app/api/webhooks/stripe/route.ts:9
+                 8 │ 
+              ▶  9 │ export async function POST(req: Request) {
+                10 │   const event = await req.json();
+              why    This endpoint trusts whatever JSON it receives as a Stripe event. Anyone
+                     can POST a fake `checkout.session.completed` to it and get the order,
+                     credits or subscription without paying. Stripe signs every event; the code
+                     must check that signature before acting.
+              attack Sends a POST with a fake checkout.session.completed to your webhook URL and
+                     receives the order or the subscription for free.
+              fix    Read the raw body (`await req.text()`), then call
+                     `stripe.webhooks.constructEvent(body, req.headers.get("stripe-signature"),
+                     process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick
+                     fix` rewrites App Router handlers for you.
+              more   https://docs.stripe.com/webhooks#verify-official-libraries
+
+  ◆ CRITICAL  Supabase table without Row Level Security: Table `public.orders` has Row Level
+              Security turned off.
+              LP-SUPA-001
+              supabase/migrations/20240501120000_init.sql:11
+                10 │ 
+              ▶ 11 │ create table public.orders (
+                12 │   id bigint generated always as identity primary key,
+              proof  Your app ships the Supabase anon key to browsers (lib/supabase.ts:5).
+                     Anyone who copies it can read and change every row:
+                     curl 'https://lkpkdemoexample00000.supabase.co/rest/v1/orders?select=*' -H
+                     "apikey: <anon key>"
+                     Columns exposed: id, user_id, stripe_session_id, total_cents, status,
+                     shipping_address
+              why    Supabase exposes every table in the `public` schema through its REST API.
+                     The anon key that your frontend uses is public on purpose; RLS is the only
+                     thing deciding which rows it may touch. With RLS off, anyone can download,
+                     edit or delete the whole table with one HTTP request. This is the hole
+                     behind most Lovable/Supabase data leaks.
+              attack Copies the anon key from your site's JavaScript and requests
+                     /rest/v1/<table>?select=*: the API returns every row, and the same key can
+                     edit or delete them.
+              fix    Run `alter table <table> enable row level security;` and add policies that
+                     only let users reach their own rows, e.g. `using ((select auth.uid()) =
+                     user_id)`. `lockpick fix` writes this migration for you.
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security
+              more   https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+
+  ◆ CRITICAL  Supabase RLS policy that allows everyone (using true)  ×2
+              LP-SUPA-002
+              supabase/migrations/20240501120000_init.sql:27
+              Policy "Enable all access" on `notes` lets anyone on the internet change or delete
+              every row (all using true).
+                26 │ -- fix "new row violates row-level security policy"
+              ▶ 27 │ create policy "Enable all access" on public.notes
+                28 │   for all using (true) with check (true);
+              supabase/migrations/20240501120000_init.sql:8
+              Policy "Profiles are viewable by everyone" on `profiles` lets anyone on the
+              internet read every row (select using true).
+                7 │ alter table public.profiles enable row level security;
+              ▶ 8 │ create policy "Profiles are viewable by everyone" on public.profiles
+                9 │   for select using (true);
+              proof  Fine only if this table holds public data (e.g. a product catalog).
+                     Otherwise, scope it to the row owner.
+              why    RLS is on, but this policy's condition is simply `true`, so it matches
+                     every row for every caller. AI tools often write it to "make the error go
+                     away". For writes (insert, update, delete) it means anyone can change or
+                     wipe your data; for reads, anyone can download the whole table.
+              attack Uses the public anon key (or any free account) to read or change rows that
+                     belong to other users; the `true` policy lets it through.
+              fix    Replace `true` with a real condition, usually ownership: `using ((select
+                     auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)`
+                     only for SELECT on data that is meant to be public.
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+
+  ◆ CRITICAL  Browser code uses the Supabase service_role / admin API
+              LP-SUPA-003
+              app/dashboard/page.tsx:8
+                7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                9 │ );
+              why    This file runs in the visitor's browser but creates a Supabase client with
+                     the service_role key or calls `auth.admin`. Whatever this code can do, any
+                     visitor can do too: the key ships with the page and bypasses all RLS
+                     policies.
+              attack Opens DevTools, takes the service_role key from the page and uses it to
+                     read and change everything, as an admin.
+              fix    Use the anon/publishable key in the browser and protect data with RLS. Move
+                     admin operations to a server route or Supabase Edge Function that checks
+                     the user first, and rotate the service_role key.
+              more   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+
+  ● HIGH      API route touches data without checking who is calling: The GET handler never
+              checks the logged-in user.
+              LP-API-001
+              app/api/admin/users/route.ts:9
+                 8 │ 
+              ▶  9 │ export async function GET() {
+                10 │   const { data } = await admin.from("profiles").select("*, orders(*)");
+              why    This API route reads or writes data (database, Supabase admin client,
+                     Stripe...) but nothing in it checks that the caller is logged in. API
+                     routes are public URLs: anyone can call them directly with curl, outside
+                     your app's screens and buttons.
+              attack Opens DevTools, copies the route's URL from the Network tab, then calls it
+                     with curl, without logging in, changing ids in the request to read or edit
+                     other people's data.
+              fix    At the top of each handler, get the current user (e.g. `const { data: {
+                     user } } = await supabase.auth.getUser()`, `await auth()` or
+                     `getServerSession()`) and return 401 if there is none. Then check that the
+                     user may access the specific record. If the route is public on purpose, add
+                     `// lockpick-ignore LP-API-001` above it.
+              more   https://nextjs.org/docs/app/guides/authentication
+              more   https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+
+  ● HIGH      Server Action writes data without validating input: Actions in this file (starting
+              with updateOrderAddress) neither check the user nor validate input.
+              LP-API-002
+              app/actions.ts:5
+                4 │ 
+              ▶ 5 │ export async function updateOrderAddress(orderId: number, address: string) {
+                6 │   await supabase.from("orders").update({ shipping_address: address }).eq("id", orderId);
+              why    Every exported function in a "use server" file becomes a public endpoint
+                     that anyone can call with any arguments, not only your form. This file
+                     writes to the database without validating what it receives (and, in the
+                     worst case, without checking who is calling), so attackers can change other
+                     users' records or inject unexpected fields.
+              attack Finds the action's id in the page's JavaScript, then sends it hand-crafted
+                     arguments (another user's id, a negative price, a huge text) that your form
+                     would never send.
+              fix    In each action, first get the current user and reject anonymous calls, then
+                     validate the input with a schema (e.g. `const data = Schema.parse(input)`
+                     with zod) and only write the fields you expect, scoped to that user.
+              more   https://nextjs.org/docs/app/guides/data-security#server-actions
+
+  ● HIGH      JWT / session secret written in the code: The signing secret is the literal
+              "my-super-secret-jwt-key-2024".
+              LP-SEC-008
+              lib/auth.ts:4
+                3 │ export function createSession(userId: string) {
+              ▶ 4 │   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });
+                5 │ }
+              why    This secret signs your login tokens or session cookies. Anyone who reads it
+                     (in git, in a leaked zip, in a screenshot) can sign their own token and log
+                     in as any user, including admins.
+              attack Uses the secret to sign their own session token saying "I am the admin",
+                     and your server trusts it.
+              fix    Generate a long random secret (`openssl rand -base64 32`), keep it in a
+                     server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it
+                     with process.env. Changing it logs everyone out, which is what you want.
+              more   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+
+  ● HIGH      .env file with secrets goes into git: `.env` is committed to git with:
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.
+              LP-SEC-010
+              .env:4
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              why    This .env file holds secrets and is not ignored by git, so it gets pushed
+                     with your code. Anyone with access to the repository (or to a public fork,
+                     a zip export or a leaked laptop) gets every key in it. Deleting the file
+                     later does not remove it from git history.
+              attack Gets access to the repository (a public fork, an ex-collaborator, a leaked
+                     zip) and reads every key from the file or from git history.
+              fix    Add `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached
+                     <file>`, rotate every key listed, and keep a .env.example with empty values
+                     to document what is needed.
+              more   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+
+  ● HIGH      Supabase view bypasses Row Level Security: View `public.order_totals` runs with
+              its owner's rights, bypassing the RLS of the tables it reads.
+              LP-SUPA-004
+              supabase/migrations/20240501120000_init.sql:30
+                29 │ 
+              ▶ 30 │ create view public.order_totals as
+                31 │   select user_id, sum(total_cents) as total from public.orders group by user_id;
+              why    Postgres views run with the permissions of their creator, not of the person
+                     asking. A view in the `public` schema is reachable through the Supabase
+                     API, so it hands out rows from tables that RLS was supposed to protect.
+              attack Requests the view through /rest/v1/<view> with the anon key and receives
+                     rows that RLS hides in the original tables.
+              fix    Recreate the view with `with (security_invoker = true)` (Postgres 15+), or
+                     run `alter view <name> set (security_invoker = true);`, or move it to a
+                     schema that is not exposed. Materialized views cannot use RLS: revoke
+                     access with `revoke select on <name> from anon, authenticated;`.
+              more   https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
+
+  ▬ MEDIUM    Stripe secret key exposed
+              LP-SEC-002
+              lib/stripe.ts:3
+                2 │ 
+              ▶ 3 │ export const stripe = new Stripe("sk_test_51…nly9");
+                4 │ 
+              why    A Stripe secret key (sk_live_ / rk_live_) can create charges, issue refunds
+                     to any card, and read your customers and payouts. If it is in your code or
+                     your site, attackers can take money out of your account. Test keys
+                     (sk_test_) cannot move real money but still expose your test data.
+              attack Copies the key and calls the Stripe API directly: lists your customers,
+                     issues refunds to their own card or reads your payouts.
+              fix    Roll the key in the Stripe dashboard (Developers > API keys), store the new
+                     one in a server-only environment variable (STRIPE_SECRET_KEY) and call
+                     Stripe only from server code. The browser only ever needs the publishable
+                     key (pk_).
+              more   https://docs.stripe.com/keys
+
+  ■ LOW       Browser security headers are not configured: Missing headers:
+              Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
+              LP-CFG-001
+              next.config.js:1
+              ▶ 1 │ /** @type {import('next').NextConfig} */
+                2 │ const nextConfig = {
+              why    Security headers tell browsers to block common attacks: a
+                     Content-Security-Policy limits which scripts may run (reducing the damage
+                     of XSS), X-Frame-Options stops other sites from framing yours to trick
+                     clicks, and X-Content-Type-Options stops file-type confusion.
+              attack Uses another weakness, such as an XSS or a page loaded inside an invisible
+                     frame on their site, and nothing in the browser stops it.
+              fix    Add them where your host reads headers: `headers()` in next.config,
+                     `"headers"` in vercel.json or firebase.json, or a `_headers` file on
+                     Netlify. Start with `X-Frame-Options: DENY`, `X-Content-Type-Options:
+                     nosniff` and a Content-Security-Policy.
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+              more   https://owasp.org/www-project-secure-headers/
+
+  ■ LOW       Source maps published in production
+              LP-CFG-003
+              next.config.js:5
+                4 │   // easier debugging in production
+              ▶ 5 │   productionBrowserSourceMaps: true,
+                6 │ };
+              why    Source maps rebuild your original, readable source code in the browser's
+                     DevTools, with comments, internal API routes and business logic. That makes
+                     it much easier to find the next hole.
+              attack Opens DevTools > Sources and reads your original code, comments included,
+                     looking for hidden routes, admin checks and keys.
+              fix    Turn them off for production (`productionBrowserSourceMaps: false` in
+                     next.config, `build.sourcemap: false` or `"hidden"` in vite.config) and
+                     upload maps privately to your error tracker if you need them.
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+              more   https://vite.dev/config/build-options#build-sourcemap
+
+  Found     ◆ 11 critical · ● 6 high · ▬ 2 medium · ■ 2 low
+            Lockpick is an automated check of common holes. It does not prove that an app is secure.
+  Next      lockpick fix . --dry-run   # fixes 8 places and re-checks
+

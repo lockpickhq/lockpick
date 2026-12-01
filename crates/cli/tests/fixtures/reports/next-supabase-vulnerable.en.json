@@ -1,0 +1,1010 @@
+{
+  "findings": [
+    {
+      "attack": "Runs a bot that requests /.env and /.git/config on every site it finds. Yours answers with the file: keys first, then the whole source code.",
+      "category": "config",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "evidence": "Anyone can download it: curl https://<your-site>/.env.production",
+      "explain": "Files inside public/, static/ or the build output are served to anyone who asks for them. A `.env` there hands out your keys at https://your-site/.env; a `.git` folder lets attackers download your whole source code and history. Bots request these paths on every site.",
+      "file": "public/.env.production",
+      "fingerprint": "d81af93ee5745439fe93ad215a9773c4",
+      "fix": "Delete the file or folder from the served directory, make sure your static server denies dotfiles, redeploy, and rotate any key that was in it.",
+      "line": 1,
+      "references": [
+        "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
+      ],
+      "rule_id": "LP-CFG-002",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": true,
+          "line": 1,
+          "text": "NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com"
+        },
+        {
+          "highlight": false,
+          "line": 2,
+          "text": ""
+        }
+      ],
+      "title": ".env or .git published with the website: `public/.env.production` is published with your site."
+    },
+    {
+      "attack": "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.",
+      "category": "dependencies",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "evidence": "Installed version 14.1.0 (from package-lock.json). Fixed in 14.2.25: run `npm install next@14.2.25`.",
+      "explain": "A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.",
+      "file": "package.json",
+      "fingerprint": "e1292cd110ad1f8d55a7fd95f3d5ed8e",
+      "fix": "Upgrade to the fixed version shown (`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.",
+      "line": 10,
+      "references": [
+        "https://osv.dev"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 9,
+          "text": "  \"dependencies\": {"
+        },
+        {
+          "highlight": true,
+          "line": 10,
+          "text": "    \"next\": \"14.1.0\","
+        },
+        {
+          "highlight": false,
+          "line": 11,
+          "text": "    \"react\": \"18.2.0\","
+        }
+      ],
+      "title": "Dependency with a known vulnerability: next@14.1.0 has 3 known vulnerabilities: CVE-2025-29927 (critical): Authorization bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning"
+    },
+    {
+      "attack": "Finds the key in your repository or in the site's JavaScript and uses it with the Supabase API, which then ignores every RLS rule.",
+      "autofix": "secret-to-env",
+      "category": "secrets",
+      "client_exposed": true,
+      "column": 39,
+      "confidence": "high",
+      "explain": "The service_role key is the master key of your Supabase project: it skips every Row Level Security policy. Anyone who finds it can read, change and delete all data of all your users. It must only live on a server, never in code that is committed or sent to the browser.",
+      "file": ".env",
+      "fingerprint": "aa9de8fd0a7d60563ca50987981b8235",
+      "fix": "1) In Supabase, go to Project Settings > API keys and roll (rotate) the service_role / secret key now. 2) Put the new key only in a server-side, git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable key plus RLS policies.",
+      "line": 4,
+      "references": [
+        "https://supabase.com/docs/guides/api/api-keys"
+      ],
+      "rule_id": "LP-SEC-001",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 3,
+          "text": "# needed by the admin page"
+        },
+        {
+          "highlight": true,
+          "line": 4,
+          "text": "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw"
+        },
+        {
+          "highlight": false,
+          "line": 5,
+          "text": ""
+        }
+      ],
+      "title": "Supabase service_role key exposed"
+    },
+    {
+      "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied into the JavaScript that every visitor downloads. Putting a secret key there publishes it to the whole internet, even if the .env file itself is never committed.",
+      "file": ".env",
+      "fingerprint": "74f787e07e63189db32f6a421763cf0c",
+      "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
+      "line": 4,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 3,
+          "text": "# needed by the admin page"
+        },
+        {
+          "highlight": true,
+          "line": 4,
+          "text": "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw"
+        },
+        {
+          "highlight": false,
+          "line": 5,
+          "text": ""
+        }
+      ],
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+    },
+    {
+      "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 15,
+      "confidence": "high",
+      "explain": "Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied into the JavaScript that every visitor downloads. Putting a secret key there publishes it to the whole internet, even if the .env file itself is never committed.",
+      "file": "app/api/admin/users/route.ts",
+      "fingerprint": "f2a288a29627b184cfb2255f2b1d376e",
+      "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
+      "line": 6,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 5,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_URL!,"
+        },
+        {
+          "highlight": true,
+          "line": 6,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,"
+        },
+        {
+          "highlight": false,
+          "line": 7,
+          "text": ");"
+        }
+      ],
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+    },
+    {
+      "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 15,
+      "confidence": "high",
+      "explain": "Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied into the JavaScript that every visitor downloads. Putting a secret key there publishes it to the whole internet, even if the .env file itself is never committed.",
+      "file": "app/api/webhooks/stripe/route.ts",
+      "fingerprint": "464be8e98c6366a940fd364e04e6694e",
+      "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
+      "line": 6,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 5,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_URL!,"
+        },
+        {
+          "highlight": true,
+          "line": 6,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,"
+        },
+        {
+          "highlight": false,
+          "line": 7,
+          "text": ");"
+        }
+      ],
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+    },
+    {
+      "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
+      "autofix": "public-env-rename",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 15,
+      "confidence": "high",
+      "explain": "Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied into the JavaScript that every visitor downloads. Putting a secret key there publishes it to the whole internet, even if the .env file itself is never committed.",
+      "file": "app/dashboard/page.tsx",
+      "fingerprint": "ba6a47f0c13c860258b1864bee1a146a",
+      "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
+      "line": 8,
+      "references": [
+        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
+        "https://vite.dev/guide/env-and-mode"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 7,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_URL!,"
+        },
+        {
+          "highlight": true,
+          "line": 8,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,"
+        },
+        {
+          "highlight": false,
+          "line": 9,
+          "text": ");"
+        }
+      ],
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+    },
+    {
+      "attack": "Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free.",
+      "autofix": "stripe-webhook-verify",
+      "category": "payments",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "This endpoint trusts whatever JSON it receives as a Stripe event. Anyone can POST a fake `checkout.session.completed` to it and get the order, credits or subscription without paying. Stripe signs every event; the code must check that signature before acting.",
+      "file": "app/api/webhooks/stripe/route.ts",
+      "fingerprint": "970cf60d1aa2639f3eebb5680b956af3",
+      "fix": "Read the raw body (`await req.text()`), then call `stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\"), process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick fix` rewrites App Router handlers for you.",
+      "line": 9,
+      "references": [
+        "https://docs.stripe.com/webhooks#verify-official-libraries"
+      ],
+      "rule_id": "LP-STRIPE-001",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 8,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 9,
+          "text": "export async function POST(req: Request) {"
+        },
+        {
+          "highlight": false,
+          "line": 10,
+          "text": "  const event = await req.json();"
+        }
+      ],
+      "title": "Stripe webhook does not verify the signature"
+    },
+    {
+      "attack": "Copies the anon key from your site's JavaScript and requests /rest/v1/<table>?select=*: the API returns every row, and the same key can edit or delete them.",
+      "autofix": "enable-rls",
+      "category": "data",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "evidence": "Your app ships the Supabase anon key to browsers (lib/supabase.ts:5). Anyone who copies it can read and change every row:\ncurl 'https://lkpkdemoexample00000.supabase.co/rest/v1/orders?select=*' -H \"apikey: <anon key>\"\nColumns exposed: id, user_id, stripe_session_id, total_cents, status, shipping_address",
+      "explain": "Supabase exposes every table in the `public` schema through its REST API. The anon key that your frontend uses is public on purpose; RLS is the only thing deciding which rows it may touch. With RLS off, anyone can download, edit or delete the whole table with one HTTP request. This is the hole behind most Lovable/Supabase data leaks.",
+      "file": "supabase/migrations/20240501120000_init.sql",
+      "fingerprint": "808292ffaaafeac4dd0519fb2172da90",
+      "fix": "Run `alter table <table> enable row level security;` and add policies that only let users reach their own rows, e.g. `using ((select auth.uid()) = user_id)`. `lockpick fix` writes this migration for you.",
+      "line": 11,
+      "references": [
+        "https://supabase.com/docs/guides/database/postgres/row-level-security",
+        "https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public"
+      ],
+      "rule_id": "LP-SUPA-001",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 10,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 11,
+          "text": "create table public.orders ("
+        },
+        {
+          "highlight": false,
+          "line": 12,
+          "text": "  id bigint generated always as identity primary key,"
+        }
+      ],
+      "title": "Supabase table without Row Level Security: Table `public.orders` has Row Level Security turned off."
+    },
+    {
+      "attack": "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "RLS is on, but this policy's condition is simply `true`, so it matches every row for every caller. AI tools often write it to \"make the error go away\". For writes (insert, update, delete) it means anyone can change or wipe your data; for reads, anyone can download the whole table.",
+      "file": "supabase/migrations/20240501120000_init.sql",
+      "fingerprint": "4f2e2c6641d31013f54c8ab9e78a3be6",
+      "fix": "Replace `true` with a real condition, usually ownership: `using ((select auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for SELECT on data that is meant to be public.",
+      "line": 27,
+      "references": [
+        "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
+      ],
+      "rule_id": "LP-SUPA-002",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 26,
+          "text": "-- fix \"new row violates row-level security policy\""
+        },
+        {
+          "highlight": true,
+          "line": 27,
+          "text": "create policy \"Enable all access\" on public.notes"
+        },
+        {
+          "highlight": false,
+          "line": 28,
+          "text": "  for all using (true) with check (true);"
+        }
+      ],
+      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Enable all access\" on `notes` lets anyone on the internet change or delete every row (all using true)."
+    },
+    {
+      "attack": "Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 36,
+      "confidence": "high",
+      "explain": "This file runs in the visitor's browser but creates a Supabase client with the service_role key or calls `auth.admin`. Whatever this code can do, any visitor can do too: the key ships with the page and bypasses all RLS policies.",
+      "file": "app/dashboard/page.tsx",
+      "fingerprint": "0a4777ce51cd381c047a2dcf3bfe87ad",
+      "fix": "Use the anon/publishable key in the browser and protect data with RLS. Move admin operations to a server route or Supabase Edge Function that checks the user first, and rotate the service_role key.",
+      "line": 8,
+      "references": [
+        "https://supabase.com/docs/guides/api/api-keys#the-servicerole-key"
+      ],
+      "rule_id": "LP-SUPA-003",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 7,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_URL!,"
+        },
+        {
+          "highlight": true,
+          "line": 8,
+          "text": "  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,"
+        },
+        {
+          "highlight": false,
+          "line": 9,
+          "text": ");"
+        }
+      ],
+      "title": "Browser code uses the Supabase service_role / admin API"
+    },
+    {
+      "attack": "Opens DevTools, copies the route's URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people's data.",
+      "category": "auth",
+      "client_exposed": false,
+      "column": 23,
+      "confidence": "medium",
+      "explain": "This API route reads or writes data (database, Supabase admin client, Stripe...) but nothing in it checks that the caller is logged in. API routes are public URLs: anyone can call them directly with curl, outside your app's screens and buttons.",
+      "file": "app/api/admin/users/route.ts",
+      "fingerprint": "a79283230898f2f29134a66ca899c981",
+      "fix": "At the top of each handler, get the current user (e.g. `const { data: { user } } = await supabase.auth.getUser()`, `await auth()` or `getServerSession()`) and return 401 if there is none. Then check that the user may access the specific record. If the route is public on purpose, add `// lockpick-ignore LP-API-001` above it.",
+      "line": 9,
+      "references": [
+        "https://nextjs.org/docs/app/guides/authentication",
+        "https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/"
+      ],
+      "rule_id": "LP-API-001",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 8,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 9,
+          "text": "export async function GET() {"
+        },
+        {
+          "highlight": false,
+          "line": 10,
+          "text": "  const { data } = await admin.from(\"profiles\").select(\"*, orders(*)\");"
+        }
+      ],
+      "title": "API route touches data without checking who is calling: The GET handler never checks the logged-in user."
+    },
+    {
+      "attack": "Finds the action's id in the page's JavaScript, then sends it hand-crafted arguments (another user's id, a negative price, a huge text) that your form would never send.",
+      "category": "auth",
+      "client_exposed": false,
+      "column": 23,
+      "confidence": "medium",
+      "explain": "Every exported function in a \"use server\" file becomes a public endpoint that anyone can call with any arguments, not only your form. This file writes to the database without validating what it receives (and, in the worst case, without checking who is calling), so attackers can change other users' records or inject unexpected fields.",
+      "file": "app/actions.ts",
+      "fingerprint": "6692efb98a3dedd70de439c0611b1afa",
+      "fix": "In each action, first get the current user and reject anonymous calls, then validate the input with a schema (e.g. `const data = Schema.parse(input)` with zod) and only write the fields you expect, scoped to that user.",
+      "line": 5,
+      "references": [
+        "https://nextjs.org/docs/app/guides/data-security#server-actions"
+      ],
+      "rule_id": "LP-API-002",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 5,
+          "text": "export async function updateOrderAddress(orderId: number, address: string) {"
+        },
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "  await supabase.from(\"orders\").update({ shipping_address: address }).eq(\"id\", orderId);"
+        }
+      ],
+      "title": "Server Action writes data without validating input: Actions in this file (starting with updateOrderAddress) neither check the user nor validate input."
+    },
+    {
+      "attack": "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.",
+      "category": "dependencies",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "evidence": "Installed version 8.5.1 (from package-lock.json). Fixed in 9.0.0: run `npm install jsonwebtoken@9.0.0`.",
+      "explain": "A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.",
+      "file": "package.json",
+      "fingerprint": "d7337d87bea78a93ec201127163f7559",
+      "fix": "Upgrade to the fixed version shown (`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.",
+      "line": 15,
+      "references": [
+        "https://osv.dev"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 14,
+          "text": "    \"stripe\": \"14.10.0\","
+        },
+        {
+          "highlight": true,
+          "line": 15,
+          "text": "    \"jsonwebtoken\": \"8.5.1\""
+        },
+        {
+          "highlight": false,
+          "line": 16,
+          "text": "  }"
+        }
+      ],
+      "title": "Dependency with a known vulnerability: jsonwebtoken@8.5.1 has 1 known vulnerability: CVE-2022-23540 (high): jsonwebtoken accepts unsigned tokens when no algorithm is set"
+    },
+    {
+      "attack": "Uses the secret to sign their own session token saying \"I am the admin\", and your server trusts it.",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 36,
+      "confidence": "medium",
+      "explain": "This secret signs your login tokens or session cookies. Anyone who reads it (in git, in a leaked zip, in a screenshot) can sign their own token and log in as any user, including admins.",
+      "file": "lib/auth.ts",
+      "fingerprint": "062f6ccec05b10e67e2c40b516845a68",
+      "fix": "Generate a long random secret (`openssl rand -base64 32`), keep it in a server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it with process.env. Changing it logs everyone out, which is what you want.",
+      "line": 4,
+      "references": [
+        "https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html"
+      ],
+      "rule_id": "LP-SEC-008",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 3,
+          "text": "export function createSession(userId: string) {"
+        },
+        {
+          "highlight": true,
+          "line": 4,
+          "text": "  return jwt.sign({ sub: userId }, \"my-super-secret-jwt-key-2024\", { expiresIn: \"7d\" });"
+        },
+        {
+          "highlight": false,
+          "line": 5,
+          "text": "}"
+        }
+      ],
+      "title": "JWT / session secret written in the code: The signing secret is the literal \"my-super-secret-jwt-key-2024\"."
+    },
+    {
+      "attack": "Gets access to the repository (a public fork, an ex-collaborator, a leaked zip) and reads every key from the file or from git history.",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "This .env file holds secrets and is not ignored by git, so it gets pushed with your code. Anyone with access to the repository (or to a public fork, a zip export or a leaked laptop) gets every key in it. Deleting the file later does not remove it from git history.",
+      "file": ".env",
+      "fingerprint": "a5145bd03beb1385a79c83550c014ba6",
+      "fix": "Add `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached <file>`, rotate every key listed, and keep a .env.example with empty values to document what is needed.",
+      "line": 4,
+      "references": [
+        "https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository"
+      ],
+      "rule_id": "LP-SEC-010",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 3,
+          "text": "# needed by the admin page"
+        },
+        {
+          "highlight": true,
+          "line": 4,
+          "text": "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw"
+        },
+        {
+          "highlight": false,
+          "line": 5,
+          "text": ""
+        }
+      ],
+      "title": ".env file with secrets goes into git: `.env` is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY."
+    },
+    {
+      "attack": "Requests the view through /rest/v1/<view> with the anon key and receives rows that RLS hides in the original tables.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Postgres views run with the permissions of their creator, not of the person asking. A view in the `public` schema is reachable through the Supabase API, so it hands out rows from tables that RLS was supposed to protect.",
+      "file": "supabase/migrations/20240501120000_init.sql",
+      "fingerprint": "c5830cc59072c8654caabc4880fd35af",
+      "fix": "Recreate the view with `with (security_invoker = true)` (Postgres 15+), or run `alter view <name> set (security_invoker = true);`, or move it to a schema that is not exposed. Materialized views cannot use RLS: revoke access with `revoke select on <name> from anon, authenticated;`.",
+      "line": 30,
+      "references": [
+        "https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view"
+      ],
+      "rule_id": "LP-SUPA-004",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 29,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 30,
+          "text": "create view public.order_totals as"
+        },
+        {
+          "highlight": false,
+          "line": 31,
+          "text": "  select user_id, sum(total_cents) as total from public.orders group by user_id;"
+        }
+      ],
+      "title": "Supabase view bypasses Row Level Security: View `public.order_totals` runs with its owner's rights, bypassing the RLS of the tables it reads."
+    },
+    {
+      "attack": "Copies the key and calls the Stripe API directly: lists your customers, issues refunds to their own card or reads your payouts.",
+      "autofix": "secret-to-env",
+      "category": "secrets",
+      "client_exposed": false,
+      "column": 35,
+      "confidence": "high",
+      "explain": "A Stripe secret key (sk_live_ / rk_live_) can create charges, issue refunds to any card, and read your customers and payouts. If it is in your code or your site, attackers can take money out of your account. Test keys (sk_test_) cannot move real money but still expose your test data.",
+      "file": "lib/stripe.ts",
+      "fingerprint": "adb5a7d610c9d8203646ae9bf61d10a5",
+      "fix": "Roll the key in the Stripe dashboard (Developers > API keys), store the new one in a server-only environment variable (STRIPE_SECRET_KEY) and call Stripe only from server code. The browser only ever needs the publishable key (pk_).",
+      "line": 3,
+      "references": [
+        "https://docs.stripe.com/keys"
+      ],
+      "rule_id": "LP-SEC-002",
+      "severity": "medium",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": ""
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "export const stripe = new Stripe(\"sk_test_51…nly9\");"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        }
+      ],
+      "title": "Stripe secret key exposed"
+    },
+    {
+      "attack": "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through.",
+      "category": "data",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "evidence": "Fine only if this table holds public data (e.g. a product catalog). Otherwise, scope it to the row owner.",
+      "explain": "RLS is on, but this policy's condition is simply `true`, so it matches every row for every caller. AI tools often write it to \"make the error go away\". For writes (insert, update, delete) it means anyone can change or wipe your data; for reads, anyone can download the whole table.",
+      "file": "supabase/migrations/20240501120000_init.sql",
+      "fingerprint": "1a54dc5233f23ff1cea21e9505de63dd",
+      "fix": "Replace `true` with a real condition, usually ownership: `using ((select auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for SELECT on data that is meant to be public.",
+      "line": 8,
+      "references": [
+        "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
+      ],
+      "rule_id": "LP-SUPA-002",
+      "severity": "medium",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 7,
+          "text": "alter table public.profiles enable row level security;"
+        },
+        {
+          "highlight": true,
+          "line": 8,
+          "text": "create policy \"Profiles are viewable by everyone\" on public.profiles"
+        },
+        {
+          "highlight": false,
+          "line": 9,
+          "text": "  for select using (true);"
+        }
+      ],
+      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Profiles are viewable by everyone\" on `profiles` lets anyone on the internet read every row (select using true)."
+    },
+    {
+      "attack": "Uses another weakness, such as an XSS or a page loaded inside an invisible frame on their site, and nothing in the browser stops it.",
+      "category": "config",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "explain": "Security headers tell browsers to block common attacks: a Content-Security-Policy limits which scripts may run (reducing the damage of XSS), X-Frame-Options stops other sites from framing yours to trick clicks, and X-Content-Type-Options stops file-type confusion.",
+      "file": "next.config.js",
+      "fingerprint": "e697ae571d0463672233a255c04ab774",
+      "fix": "Add them where your host reads headers: `headers()` in next.config, `\"headers\"` in vercel.json or firebase.json, or a `_headers` file on Netlify. Start with `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a Content-Security-Policy.",
+      "line": 1,
+      "references": [
+        "https://nextjs.org/docs/app/api-reference/config/next-config-js/headers",
+        "https://owasp.org/www-project-secure-headers/"
+      ],
+      "rule_id": "LP-CFG-001",
+      "severity": "low",
+      "snippet": [
+        {
+          "highlight": true,
+          "line": 1,
+          "text": "/** @type {import('next').NextConfig} */"
+        },
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "const nextConfig = {"
+        }
+      ],
+      "title": "Browser security headers are not configured: Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+    },
+    {
+      "attack": "Opens DevTools > Sources and reads your original code, comments included, looking for hidden routes, admin checks and keys.",
+      "category": "config",
+      "client_exposed": false,
+      "column": 3,
+      "confidence": "high",
+      "explain": "Source maps rebuild your original, readable source code in the browser's DevTools, with comments, internal API routes and business logic. That makes it much easier to find the next hole.",
+      "file": "next.config.js",
+      "fingerprint": "09997cbf2571641a6e9e2164692688e8",
+      "fix": "Turn them off for production (`productionBrowserSourceMaps: false` in next.config, `build.sourcemap: false` or `\"hidden\"` in vite.config) and upload maps privately to your error tracker if you need them.",
+      "line": 5,
+      "references": [
+        "https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps",
+        "https://vite.dev/config/build-options#build-sourcemap"
+      ],
+      "rule_id": "LP-CFG-003",
+      "severity": "low",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 4,
+          "text": "  // easier debugging in production"
+        },
+        {
+          "highlight": true,
+          "line": 5,
+          "text": "  productionBrowserSourceMaps: true,"
+        },
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "};"
+        }
+      ],
+      "title": "Source maps published in production"
+    }
+  ],
+  "groups": [
+    {
+      "category": "config",
+      "count": 1,
+      "fingerprints": [
+        "d81af93ee5745439fe93ad215a9773c4"
+      ],
+      "rule_id": "LP-CFG-002",
+      "severity": "critical",
+      "title": ".env or .git published with the website"
+    },
+    {
+      "category": "dependencies",
+      "count": 2,
+      "fingerprints": [
+        "e1292cd110ad1f8d55a7fd95f3d5ed8e",
+        "d7337d87bea78a93ec201127163f7559"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "critical",
+      "title": "Dependency with a known vulnerability"
+    },
+    {
+      "category": "secrets",
+      "count": 1,
+      "fingerprints": [
+        "aa9de8fd0a7d60563ca50987981b8235"
+      ],
+      "rule_id": "LP-SEC-001",
+      "severity": "critical",
+      "title": "Supabase service_role key exposed"
+    },
+    {
+      "category": "secrets",
+      "count": 4,
+      "fingerprints": [
+        "74f787e07e63189db32f6a421763cf0c",
+        "f2a288a29627b184cfb2255f2b1d376e",
+        "464be8e98c6366a940fd364e04e6694e",
+        "ba6a47f0c13c860258b1864bee1a146a"
+      ],
+      "rule_id": "LP-SEC-009",
+      "severity": "critical",
+      "title": "Secret stored in a public (browser) environment variable"
+    },
+    {
+      "category": "payments",
+      "count": 1,
+      "fingerprints": [
+        "970cf60d1aa2639f3eebb5680b956af3"
+      ],
+      "rule_id": "LP-STRIPE-001",
+      "severity": "critical",
+      "title": "Stripe webhook does not verify the signature"
+    },
+    {
+      "category": "data",
+      "count": 1,
+      "fingerprints": [
+        "808292ffaaafeac4dd0519fb2172da90"
+      ],
+      "rule_id": "LP-SUPA-001",
+      "severity": "critical",
+      "title": "Supabase table without Row Level Security"
+    },
+    {
+      "category": "data",
+      "count": 2,
+      "fingerprints": [
+        "4f2e2c6641d31013f54c8ab9e78a3be6",
+        "1a54dc5233f23ff1cea21e9505de63dd"
+      ],
+      "rule_id": "LP-SUPA-002",
+      "severity": "critical",
+      "title": "Supabase RLS policy that allows everyone (using true)"
+    },
+    {
+      "category": "data",
+      "count": 1,
+      "fingerprints": [
+        "0a4777ce51cd381c047a2dcf3bfe87ad"
+      ],
+      "rule_id": "LP-SUPA-003",
+      "severity": "critical",
+      "title": "Browser code uses the Supabase service_role / admin API"
+    },
+    {
+      "category": "auth",
+      "count": 1,
+      "fingerprints": [
+        "a79283230898f2f29134a66ca899c981"
+      ],
+      "rule_id": "LP-API-001",
+      "severity": "high",
+      "title": "API route touches data without checking who is calling"
+    },
+    {
+      "category": "auth",
+      "count": 1,
+      "fingerprints": [
+        "6692efb98a3dedd70de439c0611b1afa"
+      ],
+      "rule_id": "LP-API-002",
+      "severity": "high",
+      "title": "Server Action writes data without validating input"
+    },
+    {
+      "category": "secrets",
+      "count": 1,
+      "fingerprints": [
+        "062f6ccec05b10e67e2c40b516845a68"
+      ],
+      "rule_id": "LP-SEC-008",
+      "severity": "high",
+      "title": "JWT / session secret written in the code"
+    },
+    {
+      "category": "secrets",
+      "count": 1,
+      "fingerprints": [
+        "a5145bd03beb1385a79c83550c014ba6"
+      ],
+      "rule_id": "LP-SEC-010",
+      "severity": "high",
+      "title": ".env file with secrets goes into git"
+    },
+    {
+      "category": "data",
+      "count": 1,
+      "fingerprints": [
+        "c5830cc59072c8654caabc4880fd35af"
+      ],
+      "rule_id": "LP-SUPA-004",
+      "severity": "high",
+      "title": "Supabase view bypasses Row Level Security"
+    },
+    {
+      "category": "secrets",
+      "count": 1,
+      "fingerprints": [
+        "adb5a7d610c9d8203646ae9bf61d10a5"
+      ],
+      "rule_id": "LP-SEC-002",
+      "severity": "medium",
+      "title": "Stripe secret key exposed"
+    },
+    {
+      "category": "config",
+      "count": 1,
+      "fingerprints": [
+        "e697ae571d0463672233a255c04ab774"
+      ],
+      "rule_id": "LP-CFG-001",
+      "severity": "low",
+      "title": "Browser security headers are not configured"
+    },
+    {
+      "category": "config",
+      "count": 1,
+      "fingerprints": [
+        "09997cbf2571641a6e9e2164692688e8"
+      ],
+      "rule_id": "LP-CFG-003",
+      "severity": "low",
+      "title": "Source maps published in production"
+    }
+  ],
+  "lang": "en",
+  "project": {
+    "detected": true,
+    "markers": [
+      "package.json"
+    ]
+  },
+  "root": ".",
+  "schema": "lockpick.report.v1",
+  "score": {
+    "categories": [
+      {
+        "findings": 5,
+        "grade": "F",
+        "id": "data",
+        "score": 20,
+        "tenths": 198,
+        "worst": "critical"
+      },
+      {
+        "findings": 8,
+        "grade": "F",
+        "id": "secrets",
+        "score": 16,
+        "tenths": 157,
+        "worst": "critical"
+      },
+      {
+        "findings": 2,
+        "grade": "D",
+        "id": "auth",
+        "score": 46,
+        "tenths": 457,
+        "worst": "high"
+      },
+      {
+        "findings": 1,
+        "grade": "D",
+        "id": "payments",
+        "score": 40,
+        "tenths": 400,
+        "worst": "critical"
+      },
+      {
+        "findings": 2,
+        "grade": "F",
+        "id": "dependencies",
+        "score": 31,
+        "tenths": 308,
+        "worst": "critical"
+      },
+      {
+        "findings": 3,
+        "grade": "F",
+        "id": "config",
+        "score": 38,
+        "tenths": 376,
+        "worst": "critical"
+      }
+    ],
+    "grade": "F",
+    "overall": 28
+  },
+  "skipped": [],
+  "stats": {
+    "code_rules": 21,
+    "duration_ms": 0,
+    "files_scanned": 15,
+    "files_skipped": 0,
+    "packages": 6,
+    "rules_run": 27,
+    "secret_rules": 6,
+    "sql_files": 1,
+    "tables": 3
+  },
+  "status": "ok",
+  "summary": {
+    "by_severity": {
+      "critical": 11,
+      "high": 6,
+      "info": 0,
+      "low": 2,
+      "medium": 2
+    },
+    "findings": 21,
+    "fixable": 8,
+    "groups": 16
+  },
+  "tool": {
+    "name": "lockpick",
+    "rules": "5424a1a2b798d9c0",
+    "version": "0.1.2"
+  }
+}
