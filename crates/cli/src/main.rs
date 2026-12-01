@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `lockpick`: we pick your app's locks before attackers do.
 
+mod errors;
+mod folder;
+mod history;
+mod locale;
 mod render;
+mod term;
 
-use anyhow::{bail, Context, Result};
-use clap::{Parser, Subcommand, ValueEnum};
-use lockpick_engine::{fix, output, scan, Lang, ScanOptions, Severity};
+use anyhow::{Context, Result};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use errors::CliError;
+use lockpick_engine::{fix, output, scan, Lang, RuleSet, ScanOptions, Severity};
+use lockpick_report_schema as schema;
 use std::io::{IsTerminal, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -18,13 +25,15 @@ use std::process::ExitCode;
     long_about = "Lockpick scans an app folder on your machine for the security holes AI-built apps ship with \
                   (leaked keys, Supabase tables without RLS, open Firebase rules, unverified Stripe webhooks, \
                   vulnerable packages...), shows the proof, and suggests verified fixes.\n\n\
-                  Everything runs locally: no code, findings or telemetry leave your machine."
+                  Everything runs locally: no code, findings or telemetry leave your machine.",
+    after_help = "Exit codes: 0 nothing at or above --fail-on, 1 findings at or above --fail-on, \
+                  2 error (the message has an LP-E0xx code; see https://getlockpick.com/docs/errors)."
 )]
 struct Cli {
     #[command(subcommand)]
     command: Command,
 
-    /// Language of the report.
+    /// Language of the report [default: from LOCKPICK_LANG, LANG or the system].
     #[arg(long, global = true, value_name = "pt|en")]
     lang: Option<String>,
 
@@ -50,7 +59,7 @@ enum Command {
         /// Folder to scan.
         #[arg(default_value = ".")]
         path: PathBuf,
-        /// Print the report as JSON.
+        /// Print the report as JSON (lockpick.report.v1).
         #[arg(long, conflicts_with = "sarif")]
         json: bool,
         /// Print the report as SARIF 2.1.0 (GitHub code scanning).
@@ -62,7 +71,7 @@ enum Command {
         /// Exit with code 1 when a finding of this severity or worse exists.
         #[arg(long, value_enum, default_value = "high")]
         fail_on: FailOn,
-        /// Hide findings below this severity in the terminal report.
+        /// Hide problems below this severity in the terminal report.
         #[arg(long, value_name = "SEVERITY")]
         min_severity: Option<Severity>,
         /// Only run these rules (repeatable).
@@ -71,7 +80,21 @@ enum Command {
         /// Extra OSV advisories (folder of OSV JSON files, e.g. an export from osv.dev).
         #[arg(long, value_name = "DIR")]
         osv_db: Vec<PathBuf>,
-        /// Show the plain-language explanation of every rule.
+        /// Show every place, the proof and the plain-language explanation.
+        #[arg(short, long)]
+        verbose: bool,
+        /// A folder with nothing to scan is not an error (exit 0 instead of 2).
+        #[arg(long)]
+        allow_empty: bool,
+    },
+    /// Print a saved report (`lockpick scan --json`) like `lockpick scan` does.
+    Show {
+        /// The report file (lockpick.report.v1 JSON).
+        file: PathBuf,
+        /// Hide problems below this severity.
+        #[arg(long, value_name = "SEVERITY")]
+        min_severity: Option<Severity>,
+        /// Show every place, the proof and the plain-language explanation.
         #[arg(short, long)]
         verbose: bool,
     },
@@ -104,20 +127,17 @@ enum Command {
         /// Rule id, e.g. LP-SUPA-001.
         id: String,
     },
-}
-
-fn detect_lang(flag: Option<&str>) -> Result<Lang> {
-    if let Some(l) = flag {
-        return l.parse().map_err(anyhow::Error::msg);
-    }
-    for var in ["LOCKPICK_LANG", "LC_ALL", "LC_MESSAGES", "LANG"] {
-        if let Ok(v) = std::env::var(var) {
-            if let Ok(l) = v.parse::<Lang>() {
-                return Ok(l);
-            }
-        }
-    }
-    Ok(Lang::En)
+    /// Print a shell completion script.
+    ///
+    /// bash: lockpick completions bash > ~/.local/share/bash-completion/completions/lockpick
+    /// zsh: lockpick completions zsh > "${fpath[1]}/_lockpick"
+    /// fish: lockpick completions fish > ~/.config/fish/completions/lockpick.fish
+    /// PowerShell: lockpick completions powershell | Out-String | Invoke-Expression
+    #[command(verbatim_doc_comment)]
+    Completions {
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
 }
 
 fn threshold(f: FailOn) -> Option<Severity> {
@@ -131,12 +151,24 @@ fn threshold(f: FailOn) -> Option<Severity> {
     }
 }
 
+fn env(key: &str) -> Option<String> {
+    std::env::var(key).ok().filter(|v| !v.is_empty())
+}
+
 fn main() -> ExitCode {
     let cli = Cli::parse();
     if cli.no_color || std::env::var_os("NO_COLOR").is_some() {
         anstream::ColorChoice::Never.write_global();
     }
-    match run(cli) {
+    let lang = match cli.lang.as_deref().map(str::parse::<Lang>) {
+        Some(Ok(l)) => l,
+        Some(Err(_)) => {
+            let e = CliError::unknown_language(cli.lang.as_deref().unwrap_or(""));
+            return fail(&e, locale::detect(None));
+        }
+        None => locale::detect(None),
+    };
+    match run(cli.command, lang) {
         Ok(code) => code,
         Err(e) => {
             // `lockpick scan | head` closes the pipe early: not an error.
@@ -145,16 +177,19 @@ fn main() -> ExitCode {
             {
                 return ExitCode::SUCCESS;
             }
-            let msg = format!("{e:#}");
-            let _ = writeln!(anstream::stderr(), "lockpick: {}", render::clean(&msg));
-            ExitCode::from(2)
+            fail(&errors::classify(&e), lang)
         }
     }
 }
 
+fn fail(e: &CliError, lang: Lang) -> ExitCode {
+    let _ = anstream::stderr().write_all(render::error(e, lang).as_bytes());
+    ExitCode::from(e.exit)
+}
+
 fn write_out(output: Option<&Path>, text: &str) -> Result<()> {
     match output {
-        Some(p) => std::fs::write(p, text).with_context(|| format!("writing {}", p.display())),
+        Some(p) => std::fs::write(p, text).map_err(|e| CliError::cannot_write(p, &e).into()),
         None => {
             let mut out = std::io::stdout().lock();
             out.write_all(text.as_bytes())?;
@@ -162,6 +197,18 @@ fn write_out(output: Option<&Path>, text: &str) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// Every id must name a rule, or the error suggests the closest one.
+fn check_rules(rules: &RuleSet, ids: &[String]) -> Result<()> {
+    for id in ids {
+        if rules.get(id).is_none() {
+            return Err(
+                CliError::unknown_rule(id, rules.rules.iter().map(|r| r.rule.id.as_str())).into(),
+            );
+        }
+    }
+    Ok(())
 }
 
 /// Asks on the terminal before writing; anything but yes means no.
@@ -177,10 +224,14 @@ fn confirm(plan: &fix::FixPlan, lang: Lang) -> Result<bool> {
     ))
 }
 
-fn run(cli: Cli) -> Result<ExitCode> {
-    let lang = detect_lang(cli.lang.as_deref())?;
+/// Whether styled text written to stdout reaches a terminal.
+fn stdout_colors() -> bool {
+    anstream::AutoStream::choice(&std::io::stdout()) != anstream::ColorChoice::Never
+}
+
+fn run(command: Command, lang: Lang) -> Result<ExitCode> {
     let rules = lockpick_engine::builtin_rules();
-    match cli.command {
+    match command {
         Command::Scan {
             path,
             json,
@@ -191,12 +242,11 @@ fn run(cli: Cli) -> Result<ExitCode> {
             rules: only,
             osv_db,
             verbose,
+            allow_empty,
         } => {
-            for id in &only {
-                if rules.get(id).is_none() {
-                    bail!("unknown rule {id:?} (see `lockpick rules`)");
-                }
-            }
+            check_rules(rules, &only)?;
+            folder::check(&path)?;
+            let filtered = !only.is_empty();
             let opts = ScanOptions {
                 only_rules: only,
                 osv_paths: osv_db,
@@ -204,9 +254,11 @@ fn run(cli: Cli) -> Result<ExitCode> {
             };
             let mut report = scan(&path, &opts)?;
             report.root = path.display().to_string();
+            let doc = output::to_report(&report, rules, lang);
+            let empty = doc.status == schema::Status::Empty;
             if json || sarif {
                 let v = if json {
-                    output::to_json(&report, rules, lang)
+                    serde_json::to_value(&doc)?
                 } else {
                     output::to_sarif(&report, rules, lang)
                 };
@@ -214,8 +266,29 @@ fn run(cli: Cli) -> Result<ExitCode> {
                     output.as_deref(),
                     &(serde_json::to_string_pretty(&v)? + "\n"),
                 )?;
-            } else {
-                let text = render::report(&report, rules, lang, &path, min_severity, verbose);
+            } else if !empty || allow_empty {
+                let hist = (!filtered && !empty)
+                    .then(|| history::History::open(&path, &env))
+                    .flatten();
+                let previous = hist.as_ref().and_then(|h| h.previous());
+                let to_terminal = output.is_none();
+                let links = if to_terminal {
+                    term::links(stdout_colors(), &env)
+                } else {
+                    term::Links::Off
+                };
+                let root = std::fs::canonicalize(&path).ok();
+                let shown = path.display().to_string();
+                let view = render::ReportView {
+                    lang,
+                    shown_path: &shown,
+                    root: root.as_deref(),
+                    links: &links,
+                    min: min_severity,
+                    verbose,
+                    previous: previous.as_ref(),
+                };
+                let text = render::report(&doc, &view);
                 match &output {
                     Some(p) => {
                         let plain = String::from_utf8(
@@ -229,6 +302,14 @@ fn run(cli: Cli) -> Result<ExitCode> {
                         out.flush()?;
                     }
                 }
+                if let Some(h) = &hist {
+                    h.record(&report.scorecard());
+                }
+            }
+            if empty && !allow_empty {
+                // C13: exit 2, pointing at the app this folder belongs to, if any.
+                let app = folder::project_above(&path);
+                return Err(CliError::nothing_to_scan(&path, app.as_deref()).into());
             }
             let failed = threshold(fail_on)
                 .zip(report.max_severity())
@@ -239,6 +320,35 @@ fn run(cli: Cli) -> Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
+        Command::Show {
+            file,
+            min_severity,
+            verbose,
+        } => {
+            let text = std::fs::read_to_string(&file).map_err(|e| {
+                CliError::cannot_read_report(&file, errors::io_kind(&e).get(Lang::En).to_string())
+            })?;
+            let doc: schema::Report = serde_json::from_str(&text)
+                .map_err(|e| CliError::cannot_read_report(&file, e.to_string()))?;
+            doc.check()
+                .map_err(|e| CliError::cannot_read_report(&file, e))?;
+            // The report's own language, unless --lang asks otherwise.
+            let words = doc.lang.parse().unwrap_or(lang);
+            let links = term::Links::Off;
+            let view = render::ReportView {
+                lang: words,
+                shown_path: &doc.root,
+                root: None,
+                links: &links,
+                min: min_severity,
+                verbose,
+                previous: None,
+            };
+            let mut out = anstream::stdout().lock();
+            out.write_all(render::report(&doc, &view).as_bytes())?;
+            out.flush()?;
+            Ok(ExitCode::SUCCESS)
+        }
         Command::Fix {
             path,
             dry_run,
@@ -246,23 +356,20 @@ fn run(cli: Cli) -> Result<ExitCode> {
             undo,
             rules: only,
         } => {
+            folder::check(&path)?;
             if undo {
                 let mut out = anstream::stdout().lock();
                 out.write_all(render::undone(fix::undo(&path)?, lang).as_bytes())?;
                 return Ok(ExitCode::SUCCESS);
             }
-            for id in &only {
-                if rules.get(id).is_none() {
-                    bail!("unknown rule {id:?} (see `lockpick rules`)");
-                }
-            }
+            check_rules(rules, &only)?;
             let opts = ScanOptions::new();
             let before = scan(&path, &opts)?;
-            let plan = fix::plan(&path, &before, &only)?;
+            let plan = fix::plan(&path, &before, &only).context("planning the fix")?;
             let verification = if plan.is_empty() {
                 None
             } else {
-                Some(fix::verify(&path, &before, &plan, &opts)?)
+                Some(fix::verify(&path, &before, &plan, &opts).context("verifying the fix")?)
             };
             let mut out = anstream::stdout().lock();
             out.write_all(
@@ -283,10 +390,10 @@ fn run(cli: Cli) -> Result<ExitCode> {
             }
             // Check the paths before asking, so the user is never asked to
             // approve a write that would be refused.
-            plan.check(&path)?;
+            plan.check(&path).context("checking the fix")?;
             if !yes {
                 if !std::io::stdin().is_terminal() {
-                    bail!("not writing without confirmation: run it in a terminal, or pass --yes (review first with --dry-run)");
+                    return Err(CliError::fix_needs_confirmation().into());
                 }
                 if !confirm(&plan, lang)? {
                     out.write_all(render::not_written(lang).as_bytes())?;
@@ -294,7 +401,7 @@ fn run(cli: Cli) -> Result<ExitCode> {
                     return Ok(ExitCode::SUCCESS);
                 }
             }
-            let backup = plan.apply_with_backup(&path)?;
+            let backup = plan.apply_with_backup(&path).context("applying the fix")?;
             let after = scan(&path, &opts)?;
             out.write_all(render::applied(&plan, &before, &after, &backup, lang).as_bytes())?;
             out.flush()?;
@@ -325,10 +432,20 @@ fn run(cli: Cli) -> Result<ExitCode> {
         }
         Command::Explain { id } => {
             let Some(r) = rules.get(&id) else {
-                bail!("unknown rule {id:?} (see `lockpick rules`)");
+                return Err(CliError::unknown_rule(
+                    &id,
+                    rules.rules.iter().map(|r| r.rule.id.as_str()),
+                )
+                .into());
             };
             let mut out = anstream::stdout().lock();
             out.write_all(render::explain(r, lang).as_bytes())?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Completions { shell } => {
+            let mut out = std::io::stdout().lock();
+            clap_complete::generate(shell, &mut Cli::command(), "lockpick", &mut out);
+            out.flush()?;
             Ok(ExitCode::SUCCESS)
         }
     }

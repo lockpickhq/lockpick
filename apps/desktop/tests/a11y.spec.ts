@@ -11,14 +11,7 @@ const WCAG = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 // Serious violations already reported to the folder's owner, each pinned to one
 // state, rule and element. They are printed, not failed, and an entry whose
 // violation is gone fails the run so the list only ever shrinks.
-const known: { state: string; rule: string; target: string; why: string }[] = [
-  {
-    state: "busy",
-    rule: "aria-prohibited-attr",
-    target: ".ph",
-    why: "Catalog.svelte: the loading placeholder is a <div aria-label> without a role (role=\"status\" fixes it). Owner: Design.",
-  },
-];
+const known: { state: string; rule: string; target: string; why: string }[] = [];
 
 async function audit(page: Page, where: string, state?: string) {
   const { violations } = await new AxeBuilder({ page }).withTags(WCAG).analyze();

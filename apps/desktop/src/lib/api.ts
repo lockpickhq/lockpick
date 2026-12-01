@@ -12,6 +12,7 @@ import type {
   Loaded,
   ProjectEntry,
   Progress,
+  Recovered,
   Report,
   ScanSummary,
 } from "./types";
@@ -33,6 +34,11 @@ export function asError(e: unknown): AppError {
   return { en: s, pt: s };
 }
 
+/** The error's code (docs/adr/0002 section 2); unknown or missing is "other". */
+export function codeOf(e: AppError | null | undefined): string {
+  return e?.code ?? "other";
+}
+
 export const api = {
   pickFolder: () => call<FolderInfo | null>("pick_folder"),
   inspectFolder: (path: string) => call<FolderInfo>("inspect_folder", { path }),
@@ -47,7 +53,12 @@ export const api = {
   projects: () => call<ProjectEntry[]>("list_projects"),
   history: (projectId: string) => call<ScanSummary[]>("list_history", { projectId }),
   load: (projectId: string, scanId: string) => call<Loaded>("load_scan", { projectId, scanId }),
-  forget: (projectId: string) => call<void>("forget_project", { projectId }),
+  forget: (projectId: string) => call<unknown>("forget_project", { projectId }),
+  cancelScan: () => call<void>("cancel_scan"),
+  openExample: () => call<FolderInfo>("open_example"),
+  txRecover: (path: string) => call<Recovered[]>("tx_recover", { path }),
+  /** The window starts hidden and shows on this, after the first paint (D29). */
+  windowReady: () => call<void>("window_ready"),
   fixPreview: (path: string, ruleId: string) => call<FixPreview>("fix_preview", { path, ruleId }),
   fixApply: (path: string, ruleId: string, token: string) =>
     call<FixResult>("fix_apply", { path, ruleId, token }),
@@ -57,6 +68,13 @@ export const api = {
   print: () => call<void>("print_report"),
   info: () => call<AppInfo>("app_info"),
 };
+
+/** A folder handed to the app from outside (dropped on its icon, D24): already authorized. */
+export async function onOpenFolder(handler: (f: FolderInfo) => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<FolderInfo>("open-folder", (e) => handler(e.payload));
+}
 
 /** Folder drops on the window (Tauri's own drag-and-drop, real paths). */
 export async function onFolderDrop(handlers: {

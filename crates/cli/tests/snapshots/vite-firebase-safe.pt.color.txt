@@ -1,0 +1,13 @@
+
+  [1m▚ lockpick[0m [2m0.1.2 · varredura local · nada sai desta máquina[0m
+  [2mConferi   [0m[2m13 arquivos · 0 arquivos SQL (0 tabelas) · 3 pacotes · 27 regras · 0 ms[0m
+
+  [1m[7m[32m A+ [0m  [1m100/100 · nenhuma brecha encontrada pelas 27 regras[0m
+
+  Dados            [32m██████████[0m [32m100[0m           Segredos         [32m██████████[0m [32m100[0m
+  Rotas e auth     [32m██████████[0m [32m100[0m           Pagamentos       [32m██████████[0m [32m100[0m
+  Dependências     [32m██████████[0m [32m100[0m           Configuração     [32m██████████[0m [32m100[0m
+
+  [2mO Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.[0m
+  [2mPróximo   [0m[38;5;179mlockpick scan . --sarif -o lockpick.sarif   # rode na CI[0m
+

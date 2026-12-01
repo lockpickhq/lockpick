@@ -1,6 +1,8 @@
 <script lang="ts">
-  import { app, t, setLang, setTheme, type Theme } from "../lib/state.svelte";
+  import { app, t, setLang, setTheme, setDensity, setZoom, ZOOMS, type Theme, type Density } from "../lib/state.svelte";
+  import { keyLabel } from "../lib/commands";
   import type { Lang } from "../lib/i18n";
+  import { Icon } from "./icons";
   import Logo from "./Logo.svelte";
 
   const langs: { id: Lang; label: string }[] = [
@@ -12,26 +14,61 @@
     { id: "dark", key: "set.dark" },
     { id: "light", key: "set.light" },
   ];
+  const densities: { id: Density; key: "set.comfortable" | "set.compact" }[] = [
+    { id: "comfortable", key: "set.comfortable" },
+    { id: "compact", key: "set.compact" },
+  ];
+
+  // Radio groups move with the arrows, like native radios (one tab stop each).
+  function arrows(e: KeyboardEvent) {
+    if (!["ArrowRight", "ArrowLeft", "ArrowDown", "ArrowUp"].includes(e.key)) return;
+    const radios = [...(e.currentTarget as HTMLElement).querySelectorAll<HTMLButtonElement>("[role=radio]")];
+    const i = radios.indexOf(document.activeElement as HTMLButtonElement);
+    const next = radios[(i + (e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1) + radios.length) % radios.length];
+    e.preventDefault();
+    next.focus();
+    next.click();
+  }
 </script>
+
+{#snippet seg<T extends string>(id: string, items: { id: T; label: string }[], value: T, set: (v: T) => void)}
+  <div class="seg" role="radiogroup" aria-labelledby={id} tabindex="-1" onkeydown={arrows}>
+    {#each items as it (it.id)}
+      <button role="radio" aria-checked={value === it.id} tabindex={value === it.id ? 0 : -1} onclick={() => set(it.id)}>{it.label}</button>
+    {/each}
+  </div>
+{/snippet}
 
 <div class="page">
   <h1>{t("set.title")}</h1>
 
   <section>
     <h2 id="lang-h">{t("set.lang")}</h2>
-    <div class="seg" role="radiogroup" aria-labelledby="lang-h">
-      {#each langs as l (l.id)}
-        <button role="radio" aria-checked={app.lang === l.id} onclick={() => setLang(l.id)}>{l.label}</button>
-      {/each}
-    </div>
+    {@render seg("lang-h", langs, app.lang, setLang)}
   </section>
 
   <section>
     <h2 id="theme-h">{t("set.theme")}</h2>
-    <div class="seg" role="radiogroup" aria-labelledby="theme-h">
-      {#each themes as th (th.id)}
-        <button role="radio" aria-checked={app.theme === th.id} onclick={() => setTheme(th.id)}>{t(th.key)}</button>
-      {/each}
+    {@render seg("theme-h", themes.map((x) => ({ id: x.id, label: t(x.key) })), app.theme, setTheme)}
+  </section>
+
+  <section>
+    <h2 id="dens-h">{t("set.density")}</h2>
+    {@render seg("dens-h", densities.map((x) => ({ id: x.id, label: t(x.key) })), app.density, setDensity)}
+    <p class="hint">{t("set.densityHint")}</p>
+  </section>
+
+  <section>
+    <h2 id="zoom-h">{t("set.zoom")}</h2>
+    {@render seg("zoom-h", ZOOMS.map((z) => ({ id: z, label: `${Math.round(Number(z) * 100)} %` })), app.zoom, setZoom)}
+    <p class="hint">{t("set.zoomHint", { plus: `${keyLabel("Mod")} +`, minus: `${keyLabel("Mod")} −`, reset: `${keyLabel("Mod")} 0` })}</p>
+  </section>
+
+  <section>
+    <h2>{t("cmd.shortcuts")}</h2>
+    <div class="row">
+      <button class="btn ghost" onclick={() => (app.shortcuts = true)}><Icon name="command" />{t("set.showShortcuts")}<kbd>?</kbd></button>
+      <button class="btn ghost" onclick={() => (app.palette = true)}><Icon name="search" />{t("cmd.palette")}<kbd>{keyLabel("Mod")}</kbd><kbd>K</kbd></button>
     </div>
   </section>
 
@@ -43,7 +80,7 @@
         <p class="mono">{t("set.version", { v: app.info.version, e: app.info.engine })}</p>
         <p class="mono dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
       {/if}
-      <p class="priv"><span class="lock" aria-hidden="true">■</span>{t("set.privacy")}</p>
+      <p class="priv"><Icon name="lock" />{t("set.privacy")}</p>
       <p class="dim">{t("set.license")} github.com/lockpickhq/lockpick</p>
     </div>
   </section>
@@ -52,16 +89,22 @@
 <style>
   .page { padding: 48px 56px; overflow: auto; height: 100%; max-width: 820px; }
   h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; }
-  section { margin-top: 36px; padding-top: 24px; border-top: 1px solid var(--line); }
-  h2 { font: 400 12px/1 var(--mono); color: var(--fg-3); margin-bottom: 14px; }
-  .seg { display: inline-flex; border: 1px solid var(--line-2); }
-  .seg button { padding: 9px 16px; font-size: 13px; color: var(--fg-2); }
+  section { margin-top: var(--section-gap); padding-top: 24px; border-top: 1px solid var(--line); }
+  h2 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); margin-bottom: 14px; }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); }
+  .seg button { min-height: 32px; padding: 0 16px; font-size: var(--text-md); color: var(--fg-2); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
   .seg button + button { border-left: 1px solid var(--line-2); }
   .seg button:hover { color: var(--fg); }
   .seg button[aria-checked="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+  .hint { margin-top: 10px; font-size: var(--text-sm); color: var(--fg-3); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; }
+  .row kbd { margin-left: 2px; }
   .about { display: flex; flex-direction: column; gap: 10px; }
-  .about :global(svg) { margin-bottom: 8px; }
-  .mono { font-size: 13px; }
-  .priv { display: flex; gap: 10px; align-items: baseline; max-width: 64ch; color: var(--fg-2); margin-top: 6px; }
-  .lock { color: var(--ok); font-size: 9px; }
+  .about :global(svg:not(.icon)) { margin-bottom: 8px; }
+  .mono { font-size: var(--text-md); }
+  .priv { display: flex; gap: 10px; align-items: flex-start; max-width: 64ch; color: var(--fg-2); margin-top: 6px; }
+  .priv :global(.icon) { color: var(--ok); margin-top: 3px; }
+  @media (forced-colors: active) {
+    .seg button[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  }
 </style>

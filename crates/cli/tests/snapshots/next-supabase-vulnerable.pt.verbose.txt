@@ -1,0 +1,365 @@
+
+  ▚ lockpick 0.1.2 · varredura local · nada sai desta máquina
+  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 27 regras · 0 ms
+
+   F   28/100 · 16 problemas em 21 lugares
+
+  Dados            ██░░░░░░░░  20           Segredos         ██░░░░░░░░  16
+  Rotas e auth     █████░░░░░  46           Pagamentos       ████░░░░░░  40
+  Dependências     ███░░░░░░░  31           Configuração     ████░░░░░░  38
+
+  ◆ CRÍTICA   .env ou .git publicado junto com o site: `public/.env.production` é publicado
+              junto com o seu site.
+              LP-CFG-002
+              public/.env.production:1
+              ▶ 1 │ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com
+                2 │ 
+              prova  Qualquer pessoa pode baixá-lo: curl https://<seu-site>/.env.production
+              porquê Arquivos dentro de public/, static/ ou da pasta de build são entregues a
+                     quem pedir. Um `.env` ali entrega suas chaves em https://seu-site/.env; uma
+                     pasta `.git` deixa atacantes baixarem todo o seu código e histórico. Robôs
+                     pedem esses caminhos em todos os sites.
+              ataque Roda um robô que pede /.env e /.git/config a todo site que encontra. O seu
+                     responde com o arquivo: primeiro as chaves, depois o código inteiro.
+              como   Apague o arquivo ou a pasta do diretório publicado, garanta que o servidor
+                     de arquivos estáticos bloqueia arquivos com ponto, publique de novo e
+                     troque qualquer chave que estava ali.
+              mais   https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
+
+  ◆ CRÍTICA   Dependência com falha conhecida  ×2
+              LP-DEP-001
+              package.json:10
+              next@14.1.0 tem 3 falhas conhecidas: CVE-2025-29927 (critical): Authorization
+              bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery
+              in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning
+                 9 │   "dependencies": {
+              ▶ 10 │     "next": "14.1.0",
+                11 │     "react": "18.2.0",
+              prova  Versão instalada 14.1.0 (de package-lock.json). Corrigido na 14.2.25: rode
+                     `npm install next@14.2.25`.
+              package.json:15
+              jsonwebtoken@8.5.1 tem 1 falha conhecida: CVE-2022-23540 (high): jsonwebtoken
+              accepts unsigned tokens when no algorithm is set
+                14 │     "stripe": "14.10.0",
+              ▶ 15 │     "jsonwebtoken": "8.5.1"
+                16 │   }
+              prova  Versão instalada 8.5.1 (de package-lock.json). Corrigido na 9.0.0: rode
+                     `npm install jsonwebtoken@9.0.0`.
+              porquê Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE
+                     / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões
+                     vulneráveis, principalmente de frameworks como o Next.js, porque o ataque
+                     já está pronto.
+              ataque Descobre a versão que o seu site usa, baixa o exploit público daquele
+                     alerta e o aponta para o seu site.
+              como   Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>`
+                     ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O
+                     Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com
+                     um export do OSV para cobertura completa.
+              mais   https://osv.dev
+
+  ◆ CRÍTICA   Chave service_role do Supabase exposta
+              LP-SEC-001
+              .env:4
+              ! visível para qualquer um: isto vai para o navegador de todo visitante
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              porquê A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora
+                     todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
+                     todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
+                     nunca em código que vai para o git ou para o navegador.
+              ataque Acha a chave no seu repositório ou no JavaScript do site e a usa na API do
+                     Supabase, que passa a ignorar todas as regras de RLS.
+              como   1) No Supabase, vá em Project Settings > API keys e gere uma nova chave
+                     service_role / secret agora. 2) Coloque a nova chave só numa variável de
+                     ambiente do servidor, ignorada pelo git (SUPABASE_SERVICE_ROLE_KEY, nunca
+                     com prefixo NEXT_PUBLIC_ ou VITE_). 3) No navegador, use a chave
+                     anon/publishable junto com policies de RLS.
+              mais   https://supabase.com/docs/guides/api/api-keys
+
+  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×4
+              LP-SEC-009
+              .env:4
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
+              navegador.
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              app/api/admin/users/route.ts:6
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
+              navegador.
+                5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                7 │ );
+              app/api/webhooks/stripe/route.ts:6
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
+              navegador.
+                5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                7 │ );
+              app/dashboard/page.tsx:8
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
+              navegador.
+                7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                9 │ );
+              porquê Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
+                     são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave
+                     secreta ali publica a chave para a internet inteira, mesmo que o arquivo
+                     .env nunca vá para o git.
+              ataque Abre o seu site, procura o valor da variável no JavaScript baixado e copia
+                     a chave. Não precisa invadir nada.
+              como   Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque
+                     a chave porque ela já foi publicada e mova o código que a usa para o
+                     servidor (route handler do Next.js, Edge Function do Supabase ou Firebase
+                     Function). Depois gere o build e publique de novo.
+              mais   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+              mais   https://vite.dev/guide/env-and-mode
+
+  ◆ CRÍTICA   Webhook da Stripe não confere a assinatura
+              LP-STRIPE-001
+              app/api/webhooks/stripe/route.ts:9
+                 8 │ 
+              ▶  9 │ export async function POST(req: Request) {
+                10 │   const event = await req.json();
+              porquê Este endpoint confia em qualquer JSON que recebe como evento da Stripe.
+                     Qualquer pessoa pode enviar um `checkout.session.completed` falso e ganhar
+                     o pedido, os créditos ou a assinatura sem pagar. A Stripe assina todo
+                     evento; o código precisa conferir essa assinatura antes de agir.
+              ataque Envia um POST com um checkout.session.completed falso para a URL do seu
+                     webhook e recebe o pedido ou a assinatura de graça.
+              como   Leia o corpo bruto (`await req.text()`), chame
+                     `stripe.webhooks.constructEvent(body, req.headers.get("stripe-signature"),
+                     process.env.STRIPE_WEBHOOK_SECRET)` e devolva 400 se der erro. O `lockpick
+                     fix` reescreve handlers do App Router para você.
+              mais   https://docs.stripe.com/webhooks#verify-official-libraries
+
+  ◆ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS): A tabela `public.orders` está com
+              o Row Level Security desligado.
+              LP-SUPA-001
+              supabase/migrations/20240501120000_init.sql:11
+                10 │ 
+              ▶ 11 │ create table public.orders (
+                12 │   id bigint generated always as identity primary key,
+              prova  Seu app envia a chave anon do Supabase ao navegador (lib/supabase.ts:5).
+                     Quem copiá-la pode ler e alterar todas as linhas:
+                     curl 'https://lkpkdemoexample00000.supabase.co/rest/v1/orders?select=*' -H
+                     "apikey: <anon key>"
+                     Colunas expostas: id, user_id, stripe_session_id, total_cents, status,
+                     shipping_address
+              porquê O Supabase expõe toda tabela do schema `public` pela API REST. A chave anon
+                     que o seu frontend usa é pública de propósito; o RLS é a única coisa que
+                     decide quais linhas ela pode tocar. Com o RLS desligado, qualquer pessoa
+                     baixa, edita ou apaga a tabela inteira com uma requisição HTTP. Esta é a
+                     falha por trás da maioria dos vazamentos de apps Lovable/Supabase.
+              ataque Copia a chave anon do JavaScript do seu site e pede
+                     /rest/v1/<tabela>?select=*: a API devolve todas as linhas, e a mesma chave
+                     pode alterá-las ou apagá-las.
+              como   Rode `alter table <tabela> enable row level security;` e crie policies que
+                     só deixam cada usuário acessar as próprias linhas, por exemplo `using
+                     ((select auth.uid()) = user_id)`. O `lockpick fix` escreve essa migração
+                     para você.
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security
+              mais   https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+
+  ◆ CRÍTICA   Policy de RLS do Supabase que libera geral (using true)  ×2
+              LP-SUPA-002
+              supabase/migrations/20240501120000_init.sql:27
+              A policy "Enable all access" em `notes` deixa qualquer pessoa na internet alterar
+              ou apagar todas as linhas (all using true).
+                26 │ -- fix "new row violates row-level security policy"
+              ▶ 27 │ create policy "Enable all access" on public.notes
+                28 │   for all using (true) with check (true);
+              supabase/migrations/20240501120000_init.sql:8
+              A policy "Profiles are viewable by everyone" em `profiles` deixa qualquer pessoa
+              na internet ler todas as linhas (select using true).
+                7 │ alter table public.profiles enable row level security;
+              ▶ 8 │ create policy "Profiles are viewable by everyone" on public.profiles
+                9 │   for select using (true);
+              prova  Só é aceitável se a tabela guarda dados públicos (ex.: catálogo de
+                     produtos). Caso contrário, restrinja ao dono da linha.
+              porquê O RLS está ligado, mas a condição desta policy é só `true`, então ela vale
+                     para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para
+                     "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
+                     altera ou apaga seus dados; em leitura, qualquer pessoa baixa a tabela
+                     inteira.
+              ataque Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar
+                     linhas de outros usuários; a policy `true` deixa passar.
+              como   Troque `true` por uma condição de verdade, normalmente de dono: `using
+                     ((select auth.uid()) = user_id)` e o mesmo no `with check`. Deixe `using
+                     (true)` só em SELECT de dados que são públicos de propósito.
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+
+  ◆ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
+              LP-SUPA-003
+              app/dashboard/page.tsx:8
+                7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
+              ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
+                9 │ );
+              porquê Este arquivo roda no navegador do visitante, mas cria um cliente Supabase
+                     com a chave service_role ou chama `auth.admin`. Tudo o que este código faz,
+                     qualquer visitante também faz: a chave vai junto com a página e ignora
+                     todas as policies de RLS.
+              ataque Abre o DevTools, pega a chave service_role da página e a usa para ler e
+                     alterar tudo, como admin.
+              como   Use a chave anon/publishable no navegador e proteja os dados com RLS. Mova
+                     as operações de administrador para uma rota de servidor ou Edge Function do
+                     Supabase que confere o usuário antes, e troque a chave service_role.
+              mais   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+
+  ● ALTA      Rota de API mexe em dados sem conferir quem está chamando: O handler GET nunca
+              confere o usuário logado.
+              LP-API-001
+              app/api/admin/users/route.ts:9
+                 8 │ 
+              ▶  9 │ export async function GET() {
+                10 │   const { data } = await admin.from("profiles").select("*, orders(*)");
+              porquê Esta rota de API lê ou grava dados (banco, cliente admin do Supabase,
+                     Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
+                     são URLs públicas: qualquer pessoa as chama direto com curl, fora das telas
+                     e botões do seu app.
+              ataque Abre o DevTools, copia a URL da rota na aba Rede e a chama com curl, sem
+                     fazer login, trocando os ids na requisição para ler ou alterar dados de
+                     outras pessoas.
+              como   No começo de cada handler, pegue o usuário atual (por exemplo `const {
+                     data: { user } } = await supabase.auth.getUser()`, `await auth()` ou
+                     `getServerSession()`) e devolva 401 se não houver. Depois confira se ele
+                     pode acessar aquele registro. Se a rota é pública de propósito, coloque `//
+                     lockpick-ignore LP-API-001` acima dela.
+              mais   https://nextjs.org/docs/app/guides/authentication
+              mais   https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+
+  ● ALTA      Server Action grava dados sem validar a entrada: As actions deste arquivo (a
+              começar por updateOrderAddress) não conferem o usuário nem validam a entrada.
+              LP-API-002
+              app/actions.ts:5
+                4 │ 
+              ▶ 5 │ export async function updateOrderAddress(orderId: number, address: string) {
+                6 │   await supabase.from("orders").update({ shipping_address: address }).eq("id", orderId);
+              porquê Toda função exportada num arquivo "use server" vira um endpoint público que
+                     qualquer pessoa pode chamar com quaisquer argumentos, não só o seu
+                     formulário. Este arquivo grava no banco sem validar o que recebe (e, no
+                     pior caso, sem conferir quem chama), então atacantes alteram registros de
+                     outros usuários ou injetam campos inesperados.
+              ataque Encontra o id da action no JavaScript da página e envia argumentos montados
+                     à mão (o id de outro usuário, um preço negativo, um texto gigante) que o
+                     seu formulário nunca enviaria.
+              como   Em cada action, primeiro pegue o usuário atual e recuse chamadas anônimas,
+                     depois valide a entrada com um schema (ex.: `const data =
+                     Schema.parse(input)` com zod) e grave só os campos esperados, sempre
+                     restritos àquele usuário.
+              mais   https://nextjs.org/docs/app/guides/data-security#server-actions
+
+  ● ALTA      Segredo de JWT / sessão escrito no código: O segredo de assinatura é o texto fixo
+              "my-super-secret-jwt-key-2024".
+              LP-SEC-008
+              lib/auth.ts:4
+                3 │ export function createSession(userId: string) {
+              ▶ 4 │   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });
+                5 │ }
+              porquê Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê
+                     (no git, num zip vazado, num print) consegue assinar o próprio token e
+                     entrar como qualquer usuário, inclusive administradores.
+              ataque Usa o segredo para assinar um token de sessão próprio dizendo "sou o
+                     admin", e o seu servidor confia.
+              como   Gere um segredo longo e aleatório (`openssl rand -base64 32`), guarde-o
+                     numa variável de ambiente só do servidor (JWT_SECRET / AUTH_SECRET) e leia
+                     com process.env. Trocar o segredo desloga todo mundo, que é o desejado.
+              mais   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+
+  ● ALTA      Arquivo .env com segredos vai para o git: `.env` vai para o git com:
+              NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.
+              LP-SEC-010
+              .env:4
+                3 │ # needed by the admin page
+              ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
+                5 │ 
+              porquê Este arquivo .env guarda segredos e não está no .gitignore, então vai para
+                     o repositório junto com o código. Quem tiver acesso ao repositório (ou a um
+                     fork público, um zip exportado, um notebook perdido) leva todas as chaves.
+                     Apagar o arquivo depois não o remove do histórico do git.
+              ataque Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip
+                     vazado) e lê todas as chaves do arquivo ou do histórico do git.
+              como   Adicione `.env*` (e `!.env.example`) ao .gitignore, rode `git rm --cached
+                     <arquivo>`, troque todas as chaves listadas e mantenha um .env.example com
+                     valores vazios para documentar o que é preciso.
+              mais   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+
+  ● ALTA      View do Supabase ignora o Row Level Security: A view `public.order_totals` roda
+              com os direitos do dono e ignora o RLS das tabelas que lê.
+              LP-SUPA-004
+              supabase/migrations/20240501120000_init.sql:30
+                29 │ 
+              ▶ 30 │ create view public.order_totals as
+                31 │   select user_id, sum(total_cents) as total from public.orders group by user_id;
+              porquê Views do Postgres rodam com as permissões de quem as criou, não de quem
+                     consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
+                     então ela entrega linhas de tabelas que o RLS deveria proteger.
+              ataque Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS
+                     esconde nas tabelas originais.
+              como   Recrie a view com `with (security_invoker = true)` (Postgres 15+), ou rode
+                     `alter view <nome> set (security_invoker = true);`, ou mova-a para um
+                     schema que não é exposto. Views materializadas não usam RLS: tire o acesso
+                     com `revoke select on <nome> from anon, authenticated;`.
+              mais   https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
+
+  ▬ MÉDIA     Chave secreta da Stripe exposta
+              LP-SEC-002
+              lib/stripe.ts:3
+                2 │ 
+              ▶ 3 │ export const stripe = new Stripe("sk_test_51…nly9");
+                4 │ 
+              porquê Uma chave secreta da Stripe (sk_live_ / rk_live_) pode criar cobranças,
+                     fazer estornos para qualquer cartão e ler seus clientes e repasses. Se ela
+                     está no código ou no site, atacantes podem tirar dinheiro da sua conta.
+                     Chaves de teste (sk_test_) não movem dinheiro real, mas expõem os dados de
+                     teste.
+              ataque Copia a chave e chama a API da Stripe direto: lista seus clientes, faz
+                     reembolsos para o próprio cartão ou lê seus repasses.
+              como   Gere uma nova chave no painel da Stripe (Developers > API keys), guarde-a
+                     numa variável de ambiente só do servidor (STRIPE_SECRET_KEY) e chame a
+                     Stripe apenas no servidor. O navegador só precisa da chave publicável
+                     (pk_).
+              mais   https://docs.stripe.com/keys
+
+  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes:
+              Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
+              LP-CFG-001
+              next.config.js:1
+              ▶ 1 │ /** @type {import('next').NextConfig} */
+                2 │ const nextConfig = {
+              porquê Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
+                     Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
+                     de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
+                     enganar cliques e o X-Content-Type-Options evita confusão de tipo de
+                     arquivo.
+              ataque Aproveita outra falha, como um XSS ou sua página carregada num frame
+                     invisível no site dele, e nada no navegador impede.
+              como   Adicione onde a sua hospedagem lê cabeçalhos: `headers()` no next.config,
+                     `"headers"` no vercel.json ou firebase.json, ou um arquivo `_headers` na
+                     Netlify. Comece com `X-Frame-Options: DENY`, `X-Content-Type-Options:
+                     nosniff` e um Content-Security-Policy.
+              mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+              mais   https://owasp.org/www-project-secure-headers/
+
+  ■ BAIXA     Source maps publicados em produção
+              LP-CFG-003
+              next.config.js:5
+                4 │   // easier debugging in production
+              ▶ 5 │   productionBrowserSourceMaps: true,
+                6 │ };
+              porquê Source maps reconstroem o seu código original e legível no DevTools do
+                     navegador, com comentários, rotas internas de API e regras de negócio. Isso
+                     facilita muito achar a próxima falha.
+              ataque Abre DevTools > Fontes e lê o seu código original, com comentários,
+                     procurando rotas escondidas, checagens de admin e chaves.
+              como   Desligue em produção (`productionBrowserSourceMaps: false` no next.config,
+                     `build.sourcemap: false` ou `"hidden"` no vite.config) e envie os maps de
+                     forma privada para a ferramenta de erros, se precisar.
+              mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+              mais   https://vite.dev/config/build-options#build-sourcemap
+
+  Achados   ◆ 11 críticas · ● 6 altas · ▬ 2 médias · ■ 2 baixas
+            O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
+  Próximo   lockpick fix . --dry-run   # corrige 8 lugares e reconfere
+
