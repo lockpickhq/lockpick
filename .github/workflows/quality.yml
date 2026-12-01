@@ -1,0 +1,137 @@
+name: Quality
+
+# Fuzzing (S10), the precision benchmark (Q1) and the desktop UI checks (D9,
+# Q6). Each part has its own README: crates/engine/fuzz, bench,
+# apps/desktop/tests.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  fuzz-smoke:
+    name: fuzz replay (stable)
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/engine/fuzz
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/engine/fuzz
+      - run: cargo fmt --check
+      - run: cargo clippy --no-default-features --all-targets -- -D warnings
+      - name: Corpus replay and mutations
+        run: cargo test --release --no-default-features
+        env:
+          LOCKPICK_FUZZ_ITERS: "2000"
+
+  fuzz-nightly:
+    name: fuzz ${{ matrix.target }} (libFuzzer, 10 min)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [sql_replay, lockfile, rule_loader, secrets, safe_paths, scan_project, fix_plan]
+    defaults:
+      run:
+        working-directory: crates/engine
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@nightly
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/engine/fuzz
+      - run: cargo install cargo-fuzz --locked --version 0.13.2
+      - name: Restore the grown corpus
+        uses: actions/cache@v4
+        with:
+          path: crates/engine/fuzz/corpus/${{ matrix.target }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+      - name: Fuzz
+        run: >
+          cargo +nightly fuzz run ${{ matrix.target }} --
+          -dict=fuzz/fuzz.dict -max_total_time=600 -rss_limit_mb=2048 -timeout=10
+      - name: Upload the reproducer
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fuzz-crash-${{ matrix.target }}
+          path: crates/engine/fuzz/artifacts/${{ matrix.target }}/
+          if-no-files-found: ignore
+
+  bench:
+    name: benchmark (precision and recall)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: bench
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: bench
+      - run: cargo fmt --check
+      - run: cargo clippy --release --all-targets -- -D warnings
+      - run: cargo test --release
+      - name: No rule drops more than 2 points
+        run: cargo run --release -- --baseline baseline.json --out results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bench-results
+          path: bench/results.json
+          if-no-files-found: ignore
+
+  desktop-ui:
+    name: desktop axe + visual regression
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # The same image (and so the same fonts and Chromium) that made the
+    # baselines in apps/desktop/tests/__screenshots__/linux.
+    container:
+      image: mcr.microsoft.com/playwright:v1.65.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install the app and the tests
+        run: |
+          npm ci --prefix apps/desktop --no-audit --no-fund
+          npm ci --prefix apps/desktop/tests --no-audit --no-fund
+      - name: axe
+        working-directory: apps/desktop/tests
+        run: npx playwright test --project=a11y
+      - name: Visual regression
+        if: success() || failure()
+        working-directory: apps/desktop/tests
+        run: npx playwright test --project=visual
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-ui-results
+          path: |
+            apps/desktop/tests/results/
+            apps/desktop/tests/report/
+          if-no-files-found: ignore
