@@ -72,6 +72,22 @@ pub struct ScanSummary {
     pub open: usize,
     pub critical: usize,
     pub high: usize,
+    /// Score per category, in scorecard order (empty for a folder with
+    /// nothing to scan).
+    pub categories: Vec<CategoryPoint>,
+}
+
+#[derive(Serialize)]
+pub struct CategoryPoint {
+    pub id: &'static str,
+    pub score: u32,
+    pub tenths: u32,
+}
+
+#[derive(Serialize)]
+pub struct ForgetResult {
+    pub scans: usize,
+    pub backups: usize,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -200,23 +216,66 @@ impl Store {
                 open: s.report.findings.len(),
                 critical: s.report.count(lockpick_engine::Severity::Critical),
                 high: s.report.count(lockpick_engine::Severity::High),
+                categories: s
+                    .report
+                    .scorecard()
+                    .categories
+                    .into_iter()
+                    .map(|c| CategoryPoint {
+                        id: c.category.as_str(),
+                        score: c.score,
+                        tenths: c.tenths,
+                    })
+                    .collect(),
             });
         }
         out.sort_by_key(|s| std::cmp::Reverse(s.scanned_at));
         Ok(out)
     }
 
-    /// Forgets a project and all of its scans (backups are kept for undo).
-    pub fn forget(&self, project: &str) -> Result<()> {
+    /// Forgets a project: its scans and the backups of its fixes.
+    pub fn forget(&self, project: &str) -> Result<ForgetResult> {
         check_id(project)?;
         let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
         let dir = self.dir.join("history").join(project);
+        let scans = fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
         if dir.exists() {
             fs::remove_dir_all(&dir)?;
         }
+        let mut backups = 0;
+        for (path, b) in self.backups() {
+            if b.project_id == project {
+                fs::remove_file(&path)?;
+                backups += 1;
+            }
+        }
         let mut projects: Vec<ProjectEntry> = read_json(&self.projects_file()).unwrap_or_default();
         projects.retain(|p| p.id != project);
-        write_json(&self.projects_file(), &projects)
+        write_json(&self.projects_file(), &projects)?;
+        Ok(ForgetResult { scans, backups })
+    }
+
+    /// Every backup that can be read, with its file.
+    fn backups(&self) -> Vec<(PathBuf, Backup)> {
+        let dir = self.dir.join("backups");
+        fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            .filter_map(|p| read_json::<Backup>(&p).ok().map(|b| (p, b)))
+            .collect()
+    }
+
+    #[cfg(test)]
+    pub fn backup_count(&self) -> usize {
+        self.backups().len()
+    }
+
+    pub fn remove_backup(&self, id: &str) -> Result<()> {
+        fs::remove_file(self.backup_file(id)?)?;
+        Ok(())
     }
 
     fn backup_file(&self, id: &str) -> Result<PathBuf> {

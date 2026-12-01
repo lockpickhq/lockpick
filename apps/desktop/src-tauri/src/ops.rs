@@ -1,46 +1,42 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Everything the app does, without Tauri: scan, preview a fix, write it with
-//! a backup, re-check it, undo it. The commands in `lib.rs` are thin wrappers.
+//! Everything the app does, without Tauri: scan, preview a fix, write it in
+//! one transaction with an undo backup, re-check it, undo it. The commands in
+//! `lib.rs` are thin wrappers.
 
+use crate::error::{cancelled, localized, Code};
 use crate::store::{self, Backup, BackupFile, Store, StoredScan};
 use crate::view::{self, ReportView, ScanKind};
 use anyhow::{bail, Result};
+use lockpick_engine::fix::{self, ApplyOptions, FixProgress, Patch, Recovered};
 use lockpick_engine::{
-    builtin_rules, fix, safe_fs, scan_with_progress, Progress, Report, ScanOptions, L,
+    builtin_rules, safe_fs, scan_with_progress, Progress, Report, ScanOptions, L,
 };
 use serde::Serialize;
-use std::collections::HashSet;
-use std::fmt;
+use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
-
-/// An error with a message in both languages, shown as is to the user.
-#[derive(Debug)]
-pub struct Localized(pub L);
-
-impl fmt::Display for Localized {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&self.0.en)
-    }
-}
-
-impl std::error::Error for Localized {}
-
-fn localized(en: impl Into<String>, pt: impl Into<String>) -> anyhow::Error {
-    Localized(L::new(en, pt)).into()
-}
 
 /// Canonical folder path, without Windows' `\\?\` prefix.
 pub fn folder(path: &str) -> Result<PathBuf> {
     let p = Path::new(path.trim());
+    // A NUL byte or an empty path never names a folder the user chose.
+    if path.trim().is_empty() || path.contains('\0') {
+        return Err(localized(
+            Code::NotFound,
+            "Folder not found.",
+            "Pasta não encontrada.",
+        ));
+    }
     let Ok(c) = p.canonicalize() else {
         return Err(localized(
+            Code::NotFound,
             format!("Folder not found: {path}"),
             format!("Pasta não encontrada: {path}"),
         ));
     };
     if !c.is_dir() {
         return Err(localized(
+            Code::NotAFolder,
             "That is a file. Choose or drop the project folder.",
             "Isso é um arquivo. Escolha ou arraste a pasta do projeto.",
         ));
@@ -52,34 +48,44 @@ pub fn folder(path: &str) -> Result<PathBuf> {
     })
 }
 
-/// The folders the page may name: the ones the user picked in the system
-/// dialog or dropped on the window in this session, and the ones already in
-/// the history. Paths come from the page, so if it were ever compromised it
-/// still could not scan or rewrite any other folder on the disk.
+/// The folders the page may name (D27): the ones the user picked in the
+/// system dialog, dropped on the window or on the app icon in this session,
+/// the copy of the example made for them, and the ones already in the
+/// history that still exist. Paths come from the page, so if it were ever
+/// compromised it still could not scan or rewrite any other folder.
 #[derive(Default)]
 pub struct Access {
     granted: Mutex<HashSet<PathBuf>>,
+    examples: Mutex<HashSet<PathBuf>>,
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
 impl Access {
-    /// Records a folder the user chose (dialog or drop). Files are ignored.
-    pub fn grant(&self, path: &Path) {
-        if let Ok(root) = folder(&path.display().to_string()) {
-            self.granted
-                .lock()
-                .unwrap_or_else(|e| e.into_inner())
-                .insert(root);
-        }
+    /// Records a folder the user chose. Files are ignored. Returns the
+    /// canonical folder when it was one.
+    pub fn grant(&self, path: &Path) -> Option<PathBuf> {
+        let root = folder(&path.display().to_string()).ok()?;
+        lock(&self.granted).insert(root.clone());
+        Some(root)
     }
 
-    /// The canonical folder, if the user chose it.
+    fn grant_example(&self, root: PathBuf) {
+        lock(&self.examples).insert(root.clone());
+        lock(&self.granted).insert(root);
+    }
+
+    pub fn is_example(&self, root: &Path) -> bool {
+        lock(&self.examples).contains(root)
+    }
+
+    /// The canonical folder, if the user chose it. Not a folder inside it:
+    /// a project is always its whole root.
     pub fn check(&self, store: &Store, path: &str) -> Result<PathBuf> {
         let root = folder(path)?;
-        let granted = self
-            .granted
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .contains(&root);
+        let granted = lock(&self.granted).contains(&root);
         let known = || {
             store
                 .projects()
@@ -90,6 +96,7 @@ impl Access {
             Ok(root)
         } else {
             Err(localized(
+                Code::NotAuthorized,
                 "Choose this folder (or drop it on the window) first.",
                 "Escolha esta pasta (ou arraste-a para a janela) primeiro.",
             ))
@@ -97,20 +104,58 @@ impl Access {
     }
 }
 
-#[derive(Serialize)]
+#[derive(Clone, Serialize)]
 pub struct FolderInfo {
     pub path: String,
     pub name: String,
     pub project_id: String,
+    /// Fixes a crash left half written; `tx_recover` puts them back.
+    pub pending_tx: Vec<String>,
+    /// The copy of the bundled example made by `open_example`.
+    pub example: bool,
 }
 
-pub fn folder_info(path: &str) -> Result<FolderInfo> {
-    let root = folder(path)?;
+pub fn folder_info(root: &Path, example: bool) -> Result<FolderInfo> {
+    let root = folder(&root.display().to_string())?;
     Ok(FolderInfo {
         path: root.display().to_string(),
         name: store::project_name(&root),
         project_id: store::project_id(&root),
+        // A project we cannot list is no reason to refuse opening it.
+        pending_tx: fix::pending(&root).unwrap_or_default(),
+        example,
     })
+}
+
+/// The example app, built into the binary by `build.rs`.
+mod example {
+    include!(concat!(env!("OUT_DIR"), "/example.rs"));
+}
+
+/// Copies the bundled example to a new temporary folder and grants only
+/// that folder (D1). It never reads or writes a folder of the user's.
+pub fn open_example(access: &Access) -> Result<FolderInfo> {
+    let base = std::env::temp_dir();
+    let mut n = 0u32;
+    let dir = loop {
+        let dir = base.join(format!("lockpick-example-{}-{n}", store::new_id()));
+        match std::fs::create_dir(&dir) {
+            Ok(()) => break dir,
+            Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists && n < 100 => n += 1,
+            Err(e) => return Err(e.into()),
+        }
+    };
+    let dir = folder(&dir.display().to_string())?;
+    for (rel, bytes) in example::FILES {
+        safe_fs::check_rel(rel)?;
+        let target = dir.join(rel);
+        if let Some(parent) = target.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(&target, bytes)?;
+    }
+    access.grant_example(dir.clone());
+    folder_info(&dir, true)
 }
 
 fn engine_scan(root: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<Report> {
@@ -155,10 +200,19 @@ fn record(store: &Store, root: &Path, report: Report, r: Record) -> Result<Store
     Ok(s)
 }
 
-/// Scans a folder and saves the result in its history.
-pub fn scan(store: &Store, path: &str, progress: &(dyn Fn(Progress) + Sync)) -> Result<ReportView> {
+/// Scans a folder and saves the result in its history, unless the scan was
+/// cancelled meanwhile: then nothing is saved.
+pub fn scan(
+    store: &Store,
+    path: &str,
+    progress: &(dyn Fn(Progress) + Sync),
+    is_cancelled: &dyn Fn() -> bool,
+) -> Result<ReportView> {
     let root = folder(path)?;
     let report = engine_scan(&root, progress)?;
+    if is_cancelled() {
+        return Err(cancelled());
+    }
     let s = record(
         store,
         &root,
@@ -190,9 +244,16 @@ pub struct RuleCheck {
 }
 
 #[derive(Serialize)]
+pub struct ConflictView {
+    pub file: String,
+    pub rules: Vec<String>,
+}
+
+#[derive(Serialize)]
 pub struct FixPreview {
     pub rule_id: String,
-    /// Changes if the project changes; `apply` refuses a stale preview.
+    /// [`fix::FixPlan::token`]: changes if the project changes, and `apply`
+    /// refuses a stale preview.
     pub token: String,
     pub patches: Vec<PatchView>,
     /// What only the user can do (rotate the key at the provider, ...).
@@ -202,22 +263,15 @@ pub struct FixPreview {
     /// Findings the fix targets / of those, gone in the in-memory re-scan.
     pub targeted: usize,
     pub closes: usize,
-}
-
-fn token(plan: &fix::FixPlan) -> String {
-    let mut parts: Vec<&str> = Vec::new();
-    for p in &plan.patches {
-        parts.push(&p.file);
-        parts.push(p.before.as_deref().unwrap_or("\u{0}new"));
-        parts.push(&p.after);
-    }
-    store::hash(&parts)
+    /// Two rules changing the same lines: `apply` refuses until resolved.
+    pub conflicts: Vec<ConflictView>,
 }
 
 fn known_rule(rule_id: &str) -> Result<String> {
     match builtin_rules().get(rule_id) {
         Some(r) if r.rule.autofix.is_some() => Ok(r.rule.id.clone()),
         Some(_) => Err(localized(
+            Code::NoAutofix,
             format!("{rule_id} has no automatic fix yet: follow the steps under \"How to fix\"."),
             format!(
                 "{rule_id} ainda não tem correção automática: siga os passos em \"Como corrigir\"."
@@ -227,11 +281,54 @@ fn known_rule(rule_id: &str) -> Result<String> {
     }
 }
 
+fn conflict_error(plan: &fix::FixPlan) -> Option<anyhow::Error> {
+    let c = plan.conflicts.first()?;
+    let rules = c.rules.join(", ");
+    Some(localized(
+        Code::Conflict,
+        format!(
+            "{}: the fixes of {rules} change the same lines. Fix one rule at a time.",
+            c.file
+        ),
+        format!(
+            "{}: as correções de {rules} mudam as mesmas linhas. Corrija uma regra por vez.",
+            c.file
+        ),
+    ))
+}
+
+/// Files the plan would write that are not UTF-8 text: never rewritten.
+fn not_utf8(root: &Path, plan: &fix::FixPlan) -> Result<Option<anyhow::Error>> {
+    for p in &plan.patches {
+        let bytes = safe_fs::read_bytes(root, &p.file)?;
+        if bytes.is_some_and(|b| std::str::from_utf8(&b).is_err()) {
+            return Ok(Some(localized(
+                Code::NotUtf8,
+                format!(
+                    "{} is not UTF-8 text, so Lockpick will not rewrite it. Fix it by hand.",
+                    p.file
+                ),
+                format!(
+                    "{} não é texto UTF-8, então o Lockpick não o reescreve. Corrija à mão.",
+                    p.file
+                ),
+            )));
+        }
+    }
+    Ok(None)
+}
+
 fn plan_for(root: &Path, rule_id: &str) -> Result<(Report, fix::FixPlan)> {
     let before = engine_scan(root, &|_| {})?;
     let plan = fix::plan(root, &before, &[rule_id.to_string()])?;
-    // Inside the project, no symlink or junction on the way (engine check).
-    plan.check(root)?;
+    if let Some(e) = not_utf8(root, &plan)? {
+        return Err(e);
+    }
+    if plan.conflicts.is_empty() {
+        // Inside the project, no symlink or junction on the way, unchanged
+        // since planned (engine check).
+        plan.check(root)?;
+    }
     Ok((before, plan))
 }
 
@@ -281,7 +378,7 @@ pub fn preview(path: &str, rule_id: &str) -> Result<FixPreview> {
         })
         .collect();
     Ok(FixPreview {
-        token: token(&plan),
+        token: plan.token(),
         checks: checks(&rule_id, &before, &v.after),
         targeted: plan.targeted.len(),
         closes: plan
@@ -290,6 +387,14 @@ pub fn preview(path: &str, rule_id: &str) -> Result<FixPreview> {
             .filter(|f| !still.contains(f.as_str()))
             .count(),
         notes: plan.notes.iter().map(|n| n.text.clone()).collect(),
+        conflicts: plan
+            .conflicts
+            .iter()
+            .map(|c| ConflictView {
+                file: c.file.clone(),
+                rules: c.rules.clone(),
+            })
+            .collect(),
         patches,
         rule_id,
     })
@@ -308,45 +413,82 @@ pub struct FixResult {
     pub files: Vec<String>,
 }
 
-pub fn apply(store: &Store, path: &str, rule_id: &str, expected: &str) -> Result<FixResult> {
+fn stale() -> anyhow::Error {
+    localized(
+        Code::StalePlan,
+        "The project changed since you reviewed this fix. Review the new changes before applying.",
+        "O projeto mudou desde que você revisou esta correção. Revise as novas mudanças antes de aplicar.",
+    )
+}
+
+fn pending_error(root: &Path) -> Result<()> {
+    if fix::pending(root)?.is_empty() {
+        return Ok(());
+    }
+    Err(localized(
+        Code::PendingTx,
+        "A fix was interrupted in this project. Put its files back first.",
+        "Uma correção foi interrompida neste projeto. Restaure os arquivos dela primeiro.",
+    ))
+}
+
+/// Writes the fix the user reviewed (the plan must still have `expected` as
+/// its token) in one engine transaction, after saving a backup for undo.
+pub fn apply(
+    store: &Store,
+    path: &str,
+    rule_id: &str,
+    expected: &str,
+    progress: &(dyn Fn(FixProgress) + Sync),
+) -> Result<FixResult> {
     let root = folder(path)?;
     let rule_id = known_rule(rule_id)?;
+    pending_error(&root)?;
     let (before, plan) = plan_for(&root, &rule_id)?;
     if plan.is_empty() {
         return Err(localized(
+            Code::StalePlan,
             "Nothing left to change for this rule. Scan again to refresh the report.",
             "Não há mais nada a mudar para esta regra. Varra de novo para atualizar o laudo.",
         ));
     }
-    if token(&plan) != expected {
-        return Err(localized(
-            "The project changed since you reviewed this fix. Review the new changes before applying.",
-            "O projeto mudou desde que você revisou esta correção. Revise as novas mudanças antes de aplicar.",
-        ));
+    if plan.token() != expected {
+        return Err(stale());
+    }
+    if let Some(e) = conflict_error(&plan) {
+        return Err(e);
     }
 
-    // Back up exactly what is on disk now, before writing anything.
-    let mut files = Vec::new();
-    for p in &plan.patches {
-        // Never through a link: the backup must not copy a file from elsewhere.
-        let before = safe_fs::read(&root, &p.file)?;
-        files.push(BackupFile {
-            file: p.file.clone(),
-            before,
-            after_hash: store::hash(&[&p.after]),
-        });
-    }
+    // The undo backup holds exactly what the plan was made from (checked
+    // against the disk above), saved before anything is written.
     let backup = Backup {
         id: store::new_id(),
         project_id: store::project_id(&root),
         root: root.display().to_string(),
         rule_id: rule_id.clone(),
         created_at: store::now_ms(),
-        files,
+        files: plan
+            .patches
+            .iter()
+            .map(|p| BackupFile {
+                file: p.file.clone(),
+                before: p.before.clone(),
+                after_hash: store::hash(&[&p.after]),
+            })
+            .collect(),
         undone: false,
     };
     store.save_backup(&backup)?;
-    plan.apply(&root)?;
+    let opts = ApplyOptions {
+        expected_token: Some(expected.to_string()),
+        backup: false,
+        ..Default::default()
+    };
+    if let Err(e) = plan.apply_tx(&root, &opts, progress) {
+        // Undo must never point at a fix that did not happen.
+        let _ = store.remove_backup(&backup.id);
+        return Err(e);
+    }
 
     // Re-check from disk, not from memory: this is what "verified" means.
     let after = engine_scan(&root, &|_| {})?;
@@ -379,25 +521,41 @@ pub fn apply(store: &Store, path: &str, rule_id: &str, expected: &str) -> Result
     })
 }
 
-/// Puts back the files a fix changed, then re-checks the project.
-pub fn undo(store: &Store, backup_id: &str) -> Result<ReportView> {
+/// Puts back the files a fix changed, in one engine transaction, then
+/// re-checks the project. The backup's folder must be one the user chose.
+pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportView> {
     let mut b = store.load_backup(backup_id)?;
     if b.undone {
         return Err(localized(
+            Code::Other,
             "This fix was already undone.",
             "Esta correção já foi desfeita.",
         ));
     }
-    let root = folder(&b.root)?;
+    let root = access.check(store, &b.root)?;
+    pending_error(&root)?;
     let mut changed = Vec::new();
+    let mut plan = fix::FixPlan::default();
+    let mut created = Vec::new();
     for f in &b.files {
         let now = safe_fs::read(&root, &f.file)?;
         if now.as_deref().map(|t| store::hash(&[t])) != Some(f.after_hash.clone()) {
             changed.push(f.file.clone());
+            continue;
+        }
+        match &f.before {
+            Some(text) => plan.patches.push(Patch {
+                file: f.file.clone(),
+                before: now,
+                after: text.clone(),
+                rules: BTreeSet::from([b.rule_id.clone()]),
+            }),
+            None => created.push(f.file.clone()),
         }
     }
     if !changed.is_empty() {
         return Err(localized(
+            Code::EditedSince,
             format!(
                 "These files were edited after the fix, so undoing could lose your work: {}",
                 changed.join(", ")
@@ -408,11 +566,14 @@ pub fn undo(store: &Store, backup_id: &str) -> Result<ReportView> {
             ),
         ));
     }
-    for f in &b.files {
-        match &f.before {
-            Some(text) => safe_fs::write(&root, &f.file, text)?,
-            None => safe_fs::remove(&root, &f.file)?,
-        }
+    plan.patches.sort_by(|a, b| a.file.cmp(&b.file));
+    if !plan.is_empty() {
+        plan.apply_tx(&root, &ApplyOptions::default(), &|_| {})?;
+    }
+    // Files the fix created hold nothing of the user's: removed after the
+    // rewrites went through.
+    for file in &created {
+        safe_fs::remove(&root, file)?;
     }
     b.undone = true;
     store.save_backup(&b)?;
@@ -429,6 +590,11 @@ pub fn undo(store: &Store, backup_id: &str) -> Result<ReportView> {
         },
     )?;
     Ok(to_view(&s, &root))
+}
+
+/// Undoes fixes a crash left half written (engine `fix::recover`).
+pub fn tx_recover(root: &Path) -> Result<Vec<Recovered>> {
+    fix::recover(root)
 }
 
 /// A saved scan, with the facts of its fix if it was one.
@@ -461,6 +627,7 @@ pub fn load(store: &Store, project_id: &str, scan_id: &str) -> Result<Loaded> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::error::Localized;
 
     fn copy_dir(from: &Path, to: &Path) {
         std::fs::create_dir_all(to).unwrap();
@@ -488,9 +655,14 @@ mod tests {
     fn scan_fix_verify_undo() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        access.grant(Path::new(&path));
 
         let stages = std::sync::Mutex::new(Vec::new());
-        let r = scan(&store, &path, &|p| stages.lock().unwrap().push(p)).unwrap();
+        let r = scan(&store, &path, &|p| stages.lock().unwrap().push(p), &|| {
+            false
+        })
+        .unwrap();
         assert!(r.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
         let stages = stages.into_inner().unwrap();
         assert_eq!(stages.first(), Some(&Progress::Reading));
@@ -505,20 +677,20 @@ mod tests {
         let p = preview(&path, "LP-STRIPE-001").unwrap();
         assert!(!p.patches.is_empty());
         assert!(p.closes > 0);
-        assert!(apply(&store, &path, "LP-STRIPE-001", "stale").is_err());
+        assert!(apply(&store, &path, "LP-STRIPE-001", "stale", &|_| {}).is_err());
 
         let route = Path::new(&path).join("app/api/webhooks/stripe/route.ts");
         let original = std::fs::read_to_string(&route).unwrap();
-        let done = apply(&store, &path, "LP-STRIPE-001", &p.token).unwrap();
+        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         assert!(!done.verified.is_empty());
         assert!(done.still_open.is_empty());
         assert_eq!(done.checks[0].after, 0);
         assert_ne!(std::fs::read_to_string(&route).unwrap(), original);
 
-        let back = undo(&store, &done.backup_id).unwrap();
+        let back = undo(&store, &access, &done.backup_id).unwrap();
         assert_eq!(std::fs::read_to_string(&route).unwrap(), original);
         assert!(back.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
-        assert!(undo(&store, &done.backup_id).is_err());
+        assert!(undo(&store, &access, &done.backup_id).is_err());
 
         let last = store.load_scan(&r.project_id, &back.scan_id);
         assert!(last.is_ok(), "{:#}", last.err().unwrap());
@@ -533,11 +705,13 @@ mod tests {
     fn undo_refuses_over_later_edits() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        access.grant(Path::new(&path));
         let p = preview(&path, "LP-STRIPE-001").unwrap();
-        let done = apply(&store, &path, "LP-STRIPE-001", &p.token).unwrap();
+        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         let route = Path::new(&path).join("app/api/webhooks/stripe/route.ts");
         std::fs::write(&route, "// edited by hand\n").unwrap();
-        let err = undo(&store, &done.backup_id).unwrap_err();
+        let err = undo(&store, &access, &done.backup_id).err().unwrap();
         assert!(err.downcast_ref::<Localized>().is_some());
     }
 
@@ -556,7 +730,7 @@ mod tests {
         assert!(access.check(&store, &format!("{path}/app")).is_err());
         assert!(access.check(&store, &other.display().to_string()).is_err());
         // Scanned before: in the history, so allowed in a new session too.
-        scan(&store, &path, &|_| {}).unwrap();
+        scan(&store, &path, &|_| {}, &|| false).unwrap();
         assert!(Access::default().check(&store, &path).is_ok());
     }
 
@@ -579,7 +753,7 @@ mod tests {
         }
         let err = preview(&path, "LP-STRIPE-001").err().unwrap();
         assert!(format!("{err:#}").contains("symlink"), "{err:#}");
-        assert!(apply(&store, &path, "LP-STRIPE-001", "any").is_err());
+        assert!(apply(&store, &path, "LP-STRIPE-001", "any", &|_| {}).is_err());
         assert_eq!(std::fs::read_to_string(&victim).unwrap(), "keep");
     }
 
@@ -590,6 +764,125 @@ mod tests {
         assert!(folder(&format!("{path}/package.json")).is_err());
     }
 
+    /// D27: undo goes through the same folder check as everything else.
+    #[test]
+    fn undo_needs_a_chosen_folder() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let p = preview(&path, "LP-STRIPE-001").unwrap();
+        let done = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        // A backup that points at a folder neither chosen nor in the history.
+        let other = tmp.path().join("other");
+        std::fs::create_dir_all(&other).unwrap();
+        let mut b = store.load_backup(&done.backup_id).unwrap();
+        b.root = other.display().to_string();
+        store.save_backup(&b).unwrap();
+        let err = undo(&store, &Access::default(), &done.backup_id)
+            .err()
+            .unwrap();
+        assert_eq!(
+            err.downcast_ref::<Localized>().unwrap().code,
+            Code::NotAuthorized
+        );
+        // And forgetting the project deletes its backups.
+        let gone = store.forget(&done.report.project_id).unwrap();
+        assert_eq!(gone.backups, 1);
+        assert!(store.load_backup(&done.backup_id).is_err());
+    }
+
+    #[test]
+    fn stale_token_and_progress() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let p = preview(&path, "LP-STRIPE-001").unwrap();
+        assert_eq!(p.token.len(), 32);
+        assert!(p.conflicts.is_empty());
+        let err = apply(
+            &store,
+            &path,
+            "LP-STRIPE-001",
+            "0".repeat(32).as_str(),
+            &|_| {},
+        )
+        .err()
+        .unwrap();
+        assert_eq!(
+            err.downcast_ref::<Localized>().unwrap().code,
+            Code::StalePlan
+        );
+        // Nothing saved for a fix that did not happen.
+        assert!(store.backup_count() == 0);
+        let stages = Mutex::new(Vec::new());
+        apply(&store, &path, "LP-STRIPE-001", &p.token, &|s| {
+            stages.lock().unwrap().push(s)
+        })
+        .unwrap();
+        let stages = stages.into_inner().unwrap();
+        assert_eq!(stages.first(), Some(&FixProgress::Checking));
+        assert_eq!(stages.last(), Some(&FixProgress::Committed));
+        assert_eq!(store.backup_count(), 1);
+    }
+
+    /// A journal left by a crash blocks new fixes until recovered.
+    #[test]
+    fn pending_transactions_are_reported_and_recovered() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let root = folder(&path).unwrap();
+        let tx = root.join(".lockpick/tx");
+        std::fs::create_dir_all(&tx).unwrap();
+        std::fs::write(tx.join("20260101T000000Z-1-0.json"), "{ cut short").unwrap();
+        assert_eq!(folder_info(&root, false).unwrap().pending_tx.len(), 1);
+        let p = preview(&path, "LP-STRIPE-001").unwrap();
+        let err = apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {})
+            .err()
+            .unwrap();
+        assert_eq!(
+            err.downcast_ref::<Localized>().unwrap().code,
+            Code::PendingTx
+        );
+        tx_recover(&root).unwrap();
+        assert!(folder_info(&root, false).unwrap().pending_tx.is_empty());
+        apply(&store, &path, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+    }
+
+    #[test]
+    fn cancelled_scans_are_not_saved() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let err = scan(&store, &path, &|_| {}, &|| true).err().unwrap();
+        assert_eq!(
+            err.downcast_ref::<Localized>().unwrap().code,
+            Code::Cancelled
+        );
+        assert!(store.projects().is_empty());
+    }
+
+    /// D1: the example is a fresh copy, granted alone, never a user folder.
+    #[test]
+    fn example_is_a_fresh_granted_copy() {
+        let tmp = tempfile::tempdir().unwrap();
+        let store = Store::new(tmp.path().join("data"));
+        let access = Access::default();
+        let a = open_example(&access).unwrap();
+        let b = open_example(&access).unwrap();
+        assert_ne!(a.path, b.path);
+        assert!(a.example);
+        assert!(access.is_example(Path::new(&a.path)));
+        assert!(access.check(&store, &a.path).is_ok());
+        assert!(Path::new(&a.path).join("package.json").is_file());
+        let r = scan(&store, &a.path, &|_| {}, &|| false).unwrap();
+        assert!(r.findings.iter().any(|f| f.rule_id == "LP-STRIPE-001"));
+        // Its parent (the temp folder) is not granted.
+        let parent = Path::new(&a.path).parent().unwrap().display().to_string();
+        assert!(Access::default()
+            .check(&Store::new(tmp.path().join("d2")), &parent)
+            .is_err());
+        for p in [&a.path, &b.path] {
+            std::fs::remove_dir_all(p).unwrap();
+        }
+    }
+
     /// Records real engine output for the browser preview used to capture
     /// screenshots: `cargo test write_demo_fixture -- --ignored`.
     #[test]
@@ -598,10 +891,20 @@ mod tests {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
         let events = std::sync::Mutex::new(Vec::new());
-        let first = scan(&store, &path, &|p| events.lock().unwrap().push(p)).unwrap();
+        let first = scan(&store, &path, &|p| events.lock().unwrap().push(p), &|| {
+            false
+        })
+        .unwrap();
         let preview_stripe = preview(&path, "LP-STRIPE-001").unwrap();
         let preview_rls = preview(&path, "LP-SUPA-001").unwrap();
-        let fixed = apply(&store, &path, "LP-STRIPE-001", &preview_stripe.token).unwrap();
+        let fixed = apply(
+            &store,
+            &path,
+            "LP-STRIPE-001",
+            &preview_stripe.token,
+            &|_| {},
+        )
+        .unwrap();
         let history = store.history(&first.project_id).unwrap();
         let projects = store.projects();
         let v = serde_json::json!({

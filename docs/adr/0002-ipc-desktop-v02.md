@@ -84,7 +84,9 @@ skipped: { path: string; reason: "too-large" | "not-utf8-name" | "unreadable" | 
 type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "config" | "ai-cost" | "privacy" | "other";
 ```
 
-`FindingView.category` **muda de sentido**: passa a ser o id da categoria de nota (`Report::category_of(rule_id)`), igual ao `scorecard`. A stack antiga (supabase, nextjs, ...) vai para o campo novo `FindingView.stack`, usado pelo filtro "stack" do D2.
+`FindingView.category` **muda de sentido**: passa a ser o id da categoria de nota (`Report::category_of(rule_id)`), igual ao `scorecard`. A stack (supabase, nextjs, ...) vai para o campo novo `FindingView.stack: string[]`, usado pelo filtro "stack" do D2.
+
+**`FindingView` ganha também** (D8, tecla `E`): `levels: { plain: L; dev: L; audit: L }` (as três explicações da regra v2, `Rule::explain_for`), `cwe: string[]` e `owasp: string[]`. `explain` continua sendo o nível `dev`.
 
 **`ScanSummary` ganha** `categories: { id: CategoryId; score: number; tenths: number }[]`, na ordem do scorecard (tendência por categoria do D6). Vazio em varreduras de pasta sem projeto.
 
@@ -93,7 +95,7 @@ type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "c
 | Comando | Argumentos | Retorno | Notas |
 |---|---|---|---|
 | `fix_preview` | `path`, `ruleId` | `FixPreview` | O `token` agora é o `FixPlan::token()` do motor (32 hex). `FixPreview` ganha `conflicts: { file: string, rules: string[] }[]`; com conflito, `fix_apply` recusa com `conflict`. |
-| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup do desktop é cifrado (D28) e é gravado antes; se a transação falhar, o backup é apagado. |
+| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` (opcional: sem ele, a v0.1 continua funcionando) | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup do desktop é cifrado (D28) e é gravado antes; se a transação falhar, o backup é apagado. |
 | `fix_undo` | `backupId` | `Report` | **Mudou:** a raiz guardada no backup também passa pela checagem de pasta autorizada. |
 
 O lote (`selection` com várias regras e fingerprints) é da fase 3 (Fix-lote); o formato será `fix_preview { path, selection: { rules: string[], fingerprints: string[] } }`, com `ruleId` continuando aceito.
@@ -201,8 +203,8 @@ O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`)
 
 ## 5. Segurança da janela (S18)
 
-- **CSP:** a atual, mais `require-trusted-types-for 'script'` e `trusted-types` só com as políticas que o Svelte e o Tauri usam, se o build do Svelte for compatível (verificado no PR do S18; se não for, fica documentado o porquê e o que falta).
-- **Isolation pattern** do Tauri: as mensagens de IPC passam por um iframe isolado (`src-tauri/isolation/`) que confere a forma antes de assinar. Um script injetado na página não forja um IPC válido sem passar por ele.
+- **CSP:** a atual, mais `trusted-types svelte-trusted-html lockpick-report` (só essas duas políticas podem existir). O Svelte 5 já cria a `svelte-trusted-html` para os templates. O `require-trusted-types-for 'script'` liga quando o `{@html}` do `PrintReport.svelte` passar por uma política `lockpick-report` que recebe só HTML já escapado (pedido ao Desktop-UI); até lá, ligar quebraria a impressão do laudo.
+- **Isolation pattern** do Tauri: as mensagens de IPC passam por um iframe isolado (`src-tauri/isolation/`) antes de serem cifradas. O hook deixa passar só os comandos da seção 3 (com strings sem NUL e de tamanho razoável) e o encanamento de eventos/canais do `@tauri-apps/api`; o resto chega ao Rust renomeado para `lockpick_refused_by_isolation` e a promessa rejeita com "not allowed". O `style-src` libera só o hash do `<style>` que o próprio Tauri injeta para esconder esse iframe.
 - **Capability única `main`**, só para a janela `main`, só com os `allow-<comando>` da seção 3 e `core:event:allow-listen`/`allow-unlisten`.
 - **Fuzz/propriedade** dos argumentos: caminhos (`..`, links, junções, `\\?\`, UNC, NUL, Unicode), ids, `ruleId`, `token`, `format`, `days`. Propriedade: nenhuma entrada fora das pastas autorizadas leva a ler, varrer ou gravar.
 
