@@ -6,11 +6,13 @@
 mod error;
 mod ops;
 mod store;
+mod vault;
 mod view;
 
 use crate::error::{cancelled, AppError};
 use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded};
-use crate::store::{ForgetResult, ProjectEntry, ScanSummary, Store};
+use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store};
+use crate::vault::{KeyStore, Vault};
 use crate::view::ReportView;
 use lockpick_engine::fix::{FixProgress, Recovered};
 use lockpick_engine::{builtin_rules, output, Lang, Progress};
@@ -305,6 +307,30 @@ fn print_report<R: Runtime>(window: WebviewWindow<R>) -> Res<()> {
         .map_err(|e| AppError::from(anyhow::anyhow!("{e}")))
 }
 
+#[tauri::command]
+async fn backup_status(db: Db<'_>) -> Res<BackupStatus> {
+    let store = db.inner().clone();
+    blocking(move || store.backup_status()).await
+}
+
+#[tauri::command]
+async fn backup_set_retention(db: Db<'_>, days: u32) -> Res<BackupStatus> {
+    let store = db.inner().clone();
+    blocking(move || {
+        store.set_retention(days)?;
+        store.purge_backups(store::now_ms())?;
+        store.backup_status()
+    })
+    .await
+}
+
+/// Seals v0.1 backups and deletes expired ones (D28). Errors are not fatal:
+/// the next round tries again.
+fn tend_backups(store: &Store) {
+    let _ = store.migrate_backups();
+    let _ = store.purge_backups(store::now_ms());
+}
+
 #[derive(Serialize)]
 struct AppInfo {
     version: &'static str,
@@ -345,6 +371,24 @@ fn window_ready<R: Runtime>(app: AppHandle<R>, startup: State<'_, Startup>) {
     for info in lock(&startup.queued).drain(..) {
         let _ = app.emit_to("main", "open-folder", info);
     }
+    // Backups whose key is in a file, not the keychain: the page warns once.
+    let store = app.state::<Arc<Store>>().inner().clone();
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let status = store.backup_status();
+        if let Ok(BackupStatus {
+            key_store: KeyStore::File,
+            count: 1..,
+            ..
+        }) = status
+        {
+            let _ = handle.emit_to(
+                "main",
+                "backup-warning",
+                serde_json::json!({ "key_store": "file" }),
+            );
+        }
+    });
 }
 
 /// Folders among the arguments the app was started with (or that a second
@@ -387,11 +431,25 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             let dir = std::env::var_os("LOCKPICK_DATA_DIR")
                 .map(PathBuf::from)
                 .unwrap_or(dir);
-            let store = Arc::new(Store::new(dir));
-            // Undo backups hold the files a fix changed: none outlives the
-            // retention period (encryption comes with D28).
-            let _ = store.purge_backups(store::now_ms());
-            app.manage(store);
+            // Tests and debug runs with their own data folder never touch the
+            // user's keychain.
+            #[cfg(debug_assertions)]
+            let vault = if std::env::var_os("LOCKPICK_DATA_DIR").is_some() {
+                Vault::file_only(dir.clone())
+            } else {
+                Vault::system(dir.clone())
+            };
+            #[cfg(not(debug_assertions))]
+            let vault = Vault::system(dir.clone());
+            let store = Arc::new(Store::with_vault(dir, vault));
+            app.manage(store.clone());
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    let s = store.clone();
+                    let _ = tauri::async_runtime::spawn_blocking(move || tend_backups(&s)).await;
+                    tokio::time::sleep(Duration::from_secs(60 * 60)).await;
+                }
+            });
             app.manage(Arc::new(Access::default()));
             app.manage(Scans::default());
             app.manage(Startup {
@@ -436,6 +494,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             fix_apply,
             fix_undo,
             tx_recover,
+            backup_status,
+            backup_set_retention,
             export_report,
             print_report,
             app_info,

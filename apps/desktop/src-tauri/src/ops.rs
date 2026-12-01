@@ -63,20 +63,43 @@ fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
     m.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-/// A whole disk, the home folder or the system folder is never a project:
-/// granting one would open every project under it at once (PR13-7).
+/// A whole disk, the home folder or a folder above it (`C:\Users`,
+/// `/home`), the system folder, or the top of Documents, Desktop, Downloads
+/// or OneDrive is never a project: granting one would open every project
+/// under it at once (PR13-7).
 pub fn too_broad(root: &Path) -> bool {
     if root.parent().is_none() {
         return true;
     }
-    let same = |other: Option<PathBuf>| {
-        other
-            .and_then(|o| folder(&o.display().to_string()).ok())
-            .is_some_and(|o| o == root)
-    };
-    same(std::env::home_dir())
-        || same(std::env::var_os("SystemRoot").map(PathBuf::from))
-        || same(std::env::var_os("USERPROFILE").map(PathBuf::from))
+    let canon = |p: PathBuf| folder(&p.display().to_string()).ok();
+    let homes: Vec<PathBuf> = [
+        std::env::home_dir(),
+        std::env::var_os("USERPROFILE").map(PathBuf::from),
+    ]
+    .into_iter()
+    .flatten()
+    .filter_map(canon)
+    .collect();
+    // The home folder and every folder above it.
+    if homes.iter().any(|h| h.starts_with(root)) {
+        return true;
+    }
+    let mut broad: Vec<PathBuf> = [
+        "SystemRoot",
+        "OneDrive",
+        "OneDriveConsumer",
+        "OneDriveCommercial",
+    ]
+    .iter()
+    .filter_map(std::env::var_os)
+    .map(PathBuf::from)
+    .collect();
+    for h in &homes {
+        for sub in ["Documents", "Desktop", "Downloads", "OneDrive"] {
+            broad.push(h.join(sub));
+        }
+    }
+    broad.into_iter().filter_map(canon).any(|b| b == root)
 }
 
 fn too_broad_error() -> anyhow::Error {
@@ -962,6 +985,15 @@ mod tests {
         assert!(access.check(&store, &disk.display().to_string()).is_err());
         if let Some(home) = std::env::home_dir() {
             assert!(access.grant(&home).is_none());
+            // Above the home folder, and the top of Documents.
+            assert!(access.grant(home.parent().unwrap()).is_none());
+            let docs = home.join("Documents");
+            if docs.is_dir() {
+                assert!(access.grant(&docs).is_none());
+            }
+            // A project inside the home folder is fine.
+            let project = tempfile::tempdir_in(&home).unwrap();
+            assert!(access.grant(project.path()).is_some());
             let err = access
                 .check(&store, &home.display().to_string())
                 .err()
