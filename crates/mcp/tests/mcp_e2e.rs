@@ -191,6 +191,10 @@ async fn scan_preview_confirm_apply_verify() {
     read_tree(dir.path(), &mut after);
     assert_eq!(before, after, "the project changed without confirmation");
 
+    // The user takes a moment to approve. The RLS fix names its migration
+    // after the current second, so a plan rebuilt now would differ: what is
+    // written must be the previewed plan, not a new one.
+    std::thread::sleep(std::time::Duration::from_millis(1100));
     let (err, applied) = call(
         &client,
         "fix_apply",

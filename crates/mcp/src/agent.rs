@@ -16,7 +16,7 @@
 //!    engine and every diff line is masked again here.
 
 use anyhow::{bail, Context, Result};
-use lockpick_engine::fix::{self, ApplyOptions, Selection};
+use lockpick_engine::fix::{self, ApplyOptions, FixPlan, Selection};
 use lockpick_engine::model::Severity;
 use lockpick_engine::rule::ExplainLevel;
 use lockpick_engine::{builtin_rules, output, scan, secrets, Lang, Report, ScanOptions};
@@ -474,7 +474,7 @@ impl Workspace {
         &self,
         path: Option<&str>,
         sel: &Selection,
-    ) -> Result<(PreviewOutput, PathBuf)> {
+    ) -> Result<(PreviewOutput, FixPlan, PathBuf)> {
         let dir = self.folder(path)?;
         let opts = ScanOptions::new();
         let report = scan(&dir, &opts)?;
@@ -539,34 +539,39 @@ impl Workspace {
                 conflicts,
                 next,
             },
+            plan,
             dir,
         ))
     }
 
-    /// Writes a previewed fix. `dir` and `sel` are what the preview used;
-    /// the plan is rebuilt from the files as they are now, and the engine
-    /// refuses to write if it is not byte for byte the previewed one.
+    /// Writes exactly the plan a preview showed (`plan`, made in `dir`).
+    /// It is not rebuilt: a rebuild can differ (a new migration is named
+    /// after the current time). The engine's transaction checks that every
+    /// file is still byte for byte what the plan was made from, so a file
+    /// edited since the preview writes nothing.
     pub fn fix_apply(
         &self,
         dir: &Path,
-        sel: &Selection,
+        plan: &FixPlan,
         token: &str,
         backup: bool,
     ) -> Result<ApplyOutput> {
         if !dir.starts_with(&self.root) {
             bail!("refusing to write outside the project");
         }
-        let report = scan(dir, &ScanOptions::new())?;
-        let plan = fix::plan_selection(dir, &report, sel)?;
         if plan.token() != token {
-            bail!("the files changed since the preview, so this token no longer matches; call `fix_preview` again and show the new diff");
+            bail!("this token does not match the previewed plan; call `fix_preview` again");
         }
         let opts = ApplyOptions {
             expected_token: Some(token.to_string()),
             backup,
             ..Default::default()
         };
-        let applied = plan.apply_tx(dir, &opts, &|_| {})?;
+        let applied = plan.apply_tx(dir, &opts, &|_| {}).map_err(|e| {
+            anyhow::anyhow!(
+                "not written, the project is unchanged: the files changed since the preview or cannot be written ({e:#}); call `fix_preview` again and show the new diff"
+            )
+        })?;
         Ok(ApplyOutput {
             files: applied.files,
             tx_id: applied.tx_id,

@@ -7,7 +7,7 @@
 //! destructive, so clients ask the user before each call.
 
 use crate::agent::{Sev, Workspace};
-use lockpick_engine::fix::Selection;
+use lockpick_engine::fix::{FixPlan, Selection};
 use lockpick_engine::rule::ExplainLevel;
 use rmcp::handler::server::router::prompt::PromptRouter;
 use rmcp::handler::server::router::tool::ToolRouter;
@@ -121,9 +121,10 @@ struct ErrorOut {
     error: String,
 }
 
+/// A previewed plan, kept as shown so `fix_apply` writes exactly it.
 struct Pending {
     dir: PathBuf,
-    sel: Selection,
+    plan: Arc<FixPlan>,
 }
 
 /// The Lockpick MCP server for one project folder.
@@ -221,7 +222,7 @@ impl LockpickServer {
                 rules: a.rules,
                 fingerprints: a.fingerprints,
             };
-            let (out, dir) = ws.fix_preview(a.path.as_deref(), &sel)?;
+            let (out, plan, dir) = ws.fix_preview(a.path.as_deref(), &sel)?;
             if !out.token.is_empty() {
                 let mut p = previews
                     .lock()
@@ -230,7 +231,13 @@ impl LockpickServer {
                 if p.len() >= MAX_PREVIEWS {
                     p.remove(0);
                 }
-                p.push((out.token.clone(), Pending { dir, sel }));
+                p.push((
+                    out.token.clone(),
+                    Pending {
+                        dir,
+                        plan: Arc::new(plan),
+                    },
+                ));
             }
             Ok(out)
         })
@@ -254,32 +261,25 @@ impl LockpickServer {
                 "not written: `confirm` must be true, and only after the user approved the previewed diff"
             ));
         }
+        // A token is good for one attempt: it leaves the list here, whether
+        // the write then succeeds or not.
         let pending = {
-            let Ok(p) = self.previews.lock() else {
+            let Ok(mut p) = self.previews.lock() else {
                 return fail(anyhow::anyhow!("internal error"));
             };
             p.iter()
-                .find(|(t, _)| *t == a.token)
-                .map(|(_, p)| (p.dir.clone(), p.sel.clone()))
+                .position(|(t, _)| *t == a.token)
+                .map(|i| p.remove(i).1)
         };
-        let Some((dir, sel)) = pending else {
+        let Some(Pending { dir, plan }) = pending else {
             return fail(anyhow::anyhow!(
                 "unknown token: call `fix_preview` first and pass the token it returns"
             ));
         };
         let ws = self.ws.clone();
-        let previews = self.previews.clone();
         let token = a.token;
         let backup = a.backup.unwrap_or(true);
-        blocking(move || {
-            let out = ws.fix_apply(&dir, &sel, &token, backup)?;
-            // A token is good for one write.
-            if let Ok(mut p) = previews.lock() {
-                p.retain(|(t, _)| t != &token);
-            }
-            Ok(out)
-        })
-        .await
+        blocking(move || ws.fix_apply(&dir, &plan, &token, backup)).await
     }
 
     #[tool(
