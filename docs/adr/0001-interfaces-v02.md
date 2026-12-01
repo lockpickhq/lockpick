@@ -158,18 +158,22 @@ pub fn undo(root: &Path) -> Result<Option<(String, Vec<String>)>>; // já existi
 ```
 
 **Transação (S11)**, como `apply_tx` grava:
-1. `check()`; se `expected_token` veio e difere de `token()`, recusa (o usuário revisou outra coisa).
-2. Recupera transações pendentes (`recover`) antes de começar.
+1. Recupera transações pendentes (`recover`) antes de tudo; se a recuperação achou arquivo editado pelo usuário, recusa e lista os arquivos.
+2. Se `expected_token` veio e difere de `token()`, recusa (o usuário revisou outra coisa). Depois `check()`: sem `conflicts`, caminho seguro, UTF-8, arquivo igual byte a byte ao planejado.
 3. Grava o **diário** `.lockpick/tx/<id>.json` (`state: "pending"`, conteúdo anterior de cada arquivo, hash do novo) com `fsync` do arquivo e da pasta. `.lockpick/` tem `.gitignore` com `*`.
 4. Escreve **todos** os temporários (mesma pasta do alvo, `create_new`, `fsync`). Falhou aqui: apaga os temporários e o diário; o projeto não mudou.
 5. `rename` de cada temporário sobre o alvo, depois `fsync` das pastas. Falhou no meio: desfaz os já trocados a partir do diário.
-6. Apaga o diário (ponto de commit). Se `backup`, o backup de `undo` foi gravado no passo 3.
+6. Apaga o diário (ponto de commit). Se `backup`, o backup de `undo` foi gravado no passo 3 e é apagado junto se a transação for desfeita (o `undo` nunca aponta para um fix que não aconteceu).
+
+No Windows o `fsync` de pasta não existe (o NTFS registra a troca de entrada sozinho); nos outros sistemas é feito. `apply()` e `apply_with_backup()` passam a usar `apply_tx` por dentro. Teste de kill: um processo filho sai no meio dos `rename` (sem desfazer nada) e o pai confere que `pending()` acha o diário e `recover()` deixa o projeto como antes.
 
 **Recuperação:** para cada diário pendente, arquivo por arquivo: se está com o conteúdo novo, volta o antigo (ou apaga, se o fix o criou); se está com o antigo, nada; se é **outra coisa** (o usuário editou), não mexe e informa em `Recovered.conflicts`. Temporários órfãos são apagados. O desktop chama `pending()` ao abrir um projeto e oferece a recuperação; `apply_tx` chama `recover()` sozinho.
 
 **Preserva:** CRLF/LF, BOM, permissões e bit executável. Arquivo não UTF-8: o `check()` recusa com mensagem clara.
 
-**Fase 3 (Fix-lote) recebe** `crates/engine/src/fix/` como pasta e acrescenta: prévia por bloco (`Patch::hunks()`, aceitar/rejeitar), detecção de conflito por trecho mais fina e o `FixProgress` dos testes do app. A forma acima não muda.
+**Conflito (fase 1):** cada fixer vê o resultado do anterior, então o plano é coerente; há `Conflict` quando uma regra reescreve linhas que outra regra já tinha mudado (o mapa de linhas acompanha inserções acima). Nos exemplos isso não acontece; quando acontece, o fix é feito uma regra por vez.
+
+**Fase 3 (Fix-lote) recebe** `crates/engine/src/fix/` (já é pasta: `mod.rs` com fixers e plano, `tx.rs` com a transação) e acrescenta: prévia por bloco (`Patch::hunks()`, aceitar/rejeitar), detecção de conflito por trecho mais fina e o `FixProgress` dos testes do app. A forma acima não muda.
 
 ---
 

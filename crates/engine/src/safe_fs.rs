@@ -111,6 +111,28 @@ pub fn read(root: &Path, rel: &str) -> Result<Option<String>> {
     }
 }
 
+/// Reads `root/rel` exactly as stored, `None` if it does not exist.
+pub fn read_bytes(root: &Path, rel: &str) -> Result<Option<Vec<u8>>> {
+    let (_, path) = resolve(root, rel, false)?;
+    match fs::read(&path) {
+        Ok(b) => Ok(Some(b)),
+        Err(e) if e.kind() == ErrorKind::NotFound => Ok(None),
+        Err(e) => Err(e).with_context(|| format!("reading {rel}")),
+    }
+}
+
+/// The real path `root/rel` would be written to, after the same checks as
+/// [`write`], creating missing parent folders. The file may not exist yet.
+/// For callers that stage several writes and rename them together.
+pub fn target_for_write(root: &Path, rel: &str) -> Result<PathBuf> {
+    resolve(root, rel, true).map(|(_, target)| target)
+}
+
+/// Like [`target_for_write`], without creating folders.
+pub fn target(root: &Path, rel: &str) -> Result<PathBuf> {
+    resolve(root, rel, false).map(|(_, target)| target)
+}
+
 /// Writes `root/rel` atomically: a new temporary file in the same folder,
 /// then a rename over the target.
 pub fn write(root: &Path, rel: &str, content: &str) -> Result<()> {

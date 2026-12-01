@@ -1956,18 +1956,27 @@ dependencies = [
  "base64 0.22.1",
  "globset",
  "ignore",
+ "lockpick-report-schema",
  "rayon",
  "regex",
  "semver",
  "serde",
  "serde_json",
  "serde_yaml",
+ "sha2 0.10.9",
  "similar",
  "streaming-iterator",
  "tree-sitter",
  "tree-sitter-javascript",
  "tree-sitter-sequel",
  "tree-sitter-typescript",
+]
+
+[[package]]
+name = "lockpick-report-schema"
+version = "0.1.2"
+dependencies = [
+ "serde",
 ]
 
 [[package]]
