@@ -1,0 +1,2 @@
+=== src/checkout.ts
+const stripe = await loadStripe("pk_live_{{FILL:48}}");

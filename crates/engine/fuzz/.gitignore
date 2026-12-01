@@ -1,0 +1,9 @@
+target/
+artifacts/
+coverage/
+# libFuzzer grows corpus/<target>/ with hashed file names; only the named
+# seeds (hand-*, rule-*) and minimized crash reproducers (regress-*) are kept.
+corpus/*/*
+!corpus/*/hand-*
+!corpus/*/rule-*
+!corpus/*/regress-*

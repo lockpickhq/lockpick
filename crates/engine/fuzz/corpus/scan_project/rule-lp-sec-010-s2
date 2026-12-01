@@ -1,0 +1,4 @@
+=== .env
+VITE_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co
+VITE_SUPABASE_ANON_KEY={{JWT:anon}}
+VITE_FIREBASE_API_KEY=AIza{{FILL:35}}

@@ -1,0 +1,2 @@
+=== supabase/migrations/20240101000000_init.sql
+create policy "server" on public.jobs for all to service_role using (true);

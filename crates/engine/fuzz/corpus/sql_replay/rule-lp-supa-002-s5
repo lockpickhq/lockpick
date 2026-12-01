@@ -1,0 +1,1 @@
+create policy "server" on public.jobs for all to service_role using (true);

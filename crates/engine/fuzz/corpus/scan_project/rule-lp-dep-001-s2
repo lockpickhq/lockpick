@@ -1,0 +1,2 @@
+=== package.json
+{ "dependencies": { "next": "16.0.10", "axios": "^1.12.0" } }

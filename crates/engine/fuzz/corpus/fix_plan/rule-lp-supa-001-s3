@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_init.sql
+create schema private;
+create table private.audit (id bigint primary key);
+create temporary table scratch (id int);

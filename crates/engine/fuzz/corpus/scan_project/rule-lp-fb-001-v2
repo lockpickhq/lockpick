@@ -1,0 +1,6 @@
+=== firestore.rules
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /posts/{id} { allow read; }
+  }
+}

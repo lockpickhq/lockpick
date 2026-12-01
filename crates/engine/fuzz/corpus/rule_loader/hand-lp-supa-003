@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+id: LP-SUPA-003
+name: supabase-service-role-in-browser
+severity: critical
+category: supabase
+title:
+  en: Browser code uses the Supabase service_role / admin API
+  pt: Código de navegador usa a service_role / API admin do Supabase
+explain:
+  en: >
+    This file runs in the visitor's browser but creates a Supabase client
+    with the service_role key or calls `auth.admin`. Whatever this code can
+    do, any visitor can do too: the key ships with the page and bypasses all
+    RLS policies.
+  pt: >
+    Este arquivo roda no navegador do visitante, mas cria um cliente
+    Supabase com a chave service_role ou chama `auth.admin`. Tudo o que este
+    código faz, qualquer visitante também faz: a chave vai junto com a página
+    e ignora todas as policies de RLS.
+attack:
+  en: "Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin."
+  pt: "Abre o DevTools, pega a chave service_role da página e a usa para ler e alterar tudo, como admin."
+fix:
+  en: >
+    Use the anon/publishable key in the browser and protect data with RLS.
+    Move admin operations to a server route or Supabase Edge Function that
+    checks the user first, and rotate the service_role key.
+  pt: >
+    Use a chave anon/publishable no navegador e proteja os dados com RLS.
+    Mova as operações de administrador para uma rota de servidor ou Edge
+    Function do Supabase que confere o usuário antes, e troque a chave
+    service_role.
+references:
+  - https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+detect:
+  - kind: regex
+    scope: client
+    files: ['**/*.{js,jsx,ts,tsx,mjs,vue,svelte}']
+    pattern: '(?i)service[_-]?role|\.auth\.admin\.\w+'
+    once_per_file: true
+tests:
+  vulnerable:
+    - name: Next.js client component
+      files:
+        app/admin/page.tsx: |
+          "use client";
+          const admin = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!);
+    - name: Vite app
+      files:
+        vite.config.ts: |
+          export default {}
+        src/lib/admin.ts: |
+          export const users = () => supabase.auth.admin.listUsers();
+  safe:
+    - name: server route
+      files:
+        app/api/admin/route.ts: |
+          const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    - name: Supabase edge function
+      files:
+        vite.config.ts: |
+          export default {}
+        supabase/functions/admin/index.ts: |
+          const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+
+---8<---
+src/app.ts
+import { createClient } from "@supabase/supabase-js";
+const k = "{{JWT:service_role}}";
+export async function POST(req: Request) { return new Response("ok"); }

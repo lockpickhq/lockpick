@@ -1,0 +1,6 @@
+=== supabase/functions/stripe-webhook/index.ts
+Deno.serve(async (req) => {
+  const event = await req.json();
+  if (event.type === "invoice.paid") { /* grant credits */ }
+  return new Response("ok");
+});

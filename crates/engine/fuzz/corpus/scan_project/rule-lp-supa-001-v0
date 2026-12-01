@@ -1,0 +1,6 @@
+=== supabase/migrations/20240101000000_init.sql
+create table public.orders (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users not null,
+  total numeric
+);

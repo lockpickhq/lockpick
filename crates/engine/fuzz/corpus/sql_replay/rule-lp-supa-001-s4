@@ -1,0 +1,2 @@
+create table public.jobs (id bigint primary key);
+revoke all on table public.jobs from anon, authenticated;

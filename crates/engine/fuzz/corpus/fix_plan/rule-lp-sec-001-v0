@@ -1,0 +1,2 @@
+=== .env
+SUPABASE_SERVICE_ROLE_KEY={{JWT:service_role}}

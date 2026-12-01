@@ -1,0 +1,2 @@
+=== lib/auth.ts
+export const sign = (id: string) => jwt.sign({ id }, process.env.JWT_SECRET!);

@@ -1,0 +1,2 @@
+=== supabase/migrations/20240101000000_views.sql
+create view public.user_emails as select id, email from auth.users;

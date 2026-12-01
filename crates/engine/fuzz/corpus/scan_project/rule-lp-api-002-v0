@@ -1,0 +1,5 @@
+=== app/actions.ts
+"use server";
+export async function updateProfile(id: string, values: any) {
+  await supabase.from("profiles").update(values).eq("id", id);
+}

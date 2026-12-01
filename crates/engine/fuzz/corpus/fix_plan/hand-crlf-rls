@@ -1,0 +1,5 @@
+=== supabase/migrations/0001_init.sql
+create table public.notes (id uuid primary key);
+create table "public"."Weird Name" (id int);
+=== supabase/migrations/0002_more.sql
+create table todos (id int)

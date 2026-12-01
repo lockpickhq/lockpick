@@ -1,0 +1,6 @@
+lockfileVersion: '9.0'
+packages:
+  next@14.1.0:
+    resolution: {integrity: sha512-x}
+  /axios@0.21.0:
+    resolution: {integrity: sha512-y}

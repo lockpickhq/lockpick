@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_init.sql
+create table public.orders (id bigint primary key, user_id uuid);
+=== supabase/migrations/20240102000000_rls.sql
+alter table "public"."orders" enable row level security;

@@ -1,0 +1,2 @@
+=== server/config.js
+const JWT_SECRET = "s3cr3t-signing-k3y-2024";

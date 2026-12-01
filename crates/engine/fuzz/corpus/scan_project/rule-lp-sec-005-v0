@@ -1,0 +1,2 @@
+=== lib/claude.ts
+const client = new Anthropic({ apiKey: "sk-ant-api03-{{FILL:90}}" });

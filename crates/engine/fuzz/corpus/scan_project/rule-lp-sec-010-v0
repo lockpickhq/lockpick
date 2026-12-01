@@ -1,0 +1,3 @@
+=== .env
+DATABASE_URL=postgres://app:hunter2hunter2@db.example.com/app
+OPENAI_API_KEY=sk-{{FILL:40}}

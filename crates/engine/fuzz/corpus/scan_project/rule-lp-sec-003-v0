@@ -1,0 +1,2 @@
+=== app/api/webhook/route.ts
+const secret = "whsec_{{FILL:32}}";

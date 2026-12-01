@@ -1,0 +1,5 @@
+=== app/api/webhooks/stripe/route.ts
+export async function POST(req: Request) {
+  const event = stripe.webhooks.constructEvent(await req.text(), sig, secret);
+  await admin.from("orders").update({ paid: true });
+}

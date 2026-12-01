@@ -1,0 +1,2 @@
+create table public.tmp_import (id int);
+drop table if exists public.tmp_import;

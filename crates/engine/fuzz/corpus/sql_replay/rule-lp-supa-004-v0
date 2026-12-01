@@ -1,0 +1,1 @@
+create view public.user_emails as select id, email from auth.users;

@@ -1,0 +1,3 @@
+=== supabase/migrations/20240101000000_views.sql
+create view public.stats as select count(*) from public.orders;
+alter view public.stats set (security_invoker = on);

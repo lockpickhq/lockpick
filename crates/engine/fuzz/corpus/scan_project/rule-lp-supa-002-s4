@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_init.sql
+create policy "Enable all" on public.notes for all using (true);
+=== supabase/migrations/20240301000000_fix.sql
+drop policy if exists "Enable all" on public.notes;

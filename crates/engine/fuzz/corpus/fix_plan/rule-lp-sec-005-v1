@@ -1,0 +1,2 @@
+=== server.js
+const groq = new Groq({ apiKey: "gsk_{{FILL:52}}" });

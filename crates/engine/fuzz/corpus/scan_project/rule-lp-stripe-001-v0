@@ -1,0 +1,8 @@
+=== app/api/webhooks/stripe/route.ts
+export async function POST(req: Request) {
+  const event = await req.json();
+  if (event.type === "checkout.session.completed") {
+    await markPaid(event.data.object.metadata.orderId);
+  }
+  return Response.json({ received: true });
+}

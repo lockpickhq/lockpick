@@ -1,0 +1,2 @@
+=== app/api/admin/route.ts
+const admin = createClient(url, process.env.SUPABASE_SERVICE_ROLE_KEY!);

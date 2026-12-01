@@ -1,0 +1,2 @@
+=== server.js
+app.use(express.static("public", { dotfiles: "allow" }));

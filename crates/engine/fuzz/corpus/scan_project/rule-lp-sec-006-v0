@@ -1,0 +1,8 @@
+=== serviceAccountKey.json
+{
+  "type": "service_account",
+  "project_id": "demo-app",
+  "private_key_id": "{{FILL:40}}",
+  "private_key": "{{PEM}}\n{{FILL:64}}\n-----END PRIVATE KEY-----\n",
+  "client_email": "firebase-adminsdk@demo-app.iam.gserviceaccount.com"
+}
