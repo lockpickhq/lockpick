@@ -7,6 +7,22 @@
   /* Windows title bar close button: the system's own red, white glyph (5.4:1). */
   --wc-close: #c42b1c;
   --wc-close-fg: #ffffff;
+
+  /* Layout rhythm, from the space tokens. Density (D16) changes only these, so a
+     compact screen keeps the same type, colors and 24 px minimum targets. */
+  --sidebar: 220px;
+  --pad-x: var(--space-3);
+  --row-y: 10px;
+  --pad-card: var(--space-3);
+  --pad-summary: var(--space-5);
+  --section-gap: var(--space-6);
+}
+:root[data-density="compact"] {
+  --pad-x: var(--space-3);
+  --row-y: 6px;
+  --pad-card: var(--space-2);
+  --pad-summary: var(--space-3);
+  --section-gap: var(--space-5);
 }
 
 *, *::before, *::after { box-sizing: border-box; }

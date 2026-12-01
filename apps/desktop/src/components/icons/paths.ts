@@ -29,6 +29,8 @@ export const icons = {
   external: "M9.75 2.25h4v4 M13.75 2.25 7.75 8.25 M11.75 9.5v4.25h-9.5v-9.5H6.5",
   edit: "M10.5 2.5l3 3-8 8H2.5v-3Z M8.75 4.25l3 3",
   close: "M3.75 3.75l8.5 8.5 M12.25 3.75l-8.5 8.5",
+  // two scans side by side, one taking away and one adding (D5)
+  compare: "M1.75 2.75h5v10.5h-5Z M9.25 2.75h5v10.5h-5Z M3.5 8h1.5 M11 8h1.5 M11.75 7.25v1.5",
 
   // status
   check: "M2.75 8.5 6.25 12 13.25 4.5",
