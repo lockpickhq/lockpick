@@ -28,9 +28,14 @@ type AppError = {
   code?: ErrorCode;      // novo, opcional: a UI escolhe o estado (D7) sem ler o texto
 };
 type ErrorCode =
-  | "not-authorized"     // pasta nunca escolhida (D27)
+  | "cancelled"          // cancel_scan interrompeu a varredura
   | "not-found"          // pasta/arquivo sumiu
-  | "not-a-folder"
+  | "not-a-folder"       // o caminho é um arquivo
+  | "permission"         // o sistema recusou ler/gravar
+  | "not-authorized"     // pasta nunca escolhida (D27)
+  | "not-project"        // reservado: hoje a pasta vazia não é erro (status "empty" no laudo)
+  | "not-utf8"           // o fix recusou um arquivo que não é UTF-8
+  | "too-many-files"     // reservado para o limite de projeto enorme (D7)
   | "stale-plan"         // o projeto mudou desde a prévia: token diferente
   | "conflict"           // duas regras no mesmo trecho
   | "edited-since"       // desfazer recusado: arquivo editado depois do fix
@@ -38,10 +43,10 @@ type ErrorCode =
   | "no-autofix"
   | "network-off"        // recurso de rede desligado (D26)
   | "keychain"           // chaveiro do sistema indisponível (D28)
-  | "internal";
+  | "other";
 ```
 
-`code` é aditivo: código desconhecido = `internal`.
+`code` é aditivo: a página trata código desconhecido ou ausente como `other` e mostra a mensagem genérica.
 
 ## 3. Comandos
 
@@ -59,7 +64,29 @@ Os nomes dos argumentos estão como a página manda (camelCase; o Tauri converte
 | `load_scan` | `projectId`, `scanId` | `Loaded` | |
 | `forget_project` | `projectId` | `ForgetResult` | **Mudou:** apaga também os backups do projeto (D28) e para a vigilância (D19). `{ scans: number, backups: number }`. |
 
-`FolderInfo` ganha `pending_tx: string[]` (ids de transações interrompidas no projeto; ver 3.3). Vazio no caso normal.
+| `cancel_scan` | — | `void` | Novo (D7). Cancela a varredura em andamento; a `scan_project` dela rejeita com `code: "cancelled"` e nada vai para o histórico. Sem varredura em andamento, não faz nada. |
+| `open_example` | — | `FolderInfo` | Novo (D1). Copia o `examples/next-supabase-vulnerable` embutido no binário para uma pasta temporária nova (nome novo a cada chamada) e autoriza **só** essa pasta. Nunca lê nem grava pasta do usuário. Depois a página chama `scan_project` com o `path`. |
+
+`FolderInfo` ganha:
+- `pending_tx: string[]`: ids de transações interrompidas no projeto (ver 3.3). Vazio no caso normal.
+- `example: boolean`: `true` só para a pasta criada por `open_example`.
+
+**`Report` (ReportView) ganha** (tudo opcional para quem lê laudos antigos do histórico):
+
+```ts
+status: "ok" | "empty";                  // Report::is_project(); "empty" = pasta sem projeto, sem nota
+scorecard: {                             // Report::scorecard() do motor (ADR 0001 §1.5)
+  overall: number | null; grade: string | null;
+  categories: { id: CategoryId; score: number; tenths: number; grade: string;
+                findings: number; worst: Severity | null }[];
+};
+skipped: { path: string; reason: "too-large" | "not-utf8-name" | "unreadable" | "path-too-long" | "walk-error" | "other" }[];
+type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "config" | "ai-cost" | "privacy" | "other";
+```
+
+`FindingView.category` **muda de sentido**: passa a ser o id da categoria de nota (`Report::category_of(rule_id)`), igual ao `scorecard`. A stack antiga (supabase, nextjs, ...) vai para o campo novo `FindingView.stack`, usado pelo filtro "stack" do D2.
+
+**`ScanSummary` ganha** `categories: { id: CategoryId; score: number; tenths: number }[]`, na ordem do scorecard (tendência por categoria do D6). Vazio em varreduras de pasta sem projeto.
 
 ### 3.2 Correção (migrada para `FixPlan::token` + `apply_tx`)
 
@@ -184,4 +211,7 @@ O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`)
 - **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
 - **Updater só no Rust** com endpoint estático: a página não consegue apontar o updater para outro servidor, e a checagem não carrega dados.
 - **Instância única** com o plugin oficial; a pasta recebida pelo argumento é tratada como escolha do usuário (é o próprio usuário quem arrasta no ícone).
+- **Cancelar varredura**: o motor ainda não aceita cancelamento no meio (ScanOptions não tem sinal de parada). Até o Motor-núcleo/Motor-desempenho acrescentar isso, `cancel_scan` responde na hora e descarta o resultado, e a varredura termina em segundo plano sem gravar nada. A interface não muda quando o motor parar de verdade.
+- **Exemplo embutido no binário** (não como recurso do instalador): funciona igual em dev, nos testes e no app instalado, e a cópia sai de dados somente leitura do executável, nunca de uma pasta do disco.
+- O que **não** precisa de IPC (combinado com o Desktop-UI): comparar varreduras (D5) usa `load_scan` duas vezes e diff por fingerprint na página; zoom (D8), densidade (D16), tema e idioma ficam na página.
 - **Vigilância** revarre o projeto inteiro até o cache incremental do Motor-desempenho (M-P1) chegar; a interface acima não muda quando ele chegar.
