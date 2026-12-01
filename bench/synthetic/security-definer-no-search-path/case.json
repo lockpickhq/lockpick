@@ -10,10 +10,10 @@
   ],
   "labels": [
     {
-      "gap": "security-definer-search-path",
       "file": "supabase/migrations/20240101000000_init.sql",
       "verdict": "tp",
-      "note": "A security definer function with a mutable search_path can be hijacked by a same-named object in another schema."
+      "note": "A security definer function with a mutable search_path can be hijacked by a same-named object in another schema.",
+      "rule": "LP-SUPA-007"
     },
     {
       "rule": "LP-CFG-001",

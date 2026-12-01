@@ -1,2 +1,2 @@
-=== src/lib/ai.ts
-const key = import.meta.env.VITE_OPENAI_API_KEY;
+=== .env.example
+NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=

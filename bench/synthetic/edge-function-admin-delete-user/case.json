@@ -17,10 +17,10 @@
       "note": "Edge Functions run on Supabase's servers: using service_role there is normal."
     },
     {
-      "gap": "edge-function-missing-authz",
       "file": "supabase/functions/admin-delete-user/index.ts",
       "verdict": "tp",
-      "note": "Never checks who is calling: any logged-in user (or anyone, with the anon key) deletes any account."
+      "note": "Never checks who is calling: any logged-in user (or anyone, with the anon key) deletes any account.",
+      "rule": "LP-SUPA-005"
     },
     {
       "rule": "LP-CFG-001",

@@ -1,0 +1,2 @@
+=== .env
+VITE_GROQ_API_KEY=gsk_{{FILL:52}}

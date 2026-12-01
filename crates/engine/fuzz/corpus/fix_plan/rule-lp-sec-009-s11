@@ -1,0 +1,5 @@
+=== .env.example
+VITE_PASSWORD_MIN_LENGTH=
+=== src/signup.ts
+const min = Number(import.meta.env.VITE_PASSWORD_MIN_LENGTH ?? 8);
+const back = import.meta.env.VITE_PASSWORD_RESET_REDIRECT;

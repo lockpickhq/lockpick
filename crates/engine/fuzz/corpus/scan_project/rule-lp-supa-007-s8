@@ -1,0 +1,2 @@
+=== schema.sql
+create function public.note() returns text language sql as 'select ''security definer''';

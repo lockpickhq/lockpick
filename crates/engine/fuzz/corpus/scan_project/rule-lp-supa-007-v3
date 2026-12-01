@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_a.sql
+create function public.f() returns int language sql security definer set search_path = '' as $$ select 1 $$;
+=== supabase/migrations/20240201000000_b.sql
+alter function public.f() reset search_path;

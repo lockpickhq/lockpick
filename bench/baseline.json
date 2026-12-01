@@ -1,10 +1,10 @@
 {
   "engine": "0.1.2",
   "overall": {
-    "tp": 58,
-    "fp": 7,
+    "tp": 62,
+    "fp": 4,
     "fn": 0,
-    "precision": 89.23,
+    "precision": 93.94,
     "recall": 100.0
   },
   "rules": {
@@ -129,9 +129,9 @@
     },
     "LP-SEC-009": {
       "tp": 4,
-      "fp": 2,
+      "fp": 0,
       "fn": 0,
-      "precision": 66.67,
+      "precision": 100.0,
       "recall": 100.0
     },
     "LP-SEC-010": {
@@ -164,9 +164,9 @@
     },
     "LP-SUPA-003": {
       "tp": 2,
-      "fp": 1,
+      "fp": 0,
       "fn": 0,
-      "precision": 66.67,
+      "precision": 100.0,
       "recall": 100.0
     },
     "LP-SUPA-004": {
@@ -175,25 +175,43 @@
       "fn": 0,
       "precision": 100.0,
       "recall": 100.0
+    },
+    "LP-SUPA-005": {
+      "tp": 2,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-006": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-007": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
     }
   },
   "gaps": {
-    "edge-function-missing-authz": 1,
     "grant-to-anon": 1,
     "payment-webhook-unsigned": 2,
-    "policy-any-authenticated": 1,
-    "security-definer-search-path": 1,
-    "supabase-verify-jwt-off": 1
+    "policy-any-authenticated": 1
   },
   "suites": {
     "synthetic": {
       "cases": 46,
       "reviewed": 0,
       "overall": {
-        "tp": 58,
-        "fp": 7,
+        "tp": 62,
+        "fp": 4,
         "fn": 0,
-        "precision": 89.23,
+        "precision": 93.94,
         "recall": 100.0
       }
     }
@@ -256,10 +274,10 @@
         "edge-functions",
         "vite"
       ],
-      "tp": 1,
+      "tp": 2,
       "fp": 0,
       "fn": 0,
-      "gaps": 1
+      "gaps": 0
     },
     {
       "id": "edge-function-checks-caller",
@@ -281,10 +299,10 @@
         "edge-functions",
         "payments"
       ],
-      "tp": 1,
+      "tp": 3,
       "fp": 0,
       "fn": 0,
-      "gaps": 2
+      "gaps": 1
     },
     {
       "id": "firebase-open-rules",
@@ -592,10 +610,10 @@
         "supabase",
         "lovable"
       ],
-      "tp": 1,
+      "tp": 2,
       "fp": 0,
       "fn": 0,
-      "gaps": 1
+      "gaps": 0
     },
     {
       "id": "server-action-no-validation",
@@ -690,7 +708,7 @@
         "supabase"
       ],
       "tp": 1,
-      "fp": 1,
+      "fp": 0,
       "fn": 0,
       "gaps": 0
     },
@@ -727,7 +745,7 @@
         "vite"
       ],
       "tp": 1,
-      "fp": 2,
+      "fp": 0,
       "fn": 0,
       "gaps": 0
     },

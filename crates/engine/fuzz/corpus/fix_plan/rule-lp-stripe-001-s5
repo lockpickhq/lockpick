@@ -1,0 +1,9 @@
+=== supabase/functions/appypay-webhook/index.ts
+Deno.serve(async (req) => {
+  const event = await req.json();
+  // invoice paid through AppyPay / Multicaixa Express
+  if (event.type === "payment.success") {
+    await admin.from("invoices").update({ status: "paid" }).eq("reference", event.reference);
+  }
+  return new Response("ok");
+});

@@ -1,0 +1,8 @@
+=== supabase/config.toml
+[functions.hello]
+verify_jwt = true
+
+[auth]
+enable_signup = false
+=== supabase/functions/hello/index.ts
+Deno.serve(() => new Response("hi"));

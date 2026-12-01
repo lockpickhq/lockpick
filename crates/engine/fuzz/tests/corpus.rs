@@ -203,10 +203,11 @@ fn write_seeds() {
         let r = &rule.rule;
         let cases = r
             .tests
-            .vulnerable
+            .positive
             .iter()
             .map(|c| ("v", c))
-            .chain(r.tests.safe.iter().map(|c| ("s", c)));
+            .chain(r.tests.negative.iter().map(|c| ("s", c)));
+        // Seed names keep v (positive) and s (negative) so old seeds stay put.
         for (i, (kind, case)) in cases.enumerate() {
             let name = format!("rule-{}-{kind}{i}", r.id.to_ascii_lowercase());
             let multi: String = case

@@ -1,0 +1,4 @@
+=== supabase/migrations/20240101000000_a.sql
+create function public.count_orders() returns bigint language sql as $$ select count(*) from orders $$;
+=== supabase/migrations/20240201000000_b.sql
+alter function public.count_orders() security definer;

@@ -1,0 +1,2 @@
+=== schema.sql
+create function public.my_orders() returns setof orders language sql stable as $$ select * from orders where user_id = auth.uid() $$;

@@ -1,0 +1,8 @@
+=== package.json
+{ "scripts": { "deploy:fn": "supabase functions deploy send-email --no-verify-jwt" } }
+=== supabase/functions/send-email/index.ts
+Deno.serve(async (req) => {
+  const { to, html } = await req.json();
+  await fetch("https://api.resend.com/emails", { method: "POST", body: JSON.stringify({ to, html }) });
+  return new Response("sent");
+});

@@ -1,0 +1,12 @@
+=== supabase/config.toml
+project_id = "demo"
+
+[functions.appypay-webhook]
+verify_jwt = false
+=== supabase/functions/appypay-webhook/index.ts
+const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+Deno.serve(async (req) => {
+  const body = await req.json();
+  if (body.status === "PAID") await admin.from("orders").update({ paid: true }).eq("id", body.reference);
+  return new Response("ok");
+});

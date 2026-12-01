@@ -1,0 +1,5 @@
+=== src/lib/admin.ts
+import "server-only";
+export const users = () => supabase.auth.admin.listUsers();
+=== vite.config.ts
+export default {}
