@@ -1,0 +1,139 @@
+[
+  {
+    "format": 2,
+    "id": "LP-FB-001",
+    "name": "firestore-rules-open",
+    "severity": "critical",
+    "category": "data",
+    "confidence": "high",
+    "stack": [
+      "firebase"
+    ],
+    "cwe": [
+      "CWE-284",
+      "CWE-862"
+    ],
+    "owasp": [
+      "A01:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Firestore security rules open to everyone",
+      "pt": "Regras do Firestore abertas para todo mundo"
+    },
+    "explain": {
+      "plain": {
+        "en": "Your app's database is open: anyone on the internet can read, change or delete everything in it, including your users' data.\n",
+        "pt": "O banco de dados do seu app está aberto: qualquer pessoa na internet pode ler, alterar ou apagar tudo, inclusive os dados dos seus usuários.\n"
+      },
+      "dev": {
+        "en": "Your Firestore rules allow access without checking who is asking (`if true`, no condition, or the 30-day \"test mode\" date). The Firebase config in your site is public, so anyone can use it to read, overwrite or delete every document.\n",
+        "pt": "Suas regras do Firestore liberam acesso sem conferir quem está pedindo (`if true`, sem condição, ou a data do \"modo de teste\" de 30 dias). A configuração do Firebase no seu site é pública, então qualquer pessoa a usa para ler, sobrescrever ou apagar todos os documentos.\n"
+      },
+      "audit": {
+        "en": "Broken access control in `firestore.rules`: a `match` block grants read or write with `if true`, without a condition, or until a \"test mode\" date (`request.time < timestamp.date(...)`). The Firebase web config is public, so any client can use the SDK directly. Writes are critical, reads high. Lockpick reads the rules file in the project with patterns, not a full parser; rules deployed from elsewhere, or edited in the console, are not seen.\n",
+        "pt": "Controle de acesso quebrado no `firestore.rules`: um bloco `match` libera leitura ou escrita com `if true`, sem condição ou até uma data do \"modo de teste\" (`request.time < timestamp.date(...)`). A configuração web do Firebase é pública, então qualquer cliente usa o SDK direto. Escrita é crítica, leitura é alta. O Lockpick lê o arquivo de regras do projeto com padrões, não com um parser completo; regras publicadas de outro lugar ou editadas no console não são vistas.\n"
+      }
+    },
+    "attack": {
+      "en": "Copies the Firebase config from your page's JavaScript and uses the Firebase SDK in their own script to list, change or delete every document.",
+      "pt": "Copia a configuração do Firebase do JavaScript da sua página e usa o SDK do Firebase num script próprio para listar, alterar ou apagar todos os documentos."
+    },
+    "fix": {
+      "en": "Require a signed-in user and check ownership, e.g. `allow read, write: if request.auth != null && request.auth.uid == userId;` inside `match /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.\n",
+      "pt": "Exija usuário logado e confira o dono, por exemplo `allow read, write: if request.auth != null && request.auth.uid == userId;` dentro de `match /users/{userId}`. Publique com `firebase deploy --only firestore:rules`.\n"
+    },
+    "references": [
+      "https://firebase.google.com/docs/firestore/security/insecure-rules"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "regex",
+        "files": [
+          "**/firestore.rules",
+          "**/*.rules"
+        ],
+        "exclude": [],
+        "file_must_match": [
+          "cloud\\.firestore"
+        ],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "allow\\s+(?P<ops>[a-z ,]*\\b(?:write|create|update|delete)\\b[a-z ,]*?)\\s*(?::\\s*if\\s+(?:true|request\\.time\\s*<\\s*timestamp\\.date\\([^)]*\\))\\s*)?;",
+        "mask": false,
+        "message": {
+          "en": "Anyone can {ops} these documents.",
+          "pt": "Qualquer pessoa pode fazer {ops} nestes documentos."
+        },
+        "severity": null,
+        "once_per_file": false
+      },
+      {
+        "kind": "regex",
+        "files": [
+          "**/firestore.rules",
+          "**/*.rules"
+        ],
+        "exclude": [],
+        "file_must_match": [
+          "cloud\\.firestore"
+        ],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "allow\\s+(?P<ops>(?:read|get|list)(?:\\s*,\\s*(?:read|get|list))*)\\s*(?::\\s*if\\s+(?:true|request\\.time\\s*<\\s*timestamp\\.date\\([^)]*\\))\\s*)?;",
+        "mask": false,
+        "message": {
+          "en": "Anyone can {ops} these documents.",
+          "pt": "Qualquer pessoa pode fazer {ops} nestes documentos."
+        },
+        "severity": "high",
+        "once_per_file": false
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "if true",
+          "files": {
+            "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if true;\n    }\n  }\n}\n"
+          }
+        },
+        {
+          "name": "test mode",
+          "files": {
+            "firestore.rules": "service cloud.firestore {\n  match /databases/{database}/documents {\n    match /{document=**} {\n      allow read, write: if request.time < timestamp.date(2026, 1, 30);\n    }\n  }\n}\n"
+          }
+        },
+        {
+          "name": "no condition",
+          "files": {
+            "firestore.rules": "service cloud.firestore {\n  match /databases/{database}/documents {\n    match /posts/{id} { allow read; }\n  }\n}\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "firestore.rules": "rules_version = '2';\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /users/{userId} {\n      allow read, write: if request.auth != null && request.auth.uid == userId;\n    }\n    match /{document=**} {\n      allow read, write: if false;\n    }\n  }\n}\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+firestore.rules
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if true;
+    }
+  }
+}

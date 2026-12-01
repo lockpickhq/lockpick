@@ -1,0 +1,110 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SUPA-001",
+    "name": "supabase-table-without-rls",
+    "severity": "critical",
+    "category": "data",
+    "confidence": "high",
+    "stack": [
+      "supabase",
+      "postgres"
+    ],
+    "cwe": [
+      "CWE-284",
+      "CWE-862"
+    ],
+    "owasp": [
+      "A01:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Supabase table without Row Level Security",
+      "pt": "Tabela do Supabase sem Row Level Security (RLS)"
+    },
+    "explain": {
+      "plain": {
+        "en": "One of your database tables is open: anyone who visits your site can download, change or delete everything in it.\n",
+        "pt": "Uma das tabelas do seu banco está aberta: qualquer pessoa que visita o seu site pode baixar, alterar ou apagar tudo o que está nela.\n"
+      },
+      "dev": {
+        "en": "Supabase exposes every table in the `public` schema through its REST API. The anon key that your frontend uses is public on purpose; RLS is the only thing deciding which rows it may touch. With RLS off, anyone can download, edit or delete the whole table with one HTTP request. This is the hole behind most Lovable/Supabase data leaks.\n",
+        "pt": "O Supabase expõe toda tabela do schema `public` pela API REST. A chave anon que o seu frontend usa é pública de propósito; o RLS é a única coisa que decide quais linhas ela pode tocar. Com o RLS desligado, qualquer pessoa baixa, edita ou apaga a tabela inteira com uma requisição HTTP. Esta é a falha por trás da maioria dos vazamentos de apps Lovable/Supabase.\n"
+      },
+      "audit": {
+        "en": "Missing authorization (CWE-862): a table in the exposed `public` schema ends the migration replay with Row Level Security disabled and without `revoke ... from anon`. PostgREST serves it to the public anon role. Lockpick replays every `.sql` file in path order (create, alter, drop, revoke); changes made in the dashboard or by code outside `.sql` files are not seen, and other exposed schemas configured in the API settings are not checked.\n",
+        "pt": "Falta de autorização (CWE-862): uma tabela do schema exposto `public` termina o replay das migrations com o Row Level Security desligado e sem `revoke ... from anon`. O PostgREST a entrega ao papel público anon. O Lockpick repassa todo arquivo `.sql` em ordem de caminho (create, alter, drop, revoke); mudanças feitas no painel ou por código fora de arquivos `.sql` não são vistas, e outros schemas expostos nas configurações da API não são conferidos.\n"
+      }
+    },
+    "attack": {
+      "en": "Copies the anon key from your site's JavaScript and requests /rest/v1/<table>?select=*: the API returns every row, and the same key can edit or delete them.",
+      "pt": "Copia a chave anon do JavaScript do seu site e pede /rest/v1/<tabela>?select=*: a API devolve todas as linhas, e a mesma chave pode alterá-las ou apagá-las."
+    },
+    "fix": {
+      "en": "Run `alter table <table> enable row level security;` and add policies that only let users reach their own rows, e.g. `using ((select auth.uid()) = user_id)`. `lockpick fix` writes this migration for you.\n",
+      "pt": "Rode `alter table <tabela> enable row level security;` e crie policies que só deixam cada usuário acessar as próprias linhas, por exemplo `using ((select auth.uid()) = user_id)`. O `lockpick fix` escreve essa migração para você.\n"
+    },
+    "references": [
+      "https://supabase.com/docs/guides/database/postgres/row-level-security",
+      "https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public"
+    ],
+    "autofix": "enable-rls",
+    "detect": [
+      {
+        "kind": "builtin",
+        "name": "supabase-rls"
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "never enabled",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table public.orders (\n  id bigint generated always as identity primary key,\n  user_id uuid references auth.users not null,\n  total numeric\n);\n"
+          }
+        },
+        {
+          "name": "disabled later",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table profiles (id uuid primary key references auth.users, name text);\nalter table profiles enable row level security;\n",
+            "supabase/migrations/20240201000000_debug.sql": "-- temporary, to debug the dashboard\nalter table public.profiles disable row level security;\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": "enabled in a later migration",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table public.orders (id bigint primary key, user_id uuid);\n",
+            "supabase/migrations/20240102000000_rls.sql": "alter table \"public\".\"orders\" enable row level security;\n"
+          }
+        },
+        {
+          "name": "private schema and temp tables are not exposed",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create schema private;\ncreate table private.audit (id bigint primary key);\ncreate temporary table scratch (id int);\n"
+          }
+        },
+        {
+          "name": "revoked from anon",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table public.jobs (id bigint primary key);\nrevoke all on table public.jobs from anon, authenticated;\n"
+          }
+        },
+        {
+          "name": "dropped",
+          "files": {
+            "supabase/migrations/20240101000000_init.sql": "create table public.tmp_import (id int);\ndrop table if exists public.tmp_import;\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+supabase/migrations/20240101000000_init.sql
+create table public.orders (
+  id bigint generated always as identity primary key,
+  user_id uuid references auth.users not null,
+  total numeric
+);

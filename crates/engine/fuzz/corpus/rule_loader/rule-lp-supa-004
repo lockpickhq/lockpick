@@ -1,0 +1,91 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SUPA-004",
+    "name": "supabase-view-bypasses-rls",
+    "severity": "high",
+    "category": "data",
+    "confidence": "high",
+    "stack": [
+      "supabase",
+      "postgres"
+    ],
+    "cwe": [
+      "CWE-284",
+      "CWE-863"
+    ],
+    "owasp": [
+      "A01:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Supabase view bypasses Row Level Security",
+      "pt": "View do Supabase ignora o Row Level Security"
+    },
+    "explain": {
+      "plain": {
+        "en": "A shortcut table (a \"view\") in your database ignores your protection rules. Through it, anyone can see data that should be private.\n",
+        "pt": "Uma tabela-atalho (uma \"view\") do seu banco ignora as suas regras de proteção. Por ela, qualquer pessoa vê dados que deveriam ser privados.\n"
+      },
+      "dev": {
+        "en": "Postgres views run with the permissions of their creator, not of the person asking. A view in the `public` schema is reachable through the Supabase API, so it hands out rows from tables that RLS was supposed to protect.\n",
+        "pt": "Views do Postgres rodam com as permissões de quem as criou, não de quem consulta. Uma view no schema `public` pode ser lida pela API do Supabase, então ela entrega linhas de tabelas que o RLS deveria proteger.\n"
+      },
+      "audit": {
+        "en": "Incorrect authorization (CWE-863): a view or materialized view in the exposed `public` schema runs with its owner's privileges (no `security_invoker = true`), so the RLS of the underlying tables is not applied to API callers. Lockpick replays view definitions and `alter view ... set (security_invoker ...)` and accepts a `revoke ... from anon`; it does not check whether the underlying tables hold private data.\n",
+        "pt": "Autorização incorreta (CWE-863): uma view ou view materializada do schema exposto `public` roda com os privilégios do dono (sem `security_invoker = true`), então o RLS das tabelas de origem não vale para quem chama pela API. O Lockpick repassa as definições de view e `alter view ... set (security_invoker ...)` e aceita um `revoke ... from anon`; não confere se as tabelas de origem guardam dados privados.\n"
+      }
+    },
+    "attack": {
+      "en": "Requests the view through /rest/v1/<view> with the anon key and receives rows that RLS hides in the original tables.",
+      "pt": "Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS esconde nas tabelas originais."
+    },
+    "fix": {
+      "en": "Recreate the view with `with (security_invoker = true)` (Postgres 15+), or run `alter view <name> set (security_invoker = true);`, or move it to a schema that is not exposed. Materialized views cannot use RLS: revoke access with `revoke select on <name> from anon, authenticated;`.\n",
+      "pt": "Recrie a view com `with (security_invoker = true)` (Postgres 15+), ou rode `alter view <nome> set (security_invoker = true);`, ou mova-a para um schema que não é exposto. Views materializadas não usam RLS: tire o acesso com `revoke select on <nome> from anon, authenticated;`.\n"
+    },
+    "references": [
+      "https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "builtin",
+        "name": "supabase-insecure-view"
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "supabase/migrations/20240101000000_views.sql": "create view public.user_emails as select id, email from auth.users;\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "supabase/migrations/20240101000000_views.sql": "create materialized view public.sales_summary as select sum(total) from public.orders;\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "supabase/migrations/20240101000000_views.sql": "create view public.my_orders with (security_invoker = true) as\n  select * from public.orders;\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "supabase/migrations/20240101000000_views.sql": "create view public.stats as select count(*) from public.orders;\nalter view public.stats set (security_invoker = on);\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+supabase/migrations/20240101000000_views.sql
+create view public.user_emails as select id, email from auth.users;

@@ -1,0 +1,104 @@
+[
+  {
+    "format": 2,
+    "id": "LP-FB-002",
+    "name": "storage-rules-open",
+    "severity": "high",
+    "category": "data",
+    "confidence": "high",
+    "stack": [
+      "firebase"
+    ],
+    "cwe": [
+      "CWE-284",
+      "CWE-862"
+    ],
+    "owasp": [
+      "A01:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Firebase Storage rules open to everyone",
+      "pt": "Regras do Firebase Storage abertas para todo mundo"
+    },
+    "explain": {
+      "plain": {
+        "en": "The files your users upload (photos, documents) can be seen and downloaded by anyone, and strangers can also upload files to your account.\n",
+        "pt": "Os arquivos que os seus usuários enviam (fotos, documentos) podem ser vistos e baixados por qualquer pessoa, e estranhos também podem subir arquivos na sua conta.\n"
+      },
+      "dev": {
+        "en": "Anyone can list and download the files your users uploaded (documents, photos, invoices) or upload their own: your bucket becomes free hosting for malware and you pay the bill.\n",
+        "pt": "Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira hospedagem grátis de malware e a conta vem para você.\n"
+      },
+      "audit": {
+        "en": "Broken access control in `storage.rules`: a path grants read or write with `if true`, without a condition or until a \"test mode\" date. Impact: disclosure of uploads and abuse of the bucket for hosting (cost, malware distribution). Lockpick reads the rules file in the project with patterns; it does not check bucket IAM or rules edited in the console.\n",
+        "pt": "Controle de acesso quebrado no `storage.rules`: um caminho libera leitura ou escrita com `if true`, sem condição ou até uma data do \"modo de teste\". Impacto: exposição dos envios e abuso do bucket como hospedagem (custo, distribuição de malware). O Lockpick lê o arquivo de regras do projeto com padrões; não confere o IAM do bucket nem regras editadas no console.\n"
+      }
+    },
+    "attack": {
+      "en": "Uses the public config to list the bucket and download your users' uploads, or uploads malware and serves it from your domain.",
+      "pt": "Usa a configuração pública para listar o bucket e baixar os envios dos seus usuários, ou sobe malware e o distribui pelo seu domínio."
+    },
+    "fix": {
+      "en": "Scope files by user, e.g. `match /users/{uid}/{file=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`, and limit size and type with `request.resource.size` and `contentType`.\n",
+      "pt": "Separe os arquivos por usuário, por exemplo `match /users/{uid}/{file=**} { allow read, write: if request.auth != null && request.auth.uid == uid; }`, e limite tamanho e tipo com `request.resource.size` e `contentType`.\n"
+    },
+    "references": [
+      "https://firebase.google.com/docs/storage/security"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "regex",
+        "files": [
+          "**/storage.rules",
+          "**/*.rules"
+        ],
+        "exclude": [],
+        "file_must_match": [
+          "firebase\\.storage"
+        ],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "allow\\s+(?P<ops>[a-z ,]+?)\\s*(?::\\s*if\\s+(?:true|request\\.time\\s*<\\s*timestamp\\.date\\([^)]*\\))\\s*)?;",
+        "mask": false,
+        "message": {
+          "en": "Anyone can {ops} these files.",
+          "pt": "Qualquer pessoa pode fazer {ops} nestes arquivos."
+        },
+        "severity": null,
+        "once_per_file": false
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "storage.rules": "rules_version = '2';\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /{allPaths=**} {\n      allow read, write;\n    }\n  }\n}\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "storage.rules": "service firebase.storage {\n  match /b/{bucket}/o {\n    match /users/{uid}/{file=**} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+storage.rules
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write;
+    }
+  }
+}

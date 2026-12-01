@@ -13,6 +13,7 @@
 
 use lockpick_engine::fix;
 use lockpick_engine::project::LoadOptions;
+use lockpick_engine::rule::Rule;
 use lockpick_engine::safe_fs;
 use lockpick_engine::scan::{scan_with, ScanOptions};
 use lockpick_engine::secrets;
@@ -194,19 +195,24 @@ pub fn lockfile(data: &[u8]) {
     check_report(&report, &files);
 }
 
-/// The YAML rule loader and compiler (regexes, globs, tree-sitter queries).
-/// A rule that compiles is then run on the rest of the input:
+/// The loader for rules that did not go through `build.rs` (custom rules):
+/// JSON in the bundled rules' format, validated and compiled by
+/// [`RuleSet::from_rules`] (regexes, globs, tree-sitter queries). A rule set
+/// that compiles is then run on the rest of the input:
 ///
 /// ```text
-/// <rule yaml>
+/// [<rule json>, ...]
 /// ---8<---
 /// <file path>
 /// <file content>
 /// ```
 pub fn rule_loader(data: &[u8]) {
     let Some(input) = text(data) else { return };
-    let (yaml, sample) = input.split_once("\n---8<---\n").unwrap_or((&input, ""));
-    let Ok(rules) = RuleSet::from_sources(&[("fuzz.yaml", yaml)]) else {
+    let (json, sample) = input.split_once("\n---8<---\n").unwrap_or((&input, ""));
+    let Ok(rules) = serde_json::from_str::<Vec<Rule>>(json) else {
+        return;
+    };
+    let Ok(rules) = RuleSet::from_rules(rules) else {
         return;
     };
     let (path, body) = sample.split_once('\n').unwrap_or(("src/app.ts", sample));
@@ -304,11 +310,13 @@ pub fn scan_project(data: &[u8]) {
     check_report(&report, &files);
 }
 
-/// Fix planners, on a real folder: scan, plan, apply with backup, re-plan,
-/// undo. Properties:
+/// Fix planners, on a real folder: scan, plan, apply in one transaction with
+/// a backup, re-plan, undo. Properties:
 ///
 /// - nothing outside the project root is created or changed;
 /// - every patched path passes `check_rel`;
+/// - the transaction writes exactly the plan's files, ends with no pending
+///   journal, and refuses a token other than the plan's;
 /// - a CRLF file stays CRLF and a BOM stays first;
 /// - applying is idempotent: planning again right after does not touch the
 ///   files just written;
@@ -349,7 +357,31 @@ pub fn fix_plan(data: &[u8]) {
     if plan.is_empty() {
         return;
     }
-    let backup = plan.apply_with_backup(&root).expect("apply");
+    // The transactional path the CLI and the desktop use (ADR 0001): the
+    // approved token, a backup, and a journal that ends committed.
+    let opts_tx = fix::ApplyOptions {
+        expected_token: Some(plan.token()),
+        backup: true,
+        ..Default::default()
+    };
+    let applied = plan.apply_tx(&root, &opts_tx, &|_| {}).expect("apply");
+    let backup = applied.backup_id.clone().expect("a backup was asked for");
+    let mut written: Vec<_> = plan.patches.iter().map(|p| p.file.clone()).collect();
+    written.sort();
+    assert_eq!(applied.files, written, "applied files differ from the plan");
+    assert!(
+        fix::pending(&root).expect("pending").is_empty(),
+        "a committed fix left a pending journal"
+    );
+    // A stale approval writes nothing.
+    let stale = fix::ApplyOptions {
+        expected_token: Some("stale".into()),
+        ..Default::default()
+    };
+    assert!(
+        plan.apply_tx(&root, &stale, &|_| {}).is_err(),
+        "stale token accepted"
+    );
     assert_eq!(std::fs::read_to_string(&outside).unwrap(), "sentinel");
     assert_eq!(
         std::fs::read_dir(dir.path()).unwrap().count(),

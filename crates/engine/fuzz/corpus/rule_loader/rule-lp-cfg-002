@@ -1,0 +1,105 @@
+[
+  {
+    "format": 2,
+    "id": "LP-CFG-002",
+    "name": "dotfiles-served-publicly",
+    "severity": "critical",
+    "category": "config",
+    "confidence": "high",
+    "stack": [
+      "any"
+    ],
+    "cwe": [
+      "CWE-538",
+      "CWE-527"
+    ],
+    "owasp": [
+      "A05:2021"
+    ],
+    "lgpd": false,
+    "title": {
+      "en": ".env or .git published with the website",
+      "pt": ".env ou .git publicado junto com o site"
+    },
+    "explain": {
+      "plain": {
+        "en": "A file with your passwords and keys, or your whole code history, is published together with your website. Anyone can download it by typing its address.\n",
+        "pt": "Um arquivo com suas senhas e chaves, ou todo o histórico do seu código, está publicado junto com o site. Qualquer pessoa baixa digitando o endereço dele.\n"
+      },
+      "dev": {
+        "en": "Files inside public/, static/ or the build output are served to anyone who asks for them. A `.env` there hands out your keys at https://your-site/.env; a `.git` folder lets attackers download your whole source code and history. Bots request these paths on every site.\n",
+        "pt": "Arquivos dentro de public/, static/ ou da pasta de build são entregues a quem pedir. Um `.env` ali entrega suas chaves em https://seu-site/.env; uma pasta `.git` deixa atacantes baixarem todo o seu código e histórico. Robôs pedem esses caminhos em todos os sites.\n"
+      },
+      "audit": {
+        "en": "Sensitive file in a web-served directory (`public/`, `static/`, build output): a `.env*`, `.git-credentials` or a complete `.git` directory. Exploitable unauthenticated with a single GET; mass-scanned by bots. Lockpick checks the folder layout, not the live site: a host that already blocks dotfiles makes this a latent issue, and files outside the scanned folder are not seen.\n",
+        "pt": "Arquivo sensível numa pasta servida na web (`public/`, `static/`, saída do build): um `.env*`, `.git-credentials` ou uma pasta `.git` inteira. Explorável sem login com um único GET; robôs varrem isso em massa. O Lockpick confere a estrutura de pastas, não o site no ar: se a hospedagem já bloqueia arquivos com ponto, a falha fica latente, e arquivos fora da pasta varrida não são vistos.\n"
+      }
+    },
+    "attack": {
+      "en": "Runs a bot that requests /.env and /.git/config on every site it finds. Yours answers with the file: keys first, then the whole source code.",
+      "pt": "Roda um robô que pede /.env e /.git/config a todo site que encontra. O seu responde com o arquivo: primeiro as chaves, depois o código inteiro."
+    },
+    "fix": {
+      "en": "Delete the file or folder from the served directory, make sure your static server denies dotfiles, redeploy, and rotate any key that was in it.\n",
+      "pt": "Apague o arquivo ou a pasta do diretório publicado, garanta que o servidor de arquivos estáticos bloqueia arquivos com ponto, publique de novo e troque qualquer chave que estava ali.\n"
+    },
+    "references": [
+      "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "builtin",
+        "name": "public-dotfiles"
+      },
+      {
+        "kind": "regex",
+        "files": [
+          "**/*.{js,ts,mjs,cjs}"
+        ],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "express\\.static\\([^)]*dotfiles\\s*:\\s*[\"']allow[\"']",
+        "mask": false,
+        "message": {
+          "en": "The static file server is told to serve dotfiles (.env, .git).",
+          "pt": "O servidor de arquivos estáticos foi configurado para servir arquivos com ponto (.env, .git)."
+        },
+        "severity": null,
+        "once_per_file": false
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": null,
+          "files": {
+            "public/.env": "NEXT_PUBLIC_SITE_URL=https://example.com\n"
+          }
+        },
+        {
+          "name": null,
+          "files": {
+            "server.js": "app.use(express.static(\"public\", { dotfiles: \"allow\" }));\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            ".env.example": "A=\n",
+            "public/robots.txt": "User-agent: *\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+public/.env
+NEXT_PUBLIC_SITE_URL=https://example.com

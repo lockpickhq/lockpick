@@ -207,6 +207,20 @@ fn write_seeds() {
             .iter()
             .map(|c| ("v", c))
             .chain(r.tests.negative.iter().map(|c| ("s", c)));
+        // The rule itself, as a custom rule, run on its first positive case.
+        let sample = r
+            .tests
+            .positive
+            .first()
+            .and_then(|c| c.files.iter().next())
+            .map(|(p, c)| format!("{p}\n{c}"))
+            .unwrap_or_default();
+        let json = serde_json::to_string_pretty(std::slice::from_ref(r)).unwrap();
+        std::fs::write(
+            corpus_dir("rule_loader").join(format!("rule-{}", r.id.to_ascii_lowercase())),
+            format!("{json}\n---8<---\n{sample}"),
+        )
+        .unwrap();
         // Seed names keep v (positive) and s (negative) so old seeds stay put.
         for (i, (kind, case)) in cases.enumerate() {
             let name = format!("rule-{}-{kind}{i}", r.id.to_ascii_lowercase());
@@ -250,4 +264,21 @@ fn fix_seeds_reach_the_fixers() {
         patched += usize::from(!plan.is_empty());
     }
     assert!(patched >= 8, "only {patched} fix seeds produce a patch");
+}
+
+/// The same for custom rules: the rule seeds must load and compile, or the
+/// rule_loader target only ever tests the JSON parser.
+#[test]
+fn rule_seeds_compile() {
+    let mut compiled = 0;
+    for (_, data) in seeds("rule_loader") {
+        let input = h::text(&data).unwrap();
+        let json = input.split_once("\n---8<---\n").map_or(&*input, |(j, _)| j);
+        let rules: Vec<lockpick_engine::rule::Rule> = match serde_json::from_str(json) {
+            Ok(r) => r,
+            Err(_) => continue,
+        };
+        compiled += usize::from(lockpick_engine::RuleSet::from_rules(rules).is_ok());
+    }
+    assert!(compiled >= 20, "only {compiled} rule seeds compile");
 }

@@ -1,0 +1,84 @@
+[
+  {
+    "format": 2,
+    "id": "LP-DEP-001",
+    "name": "vulnerable-dependency",
+    "severity": "high",
+    "category": "dependencies",
+    "confidence": "high",
+    "stack": [
+      "node"
+    ],
+    "cwe": [
+      "CWE-1395"
+    ],
+    "owasp": [
+      "A06:2021"
+    ],
+    "lgpd": false,
+    "title": {
+      "en": "Dependency with a known vulnerability",
+      "pt": "Dependência com falha conhecida"
+    },
+    "explain": {
+      "plain": {
+        "en": "One of the ready-made building blocks your app uses has a known, public security problem. Attackers already have the tools to exploit it.\n",
+        "pt": "Uma das peças prontas que o seu app usa tem um problema de segurança conhecido e público. Atacantes já têm as ferramentas para explorá-lo.\n"
+      },
+      "dev": {
+        "en": "A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.\n",
+        "pt": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.\n"
+      },
+      "audit": {
+        "en": "Known-vulnerable component: a version resolved in the lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`) falls in an affected range of an OSV advisory (without a lockfile, the versions declared in `package.json` are used). Severity follows the advisory. Lockpick matches versions offline against a bundled snapshot (or the `--osv-db` folder) and does not check whether the vulnerable code path is reachable; packages missing from the snapshot are not reported.\n",
+        "pt": "Componente com falha conhecida: uma versão resolvida no lockfile (`package-lock.json`, `pnpm-lock.yaml`, `yarn.lock`, `bun.lock`) cai num intervalo afetado de um alerta do OSV (sem lockfile, valem as versões declaradas no `package.json`). A gravidade segue o alerta. O Lockpick compara versões offline com uma cópia embutida (ou a pasta de `--osv-db`) e não confere se o trecho vulnerável é alcançável; pacotes fora da cópia não aparecem.\n"
+      }
+    },
+    "attack": {
+      "en": "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.",
+      "pt": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site."
+    },
+    "fix": {
+      "en": "Upgrade to the fixed version shown (`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.\n",
+      "pt": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.\n"
+    },
+    "references": [
+      "https://osv.dev"
+    ],
+    "autofix": null,
+    "detect": [
+      {
+        "kind": "builtin",
+        "name": "osv-dependencies"
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "package-lock",
+          "files": {
+            "package-lock.json": "{ \"lockfileVersion\": 3, \"packages\": { \"\": {}, \"node_modules/next\": { \"version\": \"14.1.0\" } } }\n",
+            "package.json": "{ \"dependencies\": { \"next\": \"14.1.0\" } }\n"
+          }
+        },
+        {
+          "name": "no lockfile",
+          "files": {
+            "package.json": "{ \"dependencies\": { \"axios\": \"^1.5.0\" } }\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": null,
+          "files": {
+            "package.json": "{ \"dependencies\": { \"next\": \"16.0.10\", \"axios\": \"^1.12.0\" } }\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+package-lock.json
+{ "lockfileVersion": 3, "packages": { "": {}, "node_modules/next": { "version": "14.1.0" } } }

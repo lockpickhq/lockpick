@@ -1,0 +1,118 @@
+[
+  {
+    "format": 2,
+    "id": "LP-SEC-002",
+    "name": "stripe-secret-key",
+    "severity": "critical",
+    "category": "secrets",
+    "confidence": "high",
+    "stack": [
+      "stripe"
+    ],
+    "cwe": [
+      "CWE-798"
+    ],
+    "owasp": [
+      "A07:2021"
+    ],
+    "lgpd": true,
+    "title": {
+      "en": "Stripe secret key exposed",
+      "pt": "Chave secreta da Stripe exposta"
+    },
+    "explain": {
+      "plain": {
+        "en": "The key that controls your Stripe account (charges, refunds, customer list) was found where others can see it. Someone could move your money or see your customers.\n",
+        "pt": "A chave que controla a sua conta da Stripe (cobranças, reembolsos, lista de clientes) está num lugar onde outras pessoas podem vê-la. Alguém poderia mexer no seu dinheiro ou ver seus clientes.\n"
+      },
+      "dev": {
+        "en": "A Stripe secret key (sk_live_ / rk_live_) can create charges, issue refunds to any card, and read your customers and payouts. If it is in your code or your site, attackers can take money out of your account. Test keys (sk_test_) cannot move real money but still expose your test data.\n",
+        "pt": "Uma chave secreta da Stripe (sk_live_ / rk_live_) pode criar cobranças, fazer estornos para qualquer cartão e ler seus clientes e repasses. Se ela está no código ou no site, atacantes podem tirar dinheiro da sua conta. Chaves de teste (sk_test_) não movem dinheiro real, mas expõem os dados de teste.\n"
+      },
+      "audit": {
+        "en": "Hard-coded credential: a Stripe secret or restricted key (`sk_live_`/`rk_live_`, or the `_test_` variants at lower severity) in source, config or build output. Live keys allow charges, refunds and reading customer PII. Lockpick matches the documented key format and skips obvious placeholders and git-ignored `.env` files; it does not call Stripe to check whether the key is still active.\n",
+        "pt": "Credencial no código: uma chave secreta ou restrita da Stripe (`sk_live_`/`rk_live_`, ou as variantes `_test_` com gravidade menor) no código, na configuração ou no build. Chaves live permitem cobranças, reembolsos e ler dados pessoais de clientes. O Lockpick compara com o formato documentado da chave e ignora placeholders óbvios e arquivos `.env` ignorados pelo git; não consulta a Stripe para saber se a chave ainda está ativa.\n"
+      }
+    },
+    "attack": {
+      "en": "Copies the key and calls the Stripe API directly: lists your customers, issues refunds to their own card or reads your payouts.",
+      "pt": "Copia a chave e chama a API da Stripe direto: lista seus clientes, faz reembolsos para o próprio cartão ou lê seus repasses."
+    },
+    "fix": {
+      "en": "Roll the key in the Stripe dashboard (Developers > API keys), store the new one in a server-only environment variable (STRIPE_SECRET_KEY) and call Stripe only from server code. The browser only ever needs the publishable key (pk_).\n",
+      "pt": "Gere uma nova chave no painel da Stripe (Developers > API keys), guarde-a numa variável de ambiente só do servidor (STRIPE_SECRET_KEY) e chame a Stripe apenas no servidor. O navegador só precisa da chave publicável (pk_).\n"
+    },
+    "references": [
+      "https://docs.stripe.com/keys"
+    ],
+    "autofix": "secret-to-env",
+    "detect": [
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>(?:sk|rk)_live_[0-9a-zA-Z]{20,})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": null,
+        "env_name": "STRIPE_SECRET_KEY",
+        "message": null
+      },
+      {
+        "kind": "secret",
+        "files": [],
+        "exclude": [],
+        "file_must_match": [],
+        "file_must_not_match": [],
+        "scope": "any",
+        "include_bundles": false,
+        "committed_only": false,
+        "pattern": "\\b(?P<secret>sk_test_[0-9a-zA-Z]{20,})",
+        "jwt_role": null,
+        "min_entropy": 0.0,
+        "severity": "medium",
+        "env_name": "STRIPE_SECRET_KEY",
+        "message": null
+      }
+    ],
+    "tests": {
+      "positive": [
+        {
+          "name": "live key in server code",
+          "files": {
+            "lib/stripe.ts": "import Stripe from \"stripe\";\nexport const stripe = new Stripe(\"sk_live_{{FILL:48}}\");\n"
+          }
+        },
+        {
+          "name": "test key",
+          "files": {
+            "server/pay.js": "const stripe = require(\"stripe\")(\"sk_test_{{FILL:48}}\");\n"
+          }
+        }
+      ],
+      "negative": [
+        {
+          "name": "key from the environment",
+          "files": {
+            "lib/stripe.ts": "export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);\n"
+          }
+        },
+        {
+          "name": "publishable key is fine",
+          "files": {
+            "src/checkout.ts": "const stripe = await loadStripe(\"pk_live_{{FILL:48}}\");\n"
+          }
+        }
+      ]
+    }
+  }
+]
+---8<---
+lib/stripe.ts
+import Stripe from "stripe";
+export const stripe = new Stripe("sk_live_{{FILL:48}}");

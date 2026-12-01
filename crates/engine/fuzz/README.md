@@ -8,11 +8,11 @@ them. Every parser that reads that project is attack surface, so each one has a
 |---|---|---|
 | `sql_replay` | one migration to the Supabase schema replay (RLS, policies, views) | findings point at real lines; snippets never show a `service_role` key |
 | `lockfile` | npm, pnpm, yarn, bun lockfiles and `package.json` to the OSV lookup | same |
-| `rule_loader` | a YAML rule (regexes, globs, tree-sitter queries), then runs it on a sample file | a rule that compiles runs without panicking |
+| `rule_loader` | a custom rule set as JSON (the bundled rules' format) to `RuleSet::from_rules` (validation, regexes, globs, tree-sitter queries), then runs it on a sample file | a rule set that compiles runs without panicking; seeds are the 27 bundled rules |
 | `secrets` | the masking, entropy, JWT and env-name helpers | a mask keeps at most a third of a key; short keys are fully hidden; `mask_all` never leaves a `service_role` key |
 | `safe_paths` | `safe_fs::check_rel`, the gate of every write | whatever it accepts is relative with no `..` and no NUL; on Windows also no `..` behind `\` and no drive (CI replays it there) |
 | `scan_project` | a small multi-file project to every rule | same as `sql_replay` |
-| `fix_plan` | a small project **on disk**: scan, plan, apply with backup, plan again, undo | nothing outside the root changes; CRLF stays CRLF and a BOM stays first; planning right after a fix does not patch the same file for the same rule (idempotent); undo restores every byte |
+| `fix_plan` | a small project **on disk**: scan, plan, `apply_tx` with backup, plan again, undo | the transaction writes exactly the plan's files, leaves no pending journal and refuses a stale token; nothing outside the root changes; CRLF stays CRLF and a BOM stays first; planning right after a fix does not patch the same file for the same rule (idempotent); undo restores every byte |
 
 The harnesses live in `src/lib.rs`; `fuzz_targets/*.rs` are one-line wrappers,
 so the stable test below runs exactly what libFuzzer runs.
