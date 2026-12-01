@@ -1,23 +1,53 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-CFG-001
 name: missing-security-headers
 severity: low
 category: config
+stack: [any]
+cwe: [CWE-693, CWE-1021]
+owasp: [A05:2021]
+lgpd: false
 title:
   en: Browser security headers are not configured
   pt: Cabeçalhos de segurança do navegador não configurados
 explain:
-  en: >
-    Security headers tell browsers to block common attacks: a
-    Content-Security-Policy limits which scripts may run (reducing the damage
-    of XSS), X-Frame-Options stops other sites from framing yours to trick
-    clicks, and X-Content-Type-Options stops file-type confusion.
-  pt: >
-    Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
-    Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
-    de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
-    enganar cliques e o X-Content-Type-Options evita confusão de tipo de
-    arquivo.
+  plain:
+    en: >
+      Your site does not ask the browser to turn on its built-in protections.
+      On its own this is not a hole, but it makes other attacks easier.
+    pt: >
+      Seu site não pede ao navegador para ligar as proteções que ele já tem.
+      Sozinho isso não é uma falha, mas facilita outros ataques.
+  dev:
+    en: >
+      Security headers tell browsers to block common attacks: a
+      Content-Security-Policy limits which scripts may run (reducing the damage
+      of XSS), X-Frame-Options stops other sites from framing yours to trick
+      clicks, and X-Content-Type-Options stops file-type confusion.
+    pt: >
+      Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
+      Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
+      de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
+      enganar cliques e o X-Content-Type-Options evita confusão de tipo de
+      arquivo.
+  audit:
+    en: >
+      Defense in depth: no Content-Security-Policy, X-Frame-Options (or
+      `frame-ancestors`) or X-Content-Type-Options configured where the host
+      reads headers (`next.config` `headers()`, `vercel.json`, `firebase.json`,
+      `netlify.toml`, `_headers`). Not exploitable alone; it raises the impact
+      of XSS and enables clickjacking. Lockpick reads those files plus
+      `middleware.*`, `server.*` and `nginx.conf`, and accepts `helmet()`;
+      headers set by a CDN or a proxy outside the project are not seen.
+    pt: >
+      Defesa em profundidade: sem Content-Security-Policy, X-Frame-Options
+      (ou `frame-ancestors`) nem X-Content-Type-Options onde a hospedagem lê
+      cabeçalhos (`headers()` do `next.config`, `vercel.json`, `firebase.json`,
+      `netlify.toml`, `_headers`). Não é explorável sozinho; aumenta o impacto
+      de um XSS e permite clickjacking. O Lockpick lê esses arquivos e também
+      `middleware.*`, `server.*` e `nginx.conf`, e aceita `helmet()`;
+      cabeçalhos definidos por CDN ou proxy fora do projeto não são vistos.
 attack:
   en: "Uses another weakness, such as an XSS or a page loaded inside an invisible frame on their site, and nothing in the browser stops it."
   pt: "Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no site dele, e nada no navegador impede."
@@ -39,11 +69,11 @@ detect:
   - kind: builtin
     name: security-headers
 tests:
-  vulnerable:
+  positive:
     - files:
         next.config.js: |
           module.exports = { reactStrictMode: true };
-  safe:
+  negative:
     - files:
         next.config.js: |
           module.exports = {

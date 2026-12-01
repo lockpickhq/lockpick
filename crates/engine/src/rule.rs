@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Declarative rules: the YAML schema and its compiled form.
 //!
-//! A rule is metadata (id, severity, explanations in two languages, how to
-//! fix) plus one or more detectors. Detectors are regexes, secret patterns,
-//! tree-sitter queries, or named built-in analyzers for things a single file
-//! can't tell (e.g. "this table never gets RLS in any migration").
+//! A rule is metadata (id, severity, classification, explanations at three
+//! levels in two languages, how to fix) plus one or more detectors.
+//! Detectors are regexes, secret patterns, tree-sitter queries, or named
+//! built-in analyzers for things a single file can't tell (e.g. "this table
+//! never gets RLS in any migration"). `rules/README.md` documents the format.
 
 use crate::i18n::L;
 use crate::lang::Grammar;
@@ -17,39 +18,170 @@ use std::collections::BTreeMap;
 use std::sync::OnceLock;
 use tree_sitter::Query;
 
+/// The only rule file format this engine reads.
+pub const RULE_FORMAT: u32 = 2;
+
+/// Score categories (ADR 0001, section 1.5), in report order.
+pub const CATEGORIES: &[&str] = &[
+    "data",
+    "secrets",
+    "auth",
+    "payments",
+    "dependencies",
+    "config",
+    "ai-cost",
+    "privacy",
+    "other",
+];
+
+/// Values accepted in a rule's `stack` list.
+pub const STACKS: &[&str] = &[
+    "any",
+    "nextjs",
+    "vite",
+    "react",
+    "nuxt",
+    "sveltekit",
+    "remix",
+    "tanstack-start",
+    "expo",
+    "node",
+    "deno",
+    "supabase",
+    "postgres",
+    "firebase",
+    "stripe",
+    "vercel",
+    "netlify",
+    "cloudflare",
+];
+
+/// A rule as written in `rules/*.yaml` (format 2).
 #[derive(Debug, Deserialize)]
 #[serde(deny_unknown_fields)]
+struct RuleFile {
+    format: u32,
+    id: String,
+    name: String,
+    severity: Severity,
+    category: String,
+    #[serde(default)]
+    confidence: Confidence,
+    stack: Vec<String>,
+    cwe: Vec<String>,
+    owasp: Vec<String>,
+    lgpd: bool,
+    title: L,
+    explain: Explain,
+    attack: L,
+    fix: L,
+    #[serde(default)]
+    references: Vec<String>,
+    #[serde(default)]
+    autofix: Option<String>,
+    detect: Vec<Detector>,
+    tests: RuleTests,
+}
+
+/// The same explanation written for three readers.
+#[derive(Clone, Debug, Default, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Explain {
+    /// For someone who does not code: what can happen, in everyday words.
+    pub plain: L,
+    /// For the developer: what the code does wrong and where.
+    pub dev: L,
+    /// For a security auditor: the weakness, its preconditions, and what
+    /// Lockpick does and does not check.
+    pub audit: L,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(from = "RuleFile")]
 pub struct Rule {
     pub id: String,
     pub name: String,
     pub severity: Severity,
+    /// Score category, one of [`CATEGORIES`].
     pub category: String,
-    #[serde(default)]
     pub confidence: Confidence,
+    /// Technologies the rule is about (`supabase`, `nextjs`, ... or `any`).
+    pub stack: Vec<String>,
+    /// CWE ids, e.g. `CWE-862`.
+    pub cwe: Vec<String>,
+    /// OWASP Top 10 (2021) or API Security Top 10 (2023) ids, e.g. `A01:2021`.
+    pub owasp: Vec<String>,
+    /// The finding can expose personal data (LGPD / GDPR breach territory).
+    pub lgpd: bool,
     pub title: L,
+    /// The developer-level explanation (same as `explanation.dev`), kept for
+    /// outputs written before the three levels existed.
     pub explain: L,
+    pub explanation: Explain,
     /// How an attacker would actually use it, in one or two sentences.
     pub attack: L,
     pub fix: L,
-    #[serde(default)]
     pub references: Vec<String>,
     /// Name of the automatic fixer that can patch this rule, if any.
-    #[serde(default)]
     pub autofix: Option<String>,
     pub detect: Vec<Detector>,
-    #[serde(default)]
     pub tests: RuleTests,
+    format: u32,
+}
+
+impl From<RuleFile> for Rule {
+    fn from(r: RuleFile) -> Self {
+        Rule {
+            id: r.id,
+            name: r.name,
+            severity: r.severity,
+            category: r.category,
+            confidence: r.confidence,
+            stack: r.stack,
+            cwe: r.cwe,
+            owasp: r.owasp,
+            lgpd: r.lgpd,
+            title: r.title,
+            explain: r.explain.dev.clone(),
+            explanation: r.explain,
+            attack: r.attack,
+            fix: r.fix,
+            references: r.references,
+            autofix: r.autofix,
+            detect: r.detect,
+            tests: r.tests,
+            format: r.format,
+        }
+    }
+}
+
+impl Rule {
+    /// Explanation for a reader: `plain`, `dev` or `audit`.
+    pub fn explain_for(&self, level: ExplainLevel) -> &L {
+        match level {
+            ExplainLevel::Plain => &self.explanation.plain,
+            ExplainLevel::Dev => &self.explanation.dev,
+            ExplainLevel::Audit => &self.explanation.audit,
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ExplainLevel {
+    Plain,
+    #[default]
+    Dev,
+    Audit,
 }
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct RuleTests {
     /// Every case here must produce at least one finding of this rule.
-    #[serde(default)]
-    pub vulnerable: Vec<TestCase>,
+    pub positive: Vec<TestCase>,
     /// No case here may produce a finding of this rule.
-    #[serde(default)]
-    pub safe: Vec<TestCase>,
+    pub negative: Vec<TestCase>,
 }
 
 /// A tiny project: one or more files written to a temp folder and scanned.
@@ -251,6 +383,10 @@ pub const BUILTINS: &[&str] = &[
     "public-dotfiles",
     "security-headers",
     "osv-dependencies",
+    "public-env-secret",
+    "supabase-edge-admin",
+    "supabase-verify-jwt-off",
+    "postgres-definer-search-path",
 ];
 
 impl CompiledRule {
@@ -259,16 +395,7 @@ impl CompiledRule {
         if !Regex::new(r"^LP-[A-Z]+-\d{3}$").unwrap().is_match(&id) {
             bail!("rule id {id:?} must look like LP-ABC-001");
         }
-        for (what, l) in [
-            ("title", &rule.title),
-            ("explain", &rule.explain),
-            ("attack", &rule.attack),
-            ("fix", &rule.fix),
-        ] {
-            if l.en.trim().is_empty() || l.pt.trim().is_empty() {
-                bail!("{id}: {what} needs both `en` and `pt`");
-            }
-        }
+        validate_metadata(&rule)?;
         let mut detectors = Vec::new();
         for d in &rule.detect {
             let cd = match d {
@@ -339,6 +466,79 @@ impl CompiledRule {
         }
         Ok(CompiledRule { rule, detectors })
     }
+}
+
+fn validate_metadata(rule: &Rule) -> Result<()> {
+    let id = &rule.id;
+    if rule.format != RULE_FORMAT {
+        bail!(
+            "{id}: rule format {} is not supported (this engine reads format {RULE_FORMAT})",
+            rule.format
+        );
+    }
+    if !Regex::new(r"^[a-z0-9]+(?:-[a-z0-9]+)*$")
+        .unwrap()
+        .is_match(&rule.name)
+    {
+        bail!("{id}: name {:?} must be kebab-case", rule.name);
+    }
+    if !CATEGORIES.contains(&rule.category.as_str()) {
+        bail!(
+            "{id}: unknown category {:?} (known: {})",
+            rule.category,
+            CATEGORIES.join(", ")
+        );
+    }
+    if rule.stack.is_empty() {
+        bail!("{id}: `stack` needs at least one entry (use `any` for every stack)");
+    }
+    for s in &rule.stack {
+        if !STACKS.contains(&s.as_str()) {
+            bail!("{id}: unknown stack {s:?} (known: {})", STACKS.join(", "));
+        }
+    }
+    if rule.cwe.is_empty() {
+        bail!("{id}: `cwe` needs at least one CWE id");
+    }
+    let cwe = Regex::new(r"^CWE-[1-9]\d{0,4}$").unwrap();
+    if let Some(bad) = rule.cwe.iter().find(|c| !cwe.is_match(c)) {
+        bail!("{id}: {bad:?} is not a CWE id like CWE-862");
+    }
+    if rule.owasp.is_empty() {
+        bail!("{id}: `owasp` needs at least one OWASP Top 10 id");
+    }
+    let owasp = Regex::new(r"^(?:A(?:0[1-9]|10):2021|API(?:[1-9]|10):2023)$").unwrap();
+    if let Some(bad) = rule.owasp.iter().find(|o| !owasp.is_match(o)) {
+        bail!("{id}: {bad:?} is not an OWASP id like A01:2021 or API1:2023");
+    }
+    let e = &rule.explanation;
+    for (what, l) in [
+        ("title", &rule.title),
+        ("explain.plain", &e.plain),
+        ("explain.dev", &e.dev),
+        ("explain.audit", &e.audit),
+        ("attack", &rule.attack),
+        ("fix", &rule.fix),
+    ] {
+        if l.en.trim().is_empty() || l.pt.trim().is_empty() {
+            bail!("{id}: {what} needs both `en` and `pt`");
+        }
+    }
+    if e.plain == e.dev || e.dev == e.audit || e.plain == e.audit {
+        bail!("{id}: the three explanation levels must be written for different readers");
+    }
+    if rule.tests.positive.is_empty() || rule.tests.negative.is_empty() {
+        bail!("{id}: needs at least one `tests.positive` and one `tests.negative` case");
+    }
+    for case in rule.tests.positive.iter().chain(&rule.tests.negative) {
+        if case.files.is_empty() {
+            bail!("{id}: every test case needs at least one file");
+        }
+    }
+    if let Some(r) = rule.references.iter().find(|r| !r.starts_with("https://")) {
+        bail!("{id}: reference {r:?} must be an https:// link");
+    }
+    Ok(())
 }
 
 pub struct RuleSet {

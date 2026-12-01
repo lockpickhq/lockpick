@@ -1,23 +1,59 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-API-001
 name: api-route-without-auth
 severity: high
-category: nextjs
+category: auth
+stack: [nextjs]
+cwe: [CWE-306, CWE-862]
+owasp: [A01:2021, A07:2021]
+lgpd: true
 confidence: medium
 title:
   en: API route touches data without checking who is calling
   pt: Rota de API mexe em dados sem conferir quem está chamando
 explain:
-  en: >
-    This API route reads or writes data (database, Supabase admin client,
-    Stripe...) but nothing in it checks that the caller is logged in. API
-    routes are public URLs: anyone can call them directly with curl, outside
-    your app's screens and buttons.
-  pt: >
-    Esta rota de API lê ou grava dados (banco, cliente admin do Supabase,
-    Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
-    são URLs públicas: qualquer pessoa as chama direto com curl, fora das
-    telas e botões do seu app.
+  plain:
+    en: >
+      An address of your app that reads or changes data answers anyone who
+      calls it, logged in or not. Your screens hide it, but anyone can find it
+      and use it directly.
+    pt: >
+      Um endereço do seu app que lê ou altera dados responde a qualquer
+      pessoa que chamar, logada ou não. As telas escondem esse endereço, mas
+      qualquer um pode achá-lo e usá-lo direto.
+  dev:
+    en: >
+      This API route reads or writes data (database, Supabase admin client,
+      Stripe...) but nothing in it checks that the caller is logged in. API
+      routes are public URLs: anyone can call them directly with curl, outside
+      your app's screens and buttons.
+    pt: >
+      Esta rota de API lê ou grava dados (banco, cliente admin do Supabase,
+      Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
+      são URLs públicas: qualquer pessoa as chama direto com curl, fora das
+      telas e botões do seu app.
+  audit:
+    en: >
+      Missing authentication on a Next.js route handler or `pages/api`
+      endpoint that reaches a data sink (database client, Supabase admin client,
+      Stripe). Exploitable by any unauthenticated client that knows the URL,
+      which the bundle discloses. Lockpick looks for a data sink and for the
+      absence of a session or credential check (`getUser`, `auth()`,
+      `getServerSession`, `currentUser`, a 401 response, an API key or cron
+      secret...) in the same file, and skips webhooks. It does not follow
+      helpers imported from other files and does not check object-level
+      authorization (BOLA) when a session lookup exists. Confidence: medium.
+    pt: >
+      Falta de autenticação num route handler do Next.js ou endpoint
+      `pages/api` que chega a um destino de dados (cliente de banco, cliente
+      admin do Supabase, Stripe). Explorável por qualquer cliente sem login que
+      conheça a URL, que o bundle revela. O Lockpick procura um destino de dados
+      e a ausência de checagem de sessão ou credencial (`getUser`, `auth()`,
+      `getServerSession`, `currentUser`, uma resposta 401, chave de API ou
+      segredo de cron...) no mesmo arquivo, e ignora webhooks. Não segue
+      helpers importados de outros arquivos e não confere autorização por
+      objeto (BOLA) quando há busca de sessão. Confiança: média.
 attack:
   en: "Opens DevTools, copies the route's URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people's data."
   pt: "Abre o DevTools, copia a URL da rota na aba Rede e a chama com curl, sem fazer login, trocando os ids na requisição para ler ou alterar dados de outras pessoas."
@@ -63,7 +99,7 @@ detect:
     pattern: 'export\s+default'
     once_per_file: true
 tests:
-  vulnerable:
+  positive:
     - name: app router
       files:
         app/api/admin/users/route.ts: |
@@ -80,7 +116,7 @@ tests:
             await prisma.user.delete({ where: { id: req.query.id } });
             res.json({ ok: true });
           }
-  safe:
+  negative:
     - name: checks the user
       files:
         app/api/orders/route.ts: |

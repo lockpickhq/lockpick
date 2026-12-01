@@ -31,13 +31,49 @@ secure, secrets printed unmasked in reports or logs.
   (`lockpick --version`).
 - **Do not open a public issue for security problems.**
 
+## Supported versions
+
+| Version | Security fixes |
+|---|---|
+| latest minor (0.2.x once out, today 0.1.x) | yes |
+| the minor before it | critical issues only, for 3 months after the new minor |
+| older | no: please update (`lockpick --version`) |
+
 ## Our timelines
 
-- Acknowledgement: within **3 business days**.
-- Initial assessment and severity (CVSS): within **10 business days**.
-- Fix: **critical within 30 days**; others within **90 days**.
+- Acknowledgement: within **2 business days**.
+- Initial assessment and severity (CVSS): within **5 business days**.
+- Fix or mitigation: **critical within 72 hours** of confirming it; **high
+  within 14 days**; others within **90 days**.
 - Coordinated disclosure: we publish an advisory (GitHub Security Advisory /
   CVE) together with the fix, crediting you if you wish.
+
+## How we tell you about a fix
+
+- A GitHub Security Advisory on `lockpickhq/lockpick` (watch the repository
+  with "Security alerts" on to get it by e-mail), which also reaches the
+  RustSec and GitHub advisory databases, so `cargo deny`, `cargo audit`,
+  Dependabot and Renovate warn you.
+- A **Security** section in `CHANGELOG.md` and in the release notes.
+
+## Verifying what you install
+
+Every release is built by `.github/workflows/release.yml` from a `v*` tag on
+`main`, after a manual approval, and ships with:
+
+- `SHA256SUMS`, signed with Sigstore keyless (`SHA256SUMS.sigstore.json`);
+  the installers check it;
+- SLSA build provenance for every file:
+  `gh attestation verify <file> --repo lockpickhq/lockpick`;
+- CycloneDX SBOMs (`lockpick-cli.cdx.json`, `lockpick-desktop.cdx.json`,
+  `lockpick-desktop-frontend.cdx.json`), attested against the files they
+  describe;
+- npm packages with npm provenance, published by trusted publishing (no
+  long-lived tokens).
+
+The Linux x86_64 CLI is reproducible: CI builds it twice, on different
+machines and folders, and the bytes must match. See
+[docs/RELEASING.md](docs/RELEASING.md#verifying-a-release) for the commands.
 
 ## Rules for researchers
 
@@ -86,12 +122,45 @@ que exigem dispositivo já comprometido.
 - Inclua descrição, passos para reproduzir, impacto e versão.
 - **Não abra issue pública para falhas de segurança.**
 
+## Versões com suporte
+
+| Versão | Correções de segurança |
+|---|---|
+| última minor (0.2.x quando sair, hoje 0.1.x) | sim |
+| a minor anterior | só falhas críticas, por 3 meses depois da nova minor |
+| mais antigas | não: atualize (`lockpick --version`) |
+
 ## Nossos prazos
-- Confirmação de recebimento: até **3 dias úteis**.
-- Avaliação inicial e severidade (CVSS): até **10 dias úteis**.
-- Correção: **críticas em até 30 dias**; demais em até **90 dias**.
+- Confirmação de recebimento: até **2 dias úteis**.
+- Avaliação inicial e severidade (CVSS): até **5 dias úteis**.
+- Correção ou mitigação: **críticas em até 72 horas** depois de confirmadas;
+  **altas em até 14 dias**; demais em até **90 dias**.
 - Divulgação coordenada: publicamos um aviso (GitHub Security Advisory / CVE)
   junto com a correção, com crédito a você, se quiser.
+
+## Como avisamos de uma correção
+- Um GitHub Security Advisory no `lockpickhq/lockpick` (acompanhe o
+  repositório com "Security alerts" ligado para receber por e-mail), que
+  também chega às bases RustSec e GitHub, então `cargo deny`, `cargo audit`,
+  Dependabot e Renovate avisam você.
+- Uma seção **Security** no `CHANGELOG.md` e nas notas da release.
+
+## Como conferir o que você instala
+Cada release é gerada pelo `.github/workflows/release.yml` a partir de uma
+tag `v*` na `main`, depois de uma aprovação manual, e traz:
+- `SHA256SUMS` assinado com Sigstore keyless (`SHA256SUMS.sigstore.json`),
+  que os instaladores conferem;
+- proveniência SLSA de cada arquivo:
+  `gh attestation verify <arquivo> --repo lockpickhq/lockpick`;
+- SBOMs CycloneDX (`lockpick-cli.cdx.json`, `lockpick-desktop.cdx.json`,
+  `lockpick-desktop-frontend.cdx.json`), atestados junto dos arquivos que
+  descrevem;
+- pacotes npm com proveniência, publicados por *trusted publishing* (sem
+  token de longa duração).
+
+A CLI Linux x86_64 é reproduzível: a CI compila duas vezes, em máquinas e
+pastas diferentes, e os bytes têm de ser iguais. Os comandos estão em
+[docs/RELEASING.md](docs/RELEASING.md#verifying-a-release).
 
 ## Regras para pesquisadores
 - Teste só com contas e projetos seus; não acesse, altere ou guarde dados de

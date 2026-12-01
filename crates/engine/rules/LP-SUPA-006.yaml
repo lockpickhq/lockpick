@@ -1,0 +1,176 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-SUPA-006
+name: supabase-edge-function-verify-jwt-off
+severity: high
+category: auth
+stack: [supabase, deno]
+cwe: [CWE-306, CWE-345]
+owasp: [A01:2021, A07:2021]
+lgpd: true
+title:
+  en: Edge Function deployed without JWT verification and without its own check
+  pt: Edge Function publicada sem verificação de JWT e sem checagem própria
+explain:
+  plain:
+    en: >
+      A piece of your app on Supabase was set to skip the login check, and
+      its code does not check anything else either. Anyone on the internet
+      can run it as many times as they want.
+    pt: >
+      Uma parte do seu app no Supabase foi configurada para pular a checagem
+      de login, e o código dela também não confere mais nada. Qualquer
+      pessoa na internet pode rodá-la quantas vezes quiser.
+  dev:
+    en: >
+      `verify_jwt = false` (in `supabase/config.toml`, or `--no-verify-jwt`
+      when deploying) turns off the gateway's JWT check for this function.
+      That is right for a webhook, but then the code must verify the
+      provider's signature (Stripe, Mercado Pago, Asaas, AppyPay...), and
+      for anything else it must check the user itself. This function does
+      neither, so any request reaches it, without even the anon key.
+    pt: >
+      `verify_jwt = false` (no `supabase/config.toml`, ou `--no-verify-jwt`
+      no deploy) desliga a checagem de JWT do gateway para esta função. Isso
+      é certo para um webhook, mas aí o código precisa conferir a
+      assinatura do provedor (Stripe, Mercado Pago, Asaas, AppyPay...), e em
+      qualquer outro caso precisa conferir o usuário ele mesmo. Esta função
+      não faz nenhum dos dois, então qualquer requisição chega nela, sem
+      nem a chave anon.
+  audit:
+    en: >
+      Missing authentication (CWE-306) or webhook origin verification
+      (CWE-345). Lockpick reads `[functions.<name>] verify_jwt = false` in
+      `supabase/config.toml` and `supabase functions deploy ...
+      --no-verify-jwt` in scripts (no name = every function), then looks at
+      that function's code and the `_shared` helpers it calls. It is
+      reported when that code has no user lookup (`auth.getUser`,
+      `auth.getClaims`, JWT verification), no signature check and no header
+      compared with a secret. Critical when the function also uses the
+      service_role key; medium when the function's code is not in the
+      scanned folder. Flags set in the dashboard or in CI outside the
+      project are not seen.
+    pt: >
+      Falta de autenticação (CWE-306) ou de verificação da origem do
+      webhook (CWE-345). O Lockpick lê `[functions.<nome>] verify_jwt =
+      false` no `supabase/config.toml` e `supabase functions deploy ...
+      --no-verify-jwt` em scripts (sem nome = todas as funções), e então
+      olha o código daquela função e os helpers de `_shared` que ela chama.
+      É apontada quando esse código não busca o usuário (`auth.getUser`,
+      `auth.getClaims`, verificação de JWT), não confere assinatura e não
+      compara um cabeçalho com um segredo. Crítica quando a função também
+      usa a chave service_role; média quando o código da função não está
+      na pasta varrida. Opções definidas no painel ou numa CI fora do
+      projeto não são vistas.
+attack:
+  en: "Finds the function's URL in your site or by guessing its name, then calls it directly with curl, with no key at all, as often as they like (fake payments, spam, data changes)."
+  pt: "Acha a URL da função no seu site ou chutando o nome e a chama direto com curl, sem chave nenhuma, quantas vezes quiser (pagamentos falsos, spam, alteração de dados)."
+fix:
+  en: >
+    If it is a webhook, verify the provider's signature on the raw body
+    before doing anything (for Stripe, `stripe.webhooks.constructEventAsync`;
+    for others, an HMAC of the body with the webhook secret compared with
+    `timingSafeEqual`) and return 401 when it fails. If it is not a
+    webhook, remove `verify_jwt = false` and check the user at the top of
+    the handler with `supabase.auth.getUser()`.
+  pt: >
+    Se for um webhook, confira a assinatura do provedor no corpo bruto
+    antes de qualquer coisa (na Stripe, `stripe.webhooks.constructEventAsync`;
+    nos outros, um HMAC do corpo com o segredo do webhook comparado com
+    `timingSafeEqual`) e devolva 401 quando falhar. Se não for webhook,
+    tire o `verify_jwt = false` e confira o usuário no começo do handler
+    com `supabase.auth.getUser()`.
+references:
+  - https://supabase.com/docs/guides/functions/function-configuration
+  - https://supabase.com/docs/guides/functions/auth
+detect:
+  - kind: builtin
+    name: supabase-verify-jwt-off
+tests:
+  positive:
+    - name: payment webhook without a signature (audit R3)
+      files:
+        supabase/config.toml: |
+          project_id = "demo"
+
+          [functions.appypay-webhook]
+          verify_jwt = false
+        supabase/functions/appypay-webhook/index.ts: |
+          const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+          Deno.serve(async (req) => {
+            const body = await req.json();
+            if (body.status === "PAID") await admin.from("orders").update({ paid: true }).eq("id", body.reference);
+            return new Response("ok");
+          });
+    - name: deploy script with --no-verify-jwt
+      files:
+        package.json: |
+          { "scripts": { "deploy:fn": "supabase functions deploy send-email --no-verify-jwt" } }
+        supabase/functions/send-email/index.ts: |
+          Deno.serve(async (req) => {
+            const { to, html } = await req.json();
+            await fetch("https://api.resend.com/emails", { method: "POST", body: JSON.stringify({ to, html }) });
+            return new Response("sent");
+          });
+    - name: code not in this folder
+      files:
+        supabase/config.toml: |
+          [functions."legacy-hook"]
+          verify_jwt = false
+  negative:
+    - name: Stripe webhook that verifies the signature
+      files:
+        supabase/config.toml: |
+          [functions.stripe-webhook]
+          verify_jwt = false
+        supabase/functions/stripe-webhook/index.ts: |
+          import Stripe from "npm:stripe@14";
+          const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!);
+          Deno.serve(async (req) => {
+            const event = await stripe.webhooks.constructEventAsync(await req.text(), req.headers.get("stripe-signature")!, Deno.env.get("STRIPE_WEBHOOK_SECRET")!);
+            return new Response(event.id);
+          });
+    - name: HMAC signature check (Mercado Pago style)
+      files:
+        supabase/config.toml: |
+          [functions.mp-webhook]
+          verify_jwt = false
+        supabase/functions/mp-webhook/index.ts: |
+          import { createHmac, timingSafeEqual } from "node:crypto";
+          Deno.serve(async (req) => {
+            const body = await req.text();
+            const expected = createHmac("sha256", Deno.env.get("MP_WEBHOOK_SECRET")!).update(body).digest("hex");
+            const got = req.headers.get("x-signature") ?? "";
+            if (!timingSafeEqual(new TextEncoder().encode(expected), new TextEncoder().encode(got))) return new Response("bad", { status: 401 });
+            return new Response("ok");
+          });
+    - name: checks the user itself
+      files:
+        supabase/config.toml: |
+          [functions.profile]
+          verify_jwt = false
+        supabase/functions/profile/index.ts: |
+          Deno.serve(async (req) => {
+            const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+              global: { headers: { Authorization: req.headers.get("Authorization")! } },
+            });
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("unauthorized", { status: 401 });
+            return Response.json(user);
+          });
+    - name: JWT verification left on
+      files:
+        supabase/config.toml: |
+          [functions.hello]
+          verify_jwt = true
+
+          [auth]
+          enable_signup = false
+        supabase/functions/hello/index.ts: |
+          Deno.serve(() => new Response("hi"));
+    - name: deploy without --no-verify-jwt
+      files:
+        package.json: |
+          { "scripts": { "deploy:fn": "supabase functions deploy hello --project-ref abcdefghijklmnop" } }
+        supabase/functions/hello/index.ts: |
+          Deno.serve(() => new Response("hi"));

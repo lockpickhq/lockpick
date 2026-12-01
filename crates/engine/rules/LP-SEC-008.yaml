@@ -1,21 +1,51 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-008
 name: hardcoded-jwt-secret
 severity: high
 category: secrets
+stack: [any]
+cwe: [CWE-798, CWE-321]
+owasp: [A02:2021, A07:2021]
+lgpd: false
 confidence: medium
 title:
   en: JWT / session secret written in the code
   pt: Segredo de JWT / sessão escrito no código
 explain:
-  en: >
-    This secret signs your login tokens or session cookies. Anyone who reads
-    it (in git, in a leaked zip, in a screenshot) can sign their own token
-    and log in as any user, including admins.
-  pt: >
-    Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê
-    (no git, num zip vazado, num print) consegue assinar o próprio token e
-    entrar como qualquer usuário, inclusive administradores.
+  plain:
+    en: >
+      The secret that protects your users' logins is written in the code.
+      Whoever reads it can log in as any user, including you.
+    pt: >
+      O segredo que protege o login dos seus usuários está escrito no código.
+      Quem o ler consegue entrar como qualquer usuário, inclusive você.
+  dev:
+    en: >
+      This secret signs your login tokens or session cookies. Anyone who reads
+      it (in git, in a leaked zip, in a screenshot) can sign their own token
+      and log in as any user, including admins.
+    pt: >
+      Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê
+      (no git, num zip vazado, num print) consegue assinar o próprio token e
+      entrar como qualquer usuário, inclusive administradores.
+  audit:
+    en: >
+      Hard-coded cryptographic key (CWE-321): a string literal is the secret
+      argument of `jwt.sign`/`jwt.verify`, or is assigned to a name such as
+      `JWT_SECRET`, `NEXTAUTH_SECRET`, `AUTH_SECRET`, `SESSION_SECRET` or
+      `COOKIE_SECRET`. Anyone with read access to the source can forge tokens.
+      Lockpick uses a tree-sitter query on the call arguments and a pattern on
+      the assignments; secrets built at run time, or passed to other libraries
+      (`jose`), are not followed. Confidence: medium.
+    pt: >
+      Chave criptográfica no código (CWE-321): uma string literal é o
+      argumento de segredo de `jwt.sign`/`jwt.verify`, ou é atribuída a um nome
+      como `JWT_SECRET`, `NEXTAUTH_SECRET`, `AUTH_SECRET`, `SESSION_SECRET` ou
+      `COOKIE_SECRET`. Quem lê o código forja tokens. O Lockpick usa uma
+      consulta tree-sitter nos argumentos da chamada e um padrão nas
+      atribuições; segredos montados em tempo de execução, ou passados a outras
+      bibliotecas (`jose`), não são seguidos. Confiança: média.
 attack:
   en: "Uses the secret to sign their own session token saying \"I am the admin\", and your server trusts it."
   pt: "Usa o segredo para assinar um token de sessão próprio dizendo \"sou o admin\", e o seu servidor confia."
@@ -49,7 +79,7 @@ detect:
     pattern: '(?i)\b(?:jwt_secret|jwt_key|nextauth_secret|auth_secret|session_secret|cookie_secret|secret_key)\b\s*[:=]\s*["''][^"''\s]{8,}["'']'
     mask: true
 tests:
-  vulnerable:
+  positive:
     - files:
         lib/auth.ts: |
           import jwt from "jsonwebtoken";
@@ -57,7 +87,7 @@ tests:
     - files:
         server/config.js: |
           const JWT_SECRET = "s3cr3t-signing-k3y-2024";
-  safe:
+  negative:
     - files:
         lib/auth.ts: |
           export const sign = (id: string) => jwt.sign({ id }, process.env.JWT_SECRET!);

@@ -1,0 +1,106 @@
+# Builds the Linux CLI (x86_64 musl, the one the installers and npm ship most)
+# twice: on two different runner images, in two different checkout folders.
+# The two binaries must be byte for byte the same (S9). If they differ, the
+# build depends on something other than the source and the toolchain (a path,
+# the clock, the machine), and a release built from the tag could not be
+# checked by anyone else.
+#
+# macOS and Windows are best effort and not checked here; see
+# docs/RELEASING.md.
+name: Reproducible build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/reproducible.yml
+      - packaging/build-cli.sh
+      - packaging/ci/**
+      - rust-toolchain.toml
+      - Cargo.toml
+      - Cargo.lock
+      - crates/**
+  schedule:
+    - cron: "17 6 * * 1" # weekly, Monday morning (UTC)
+  workflow_dispatch:
+
+permissions: {}
+
+# A new push to the same pull request cancels the run it replaces.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  TARGET: x86_64-unknown-linux-musl
+
+jobs:
+  build:
+    name: build (${{ matrix.name }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: a, os: ubuntu-24.04, path: a }
+          - { name: b, os: ubuntu-22.04, path: some/other/folder/b }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: ${{ matrix.path }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: ${{ matrix.path }}
+      - name: Rust (version from rust-toolchain.toml)
+        run: |
+          rustup toolchain install
+          rustup target add "$TARGET"
+      - name: Install zig and cargo-zigbuild
+        run: |
+          pip install --require-hashes -r packaging/ci/zig-requirements.txt
+          cargo install --locked cargo-zigbuild@0.24.1
+      - name: Build
+        run: sh packaging/build-cli.sh "$TARGET" zig
+      - name: Hash
+        env:
+          NAME: ${{ matrix.name }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/out"
+          cp "target/$TARGET/release/lockpick" "$RUNNER_TEMP/out/lockpick-$NAME"
+          (cd "$RUNNER_TEMP/out" && sha256sum "lockpick-$NAME" | tee "lockpick-$NAME.sha256")
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: repro-${{ matrix.name }}
+          path: ${{ runner.temp }}/out/*
+          retention-days: 7
+          if-no-files-found: error
+
+  compare:
+    name: same bytes on both runners
+    needs: build
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: repro-*
+          path: out
+          merge-multiple: true
+      - name: Compare
+        working-directory: out
+        run: |
+          a="$(cut -d' ' -f1 lockpick-a.sha256)"
+          b="$(cut -d' ' -f1 lockpick-b.sha256)"
+          echo "a: $a"
+          echo "b: $b"
+          if [ "$a" != "$b" ]; then
+            echo "::error::the two builds differ; first differing bytes:"
+            cmp -l lockpick-a lockpick-b | head -20 || true
+            exit 1
+          fi
+          echo "reproducible: $a" >> "$GITHUB_STEP_SUMMARY"
