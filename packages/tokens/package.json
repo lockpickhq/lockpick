@@ -1,0 +1,24 @@
+{
+  "name": "@lockpick/tokens",
+  "version": "0.2.0",
+  "private": true,
+  "description": "Lockpick design tokens: one source for the site and the desktop app.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    "./tokens.css": "./dist/tokens.css",
+    ".": {
+      "types": "./dist/tokens.d.ts",
+      "default": "./dist/tokens.js"
+    }
+  },
+  "files": ["dist", "tokens.json"],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node scripts/build.mjs --check",
+    "test": "node --test test/tokens.test.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

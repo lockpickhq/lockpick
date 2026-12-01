@@ -3,6 +3,7 @@
   import { api, onFolderDrop } from "./lib/api";
   import { app, t, fail, refreshProjects, startScan, openProject, type Screen } from "./lib/state.svelte";
   import Logo from "./components/Logo.svelte";
+  import { Icon, type IconName } from "./components/icons";
   import Home from "./components/Home.svelte";
   import Scanning from "./components/Scanning.svelte";
   import ReportView from "./components/Report.svelte";
@@ -45,10 +46,10 @@
     return () => off();
   });
 
-  const nav: { id: Screen; key: "nav.home" | "nav.report" | "nav.history" | "nav.settings"; needs?: boolean }[] = [
-    { id: "home", key: "nav.home" },
-    { id: "report", key: "nav.report", needs: true },
-    { id: "history", key: "nav.history", needs: true },
+  const nav: { id: Screen; key: "nav.home" | "nav.report" | "nav.history" | "nav.settings"; icon: IconName; needs?: boolean }[] = [
+    { id: "home", key: "nav.home", icon: "home" },
+    { id: "report", key: "nav.report", icon: "report", needs: true },
+    { id: "history", key: "nav.history", icon: "history", needs: true },
   ];
 
   function go(s: Screen) {
@@ -75,9 +76,7 @@
           aria-current={app.screen === n.id ? "page" : undefined}
           onclick={() => go(n.id)}
         >
-          <span class="ico" aria-hidden="true">
-            {#if n.id === "home"}~{:else if n.id === "report"}§{:else}↺{/if}
-          </span>
+          <span class="ico"><Icon name={n.icon} /></span>
           {t(n.key)}
         </button>
       {/each}
@@ -107,7 +106,7 @@
     </div>
 
     <button class="nav-i settings" class:on={app.screen === "settings"} onclick={() => go("settings")}>
-      <span class="ico" aria-hidden="true">⚙</span>{t("nav.settings")}
+      <span class="ico"><Icon name="settings" /></span>{t("nav.settings")}
     </button>
   </aside>
 
@@ -180,7 +179,8 @@
   .nav-i:hover:not(:disabled) { color: var(--fg); background: var(--bg-2); }
   .nav-i:disabled { opacity: 0.4; }
   .nav-i.on { color: var(--fg); background: var(--bg-2); border-left-color: var(--fg); }
-  .ico { width: 14px; font: 400 13px/1 var(--mono); color: var(--fg-3); text-align: center; }
+  .ico { display: inline-flex; color: var(--fg-3); }
+  .nav-i:hover:not(:disabled) .ico, .nav-i.on .ico { color: var(--fg); }
   .projects { padding: 16px 8px 8px; border-top: 1px solid var(--line); flex: 1; min-height: 0; overflow: auto; }
   .projects .eyebrow { padding: 0 10px 10px; }
   .empty { padding: 0 10px; color: var(--fg-3); font-size: 12.5px; }
