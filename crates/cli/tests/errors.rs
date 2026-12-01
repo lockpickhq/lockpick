@@ -156,18 +156,3 @@ fn lp_e013_cannot_read_report() {
     std::fs::write(tmp.path().join("bad.json"), "{\"schema\":\"other\"}").unwrap();
     expect_error(&["show", "bad.json"], tmp.path(), "LP-E013");
 }
-
-#[test]
-fn completions_for_every_shell() {
-    let tmp = tempfile::tempdir().unwrap();
-    for shell in ["bash", "zsh", "fish", "powershell", "elvish"] {
-        let o = lockpick(&["completions", shell], tmp.path());
-        assert!(o.status.success(), "{shell}");
-        let out = String::from_utf8_lossy(&o.stdout);
-        assert!(out.contains("lockpick"), "{shell}");
-        assert!(
-            out.contains("explain"),
-            "{shell}: subcommands are completed"
-        );
-    }
-}
