@@ -22,6 +22,7 @@ pub mod model;
 pub mod output;
 pub mod project;
 pub mod rule;
+mod rule_spec;
 pub mod safe_fs;
 pub mod scan;
 pub mod secrets;

@@ -1,0 +1,21 @@
+[package]
+name = "lockpick-report-schema"
+description = "The Lockpick report format (lockpick.report.v1): types and JSON Schema"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+homepage = "https://getlockpick.com"
+keywords = ["security", "report", "schema", "lockpick"]
+include = ["src/**", "schema/**", "Cargo.toml"]
+
+# Only serde: the cloud, the GitHub Action and the report renderer read a
+# report without pulling in the engine (ADR 0001, 1.1).
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+schemars = "1"
+serde_json = "1"
