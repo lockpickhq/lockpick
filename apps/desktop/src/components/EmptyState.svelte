@@ -1,9 +1,9 @@
 <script lang="ts">
-  // The visual reference for D7 (empty, error and edge states): one mark, one line of
-  // code-like context, a title that says what happened, a sentence that says what to
-  // do, and at most two actions. Desktop-UI lifts this into components/ in phase 2.
+  // Empty, error and edge states (D7): one mark, one line of code-like context, a
+  // title that says what happened, a sentence that says what to do, and at most two
+  // actions. Drawn first in the state catalog (phase 1), used by every screen now.
   import type { Snippet } from "svelte";
-  import { Icon, type IconName } from "../../components/icons";
+  import { Icon, type IconName } from "./icons";
 
   let {
     icon,
@@ -13,6 +13,7 @@
     body,
     detail,
     actions,
+    live = false,
   }: {
     icon: IconName;
     tone?: "neutral" | "warn" | "error" | "ok";
@@ -21,13 +22,16 @@
     body: string;
     detail?: string;
     actions?: Snippet;
+    /** Announce it when it appears (an error that replaces a running scan). */
+    live?: boolean;
   } = $props();
+  const id = $props.id();
 </script>
 
-<section class="panel tone-{tone}" aria-labelledby="sp-title">
+<section class="panel tone-{tone} enter" aria-labelledby="{id}-t" role={live ? (tone === "error" ? "alert" : "status") : undefined}>
   <span class="mark"><Icon name={icon} size={20} /></span>
   <p class="eyebrow">{code}</p>
-  <h2 id="sp-title">{title}</h2>
+  <h2 id="{id}-t">{title}</h2>
   <p class="body">{body}</p>
   {#if detail}<p class="detail mono sel">{detail}</p>{/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
@@ -50,7 +54,7 @@
   .detail {
     margin-top: var(--space-4); padding: var(--space-2) var(--space-3); width: 100%;
     font-size: var(--text-sm); color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line);
-    word-break: break-all;
+    word-break: break-all; white-space: pre-wrap;
   }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
 </style>

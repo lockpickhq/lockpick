@@ -4,6 +4,28 @@
 export type Sev = "critical" | "high" | "medium" | "low" | "info";
 export const SEVERITIES: Sev[] = ["critical", "high", "medium", "low", "info"];
 
+/** Score categories (ADR 0001, 1.5), in report order. */
+export type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "config" | "ai-cost" | "privacy" | "other";
+
+export interface CategoryScore {
+  id: CategoryId;
+  score: number;
+  /** The same score in tenths (0-1000): moves even when `score` does not. */
+  tenths: number;
+  grade: string;
+  findings: number;
+  worst: Sev | null;
+}
+
+/** Report::scorecard. `overall` is null for a folder that is not a project. */
+export interface Scorecard {
+  overall: number | null;
+  grade: string | null;
+  categories: CategoryScore[];
+}
+
+export type SkipReason = "too-large" | "not-utf8-name" | "unreadable" | "path-too-long" | "walk-error" | "other";
+
 export interface L {
   en: string;
   pt: string;
@@ -20,7 +42,10 @@ export interface Finding {
   rule_id: string;
   severity: Sev;
   confidence: "low" | "medium" | "high";
+  /** Score category id (older reports: the rule's stack name; see score.ts). */
   category: string;
+  /** Stacks the rule targets (`supabase`, `nextjs`, ...), when the Rust side sends them. */
+  stack?: string[];
   title: L;
   message: L | null;
   file: string;
@@ -29,6 +54,10 @@ export interface Finding {
   snippet: SnippetLine[];
   evidence: L | null;
   explain: L;
+  /** The rule's explanation at each level (rules v2): plain words, for developers, for an audit. */
+  levels?: { plain: L; dev: L; audit: L };
+  cwe?: string[];
+  owasp?: string[];
   attack: L;
   fix: L;
   client_exposed: boolean;
@@ -36,7 +65,8 @@ export interface Finding {
   references: string[];
 }
 
-export type ScanKind = "scan" | "fix" | "undo";
+/** "watch": a re-scan by the folder watch (D19, docs/adr/0002 3.7). */
+export type ScanKind = "scan" | "fix" | "undo" | "watch";
 
 export interface Report {
   scan_id: string;
@@ -54,12 +84,27 @@ export interface Report {
   stats: { sql_files: number; tables: number; packages: number; secret_rules: number; code_rules: number };
   findings: Finding[];
   engine_version: string;
+  /** Additive in v0.2 (docs/adr/0002-ipc-desktop-v02.md 3.1): absent in reports saved by v0.1. */
+  status?: "ok" | "empty";
+  scorecard?: Scorecard;
+  skipped?: { path: string; reason: SkipReason | string }[];
 }
 
 export interface FolderInfo {
   path: string;
   name: string;
   project_id: string;
+  /** The bundled example project (D1), copied to a temporary folder. */
+  example?: boolean;
+  /** Fix transactions interrupted in this project (crash); tx_recover undoes them. */
+  pending_tx?: string[];
+}
+
+export interface Recovered {
+  tx_id: string;
+  restored: string[];
+  /** Files edited since: left alone, for the user to check. */
+  conflicts: string[];
 }
 
 export interface ProjectEntry {
@@ -84,6 +129,8 @@ export interface ScanSummary {
   open: number;
   critical: number;
   high: number;
+  /** Score per category at this scan (D6), when the Rust side records it. */
+  categories?: { id: CategoryId; score: number; tenths: number }[];
 }
 
 /** Real steps of an engine scan (lockpick_engine::Progress). */
@@ -116,6 +163,8 @@ export interface FixPreview {
   checks: RuleCheck[];
   targeted: number;
   closes: number;
+  /** Two rules on the same lines (docs/adr/0002 3.2): fix_apply refuses until resolved. */
+  conflicts?: { file: string; rules: string[] }[];
 }
 
 export interface FixResult {
@@ -141,9 +190,31 @@ export interface AppInfo {
   engine: string;
   rules: number;
   advisories: number;
+  startup_ms?: number;
 }
+
+/** docs/adr/0002 section 2. Unknown or missing: treat as "other". */
+export type ErrorCode =
+  | "cancelled"
+  | "not-found"
+  | "not-a-folder"
+  | "permission"
+  | "not-authorized"
+  | "not-project"
+  | "not-utf8"
+  | "too-many-files"
+  | "stale-plan"
+  | "conflict"
+  | "edited-since"
+  | "pending-tx"
+  | "no-autofix"
+  | "network-off"
+  | "keychain"
+  | "other";
 
 export interface AppError {
   en: string;
   pt: string;
+  /** Lets a screen pick its own text and action (D7). */
+  code?: ErrorCode | string;
 }

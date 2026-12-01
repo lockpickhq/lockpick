@@ -2,11 +2,13 @@
 // App state: one object, read by every screen.
 
 import { api, asError } from "./api";
-import { systemLang, translate, type Key, type Lang } from "./i18n";
+import { noFilters, type Filters } from "./groups";
+import { systemLang, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import type { AppError, AppInfo, Finding, FixResult, FolderInfo, ProjectEntry, Progress, Report } from "./types";
 
-export type Screen = "home" | "scanning" | "report" | "history" | "settings";
+export type Screen = "home" | "scanning" | "report" | "history" | "compare" | "settings";
 export type Theme = "system" | "dark" | "light";
+export type Density = "comfortable" | "compact";
 
 function stored<T extends string>(key: string, fallback: T, allowed: readonly T[]): T {
   try {
@@ -25,6 +27,13 @@ function save(key: string, v: string) {
   }
 }
 
+/** Zoom steps for Ctrl +/- (D8), like a browser's. */
+export const ZOOMS = ["0.8", "0.9", "1", "1.1", "1.25", "1.5"] as const;
+export type Zoom = (typeof ZOOMS)[number];
+
+/** Above this many files the scan screen warns that it will take a while (D7). */
+export const HUGE_PROJECT = 20_000;
+
 export interface ScanRun {
   folder: FolderInfo;
   files: number | null;
@@ -34,6 +43,8 @@ export interface ScanRun {
   analyzersTotal: number;
   stage: Progress["stage"];
   error: AppError | null;
+  /** The user asked to stop; waiting for the engine to let go. */
+  cancelling: boolean;
 }
 
 /** A fix applied in this session, to mark findings "fixed and verified". */
@@ -46,24 +57,48 @@ export interface Resolved {
 export const app = $state({
   lang: stored<Lang>("lp.lang", systemLang(), ["pt", "en"]),
   theme: stored<Theme>("lp.theme", "system", ["system", "dark", "light"]),
+  density: stored<Density>("lp.density", "comfortable", ["comfortable", "compact"]),
+  zoom: stored<Zoom>("lp.zoom", "1", ZOOMS),
+  /** The example tour (D1) was finished or dismissed once. */
+  toured: stored<"0" | "1">("lp.toured", "0", ["0", "1"]) === "1",
   screen: "home" as Screen,
   folder: null as FolderInfo | null,
   report: null as Report | null,
+  /** The scan before the one shown, of the same project: deltas (D3) and "new" (D2). */
+  baseline: null as Report | null,
   /** The report shown is an older saved scan, not the latest. */
   historic: false,
   /** Facts of the fix a loaded scan came from. */
   fixInfo: null as { rule_id: string; verified: number; backup_id: string | null; undone: boolean } | null,
   resolved: [] as Resolved[],
+  /** Selected group (rule id) and place (fingerprint) in the report. */
   selected: null as string | null,
+  place: null as string | null,
+  filters: noFilters() as Filters,
+  /** Narrow window (D10): the detail is a sliding panel, open or not. */
+  detailOpen: false,
+  /** Two saved scans to compare (D5), older first. */
+  compare: null as { a: string; b: string } | null,
   projects: [] as ProjectEntry[],
   run: null as ScanRun | null,
   info: null as AppInfo | null,
   error: null as AppError | null,
   toast: null as string | null,
+  /** Overlays (D8). */
+  palette: false,
+  shortcuts: false,
+  /** Ask the report to open the fix dialog for the selected group (palette, F key). */
+  fixRequest: 0,
+  /** Ask the report to focus its search field (the / key). */
+  searchRequest: 0,
+  /** Explanation level shown in the detail (E key): what, then how an attacker uses it, then the fix. */
+  explain: 0,
+  /** Step of the example tour (D1), or null when it is not running. */
+  tour: null as null | 0 | 1 | 2,
 });
 
-export function t(key: Key, vars?: Record<string, string | number>): string {
-  return translate(app.lang, key, vars);
+export function t<K extends Key>(key: K, ...vars: ArgsOf<K>): string {
+  return translate(app.lang, key, ...vars);
 }
 
 export function setLang(l: Lang) {
@@ -74,6 +109,29 @@ export function setLang(l: Lang) {
 export function setTheme(th: Theme) {
   app.theme = th;
   save("lp.theme", th);
+}
+
+export function setDensity(d: Density) {
+  app.density = d;
+  save("lp.density", d);
+}
+
+export function setZoom(z: Zoom) {
+  app.zoom = z;
+  save("lp.zoom", z);
+}
+
+/** One step bigger (+1) or smaller (-1), or back to 100 % (0). */
+export function stepZoom(dir: -1 | 0 | 1) {
+  if (dir === 0) return setZoom("1");
+  const i = ZOOMS.indexOf(app.zoom);
+  setZoom(ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, i + dir))]);
+}
+
+export function endTour() {
+  app.tour = null;
+  app.toured = true;
+  save("lp.toured", "1");
 }
 
 export function fail(e: unknown) {
@@ -95,11 +153,19 @@ export async function refreshProjects() {
   }
 }
 
+/** True while a scan runs: navigation and drops wait for it. */
+export function scanning(): boolean {
+  return app.screen === "scanning" && !!app.run && !app.run.error;
+}
+
 export async function startScan(folder: FolderInfo) {
-  if (app.run && !app.run.error && app.screen === "scanning") return;
+  if (scanning()) return;
   const sameProject = app.folder?.project_id === folder.project_id;
   app.folder = folder;
-  if (!sameProject) app.resolved = [];
+  if (!sameProject) {
+    app.resolved = [];
+    app.filters = noFilters();
+  }
   app.run = {
     folder,
     files: null,
@@ -109,6 +175,7 @@ export async function startScan(folder: FolderInfo) {
     analyzersTotal: 0,
     stage: "reading",
     error: null,
+    cancelling: false,
   };
   app.screen = "scanning";
   const run = app.run;
@@ -131,19 +198,73 @@ export async function startScan(folder: FolderInfo) {
     await refreshProjects();
   } catch (e) {
     run.error = asError(e);
+    run.cancelling = false;
+  }
+}
+
+/** Stops the scan in progress (D7). Older backends have no cancel: say so. */
+export async function cancelScan() {
+  const run = app.run;
+  if (!run || run.error || run.cancelling) return;
+  run.cancelling = true;
+  try {
+    await api.cancelScan();
+  } catch (e) {
+    run.cancelling = false;
+    fail(e);
+  }
+}
+
+/** The bundled example project (D1): copied to a temporary folder by Rust, then scanned. */
+export async function openExample() {
+  if (scanning()) return;
+  try {
+    const folder = await api.openExample();
+    if (!app.toured) app.tour = 0;
+    await startScan({ ...folder, example: true });
+  } catch (e) {
+    fail(e);
   }
 }
 
 export function showReport(report: Report, opts: { historic?: boolean } = {}) {
+  const previous = app.report;
   app.report = report;
   app.historic = opts.historic ?? false;
   if (!opts.historic) app.fixInfo = null;
   const still = new Set(report.findings.map((f) => f.fingerprint));
   app.resolved = app.resolved.filter((r) => !still.has(r.finding.fingerprint));
-  if (!app.selected || !report.findings.some((f) => f.fingerprint === app.selected)) {
-    app.selected = report.findings[0]?.fingerprint ?? null;
+  if (!app.selected || !report.findings.some((f) => f.rule_id === app.selected)) {
+    app.selected = report.findings[0]?.rule_id ?? null;
   }
+  keepPlace(report);
   app.screen = "report";
+  setBaseline(report, previous);
+}
+
+/**
+ * The scan right before `report` in its project's history. The one on screen a
+ * moment ago when it is that scan (no disk read), else read from the history.
+ */
+function setBaseline(report: Report, previous: Report | null) {
+  if (previous && previous.project_id === report.project_id && previous.scanned_at < report.scanned_at) {
+    app.baseline = previous;
+    return;
+  }
+  app.baseline = null;
+  const pid = report.project_id;
+  api
+    .history(pid)
+    .then(async (h) => {
+      const i = h.findIndex((s) => s.id === report.scan_id);
+      const before = i >= 0 ? h[i + 1] : undefined;
+      if (!before) return;
+      const loaded = await api.load(pid, before.id);
+      if (app.report?.scan_id === report.scan_id) app.baseline = loaded.report;
+    })
+    .catch(() => {
+      /* no deltas then; the report itself is fine */
+    });
 }
 
 export function applyFixResult(before: Finding[], res: FixResult) {
@@ -153,29 +274,54 @@ export function applyFixResult(before: Finding[], res: FixResult) {
     ...app.resolved.filter((r) => !verified.has(r.finding.fingerprint)),
     ...gone.map((finding) => ({ finding, rule_id: res.rule_id, backup_id: res.backup_id })),
   ];
+  app.baseline = app.report;
   app.report = res.report;
   app.historic = false;
   app.fixInfo = null;
-  const first = res.report.findings[0]?.fingerprint ?? null;
-  if (!res.report.findings.some((f) => f.fingerprint === app.selected)) {
-    app.selected = gone[0]?.fingerprint ?? first;
+  if (!res.report.findings.some((f) => f.rule_id === app.selected)) {
+    app.selected = gone[0] ? gone[0].rule_id : (res.report.findings[0]?.rule_id ?? null);
+    app.place = gone[0]?.fingerprint ?? null;
   }
+  keepPlace(res.report);
+}
+
+/** The place shown stays if it still exists (or was just fixed), else the group's first. */
+function keepPlace(report: Report) {
+  const alive = (fp: string | null) =>
+    !!fp && (report.findings.some((f) => f.fingerprint === fp) || app.resolved.some((r) => r.finding.fingerprint === fp));
+  if (!alive(app.place)) app.place = report.findings.find((f) => f.rule_id === app.selected)?.fingerprint ?? null;
 }
 
 export function afterUndo(report: Report, backupId: string) {
   app.resolved = app.resolved.filter((r) => r.backup_id !== backupId);
+  app.baseline = app.report;
   app.report = report;
   app.historic = false;
   app.fixInfo = null;
+  keepPlace(report);
 }
 
 export async function openProject(p: ProjectEntry) {
   try {
     const loaded = await api.load(p.id, p.last_scan_id);
+    if (app.folder?.project_id !== p.id) {
+      app.resolved = [];
+      app.filters = noFilters();
+    }
     app.folder = { path: p.path, name: p.name, project_id: p.id };
-    app.resolved = [];
     showReport(loaded.report);
   } catch (e) {
     fail(e);
   }
+}
+
+export async function rescan() {
+  if (app.folder) await startScan(app.folder);
+}
+
+/** Navigation that respects a running scan. */
+export function go(s: Screen) {
+  if (scanning()) return;
+  if ((s === "report" && !app.report) || ((s === "history" || s === "compare") && !app.folder)) return;
+  app.screen = s;
 }

@@ -3,7 +3,8 @@
   import { onMount } from "svelte";
   import Logo from "../../components/Logo.svelte";
   import { Icon, iconNames } from "../../components/icons";
-  import StatePanel from "./StatePanel.svelte";
+  import StatePanel from "../../components/EmptyState.svelte";
+  import { catLabel } from "../../lib/labels";
   import { groups, screens, stateById, states, type Group, type Lang } from "./states";
 
   const params = new URLSearchParams(location.search);
@@ -62,17 +63,6 @@
   const terminal = ["t-fg", "t-dim", "t-r", "t-o", "t-y", "t-b", "t-b2", "t-m", "t-g"];
   const severities = ["critical", "high", "medium", "low", "info"] as const;
   const categories = ["data", "secrets", "auth", "payments", "dependencies", "config", "ai-cost", "privacy", "other"] as const;
-  const catName: Record<(typeof categories)[number], [string, string]> = {
-    data: ["Banco de dados", "Database"],
-    secrets: ["Segredos", "Secrets"],
-    auth: ["Rotas e login", "Routes and auth"],
-    payments: ["Pagamentos", "Payments"],
-    dependencies: ["Dependências", "Dependencies"],
-    config: ["Configuração", "Configuration"],
-    "ai-cost": ["Custo de IA", "AI cost"],
-    privacy: ["Privacidade (LGPD)", "Privacy (LGPD)"],
-    other: ["Outros", "Other"],
-  };
   const sevName: Record<(typeof severities)[number], [string, string]> = {
     critical: ["crítico", "critical"],
     high: ["alto", "high"],
@@ -209,7 +199,7 @@
               {#each categories as c, i (c)}
                 <li>
                   <span class="catmark" style:background="var(--lp-cat-{c})"></span>
-                  <span>{catName[c][lang === "pt" ? 0 : 1]}</span>
+                  <span>{catLabel(lang, c)}</span>
                   <span class="mono dim">{c}</span>
                   <span class="grow"></span>
                   <span class="mono score" style:color="var(--lp-cat-{c})">{[12, 58, 77, 91, 100, 64, 88, 40, 100][i]}</span>
@@ -317,7 +307,7 @@
           <p class="mono"><span class="spin"></span> {L("Lendo os arquivos…", "Reading files…")}</p>
           <p class="mono dim"><span class="spin"></span> {L("Aplicando a correção…", "Applying the fix…")}</p>
           <button class="btn sm" disabled><span class="spin"></span>{L("Corrigindo", "Fixing")}</button>
-          <div class="ph" aria-busy="true" aria-label={L("Carregando o histórico", "Loading history")}>
+          <div class="ph" role="status" aria-busy="true" aria-label={L("Carregando o histórico", "Loading history")}>
             <i class="shimmer" style:width="60%"></i><i class="shimmer" style:width="85%"></i><i class="shimmer" style:width="40%"></i>
           </div>
           <p class="note dim">{L("O shimmer só existe enquanto há trabalho de verdade (eventos de progresso do motor, ADR 0001 § 3).", "The shimmer exists only while real work runs (engine progress events, ADR 0001 § 3).")}</p>
