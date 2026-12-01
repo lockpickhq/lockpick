@@ -1,10 +1,14 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { api, asError } from "../lib/api";
+  import { errorText } from "../lib/edge";
   import { pick } from "../lib/i18n";
+  import { catLabel } from "../lib/labels";
+  import { deltas, scorecardOf } from "../lib/score";
   import { app, t, applyFixResult, afterUndo, toast } from "../lib/state.svelte";
   import type { AppError, Finding, FixPreview, FixResult, FolderInfo } from "../lib/types";
   import Diff from "./Diff.svelte";
+  import { Icon } from "./icons";
 
   let { finding, folder, findings, onclose }: { finding: Finding; folder: FolderInfo; findings: Finding[]; onclose: () => void } = $props();
 
@@ -73,6 +77,15 @@
   }
 
   const check = $derived(result?.checks[0] ?? preview?.checks[0] ?? null);
+  const conflicts = $derived(preview?.conflicts ?? []);
+  const shownError = $derived(error ? errorText(app.lang, error) : null);
+  // D3: what the fix did to the grade, per category, against the scan before it.
+  const impact = $derived.by(() => {
+    if (!result || !app.baseline) return null;
+    const now = scorecardOf(result.report);
+    const before = scorecardOf(app.baseline);
+    return { overall: [before.overall ?? 0, now.overall ?? 0], cats: deltas(now, before).filter((c) => c.delta !== 0) };
+  });
 </script>
 
 <dialog
@@ -91,21 +104,35 @@
   <div class="body" aria-live="polite">
     {#if phase === "planning"}
       <p class="wait"><span class="spin"></span> {t("fix.planning")}</p>
-    {:else if phase === "error" && error}
-      <p class="err sel">{error[app.lang]}</p>
+      <div class="ph" aria-hidden="true"><i class="shimmer"></i><i class="shimmer"></i><i class="shimmer"></i></div>
+    {:else if phase === "error" && shownError}
+      <div class="err" role="alert">
+        <Icon name="error" size={20} />
+        <div>
+          <p class="et">{shownError.title}</p>
+          <p class="sel">{shownError.body}</p>
+        </div>
+      </div>
     {:else if (phase === "review" || phase === "applying") && preview}
       <p class="tested" class:ok={preview.closes === preview.targeted && preview.targeted > 0}>
-        <span aria-hidden="true">{preview.closes === preview.targeted ? "✓" : "!"}</span>
+        <Icon name={preview.closes === preview.targeted ? "check" : "warning"} />
         {t("fix.tested", { closes: preview.closes, targeted: preview.targeted })}
         {#if check}<span class="dim">· {check.rule_id}: {check.before} → {check.after}</span>{/if}
       </p>
+
+      {#if conflicts.length}
+        <div class="conflicts" role="alert">
+          <p class="et"><Icon name="warning" />{t("fix.conflict")}</p>
+          <ul class="mono">{#each conflicts as c (c.file)}<li>{c.file} · {c.rules.join(", ")}</li>{/each}</ul>
+        </div>
+      {/if}
 
       <p class="eyebrow files">{t("fix.files", { n: preview.patches.length })}</p>
       <ul class="patches">
         {#each preview.patches as p (p.file)}
           <li>
             <button class="ph" aria-expanded={open.has(p.file)} onclick={() => toggle(p.file)}>
-              <span class="chev" aria-hidden="true">{open.has(p.file) ? "▾" : "▸"}</span>
+              <span class="chev"><Icon name={open.has(p.file) ? "chevron-down" : "chevron-right"} /></span>
               <span class="pf">{p.file}</span>
               {#if p.created}<span class="tag">{t("fix.created")}</span>{/if}
               <span class="grow"></span>
@@ -124,10 +151,24 @@
       {/if}
     {:else if phase === "done" && result}
       <div class="done">
-        <p class="big">✓ {t("fix.done")}</p>
+        <p class="big"><span class="draw"><Icon name="check" size={20} /></span>{t("fix.done")}</p>
         {#if check}<p>{t("fix.doneLead", { rule: check.rule_id, before: check.before, after: check.after })}</p>{/if}
-        {#if result.still_open.length}<p class="warn">{t("fix.partial", { n: result.still_open.length })}</p>{/if}
-        <ul class="written mono">{#each result.files as f (f)}<li>✎ {f}</li>{/each}</ul>
+        {#if result.still_open.length}<p class="warn"><Icon name="warning" />{t("fix.partial", { n: result.still_open.length })}</p>{/if}
+        {#if impact && (impact.cats.length || impact.overall[0] !== impact.overall[1])}
+          <div class="impact">
+            <p class="eyebrow">{t("fix.impact")}</p>
+            <ul>
+              <li class="tot"><span>{t("fix.overall")}</span><span class="mono">{impact.overall[0]} → <b>{impact.overall[1]}</b></span></li>
+              {#each impact.cats as c (c.id)}
+                <li>
+                  <span>{catLabel(app.lang, c.id)}</span>
+                  <span class="mono">{c.before} → <b>{c.score}</b> <span class:up={c.delta > 0} class:down={c.delta < 0}>{c.delta > 0 ? "+" : "−"}{Math.abs(c.delta)}</span></span>
+                </li>
+              {/each}
+            </ul>
+          </div>
+        {/if}
+        <ul class="written mono">{#each result.files as f (f)}<li><Icon name="edit" />{f}</li>{/each}</ul>
         {#if preview?.notes.length}
           <div class="notes">
             <p class="eyebrow">{t("fix.manual")}</p>
@@ -143,11 +184,11 @@
       <span class="dim small">{phase === "applying" ? "" : t("fix.backup")}</span>
       <span class="grow"></span>
       <button class="btn ghost" onclick={close} disabled={phase === "applying"}>{t("fix.cancel")}</button>
-      <button class="btn" onclick={apply} disabled={phase === "applying" || !preview?.patches.length}>
+      <button class="btn" onclick={apply} disabled={phase === "applying" || !preview?.patches.length || conflicts.length > 0}>
         {#if phase === "applying"}<span class="spin"></span> {t("fix.applying")}{:else}{t("fix.apply")}{/if}
       </button>
     {:else if phase === "done"}
-      <button class="btn ghost" onclick={undo}>{t("fix.undo")}</button>
+      <button class="btn ghost" onclick={undo}><Icon name="undo" />{t("fix.undo")}</button>
       <span class="grow"></span>
       <button class="btn" onclick={close}>{t("fix.viewReport")}</button>
     {:else}
@@ -165,26 +206,43 @@
   h2 { font: 400 19px/1.3 var(--mono); letter-spacing: -0.02em; margin-top: 8px; }
   .body { padding: 20px 24px; overflow: auto; min-height: 120px; flex: 1; }
   .wait { font: 400 13px/1.5 var(--mono); color: var(--fg-2); }
-  .err { color: var(--sev-critical); font-size: 14px; }
+  .err { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--sev-critical) 45%, transparent); background: var(--bg-1); }
+  .err > :global(.icon) { color: var(--sev-critical); flex: none; }
+  .et { font: 500 var(--text-md) / 1.4 var(--sans); display: flex; align-items: center; gap: 8px; }
+  .err p:not(.et) { margin-top: 4px; font-size: var(--text-md); color: var(--fg-2); }
+  .ph { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
+  .ph i { display: block; height: 10px; width: 70%; }
+  .ph i:nth-child(2) { width: 90%; }
+  .ph i:nth-child(3) { width: 45%; }
+  .conflicts { margin-top: 16px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--sev-high) 45%, transparent); color: var(--sev-high); }
+  .conflicts ul { margin-top: 8px; font-size: var(--text-sm); color: var(--fg-2); }
+  .impact { margin-top: 18px; border: 1px solid var(--line); padding: 12px 14px; }
+  .impact ul { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-md); }
+  .impact li { display: flex; justify-content: space-between; gap: 16px; }
+  .impact .tot { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+  .impact .up { color: var(--ok); }
+  .impact .down { color: var(--sev-critical); }
   .tested { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 12px 14px; border: 1px solid var(--line); background: var(--bg-1); font: 400 13px/1.5 var(--mono); }
   .tested.ok { border-color: color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-bg); }
-  .tested.ok > span:first-child { color: var(--ok); }
+  .tested > :global(.icon) { align-self: center; }
+  .tested.ok > :global(.icon) { color: var(--ok); }
   .files { margin: 22px 0 10px; }
   .patches { border: 1px solid var(--line); }
   .patches li + li { border-top: 1px solid var(--line); }
   .ph { width: 100%; display: flex; align-items: center; gap: 10px; padding: 10px 12px; font: 400 12.5px/1 var(--mono); background: var(--bg-1); }
   .ph:hover { background: var(--bg-2); }
-  .chev { color: var(--fg-3); width: 10px; }
+  .chev { color: var(--fg-3); display: inline-flex; }
   .grow { flex: 1; }
   .plus { color: var(--add); }
   .minus { color: var(--del); }
   .patches :global(.diff) { max-height: 340px; border-top: 1px solid var(--line); }
   .notes { margin-top: 22px; padding: 14px 16px; border: 1px solid var(--line); border-left: 2px solid var(--sev-medium); }
   .notes ul { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; }
-  .done .big { font: 400 22px/1.2 var(--mono); color: var(--ok); }
+  .done .big { display: flex; align-items: center; gap: 10px; font: 400 22px/1.2 var(--mono); color: var(--ok); }
   .done > p { margin-top: 10px; font-size: 14px; }
-  .warn { color: var(--sev-high); }
+  .warn { display: flex; align-items: center; gap: 8px; color: var(--sev-high); }
   .written { margin-top: 16px; font-size: 12.5px; color: var(--fg-2); display: flex; flex-direction: column; gap: 4px; }
+  .written li { display: flex; align-items: center; gap: 8px; }
   footer { display: flex; align-items: center; gap: 10px; padding: 14px 24px; border-top: 1px solid var(--line); background: var(--bg-1); }
   .small { font-size: 12.5px; }
 </style>

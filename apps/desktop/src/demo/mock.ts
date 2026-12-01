@@ -2,9 +2,24 @@
 // Dev-only stand-in for the Rust commands, replaying real engine output
 // recorded by `cargo test write_demo_fixture -- --ignored` (src-tauri/src/ops.rs).
 // Never part of a production build: api.ts only imports it when import.meta.env.DEV.
+//
+// It speaks the v0.2 IPC (docs/adr/0002-ipc-desktop-v02.md): a fixture recorded
+// before that gets `status`, `scorecard`, `stack` and per-scan categories filled
+// in here with the engine's own formula (lib/score.ts).
+//
+// URL knobs, for screenshots and the state catalog:
+//   ?fresh          no projects yet (first run)
+//   ?fixed          the scan returns the report after the Stripe fix
+//   ?hold=N         the scan stops after the Nth analyzer
+//   ?scanerror=C    the scan fails with error code C (permission, not-found, ...)
+//   ?empty          the scan finds no project (status "empty")
+//   ?huge           the folder has 48,213 files
+//   ?history=N      N saved scans in the history (default 9)
 
 import fixture from "./fixture.json";
-import type { FixPreview, FixResult, Loaded, Progress, ProjectEntry, Report, ScanSummary } from "../lib/types";
+import { computeScorecard } from "../lib/score";
+import { stacksOf } from "../lib/groups";
+import type { FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
@@ -17,54 +32,170 @@ const f = fixture as unknown as {
   info: { rules: number; advisories: number };
 };
 
-const params = new URLSearchParams(location.search);
-let fixed = params.has("fixed");
-let projects: ProjectEntry[] = params.has("fresh") ? [] : f.projects;
+/** What the v0.2 backend adds to a report (docs/adr/0002 3.1). */
+function v2(r: Report): Report {
+  const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x) }));
+  const empty = r.status === "empty";
+  const scorecard = r.scorecard ?? computeScorecard(findings, empty);
+  return {
+    ...r,
+    findings,
+    status: r.status ?? "ok",
+    scorecard,
+    score: scorecard.overall ?? 0,
+    grade: scorecard.grade ?? "—",
+    skipped: r.skipped ?? [{ path: "public/hero.mp4", reason: "too-large" }],
+  };
+}
+
+const url = new URLSearchParams(location.search);
+
+/** The knobs above; the state catalog sets them in code for its screen states. */
+export const knobs = {
+  fresh: url.has("fresh"),
+  fixed: url.has("fixed"),
+  hold: url.get("hold"),
+  scanerror: url.get("scanerror"),
+  empty: url.has("empty"),
+  huge: url.has("huge"),
+  history: Number(url.get("history") ?? 9),
+};
+
+export function configure(k: Partial<typeof knobs>) {
+  Object.assign(knobs, k);
+  fixed = knobs.fixed;
+  projects = knobs.fresh ? [] : allProjects;
+}
+
+const base = v2(f.report);
+const afterFix = v2(f.fix.report);
+const allProjects = f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score }));
+let fixed = knobs.fixed;
+let projects: ProjectEntry[] = knobs.fresh ? [] : allProjects;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+let cancel: (() => void) | null = null;
+
+const DAY = 86_400_000;
+
+/**
+ * A believable history: the project started worse two weeks ago, got better
+ * with each fix, had one regression, and ends with the two recorded scans.
+ * Every saved scan is a real subset/superset of the fixture's findings.
+ */
+const history: { summary: ScanSummary; report: Report; rule_id: string | null; verified: string[] }[] = (() => {
+  const n = Math.max(2, knobs.history);
+  const all = base.findings;
+  const extra: Finding[] = all.slice(0, 4).map((x, i) => ({ ...x, fingerprint: `old${i}${x.fingerprint.slice(4)}`, line: x.line + 7 }));
+  const out: typeof history = [];
+  const kinds: ScanSummary["kind"][] = ["scan", "scan", "fix", "scan", "undo", "scan", "fix", "scan", "fix"];
+  for (let i = 0; i < n - 2; i++) {
+    // Older scans had the extra findings, removed one by one.
+    const findings = [...all, ...extra.slice(0, Math.max(0, extra.length - i))];
+    const at = base.scanned_at - (n - 2 - i) * 1.6 * DAY;
+    const kind = i === 0 ? "scan" : kinds[i % kinds.length];
+    out.push(make(findings, at, `1795${String(i).padStart(4, "0")}-h`, kind, kind === "scan" ? null : "LP-SEC-009"));
+  }
+  out.push(make(base.findings, base.scanned_at, base.scan_id, "scan", null));
+  out.push(make(afterFix.findings, afterFix.scanned_at, afterFix.scan_id, "fix", f.fix.rule_id, f.fix.verified));
+  return out.reverse();
+
+  function make(findings: Finding[], at: number, id: string, kind: ScanSummary["kind"], rule: string | null, verified: string[] = []) {
+    const report = v2({ ...base, findings, scan_id: id, scanned_at: at, kind, scorecard: undefined });
+    report.counts = { critical: 0, high: 0, medium: 0, low: 0, info: 0 };
+    for (const x of findings) report.counts[x.severity]++;
+    const summary: ScanSummary = {
+      id,
+      scanned_at: at,
+      kind,
+      rule_id: rule,
+      verified: verified.length || (kind === "fix" ? 1 : 0),
+      score: report.score,
+      grade: report.grade,
+      open: findings.length,
+      critical: report.counts.critical,
+      high: report.counts.high,
+      categories: report.scorecard!.categories.map((c) => ({ id: c.id, score: c.score, tenths: c.tenths })),
+    };
+    return { summary, report, rule_id: rule, verified };
+  }
+})();
+
+function err(code: string) {
+  const text: Record<string, { en: string; pt: string }> = {
+    permission: { en: "Access is denied (os error 5).", pt: "Acesso negado (erro do sistema 5)." },
+    "not-found": { en: "The folder no longer exists.", pt: "A pasta não existe mais." },
+    "not-a-folder": { en: "This is a file, not a folder.", pt: "Isto é um arquivo, não uma pasta." },
+    "not-authorized": { en: "Choose the folder again to scan it.", pt: "Escolha a pasta de novo para varrê-la." },
+    cancelled: { en: "Scan cancelled.", pt: "Varredura cancelada." },
+  };
+  return { code, ...(text[code] ?? { en: "Unexpected failure in the engine.", pt: "Falha inesperada no motor." }) };
+}
 
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const r = (v: unknown) => v as T;
   switch (cmd) {
     case "app_info":
-      return r({ version: "0.1.0", engine: f.report.engine_version, ...f.info });
+      return r({ version: "0.2.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
+    case "window_ready":
+      return r(undefined);
     case "list_projects":
       return r(projects);
     case "pick_folder":
     case "inspect_folder":
-      return r({ path: f.root, name: "shop", project_id: f.report.project_id });
+      return r({ path: f.root, name: "shop", project_id: base.project_id, example: false, pending_tx: [] });
+    case "open_example":
+      return r({ path: "%TEMP%/lockpick-example-7f3a/next-supabase-vulnerable", name: "next-supabase-vulnerable", project_id: base.project_id, example: true, pending_tx: [] });
     case "scan_project": {
       const onProgress = args.onProgress as (p: Progress) => void;
-      const hold = params.get("hold");
+      const hold = knobs.hold;
+      const stopped = new Promise<"cancelled">((res) => (cancel = () => res("cancelled")));
+      const huge = knobs.huge;
       for (const p of f.progress) {
-        onProgress(p);
-        await sleep(p.stage === "analyzer" ? 90 : 12);
-        if (hold && p.stage === "analyzer" && p.done === Number(hold)) await new Promise(() => {});
+        const shown: Progress =
+          huge && p.stage === "read" ? { stage: "read", files: 48_213 } : huge && p.stage === "files" ? { ...p, total: 48_213, done: Math.round((p.done / p.total) * 48_213) } : p;
+        onProgress(shown);
+        const step = await Promise.race([sleep(p.stage === "analyzer" ? 90 : 12), stopped]);
+        if (step === "cancelled") throw err("cancelled");
+        if (hold && p.stage === "analyzer" && p.done === Number(hold)) {
+          await stopped;
+          throw err("cancelled");
+        }
       }
-      projects = f.projects;
-      return r(fixed ? f.fix.report : f.report);
+      cancel = null;
+      const code = knobs.scanerror;
+      if (code) throw err(code);
+      projects = allProjects;
+      if (knobs.empty) {
+        return r({ ...base, findings: [], status: "empty", scorecard: { overall: null, grade: null, categories: [] }, score: 0, grade: "—", files_scanned: 0, counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } });
+      }
+      return r(fixed ? afterFix : base);
     }
+    case "cancel_scan":
+      cancel?.();
+      cancel = null;
+      return r(undefined);
     case "list_history":
-      return r(f.history);
+      return r(history.map((h) => h.summary));
     case "load_scan": {
-      const isFix = args.scanId === f.fix.report.scan_id;
-      const loaded: Loaded = isFix
-        ? { report: f.fix.report, verified: f.fix.verified, backup_id: f.fix.backup_id, undone: false, rule_id: f.fix.rule_id }
-        : { report: f.report, verified: [], backup_id: null, undone: false, rule_id: null };
+      const h = history.find((x) => x.summary.id === args.scanId) ?? history[0];
+      const loaded: Loaded = { report: h.report, verified: h.verified, backup_id: h.rule_id ? "1795826026410-0001" : null, undone: h.summary.kind === "undo", rule_id: h.rule_id };
       return r(loaded);
     }
     case "fix_preview": {
       await sleep(400);
       const p = f.previews[args.ruleId as string];
-      if (!p) throw { en: "No recorded preview for this rule.", pt: "Sem prévia gravada para esta regra." };
-      return r(p);
+      if (!p) throw { en: "No recorded preview for this rule.", pt: "Sem prévia gravada para esta regra.", code: "other" };
+      return r({ conflicts: [], ...p });
     }
     case "fix_apply":
       await sleep(600);
       fixed = true;
-      return r(f.fix);
+      return r({ ...f.fix, report: afterFix });
     case "fix_undo":
       fixed = false;
-      return r(f.report);
+      return r(base);
+    case "tx_recover":
+      return r([]);
     case "export_report":
       return r(`~/Documents/lockpick-shop-${args.scanId}.${args.format}`);
     case "print_report":
@@ -72,7 +203,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r(undefined);
     case "forget_project":
       projects = projects.filter((p) => p.id !== args.projectId);
-      return r(undefined);
+      return r({ scans: 2, backups: 1 });
   }
   throw new Error(`unknown command ${cmd}`);
 }

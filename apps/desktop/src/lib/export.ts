@@ -3,14 +3,14 @@
 // as the screen. Every value is escaped; the file has no scripts.
 
 import reportCss from "./report.css?raw";
-import { fmtDate, fmtMs, pick, sevLabel, translate, type Lang } from "./i18n";
+import { fmtDate, fmtMs, pick, sevLabel, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import { SEVERITIES, type Report } from "./types";
 
 const esc = (s: string) =>
   s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 export function reportBody(r: Report, lang: Lang): string {
-  const t = (k: Parameters<typeof translate>[1], v?: Record<string, string | number>) => translate(lang, k, v);
+  const t = <K extends Key>(k: K, ...v: ArgsOf<K>) => translate(lang, k, ...v);
   const g = r.grade.replace("+", "p");
   const counts = SEVERITIES.filter((s) => s !== "info" || r.counts.info)
     .map((s) => `<span class="rp-${s}">${esc(sevLabel(lang, s))}: ${r.counts[s]}</span>`)

@@ -1,0 +1,136 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Screen states of the catalog: the real App, driven by the mock engine to one
+// exact moment (a held scan, an open palette, a finished fix...), so axe and the
+// visual regression see the screens people use, not drawings of them.
+
+import { configure, type knobs } from "../mock";
+import { api } from "../../lib/api";
+import { app, startScan, openExample, go } from "../../lib/state.svelte";
+import type { Lang } from "../../lib/i18n";
+
+const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+
+/** Waits for a selector to appear (the mock answers in a few hundred ms at most). */
+async function until(sel: string, ms = 8000): Promise<HTMLElement> {
+  const t0 = performance.now();
+  for (;;) {
+    const el = document.querySelector<HTMLElement>(sel);
+    if (el) return el;
+    if (performance.now() - t0 > ms) throw new Error(`catalog screen: ${sel} never appeared`);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+}
+
+async function untilCount(sel: string, n: number) {
+  await until(sel);
+  while (document.querySelectorAll(sel).length < n) await new Promise((r) => setTimeout(r, 25));
+}
+
+const key = (k: string, mod = false) =>
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: mod, metaKey: false, bubbles: true }));
+
+async function report() {
+  await startScan(await api.pickFolder().then((f) => f!));
+  await until(".summary");
+}
+
+type Setup = { knobs?: Partial<typeof knobs>; run: () => Promise<void> };
+
+export const screenSetups: Record<string, Setup> = {
+  "screen-home": { knobs: { fresh: true }, run: async () => {
+    await until(".hero");
+  } },
+  "screen-scanning": { knobs: { hold: "4" }, run: async () => {
+    void startScan((await api.pickFolder())!);
+    await untilCount(".row.sub", 4);
+  } },
+  "screen-report": { run: report },
+  "screen-filters": { run: async () => {
+    await report();
+    (await until("#filter-btn")).click();
+    await until(".filters .menu");
+  } },
+  "screen-search": { run: async () => {
+    await report();
+    app.filters.query = "route.ts";
+    await frame();
+  } },
+  "screen-palette": { run: async () => {
+    await report();
+    key("k", true);
+    await until("dialog.pal[open]");
+  } },
+  "screen-shortcuts": { run: async () => {
+    await report();
+    key("?");
+    await until("dialog.keys[open]");
+  } },
+  "screen-fix-done": { run: async () => {
+    await report();
+    const row = [...document.querySelectorAll<HTMLElement>(".groups .row")].find((r) => r.textContent?.includes("Stripe") && r.querySelector(".fx"));
+    row?.click();
+    app.fixRequest++;
+    await until(".patches");
+    [...document.querySelectorAll<HTMLButtonElement>("dialog footer .btn")].at(-1)?.click();
+    await until(".done .impact");
+  } },
+  "screen-history": { run: async () => {
+    await report();
+    go("history");
+    await until(".trend svg");
+  } },
+  "screen-compare": { run: async () => {
+    await report();
+    const h = await api.history(app.report!.project_id);
+    app.compare = { a: h[4].id, b: h[0].id };
+    app.screen = "compare";
+    await until(".cols");
+  } },
+  "screen-tour": { knobs: { fresh: true }, run: async () => {
+    await openExample();
+    await until(".tour");
+  } },
+  "screen-compact": { run: async () => {
+    app.density = "compact";
+    await report();
+  } },
+  "screen-settings": { run: async () => {
+    go("settings");
+    await until(".seg");
+  } },
+  "screen-cancelled": { knobs: { hold: "2" }, run: async () => {
+    void startScan((await api.pickFolder())!);
+    await until(".row.sub");
+    key("Escape");
+    await until(".panel");
+  } },
+  "screen-no-permission": { knobs: { scanerror: "permission" }, run: async () => {
+    await startScan((await api.pickFolder())!);
+    await until(".panel");
+  } },
+  "screen-not-project": { knobs: { empty: true }, run: async () => {
+    await startScan((await api.pickFolder())!);
+    await until(".center .panel");
+  } },
+  "screen-huge": { knobs: { huge: true, hold: "2" }, run: async () => {
+    void startScan((await api.pickFolder())!);
+    await until(".huge");
+    await until(".row.sub");
+  } },
+};
+
+/** Sets the mock and the app's language and theme; call before mounting the App. */
+export function prepareScreen(id: string, lang: Lang, theme: "dark" | "light") {
+  configure(screenSetups[id].knobs ?? {});
+  app.lang = lang;
+  app.theme = theme;
+}
+
+/** Drives the mounted App to the state; resolves once it is ready to look at. */
+export async function runScreen(id: string) {
+  await screenSetups[id].run();
+  await document.fonts.ready;
+  // Two frames: the last state change painted, nothing left half-drawn.
+  await frame();
+  await frame();
+}

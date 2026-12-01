@@ -22,7 +22,8 @@
   });
 </script>
 
-<div class="diff sel" role="table">
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="diff sel" role="table" tabindex="0" aria-label="diff">
   {#each rows as r, i (i)}
     <div class="r {r.kind}" role="row">
       <span class="n" role="cell">{r.a ?? ""}</span>
