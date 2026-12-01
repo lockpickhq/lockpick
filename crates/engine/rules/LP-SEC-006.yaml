@@ -1,20 +1,50 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-006
 name: firebase-admin-credentials
 severity: critical
 category: secrets
+stack: [firebase]
+cwe: [CWE-798]
+owasp: [A07:2021]
+lgpd: true
 title:
   en: Firebase Admin (service account) private key committed
   pt: Chave privada do Firebase Admin (service account) no repositório
 explain:
-  en: >
-    A Firebase/Google Cloud service account key gives admin access to your
-    whole project: it ignores Firestore and Storage security rules, can read
-    every user and can delete the database.
-  pt: >
-    A chave de service account do Firebase/Google Cloud dá acesso de
-    administrador ao projeto inteiro: ignora as regras do Firestore e do
-    Storage, lê todos os usuários e pode apagar o banco.
+  plain:
+    en: >
+      A file that gives full control of your Firebase project was saved
+      with your code. Whoever gets it can see and erase everything.
+    pt: >
+      Um arquivo que dá controle total do seu projeto Firebase está salvo
+      junto com o código. Quem pegar esse arquivo vê e apaga tudo.
+  dev:
+    en: >
+      A Firebase/Google Cloud service account key gives admin access to your
+      whole project: it ignores Firestore and Storage security rules, can read
+      every user and can delete the database.
+    pt: >
+      A chave de service account do Firebase/Google Cloud dá acesso de
+      administrador ao projeto inteiro: ignora as regras do Firestore e do
+      Storage, lê todos os usuários e pode apagar o banco.
+  audit:
+    en: >
+      Hard-coded credential: a committed Google service account JSON
+      (`"type": "service_account"` with a `private_key`), or that PEM key
+      written in code.
+      It authenticates as the service account and, with the default Firebase
+      Admin roles, bypasses Firestore/Storage rules and Auth. Lockpick matches
+      the JSON shape and the PEM header; it cannot see the account's IAM roles
+      or whether the key was disabled.
+    pt: >
+      Credencial no código: um JSON de service account do Google (`"type":
+      "service_account"` com `private_key`) que vai para o git, ou essa chave
+      PEM escrita no código. Ele
+      autentica como a service account e, com os papéis padrão do Firebase
+      Admin, ignora as regras do Firestore/Storage e o Auth. O Lockpick compara
+      com o formato do JSON e o cabeçalho PEM; não vê os papéis de IAM da conta
+      nem se a chave foi desativada.
 attack:
   en: "Loads the key file into the Google Cloud SDK and gets admin access: reads every user, every document and can delete the project."
   pt: "Carrega o arquivo da chave no SDK do Google Cloud e ganha acesso de admin: lê todo usuário, todo documento e pode apagar o projeto."
@@ -43,7 +73,7 @@ detect:
     pattern: 'private_?[kK]ey["'']?\s*:\s*["''`]-----BEGIN PRIVATE KEY-----[^"''`]*'
     mask: true
 tests:
-  vulnerable:
+  positive:
     - files:
         serviceAccountKey.json: |
           {
@@ -56,7 +86,7 @@ tests:
     - files:
         functions/admin.ts: |
           admin.initializeApp({ credential: admin.credential.cert({ projectId: "x", privateKey: "{{PEM}}\n{{FILL:64}}" }) });
-  safe:
+  negative:
     - name: git-ignored key file
       files:
         .gitignore: |

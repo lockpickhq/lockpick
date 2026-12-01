@@ -54,20 +54,38 @@ pub fn statements(project: &Project) -> Vec<Stmt<'_>> {
         if let Some(tree) = lang::parse(Grammar::Sql, src) {
             let root = tree.root_node();
             let mut cur = root.walk();
+            // Start of an unparsed statement still waiting for its `;`: the
+            // grammar can stop in the middle of one (`alter function f()`)
+            // and parse the rest (`set search_path = x`) as a statement.
+            let mut open: Option<usize> = None;
             for child in root.children(&mut cur) {
-                if matches!(child.kind(), "comment" | "marginalia" | ";") {
+                if matches!(child.kind(), "comment" | "marginalia") {
+                    continue;
+                }
+                if child.kind() == ";" {
+                    if let Some(start) = open.take() {
+                        ranges.push((start, child.end_byte()));
+                    }
                     continue;
                 }
                 if child.kind() == "ERROR" {
                     // Unparsed region: fall back to splitting on `;`.
                     let mut pos = child.start_byte();
                     for piece in src[child.byte_range()].split_inclusive(';') {
-                        ranges.push((pos, pos + piece.len()));
+                        let start = open.take().unwrap_or(pos);
                         pos += piece.len();
+                        if piece.ends_with(';') {
+                            ranges.push((start, pos));
+                        } else {
+                            open = Some(start);
+                        }
                     }
-                } else {
+                } else if open.is_none() {
                     ranges.push((child.start_byte(), child.end_byte()));
                 }
+            }
+            if let Some(start) = open {
+                ranges.push((start, src.len()));
             }
         }
         for (s, e) in ranges {
@@ -577,4 +595,153 @@ pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
         out.push(f);
     }
     out
+}
+
+/// Blanks out dollar-quoted bodies (`$$ ... $$`, `$fn$ ... $fn$`) and
+/// single-quoted strings, so options are only read outside the body.
+fn without_bodies(norm: &str) -> String {
+    static TAG: OnceLock<Regex> = OnceLock::new();
+    let tag = TAG.get_or_init(|| Regex::new(r"\$[a-z_]*\$").unwrap());
+    let mut out = String::with_capacity(norm.len());
+    let mut rest = norm;
+    while let Some(m) = tag.find(rest) {
+        out.push_str(&rest[..m.start()]);
+        let after = &rest[m.end()..];
+        match after.find(m.as_str()) {
+            Some(end) => {
+                out.push_str(" $$ ");
+                rest = &after[end + m.as_str().len()..];
+            }
+            None => {
+                rest = "";
+            }
+        }
+    }
+    out.push_str(rest);
+    static STR: OnceLock<Regex> = OnceLock::new();
+    STR.get_or_init(|| Regex::new(r"'(?:[^']|'')*'").unwrap())
+        .replace_all(&out, "''")
+        .into_owned()
+}
+
+#[derive(Debug, Clone)]
+struct Function<'a> {
+    file: &'a SourceFile,
+    start: usize,
+    definer: bool,
+    search_path: bool,
+}
+
+/// Replays `create/alter/drop function|procedure` and keeps the final state
+/// of each one (overloads are folded together by name).
+fn functions(project: &Project) -> BTreeMap<(String, String), Function<'_>> {
+    static RES: OnceLock<(Regex, Regex, Regex)> = OnceLock::new();
+    let (create, alter, drop) = RES.get_or_init(|| {
+        (
+            re(r"^create\s+(?:or\s+replace\s+)?(?:function|procedure)\s+IDENT\s*\("),
+            re(r"^alter\s+(?:function|procedure)\s+IDENT\s*(?:\([^)]*\))?(.*)$"),
+            re(r"^drop\s+(?:function|procedure)\s+(?:if\s+exists\s+)?(.+?)(?:\s+cascade|\s+restrict)?$"),
+        )
+    });
+    let definer = Regex::new(r"\bsecurity\s+definer\b").unwrap();
+    let invoker = Regex::new(r"\bsecurity\s+invoker\b").unwrap();
+    let set_path = Regex::new(r"\bset\s+search_path\b").unwrap();
+    let reset_path = Regex::new(r"\breset\s+(?:search_path|all)\b").unwrap();
+    let mut out = BTreeMap::new();
+    for st in statements(project) {
+        let n = st.norm.trim_end_matches(';').trim();
+        if let Some(c) = create.captures(n) {
+            let opts = without_bodies(n);
+            out.insert(
+                split_name(&c[1]),
+                Function {
+                    file: st.file,
+                    start: st.start,
+                    definer: definer.is_match(&opts),
+                    search_path: set_path.is_match(&opts),
+                },
+            );
+        } else if let Some(c) = alter.captures(n) {
+            if let Some(f) = out.get_mut(&split_name(&c[1])) {
+                let opts = without_bodies(&c[2]);
+                if definer.is_match(&opts) {
+                    f.definer = true;
+                } else if invoker.is_match(&opts) {
+                    f.definer = false;
+                }
+                if set_path.is_match(&opts) {
+                    f.search_path = true;
+                } else if reset_path.is_match(&opts) {
+                    f.search_path = false;
+                }
+            }
+        } else if let Some(c) = drop.captures(n) {
+            for name in split_top_level(&c[1]) {
+                let name = name.split('(').next().unwrap_or("").trim();
+                out.remove(&split_name(name));
+            }
+        }
+    }
+    out
+}
+
+/// `SECURITY DEFINER` functions that do not pin their `search_path`.
+pub fn definer_without_search_path(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for ((sch, name), func) in functions(project) {
+        if !func.definer || func.search_path {
+            continue;
+        }
+        let mut f = new_finding(rule, func.file, func.start, None);
+        f.message = Some(L::new(
+            format!("Function `{sch}.{name}` runs as its owner (SECURITY DEFINER) but does not set `search_path`."),
+            format!("A função `{sch}.{name}` roda como o dono (SECURITY DEFINER), mas não define o `search_path`."),
+        ));
+        f.meta.insert("schema".into(), sch.clone());
+        f.meta.insert("function".into(), name.clone());
+        f.meta.insert("anchor".into(), format!("{sch}.{name}"));
+        out.push(f);
+    }
+    out
+}
+
+#[cfg(test)]
+mod definer_tests {
+    use super::without_bodies;
+
+    #[test]
+    fn strips_bodies() {
+        let s = "create function f() returns void language plpgsql security definer as $$ begin set search_path = public; end $$";
+        let o = without_bodies(s);
+        assert!(o.contains("security definer"));
+        assert!(!o.contains("search_path"));
+        let s = "create function f() returns int as $fn$ select 1 $fn$ language sql security definer set search_path = ''";
+        assert!(without_bodies(s).contains("set search_path"));
+        assert!(!without_bodies("as 'set search_path' language sql").contains("search_path"));
+    }
+}
+
+#[cfg(test)]
+mod statement_tests {
+    use crate::project::Project;
+
+    #[test]
+    fn unparsed_alter_stays_one_statement() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("a.sql"),
+            "alter function public.f() set search_path = public, pg_temp;
+select 1;
+alter function public.g() reset search_path",
+        )
+        .unwrap();
+        let project = Project::load(dir.path(), &Default::default()).unwrap();
+        let norms: Vec<String> = super::statements(&project)
+            .into_iter()
+            .map(|s| s.norm)
+            .collect();
+        assert_eq!(norms.len(), 3, "{norms:?}");
+        assert!(norms[0].contains("set search_path") && norms[0].contains("pg_temp"));
+        assert!(norms[2].starts_with("alter function") && norms[2].contains("reset search_path"));
+    }
 }

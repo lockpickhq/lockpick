@@ -1,20 +1,50 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-007
 name: aws-access-key
 severity: high
 category: secrets
+stack: [any]
+cwe: [CWE-798]
+owasp: [A07:2021]
+lgpd: false
 title:
   en: AWS access key exposed
   pt: Chave de acesso da AWS exposta
 explain:
-  en: >
-    AWS keys are hunted by bots that spin up crypto-mining servers on your
-    account within minutes. Depending on the permissions, attackers can also
-    read your S3 buckets and databases.
-  pt: >
-    Chaves da AWS são caçadas por robôs que ligam servidores de mineração na
-    sua conta em minutos. Dependendo das permissões, atacantes também leem
-    seus buckets S3 e bancos de dados.
+  plain:
+    en: >
+      A key to your Amazon Web Services account was found where others can
+      see it. Robots look for these keys and can run up a large bill in
+      minutes.
+    pt: >
+      Uma chave da sua conta da Amazon Web Services está num lugar onde
+      outras pessoas podem vê-la. Robôs procuram essas chaves e geram uma conta
+      alta em minutos.
+  dev:
+    en: >
+      AWS keys are hunted by bots that spin up crypto-mining servers on your
+      account within minutes. Depending on the permissions, attackers can also
+      read your S3 buckets and databases.
+    pt: >
+      Chaves da AWS são caçadas por robôs que ligam servidores de mineração na
+      sua conta em minutos. Dependendo das permissões, atacantes também leem
+      seus buckets S3 e bancos de dados.
+  audit:
+    en: >
+      Hard-coded credential: an AWS access key id (`AKIA`/`ASIA`), or a
+      40-character value assigned to an `aws_secret_access_key` name (critical),
+      in source, config or build output. Impact
+      depends on the IAM policy attached, from S3 data exposure to full account
+      takeover. Lockpick matches the documented formats; it does not call STS to
+      check whether the key is active or what it may do.
+    pt: >
+      Credencial no código: um access key id da AWS (`AKIA`/`ASIA`), ou um
+      valor de 40 caracteres atribuído a um nome `aws_secret_access_key`
+      (crítico), no código, na configuração ou no build. O impacto depende da política de IAM associada, de exposição de
+      dados no S3 até tomada completa da conta. O Lockpick compara com os
+      formatos documentados; não chama o STS para saber se a chave está ativa
+      nem o que ela pode fazer.
 attack:
   en: "A bot finds the key and, within minutes, starts mining servers in every AWS region on your bill, then looks through your S3 buckets."
   pt: "Um robô acha a chave e, em minutos, liga servidores de mineração em todas as regiões da AWS na sua conta e depois vasculha seus buckets S3."
@@ -40,14 +70,14 @@ detect:
     severity: critical
     env_name: AWS_SECRET_ACCESS_KEY
 tests:
-  vulnerable:
+  positive:
     - files:
         lib/s3.ts: |
           const s3 = new S3Client({ credentials: { accessKeyId: "AKIA{{FILLU:16}}", secretAccessKey: process.env.S }});
     - files:
         config.js: |
           module.exports = { aws_secret_access_key: "{{FILL:40}}" };
-  safe:
+  negative:
     - files:
         lib/s3.ts: |
           const s3 = new S3Client({ region: "us-east-1" });

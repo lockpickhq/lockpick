@@ -1,20 +1,48 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-CFG-003
 name: production-source-maps
 severity: low
 category: config
+stack: [nextjs, vite]
+cwe: [CWE-540]
+owasp: [A05:2021]
+lgpd: false
 title:
   en: Source maps published in production
   pt: Source maps publicados em produção
 explain:
-  en: >
-    Source maps rebuild your original, readable source code in the browser's
-    DevTools, with comments, internal API routes and business logic. That
-    makes it much easier to find the next hole.
-  pt: >
-    Source maps reconstroem o seu código original e legível no DevTools do
-    navegador, com comentários, rotas internas de API e regras de negócio.
-    Isso facilita muito achar a próxima falha.
+  plain:
+    en: >
+      Your published site also ships the readable original code. That makes
+      it much easier for someone to study your app and find the next weakness.
+    pt: >
+      Seu site publicado também entrega o código original, fácil de ler. Isso
+      facilita muito alguém estudar o seu app e achar a próxima fraqueza.
+  dev:
+    en: >
+      Source maps rebuild your original, readable source code in the browser's
+      DevTools, with comments, internal API routes and business logic. That
+      makes it much easier to find the next hole.
+    pt: >
+      Source maps reconstroem o seu código original e legível no DevTools do
+      navegador, com comentários, rotas internas de API e regras de negócio.
+      Isso facilita muito achar a próxima falha.
+  audit:
+    en: >
+      Information disclosure: the production build publishes source maps
+      (`productionBrowserSourceMaps: true` in `next.config`, `sourcemap: true`
+      or `"inline"` in `vite.config`). Low severity: it lowers the cost of
+      reconnaissance but grants no access. Lockpick reads only the build
+      config: `"hidden"` maps are accepted, and `.map` files already in a build
+      folder or on the deployed site are not checked.
+    pt: >
+      Exposição de informação: o build de produção publica source maps
+      (`productionBrowserSourceMaps: true` no `next.config`, `sourcemap: true`
+      ou `"inline"` no `vite.config`). Gravidade baixa: barateia o
+      reconhecimento, mas não dá acesso. O Lockpick lê só a configuração do
+      build: maps `"hidden"` são aceitos, e arquivos `.map` já numa pasta de
+      build ou no site publicado não são conferidos.
 attack:
   en: "Opens DevTools > Sources and reads your original code, comments included, looking for hidden routes, admin checks and keys."
   pt: "Abre DevTools > Fontes e lê o seu código original, com comentários, procurando rotas escondidas, checagens de admin e chaves."
@@ -38,14 +66,14 @@ detect:
     files: ['**/vite.config.{js,mjs,ts,mts,cjs}']
     pattern: '\bsourcemap\s*:\s*(?:true|["'']inline["''])'
 tests:
-  vulnerable:
+  positive:
     - files:
         next.config.mjs: |
           export default { productionBrowserSourceMaps: true };
     - files:
         vite.config.ts: |
           export default defineConfig({ build: { sourcemap: true } });
-  safe:
+  negative:
     - files:
         vite.config.ts: |
           export default defineConfig({ build: { sourcemap: "hidden" } });

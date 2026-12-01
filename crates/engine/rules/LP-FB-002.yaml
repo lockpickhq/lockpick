@@ -1,20 +1,49 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-FB-002
 name: storage-rules-open
 severity: high
-category: firebase
+category: data
+stack: [firebase]
+cwe: [CWE-284, CWE-862]
+owasp: [A01:2021]
+lgpd: true
 title:
   en: Firebase Storage rules open to everyone
   pt: Regras do Firebase Storage abertas para todo mundo
 explain:
-  en: >
-    Anyone can list and download the files your users uploaded (documents,
-    photos, invoices) or upload their own: your bucket becomes free hosting
-    for malware and you pay the bill.
-  pt: >
-    Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram
-    (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira
-    hospedagem grátis de malware e a conta vem para você.
+  plain:
+    en: >
+      The files your users upload (photos, documents) can be seen and
+      downloaded by anyone, and strangers can also upload files to your
+      account.
+    pt: >
+      Os arquivos que os seus usuários enviam (fotos, documentos) podem ser
+      vistos e baixados por qualquer pessoa, e estranhos também podem subir
+      arquivos na sua conta.
+  dev:
+    en: >
+      Anyone can list and download the files your users uploaded (documents,
+      photos, invoices) or upload their own: your bucket becomes free hosting
+      for malware and you pay the bill.
+    pt: >
+      Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram
+      (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira
+      hospedagem grátis de malware e a conta vem para você.
+  audit:
+    en: >
+      Broken access control in `storage.rules`: a path grants read or write
+      with `if true`, without a condition or until a "test mode" date. Impact: disclosure of uploads and
+      abuse of the bucket for hosting (cost, malware distribution). Lockpick
+      reads the rules file in the project with patterns; it does not check
+      bucket IAM or rules edited in the console.
+    pt: >
+      Controle de acesso quebrado no `storage.rules`: um caminho libera
+      leitura ou escrita com `if true`, sem condição ou até uma data do "modo
+      de teste". Impacto: exposição
+      dos envios e abuso do bucket como hospedagem (custo, distribuição de
+      malware). O Lockpick lê o arquivo de regras do projeto com padrões; não
+      confere o IAM do bucket nem regras editadas no console.
 attack:
   en: "Uses the public config to list the bucket and download your users' uploads, or uploads malware and serves it from your domain."
   pt: "Usa a configuração pública para listar o bucket e baixar os envios dos seus usuários, ou sobe malware e o distribui pelo seu domínio."
@@ -38,7 +67,7 @@ detect:
       en: "Anyone can {ops} these files."
       pt: "Qualquer pessoa pode fazer {ops} nestes arquivos."
 tests:
-  vulnerable:
+  positive:
     - files:
         storage.rules: |
           rules_version = '2';
@@ -49,7 +78,7 @@ tests:
               }
             }
           }
-  safe:
+  negative:
     - files:
         storage.rules: |
           service firebase.storage {

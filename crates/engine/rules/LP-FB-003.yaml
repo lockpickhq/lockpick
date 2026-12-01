@@ -1,20 +1,46 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-FB-003
 name: realtime-database-rules-open
 severity: critical
-category: firebase
+category: data
+stack: [firebase]
+cwe: [CWE-284, CWE-862]
+owasp: [A01:2021]
+lgpd: true
 title:
   en: Firebase Realtime Database open to everyone
   pt: Firebase Realtime Database aberto para todo mundo
 explain:
-  en: >
-    `".read": true` or `".write": true` lets anyone on the internet dump or
-    overwrite your whole Realtime Database with a single request to
-    https://<project>.firebaseio.com/.json
-  pt: >
-    `".read": true` ou `".write": true` deixa qualquer pessoa na internet
-    baixar ou sobrescrever todo o seu Realtime Database com uma única
-    requisição para https://<projeto>.firebaseio.com/.json
+  plain:
+    en: >
+      Your whole database can be downloaded, or wiped, by anyone with a
+      single click on a link.
+    pt: >
+      O seu banco inteiro pode ser baixado, ou apagado, por qualquer pessoa
+      com um único clique num link.
+  dev:
+    en: >
+      `".read": true` or `".write": true` lets anyone on the internet dump or
+      overwrite your whole Realtime Database with a single request to
+      https://<project>.firebaseio.com/.json
+    pt: >
+      `".read": true` ou `".write": true` deixa qualquer pessoa na internet
+      baixar ou sobrescrever todo o seu Realtime Database com uma única
+      requisição para https://<projeto>.firebaseio.com/.json
+  audit:
+    en: >
+      Broken access control in the Realtime Database rules
+      (`database.rules.json`): `.read` or `.write` is `true` at some path, so
+      the REST endpoint `https://<db>.firebaseio.com/<path>.json` serves or
+      accepts data without authentication. Lockpick reads the rules file in the
+      project; deployed rules that differ from it are not seen.
+    pt: >
+      Controle de acesso quebrado nas regras do Realtime Database
+      (`database.rules.json`): `.read` ou `.write` é `true` em algum caminho,
+      então o endpoint REST `https://<db>.firebaseio.com/<caminho>.json` entrega
+      ou aceita dados sem autenticação. O Lockpick lê o arquivo de regras do
+      projeto; regras publicadas diferentes dele não são vistas.
 attack:
   en: "Requests https://<project>.firebaseio.com/.json once and gets the whole database, or sends a PUT that replaces it."
   pt: "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui."
@@ -38,11 +64,11 @@ detect:
       en: "Anyone can {op} the database."
       pt: "Qualquer pessoa pode fazer {op} no banco."
 tests:
-  vulnerable:
+  positive:
     - files:
         database.rules.json: |
           { "rules": { ".read": true, ".write": true } }
-  safe:
+  negative:
     - files:
         database.rules.json: |
           { "rules": { "users": { "$uid": { ".read": "auth != null && auth.uid === $uid", ".write": "auth != null && auth.uid === $uid" } } } }

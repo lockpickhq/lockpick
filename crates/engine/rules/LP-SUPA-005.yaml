@@ -1,0 +1,212 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-SUPA-005
+name: supabase-edge-function-admin-without-caller-check
+severity: critical
+category: auth
+stack: [supabase, deno]
+cwe: [CWE-306, CWE-862]
+owasp: [A01:2021, API5:2023]
+lgpd: true
+title:
+  en: Edge Function uses the service_role key without checking who is calling
+  pt: Edge Function usa a chave service_role sem conferir quem está chamando
+explain:
+  plain:
+    en: >
+      A piece of your app that runs on Supabase has full power over your
+      database, and it does whatever anyone asks. A stranger can use it to
+      read, change or delete your users' data, or even delete their
+      accounts.
+    pt: >
+      Uma parte do seu app que roda no Supabase tem poder total sobre o seu
+      banco e faz o que qualquer pessoa pedir. Um estranho pode usá-la para
+      ler, alterar ou apagar os dados dos seus usuários, ou até apagar as
+      contas deles.
+  dev:
+    en: >
+      This Edge Function creates a Supabase client with the service_role
+      key, which skips every RLS policy, but never looks at the caller:
+      no `supabase.auth.getUser()` / `getClaims()`, no JWT check, no webhook
+      signature, no shared secret. The gateway's JWT check does not help:
+      the anon key in your frontend is a valid JWT. When the function does
+      look up the user but then calls `auth.admin.deleteUser` (or another
+      admin method) on an id taken from the request, any logged-in user can
+      do it to any account.
+    pt: >
+      Esta Edge Function cria um cliente Supabase com a chave service_role,
+      que ignora todas as policies de RLS, mas nunca olha quem está
+      chamando: nada de `supabase.auth.getUser()` / `getClaims()`, checagem
+      de JWT, assinatura de webhook ou segredo compartilhado. A checagem de
+      JWT do gateway não ajuda: a chave anon do seu frontend é um JWT
+      válido. Quando a função busca o usuário mas depois chama
+      `auth.admin.deleteUser` (ou outro método admin) com um id vindo da
+      requisição, qualquer usuário logado faz isso com qualquer conta.
+  audit:
+    en: >
+      Missing authentication (CWE-306) or function-level authorization
+      (API5:2023) in a privileged context. A function is every code file
+      under `supabase/functions/<name>/` plus the `_shared/` modules it
+      imports. It is reported when it references the service_role or
+      secret key, or `auth.admin`, and its own code (or a `_shared` helper
+      it calls, judged by name) has no `auth.getUser`/`auth.getClaims`/JWT
+      verification, no signature check (`constructEvent`, HMAC,
+      `timingSafeEqual`, `verifySignature`...) and no header compared with
+      a secret. Critical when it writes or calls `auth.admin`, high when it
+      only reads. With a user lookup, it is still reported (high) when an
+      `auth.admin` method targets an id other than the caller's and nothing
+      checks a role (`role`, `is_admin`, `app_metadata`, `user_roles`).
+      Checks done in middleware outside the function folder are not seen.
+    pt: >
+      Falta de autenticação (CWE-306) ou de autorização por função
+      (API5:2023) num contexto privilegiado. Uma função é todo arquivo de
+      código em `supabase/functions/<nome>/` mais os módulos de `_shared/`
+      que ela importa. É apontada quando cita a chave service_role ou a
+      secret key, ou `auth.admin`, e o próprio código (ou um helper de
+      `_shared` que ela chama, julgado pelo nome) não tem
+      `auth.getUser`/`auth.getClaims`/verificação de JWT, nem checagem de
+      assinatura (`constructEvent`, HMAC, `timingSafeEqual`,
+      `verifySignature`...), nem cabeçalho comparado com um segredo.
+      Crítica quando grava ou chama `auth.admin`, alta quando só lê. Com
+      busca do usuário, ainda é apontada (alta) quando um método
+      `auth.admin` mira um id que não é o de quem chama e nada confere um
+      papel (`role`, `is_admin`, `app_metadata`, `user_roles`). Checagens
+      feitas em middleware fora da pasta da função não são vistas.
+attack:
+  en: "Copies the anon key from your site and calls https://<project>.supabase.co/functions/v1/<function> with another user's id: the function deletes or changes that account with full admin rights."
+  pt: "Copia a chave anon do seu site e chama https://<projeto>.supabase.co/functions/v1/<função> com o id de outro usuário: a função apaga ou altera essa conta com poder total de admin."
+fix:
+  en: >
+    At the top of the handler, read the caller from the request:
+    `const { data: { user } } = await createClient(url, anonKey, { global:
+    { headers: { Authorization: req.headers.get("Authorization")! } }
+    }).auth.getUser()`, and return 401 when there is none. Before an admin
+    action, check the caller's role (e.g. a `user_roles` table or
+    `app_metadata.role`) and return 403 otherwise. Use the service_role
+    client only after those checks. Webhooks must verify the provider's
+    signature instead.
+  pt: >
+    No começo do handler, leia quem está chamando a partir da requisição:
+    `const { data: { user } } = await createClient(url, anonKey, { global:
+    { headers: { Authorization: req.headers.get("Authorization")! } }
+    }).auth.getUser()`, e devolva 401 quando não houver. Antes de uma ação
+    de admin, confira o papel de quem chama (por exemplo uma tabela
+    `user_roles` ou `app_metadata.role`) e devolva 403 caso contrário. Use
+    o cliente service_role só depois dessas checagens. Webhooks devem
+    conferir a assinatura do provedor no lugar disso.
+references:
+  - https://supabase.com/docs/guides/functions/auth
+  - https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+detect:
+  - kind: builtin
+    name: supabase-edge-admin
+tests:
+  positive:
+    - name: deletes any user, no check at all (audit R3)
+      files:
+        supabase/functions/admin-delete-user/index.ts: |
+          import { createClient } from "npm:@supabase/supabase-js@2";
+          Deno.serve(async (req) => {
+            const { userId } = await req.json();
+            const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+            await admin.auth.admin.deleteUser(userId);
+            return new Response("ok");
+          });
+    - name: admin client imported from _shared
+      files:
+        supabase/functions/_shared/admin.ts: |
+          import { createClient } from "npm:@supabase/supabase-js@2";
+          export const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+        supabase/functions/export-orders/index.ts: |
+          import { admin } from "../_shared/admin.ts";
+          Deno.serve(async () => Response.json(await admin.from("orders").select("*")));
+    - name: any logged-in user may delete any account
+      files:
+        supabase/functions/delete-account/index.ts: |
+          import { createClient } from "npm:@supabase/supabase-js@2";
+          Deno.serve(async (req) => {
+            const token = req.headers.get("Authorization")!.replace("Bearer ", "");
+            const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+            const { data: { user } } = await admin.auth.getUser(token);
+            if (!user) return new Response("unauthorized", { status: 401 });
+            const { userId } = await req.json();
+            await admin.auth.admin.deleteUser(userId);
+            return new Response("ok");
+          });
+  negative:
+    - name: checks the caller's role first
+      files:
+        supabase/functions/admin-delete-user/index.ts: |
+          import { createClient } from "npm:@supabase/supabase-js@2";
+          Deno.serve(async (req) => {
+            const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+            const token = req.headers.get("Authorization")!.replace("Bearer ", "");
+            const { data: { user } } = await admin.auth.getUser(token);
+            if (!user) return new Response("unauthorized", { status: 401 });
+            const { data: row } = await admin.from("user_roles").select("role").eq("user_id", user.id).single();
+            if (row?.role !== "admin") return new Response("forbidden", { status: 403 });
+            const { userId } = await req.json();
+            await admin.auth.admin.deleteUser(userId);
+            return new Response("ok");
+          });
+    - name: a user deleting their own account
+      files:
+        supabase/functions/delete-me/index.ts: |
+          import { createClient } from "npm:@supabase/supabase-js@2";
+          Deno.serve(async (req) => {
+            const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+            const token = req.headers.get("Authorization")!.replace("Bearer ", "");
+            const { data: { user } } = await admin.auth.getUser(token);
+            if (!user) return new Response("unauthorized", { status: 401 });
+            await admin.auth.admin.deleteUser(user.id);
+            return new Response("ok");
+          });
+    - name: Stripe webhook that verifies the signature
+      files:
+        supabase/functions/stripe-webhook/index.ts: |
+          import Stripe from "npm:stripe@14";
+          const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY")!);
+          const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+          Deno.serve(async (req) => {
+            const event = await stripe.webhooks.constructEventAsync(await req.text(), req.headers.get("stripe-signature")!, Deno.env.get("STRIPE_WEBHOOK_SECRET")!);
+            if (event.type === "invoice.paid") await admin.from("plans").update({ active: true }).eq("customer", event.data.object.customer);
+            return new Response("ok");
+          });
+    - name: cron job behind a shared secret
+      files:
+        supabase/functions/nightly-cleanup/index.ts: |
+          Deno.serve(async (req) => {
+            if (req.headers.get("authorization") !== `Bearer ${Deno.env.get("CRON_SECRET")}`) {
+              return new Response("forbidden", { status: 403 });
+            }
+            const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+            await admin.from("sessions").delete().lt("expires_at", new Date().toISOString());
+            return new Response("ok");
+          });
+    - name: guard helper from _shared
+      files:
+        supabase/functions/_shared/auth.ts: |
+          export async function requireAdmin(req: Request, admin: any) {
+            const token = req.headers.get("Authorization")!.replace("Bearer ", "");
+            const { data: { user } } = await admin.auth.getUser(token);
+            if (!user || user.app_metadata?.role !== "admin") throw new Response("forbidden", { status: 403 });
+            return user;
+          }
+        supabase/functions/ban-user/index.ts: |
+          import { requireAdmin } from "../_shared/auth.ts";
+          const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+          Deno.serve(async (req) => {
+            await requireAdmin(req, admin);
+            const { userId } = await req.json();
+            await admin.auth.admin.updateUserById(userId, { ban_duration: "876000h" });
+            return new Response("ok");
+          });
+    - name: no service_role, the user's own JWT and RLS
+      files:
+        supabase/functions/my-orders/index.ts: |
+          Deno.serve(async (req) => {
+            const supabase = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, {
+              global: { headers: { Authorization: req.headers.get("Authorization")! } },
+            });
+            return Response.json(await supabase.from("orders").select("*"));
+          });

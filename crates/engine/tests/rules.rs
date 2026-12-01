@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Runs the test cases declared inside every rule file.
 //!
-//! - each `vulnerable` case must produce at least one finding of its rule;
-//! - each `safe` case must produce none.
+//! - each `positive` case must produce at least one finding of its rule;
+//! - each `negative` case must produce none.
 
 use lockpick_engine::{builtin_rules, scan, testing, ScanOptions};
 use std::fs;
@@ -27,13 +27,13 @@ fn every_rule_has_tests_and_translations() {
     );
     for r in &rules.rules {
         assert!(
-            !r.rule.tests.vulnerable.is_empty(),
-            "{} has no vulnerable test case",
+            !r.rule.tests.positive.is_empty(),
+            "{} has no positive test case",
             r.rule.id
         );
         assert!(
-            !r.rule.tests.safe.is_empty(),
-            "{} has no safe test case",
+            !r.rule.tests.negative.is_empty(),
+            "{} has no negative test case",
             r.rule.id
         );
     }
@@ -48,17 +48,17 @@ fn rule_test_cases() {
             only_rules: vec![id.clone()],
             ..ScanOptions::new()
         };
-        for (i, case) in r.rule.tests.vulnerable.iter().enumerate() {
+        for (i, case) in r.rule.tests.positive.iter().enumerate() {
             let dir = write_case(&case.files);
             let report = scan(dir.path(), &opts).unwrap();
             if !report.findings.iter().any(|f| &f.rule_id == id) {
                 failures.push(format!(
-                    "{id}: vulnerable case #{i} {:?} produced no finding",
+                    "{id}: positive case #{i} {:?} produced no finding",
                     case.name.as_deref().unwrap_or("")
                 ));
             }
         }
-        for (i, case) in r.rule.tests.safe.iter().enumerate() {
+        for (i, case) in r.rule.tests.negative.iter().enumerate() {
             let dir = write_case(&case.files);
             let report = scan(dir.path(), &opts).unwrap();
             let hits: Vec<String> = report
@@ -69,7 +69,7 @@ fn rule_test_cases() {
                 .collect();
             if !hits.is_empty() {
                 failures.push(format!(
-                    "{id}: safe case #{i} {:?} produced findings at {hits:?}",
+                    "{id}: negative case #{i} {:?} produced findings at {hits:?}",
                     case.name.as_deref().unwrap_or("")
                 ));
             }

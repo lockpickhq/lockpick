@@ -2,6 +2,7 @@
 //! Loads a project folder: walks it, reads text files and classifies each
 //! one (env file, build output, browser code, ...). Nothing leaves the machine.
 
+use crate::builtin::boundary;
 use crate::lang::Grammar;
 use anyhow::{Context, Result};
 use ignore::WalkBuilder;
@@ -79,7 +80,10 @@ impl SourceFile {
         let client = in_bundle
             || is_served_static(&rel)
             || (grammar.is_some_and(|g| g != Grammar::Sql)
-                && (has_use_client(&content) || in_vite_src(&rel, vite_roots)));
+                && (has_use_client(&content)
+                    || (in_vite_src(&rel, vite_roots)
+                        && !boundary::server_only_path(&rel)
+                        && !boundary::server_only_content(&content))));
         let mut line_starts = vec![0];
         line_starts.extend(content.match_indices('\n').map(|(i, _)| i + 1));
         SourceFile {

@@ -1,22 +1,55 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SEC-009
 name: secret-in-public-env-var
 severity: critical
 category: secrets
+stack: [nextjs, vite, expo, nuxt]
+cwe: [CWE-200, CWE-798]
+owasp: [A05:2021, A07:2021]
+lgpd: false
 title:
   en: Secret stored in a public (browser) environment variable
   pt: Segredo guardado numa variável de ambiente pública (do navegador)
 explain:
-  en: >
-    Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_
-    are copied into the JavaScript that every visitor downloads. Putting a
-    secret key there publishes it to the whole internet, even if the .env
-    file itself is never committed.
-  pt: >
-    Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
-    são copiadas para o JavaScript que todo visitante baixa. Colocar uma
-    chave secreta ali publica a chave para a internet inteira, mesmo que o
-    arquivo .env nunca vá para o git.
+  plain:
+    en: >
+      A private key was put in a setting that your site sends to every
+      visitor. That publishes the key to the whole internet.
+    pt: >
+      Uma chave privada foi colocada numa configuração que o seu site manda
+      para todo visitante. Isso publica a chave para a internet inteira.
+  dev:
+    en: >
+      Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_
+      are copied into the JavaScript that every visitor downloads. Putting a
+      secret key there publishes it to the whole internet, even if the .env
+      file itself is never committed.
+    pt: >
+      Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
+      são copiadas para o JavaScript que todo visitante baixa. Colocar uma
+      chave secreta ali publica a chave para a internet inteira, mesmo que o
+      arquivo .env nunca vá para o git.
+  audit:
+    en: >
+      Exposure of a secret through bundler-inlined environment variables
+      (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`,
+      `GATSBY_`). A variable is reported when its name says it is a credential
+      (secret, password, service role, database URL, private/admin key, or a
+      key or token of a paid API), or when a `.env` value has a known secret
+      format. Names of feature flags and public keys (anon, publishable) are
+      ignored, and a real `.env` value that is a boolean, a small number, a
+      public URL or a mode name clears the name. Values are never printed.
+    pt: >
+      Exposição de segredo por variáveis de ambiente embutidas pelo bundler
+      (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`,
+      `GATSBY_`). A variável é apontada quando o nome diz que é credencial
+      (secret, password, service role, URL do banco, chave privada/admin, ou
+      chave ou token de uma API paga), ou quando um valor no `.env` tem formato
+      de segredo conhecido. Nomes de feature flags e de chaves públicas (anon,
+      publishable) são ignorados, e um valor real no `.env` que é booleano,
+      número pequeno, URL pública ou nome de modo libera o nome. Os valores
+      nunca são impressos.
 attack:
   en: "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed."
   pt: "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada."
@@ -36,27 +69,69 @@ references:
   - https://vite.dev/guide/env-and-mode
 autofix: public-env-rename
 detect:
-  - kind: regex
-    files: ['**/.env', '**/.env.*', '**/*.{js,jsx,ts,tsx,mjs,cjs,vue,svelte,astro}']
-    pattern: '\b(?P<var>(?:NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_|NUXT_PUBLIC_|GATSBY_)[A-Z0-9_]*(?:SERVICE_ROLE|SECRET|PRIVATE|PASSWORD|OPENAI|ANTHROPIC|CLAUDE|GROQ|GEMINI_API|REPLICATE|RESEND|SENDGRID|TWILIO_AUTH|DATABASE_URL|STRIPE_SK|ADMIN_KEY|ADMIN_TOKEN|ADMIN_SDK|AWS_ACCESS|AWS_SECRET)[A-Z0-9_]*)\b'
-    message:
-      en: "{var} is inlined into the JavaScript sent to every browser."
-      pt: "{var} é embutida no JavaScript enviado a todo navegador."
+  - kind: builtin
+    name: public-env-secret
 tests:
-  vulnerable:
+  positive:
     - name: Next.js
       files:
         .env.local: |
-          NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=abc
+          NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY={{FILL:40}}
+    - name: template that asks for the secret in a public variable
+      files:
+        .env.example: |
+          NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=
     - name: Vite
       files:
         src/lib/ai.ts: |
           const key = import.meta.env.VITE_OPENAI_API_KEY;
-  safe:
-    - files:
+    - name: known key format behind a harmless name
+      files:
+        .env: |
+          VITE_APP_CONFIG={{JWT:service_role}}
+    - name: flag-like name, but the value is a key
+      files:
+        .env: |
+          VITE_FEATURE_FLAGS=sk_test_{{FILL:24}}
+        src/main.ts: |
+          console.log(import.meta.env.VITE_FEATURE_FLAGS);
+    - name: real value is a secret, name alone would pass
+      files:
+        .env: |
+          VITE_GROQ_API_KEY=gsk_{{FILL:52}}
+  negative:
+    - name: public keys and URLs
+      files:
         .env: |
           NEXT_PUBLIC_SUPABASE_URL=https://abcdefghijklmnopqrst.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY=abc
           NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_abc
           VITE_FIREBASE_API_KEY=abc
           SUPABASE_SERVICE_ROLE_KEY=
+    - name: boolean feature flag (audit R2)
+      files:
+        .env: |
+          VITE_ENABLE_PRIVATE_GATE=false
+        src/App.tsx: |
+          const gate = import.meta.env.VITE_ENABLE_PRIVATE_GATE === "true";
+    - name: flag word without a .env value
+      files:
+        src/App.tsx: |
+          if (import.meta.env.VITE_USE_SERVICE_ROLE_PROXY) {}
+    - name: model name, not a key
+      files:
+        src/lib/ai.ts: |
+          const model = import.meta.env.VITE_OPENAI_MODEL ?? "gpt-4o-mini";
+    - name: value proves it is a number
+      files:
+        .env: |
+          VITE_SECRET_SANTA_DRAW_DAY=12
+        src/draw.ts: |
+          const day = Number(import.meta.env.VITE_SECRET_SANTA_DRAW_DAY);
+    - name: settings about a secret are not the secret
+      files:
+        .env.example: |
+          VITE_PASSWORD_MIN_LENGTH=
+        src/signup.ts: |
+          const min = Number(import.meta.env.VITE_PASSWORD_MIN_LENGTH ?? 8);
+          const back = import.meta.env.VITE_PASSWORD_RESET_REDIRECT;

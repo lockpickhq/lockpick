@@ -1,21 +1,51 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SUPA-004
 name: supabase-view-bypasses-rls
 severity: high
-category: supabase
+category: data
+stack: [supabase, postgres]
+cwe: [CWE-284, CWE-863]
+owasp: [A01:2021]
+lgpd: true
 title:
   en: Supabase view bypasses Row Level Security
   pt: View do Supabase ignora o Row Level Security
 explain:
-  en: >
-    Postgres views run with the permissions of their creator, not of the
-    person asking. A view in the `public` schema is reachable through the
-    Supabase API, so it hands out rows from tables that RLS was supposed to
-    protect.
-  pt: >
-    Views do Postgres rodam com as permissões de quem as criou, não de quem
-    consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
-    então ela entrega linhas de tabelas que o RLS deveria proteger.
+  plain:
+    en: >
+      A shortcut table (a "view") in your database ignores your protection
+      rules. Through it, anyone can see data that should be private.
+    pt: >
+      Uma tabela-atalho (uma "view") do seu banco ignora as suas regras de
+      proteção. Por ela, qualquer pessoa vê dados que deveriam ser privados.
+  dev:
+    en: >
+      Postgres views run with the permissions of their creator, not of the
+      person asking. A view in the `public` schema is reachable through the
+      Supabase API, so it hands out rows from tables that RLS was supposed to
+      protect.
+    pt: >
+      Views do Postgres rodam com as permissões de quem as criou, não de quem
+      consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
+      então ela entrega linhas de tabelas que o RLS deveria proteger.
+  audit:
+    en: >
+      Incorrect authorization (CWE-863): a view or materialized view in the
+      exposed `public` schema runs with its owner's privileges (no
+      `security_invoker = true`), so the RLS of the underlying tables is not
+      applied to API callers. Lockpick replays view definitions and
+      `alter view ... set (security_invoker ...)` and accepts a
+      `revoke ... from anon`; it does not check whether the underlying tables
+      hold private data.
+    pt: >
+      Autorização incorreta (CWE-863): uma view ou view materializada do
+      schema exposto `public` roda com os privilégios do dono (sem
+      `security_invoker = true`), então o RLS das tabelas de origem não vale
+      para quem chama pela API. O Lockpick repassa as definições de view e
+      `alter view ... set (security_invoker ...)` e aceita um
+      `revoke ... from anon`; não confere se as tabelas de origem guardam dados
+      privados.
 attack:
   en: "Requests the view through /rest/v1/<view> with the anon key and receives rows that RLS hides in the original tables."
   pt: "Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS esconde nas tabelas originais."
@@ -36,14 +66,14 @@ detect:
   - kind: builtin
     name: supabase-insecure-view
 tests:
-  vulnerable:
+  positive:
     - files:
         supabase/migrations/20240101000000_views.sql: |
           create view public.user_emails as select id, email from auth.users;
     - files:
         supabase/migrations/20240101000000_views.sql: |
           create materialized view public.sales_summary as select sum(total) from public.orders;
-  safe:
+  negative:
     - files:
         supabase/migrations/20240101000000_views.sql: |
           create view public.my_orders with (security_invoker = true) as

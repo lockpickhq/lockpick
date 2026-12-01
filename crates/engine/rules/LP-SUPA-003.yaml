@@ -1,22 +1,56 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+format: 2
 id: LP-SUPA-003
 name: supabase-service-role-in-browser
 severity: critical
-category: supabase
+category: data
+stack: [supabase]
+cwe: [CWE-602, CWE-798]
+owasp: [A01:2021, A07:2021]
+lgpd: true
 title:
   en: Browser code uses the Supabase service_role / admin API
   pt: Código de navegador usa a service_role / API admin do Supabase
 explain:
-  en: >
-    This file runs in the visitor's browser but creates a Supabase client
-    with the service_role key or calls `auth.admin`. Whatever this code can
-    do, any visitor can do too: the key ships with the page and bypasses all
-    RLS policies.
-  pt: >
-    Este arquivo roda no navegador do visitante, mas cria um cliente
-    Supabase com a chave service_role ou chama `auth.admin`. Tudo o que este
-    código faz, qualquer visitante também faz: a chave vai junto com a página
-    e ignora todas as policies de RLS.
+  plain:
+    en: >
+      A part of your site that runs on the visitor's computer is using the
+      master key of your database. That hands the key to every visitor.
+    pt: >
+      Uma parte do seu site que roda no computador do visitante está usando a
+      chave-mestra do seu banco. Isso entrega a chave para todo visitante.
+  dev:
+    en: >
+      This file runs in the visitor's browser but creates a Supabase client
+      with the service_role key or calls `auth.admin`. Whatever this code can
+      do, any visitor can do too: the key ships with the page and bypasses all
+      RLS policies.
+    pt: >
+      Este arquivo roda no navegador do visitante, mas cria um cliente
+      Supabase com a chave service_role ou chama `auth.admin`. Tudo o que este
+      código faz, qualquer visitante também faz: a chave vai junto com a página
+      e ignora todas as policies de RLS.
+  audit:
+    en: >
+      Client-side enforcement of server-side security (CWE-602): browser
+      code references the `service_role` key or calls `auth.admin.*`. Browser
+      code is build output, `"use client"` files and Vite `src/` files. Files
+      that the framework keeps on the server are excluded even inside `src/`:
+      `*.server.ts`, SvelteKit `+server.ts`/`+page.server.ts`, `server/` and
+      `api/` folders, Edge Functions, `import "server-only"`, a top-level
+      `"use server"` and TanStack Start `createServerFn`. Lockpick reports the
+      file once; it does not resolve imports that bring an admin client into a
+      client file.
+    pt: >
+      Segurança do servidor aplicada no cliente (CWE-602): código de
+      navegador cita a chave `service_role` ou chama `auth.admin.*`. Código de
+      navegador é a saída do build, arquivos `"use client"` e arquivos do
+      `src/` do Vite. Arquivos que o framework mantém no servidor ficam de fora
+      mesmo dentro do `src/`: `*.server.ts`, `+server.ts`/`+page.server.ts` do
+      SvelteKit, pastas `server/` e `api/`, Edge Functions,
+      `import "server-only"`, um `"use server"` no topo e o `createServerFn`
+      do TanStack Start. O Lockpick aponta o arquivo uma vez; não resolve
+      imports que trazem um cliente admin para um arquivo de cliente.
 attack:
   en: "Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin."
   pt: "Abre o DevTools, pega a chave service_role da página e a usa para ler e alterar tudo, como admin."
@@ -39,7 +73,7 @@ detect:
     pattern: '(?i)service[_-]?role|\.auth\.admin\.\w+'
     once_per_file: true
 tests:
-  vulnerable:
+  positive:
     - name: Next.js client component
       files:
         app/admin/page.tsx: |
@@ -51,7 +85,7 @@ tests:
           export default {}
         src/lib/admin.ts: |
           export const users = () => supabase.auth.admin.listUsers();
-  safe:
+  negative:
     - name: server route
       files:
         app/api/admin/route.ts: |
@@ -62,3 +96,38 @@ tests:
           export default {}
         supabase/functions/admin/index.ts: |
           const admin = createClient(url, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
+    - name: TanStack Start / Lovable server client (audit R1)
+      files:
+        vite.config.ts: |
+          export default {}
+        src/integrations/supabase/client.server.ts: |
+          import { createClient } from "@supabase/supabase-js";
+          export const supabaseAdmin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    - name: TanStack Start server function (audit R1)
+      files:
+        vite.config.ts: |
+          export default {}
+        src/lib/admin.functions.ts: |
+          import { createServerFn } from "@tanstack/react-start";
+          import { supabaseAdmin } from "@/integrations/supabase/client.server";
+          export const removeUser = createServerFn({ method: "POST" })
+            .handler(async ({ data }) => supabaseAdmin.auth.admin.deleteUser(data.id));
+    - name: SvelteKit server load
+      files:
+        vite.config.ts: |
+          export default {}
+        src/routes/admin/+page.server.ts: |
+          export const load = async () => ({ users: await admin.auth.admin.listUsers() });
+    - name: server-only module
+      files:
+        vite.config.ts: |
+          export default {}
+        src/lib/admin.ts: |
+          import "server-only";
+          export const users = () => supabase.auth.admin.listUsers();
+    - name: Nuxt server route
+      files:
+        vite.config.ts: |
+          export default {}
+        src/server/api/users.ts: |
+          export default defineEventHandler(() => admin.auth.admin.listUsers());
