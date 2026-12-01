@@ -1,8 +1,10 @@
 # Releasing Lockpick
 
-One tag publishes everything: binaries, checksums and signature, npm,
-crates.io and Homebrew. The installers and the site never need to change for
-a new version.
+One tag publishes everything: binaries, checksums and signature, build
+provenance, SBOMs, npm, crates.io and Homebrew. The installers and the site
+never need to change for a new version. Publishing needs one person to
+approve the `release` environment; nothing publishes from a branch, a pull
+request or a manual run.
 
 ```sh
 # 1. bump `version` in Cargo.toml (workspace.package) and in the
@@ -17,8 +19,12 @@ git push origin v0.1.0
 ```
 
 The [Release workflow](../.github/workflows/release.yml) refuses a tag that does
-not match `Cargo.toml` or has no CHANGELOG section. Run it by hand (Actions >
-Release > Run workflow) to build, sign and package everything as a dry run.
+not match `Cargo.toml`, has no CHANGELOG section, or points to a commit that
+is not on `main`. Then it waits for an approval of the `release` environment
+(Actions > the run > "Review deployments"); approve after checking the run
+built what you expect. Run it by hand (Actions > Release > Run workflow) to
+build and package everything as a dry run: a dry run never signs, attests or
+uploads, and gets no secret.
 
 ## What the workflow does
 
@@ -26,15 +32,18 @@ Release > Run workflow) to build, sign and package everything as a dry run.
 |---|---|---|
 | build | `lockpick-<target>.tar.gz` (Linux, macOS) / `.zip` (Windows) for the six targets below, each with `LICENSE`, `README.md`, `CHANGELOG.md` | nothing |
 | desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi`, `lockpick-desktop-macos-universal.dmg`, `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
-| sign | `SHA256SUMS` and `SHA256SUMS.sigstore.json` (Sigstore keyless, from the workflow's OIDC identity) | nothing |
-| publish binaries | a GitHub Release in `RELEASES_REPO` with all of the above and notes from `packaging/release-notes.sh` | secret `RELEASES_TOKEN` |
-| npm | `@lockpickhq/cli` plus six `@lockpickhq/cli-<os>-<cpu>` packages | secret `NPM_TOKEN` |
-| crates.io | `lockpick-engine`, then `lockpick-cli` (`cargo publish --workspace`) | secret `CARGO_REGISTRY_TOKEN` |
-| homebrew | `Formula/lockpick.rb` pushed to `lockpickhq/homebrew-tap`; winget manifests as the `package-manifests` artifact | secret `HOMEBREW_TAP_TOKEN` |
+| sbom | `lockpick-cli.cdx.json`, `lockpick-desktop.cdx.json`, `lockpick-desktop-frontend.cdx.json` (CycloneDX 1.5, `packaging/sbom.sh`) | nothing |
+| checksums | `SHA256SUMS` of every file above | nothing |
+| sign + attest (tag only, `release` environment) | `SHA256SUMS.sigstore.json` (Sigstore keyless); SLSA build provenance for every file; the SBOMs attested against the files they describe; then `gh attestation verify` on every file, as a user would | approval |
+| publish binaries (tag only, `release`) | a GitHub Release in `RELEASES_REPO` with all of the above and notes from `packaging/release-notes.sh`; fails if that release already has files | `RELEASES_TOKEN` in `release` |
+| npm (tag only, `release`) | `@lockpickhq/cli` plus six `@lockpickhq/cli-<os>-<cpu>` packages, with npm provenance; versions already on npm are skipped | npm trusted publishing |
+| crates.io (tag only, `release`) | every publishable workspace crate (`cargo publish --workspace`) | crates.io trusted publishing |
+| homebrew (tag only, `release`) | `Formula/lockpick.rb` pushed to `lockpickhq/homebrew-tap`; winget manifests as the `package-manifests` artifact (rendered on every run) | `HOMEBREW_TAP_TOKEN` in `release` |
 
-A job whose secret is missing still builds and checks its output, then skips
-the upload with a warning, so the first release can go out one channel at a
-time.
+Every run, dry or not, builds all of the above and runs `npm publish
+--dry-run` on the npm packages, so a broken release shows up in the pull
+request that breaks it. A publishing job whose secret or trusted publisher is
+missing fails: a tag is a release, not a partial one.
 
 Targets: `x86_64`/`aarch64` × `pc-windows-msvc`, `apple-darwin`,
 `unknown-linux-musl`. The Linux builds are static (musl, built with
@@ -97,6 +106,49 @@ The installers always check the SHA-256 and check the signature too when
 `cosign` is on the machine (`--require-signature` /
 `LOCKPICK_REQUIRE_SIGNATURE=1` makes it mandatory).
 
+Every file also has SLSA build provenance, which says which workflow, commit
+and tag built it:
+
+```sh
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick \
+  --signer-workflow lockpickhq/lockpick/.github/workflows/release.yml
+```
+
+And its SBOM, attested against the same file:
+
+```sh
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick --predicate-type https://cyclonedx.org/bom
+```
+
+For the npm packages, `npm audit signatures` checks their provenance.
+
+### Reproducible builds
+
+The CLI is built by [`packaging/build-cli.sh`](../packaging/build-cli.sh): a
+fixed compiler (`rust-toolchain.toml`), `--locked`, `SOURCE_DATE_EPOCH` from
+the commit, and the checkout and Cargo paths rewritten
+(`--remap-path-prefix`). The [Reproducible build workflow](../.github/workflows/reproducible.yml)
+builds `x86_64-unknown-linux-musl` on two runner images in two different
+folders and fails if the bytes differ. To check a release yourself, on any
+x86_64 Linux machine:
+
+```sh
+git clone https://github.com/lockpickhq/lockpick && cd lockpick
+git checkout vX.Y.Z
+pip install --require-hashes -r packaging/ci/zig-requirements.txt
+cargo install --locked cargo-zigbuild@0.24.1
+sh packaging/build-cli.sh x86_64-unknown-linux-musl zig
+sha256sum target/x86_64-unknown-linux-musl/release/lockpick
+# compare with the lockpick binary inside lockpick-x86_64-unknown-linux-musl.tar.gz
+```
+
+macOS and Windows builds use the same script and flags, but are best
+effort: the Apple and Microsoft linkers record details of the machine (SDK
+versions, the PDB path) that are not pinned yet, so CI does not compare
+them.
+
 ## Installers
 
 [`apps/site/public/install`](../apps/site/public/install) (POSIX sh, Linux and
@@ -136,8 +188,9 @@ npm install -g @lockpickhq/cli && lockpick scan
 `packaging/npm/build.mjs` builds them from the release archives;
 `packaging/test/test-npm.mjs` packs and installs them on each CI OS.
 
-npm provenance (`--provenance`) needs a public source repository; add it to
-the publish command when the repository opens.
+Publishing uses npm [trusted publishing](https://docs.npmjs.com/trusted-publishers):
+npm trades the job's OIDC token for a one-time token, so there is no npm token
+to leak, and every package gets npm provenance.
 
 ## crates.io
 
@@ -152,6 +205,13 @@ cargo install lockpick-cli
 It is worth publishing: `cargo install` and `cargo binstall` users expect it,
 and it is the fallback for platforms without a prebuilt binary. Both names
 were free on 2026-11-27.
+
+Publishing uses crates.io [trusted publishing](https://crates.io/docs/trusted-publishing)
+(`rust-lang/crates-io-auth-action`): a token that lives for one job and is
+revoked at its end. A **new** crate (for example `lockpick-report-schema`
+in v0.2) cannot be published that way the first time: publish its first
+version by hand with a short-lived token (`cargo publish -p <crate>`), revoke
+the token, then add the trusted publisher (see the one-time setup below).
 
 ## Homebrew and winget
 
@@ -173,3 +233,38 @@ were free on 2026-11-27.
   `wingetcreate update LockpickHQ.Lockpick --version X.Y.Z --urls <x64 zip> <arm64 zip> --submit`.
 
 Render both locally with `sh packaging/render.sh <version> <SHA256SUMS> out/`.
+
+## One-time setup (repository settings)
+
+These live in GitHub, npm and crates.io, not in the repository, so an owner
+does them once:
+
+1. **`release` environment** (Settings > Environments > New environment,
+   `release`): "Required reviewers" = the maintainers; "Deployment branches
+   and tags" = selected tags, pattern `v*`. Move `RELEASES_TOKEN` and
+   `HOMEBREW_TAP_TOKEN` there (environment secrets), then delete the
+   repository secrets `RELEASES_TOKEN`, `HOMEBREW_TAP_TOKEN`, `NPM_TOKEN` and
+   `CARGO_REGISTRY_TOKEN`. Both remaining tokens are fine-grained PATs with
+   an expiry (at most 90 days) and access to their one repository.
+2. **Tag protection**: only admins create, move or delete `v*` tags.
+
+   ```sh
+   gh api -X POST repos/lockpickhq/lockpick/rulesets --input .github/rulesets/release-tags.json
+   ```
+
+3. **npm trusted publishers**: on npmjs.com, for `@lockpickhq/cli` and each
+   `@lockpickhq/cli-<os>-<cpu>` package, Settings > Trusted publishing >
+   GitHub Actions: organization `lockpickhq`, repository `lockpick`, workflow
+   `release.yml`, environment `release`. Then, in the package's publishing
+   access, "Require two-factor authentication and disallow tokens".
+4. **crates.io trusted publishers**: for each published crate, Settings >
+   Trusted Publishing > Add: owner `lockpickhq`, repository `lockpick`,
+   workflow `release.yml`, environment `release`.
+5. **Private Vulnerability Reporting** on (Settings > Code security), as
+   `SECURITY.md` promises.
+6. **Renovate**: install the [Renovate GitHub app](https://github.com/apps/renovate)
+   on this repository; it reads [`renovate.json`](../renovate.json). Updates
+   come grouped on Monday mornings (São Paulo time), at least 7 days after
+   their release (3 for the compiler); security fixes come at any time. The
+   CI tools pinned with their own checksums (`packaging/ci/install-tool.sh`,
+   `packaging/ci/zig-requirements.txt`) are bumped by hand.

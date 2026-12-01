@@ -1,0 +1,139 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Dependency updates for Lockpick. Weekly and grouped, so review stays small; security fixes at any time. See docs/RELEASING.md.",
+  "extends": [
+    "config:recommended",
+    "helpers:pinGitHubActionDigests",
+    ":dependencyDashboard",
+    ":disableRateLimiting"
+  ],
+  "timezone": "America/Sao_Paulo",
+  "schedule": [
+    "* 0-6 * * 1"
+  ],
+  "prConcurrentLimit": 8,
+  "labels": [
+    "dependencies"
+  ],
+  "rangeStrategy": "auto",
+  "minimumReleaseAge": "7 days",
+  "internalChecksFilter": "strict",
+  "ignorePaths": [
+    "**/node_modules/**",
+    "examples/**",
+    "bench/**",
+    "crates/engine/tests/**",
+    "crates/engine/fuzz/**",
+    "apps/desktop/tests/fixtures/**"
+  ],
+  "lockFileMaintenance": {
+    "enabled": true,
+    "schedule": [
+      "* 0-6 1 * *"
+    ]
+  },
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": [
+      "at any time"
+    ],
+    "minimumReleaseAge": null,
+    "labels": [
+      "dependencies",
+      "security"
+    ]
+  },
+  "osvVulnerabilityAlerts": true,
+  "packageRules": [
+    {
+      "description": "GitHub Actions: one PR a week, digests pinned with the version in a comment.",
+      "matchManagers": [
+        "github-actions"
+      ],
+      "groupName": "GitHub Actions"
+    },
+    {
+      "description": "Rust toolchain (rust-toolchain.toml) on its own: a new compiler can bring new clippy lints.",
+      "matchManagers": [
+        "rust-toolchain"
+      ],
+      "groupName": "Rust toolchain",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "Rust crates, minor and patch, per workspace.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchFileNames": [
+        "Cargo.toml",
+        "crates/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Rust crates (CLI and engine)"
+    },
+    {
+      "description": "Desktop Rust crates, minor and patch; Tauri on its own below.",
+      "matchManagers": [
+        "cargo"
+      ],
+      "matchFileNames": [
+        "apps/desktop/src-tauri/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "Rust crates (desktop)"
+    },
+    {
+      "description": "Desktop front end (npm), minor and patch.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "apps/desktop/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "desktop npm"
+    },
+    {
+      "description": "Site (npm), minor and patch.",
+      "matchManagers": [
+        "npm"
+      ],
+      "matchFileNames": [
+        "apps/site/**"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
+      "groupName": "site npm"
+    },
+    {
+      "description": "Tauri: the Rust crates and the npm packages move together.",
+      "matchPackageNames": [
+        "tauri",
+        "tauri-build",
+        "/^tauri-plugin-/",
+        "/^@tauri-apps//"
+      ],
+      "groupName": "Tauri"
+    },
+    {
+      "description": "Node and package-manager versions used in CI are bumped by hand with the runners.",
+      "matchDepTypes": [
+        "engines",
+        "packageManager"
+      ],
+      "enabled": false
+    }
+  ]
+}
