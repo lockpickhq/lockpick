@@ -1,0 +1,19 @@
+{
+  "id": "firebase-service-account-committed",
+  "title": "Firebase Admin service account JSON committed",
+  "stack": [
+    "firebase",
+    "node"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-006",
+      "file": "serviceAccountKey.json",
+      "verdict": "tp",
+      "note": "Full admin access to the Firebase project."
+    }
+  ]
+}

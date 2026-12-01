@@ -1,0 +1,26 @@
+{
+  "id": "lovable-rls-disabled-later",
+  "title": "RLS turned off in a later 'debug' migration",
+  "stack": [
+    "lovable",
+    "vite",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-001",
+      "file": "supabase/migrations/20240305000000_debug.sql",
+      "verdict": "tp",
+      "note": "The last migration disables RLS, so the policy no longer applies and every message is public."
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

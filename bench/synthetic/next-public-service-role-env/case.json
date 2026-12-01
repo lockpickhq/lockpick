@@ -1,0 +1,27 @@
+{
+  "id": "next-public-service-role-env",
+  "title": "service_role key in a NEXT_PUBLIC_ variable",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-009",
+      "file": ".env.local",
+      "verdict": "tp",
+      "note": "NEXT_PUBLIC_ inlines the master key into every page.",
+      "line": 2
+    },
+    {
+      "rule": "LP-SEC-001",
+      "file": ".env.local",
+      "verdict": "tp",
+      "note": "The service_role key itself, about to be shipped to browsers.",
+      "line": 2
+    }
+  ]
+}

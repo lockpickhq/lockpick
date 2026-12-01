@@ -1,0 +1,26 @@
+{
+  "id": "vite-admin-api-in-browser",
+  "title": "Vite app calls the auth admin API from the browser",
+  "stack": [
+    "lovable",
+    "vite",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-003",
+      "file": "src/pages/Admin.tsx",
+      "verdict": "tp",
+      "note": "The admin API in browser code only works with the service_role key, which then ships to every visitor."
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

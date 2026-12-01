@@ -1,0 +1,27 @@
+{
+  "id": "view-over-auth-users",
+  "title": "View exposing auth.users emails",
+  "stack": [
+    "supabase",
+    "nextjs"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-004",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "tp",
+      "note": "Views run as their owner by default: every email in auth.users is readable by anon.",
+      "line": 1
+    },
+    {
+      "rule": "LP-SUPA-004",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "fp",
+      "note": "security_invoker = true: the view respects the caller's RLS.",
+      "line": 2
+    }
+  ]
+}

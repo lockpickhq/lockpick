@@ -1,0 +1,25 @@
+{
+  "id": "policy-any-authenticated",
+  "title": "Any logged-in account reads every row",
+  "stack": [
+    "lovable",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "gap": "policy-any-authenticated",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "tp",
+      "note": "auth.role() = 'authenticated' lets anyone who signs up read every document; the most common hole after RLS off."
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

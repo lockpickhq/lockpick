@@ -1,0 +1,25 @@
+{
+  "id": "mercadopago-webhook-unverified",
+  "title": "Mercado Pago (Pix) webhook without signature check",
+  "stack": [
+    "nextjs",
+    "payments"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "gap": "payment-webhook-unsigned",
+      "file": "app/api/webhooks/mercadopago/route.ts",
+      "verdict": "tp",
+      "note": "x-signature is never checked: a forged 'approved' marks orders paid."
+    },
+    {
+      "rule": "LP-API-001",
+      "file": "app/api/webhooks/mercadopago/route.ts",
+      "verdict": "tp",
+      "note": "The route writes orders with the service_role client and checks nothing about the caller; for a webhook the check it lacks is the signature."
+    }
+  ]
+}

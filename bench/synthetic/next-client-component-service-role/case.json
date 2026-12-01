@@ -1,0 +1,25 @@
+{
+  "id": "next-client-component-service-role",
+  "title": "Next.js client component with the service role env var",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-003",
+      "file": "app/admin/page.tsx",
+      "verdict": "tp",
+      "note": "service_role used in a client component."
+    },
+    {
+      "rule": "LP-SEC-009",
+      "file": "app/admin/page.tsx",
+      "verdict": "tp",
+      "note": "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the browser bundle."
+    }
+  ]
+}

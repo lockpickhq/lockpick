@@ -1,0 +1,19 @@
+{
+  "id": "policy-for-service-role-without-to",
+  "title": "Policy meant for the service role, open to everyone",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SUPA-002",
+      "file": "supabase/migrations/20240101000000_init.sql",
+      "verdict": "tp",
+      "note": "The name says service role but there is no TO service_role: anon can insert payments marked as paid."
+    }
+  ]
+}

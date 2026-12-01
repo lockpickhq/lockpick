@@ -1,0 +1,20 @@
+{
+  "id": "service-role-hardcoded-server",
+  "title": "service_role key hardcoded in server code",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-001",
+      "file": "lib/admin.ts",
+      "verdict": "tp",
+      "note": "The key is in git history for anyone with the repository.",
+      "line": 3
+    }
+  ]
+}

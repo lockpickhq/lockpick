@@ -1,0 +1,25 @@
+{
+  "id": "placeholders-and-env-example",
+  "title": "Only placeholders and an .env.example",
+  "stack": [
+    "nextjs",
+    "supabase"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-010",
+      "file": ".env.example",
+      "verdict": "fp",
+      "note": "An example file with placeholders is meant to be committed."
+    },
+    {
+      "rule": "LP-SEC-002",
+      "file": ".env.example",
+      "verdict": "fp",
+      "note": "xxxx placeholder, not a key."
+    }
+  ]
+}

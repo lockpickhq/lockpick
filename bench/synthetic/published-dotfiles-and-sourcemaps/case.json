@@ -1,0 +1,32 @@
+{
+  "id": "published-dotfiles-and-sourcemaps",
+  "title": ".env inside public/ and production source maps",
+  "stack": [
+    "vite",
+    "react"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-CFG-002",
+      "file": "public/.env",
+      "verdict": "tp",
+      "note": "public/ is served as-is: https://site/.env downloads the file."
+    },
+    {
+      "rule": "LP-CFG-003",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Production source maps publish the original source.",
+      "line": 4
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "vite.config.ts",
+      "verdict": "tp",
+      "note": "Nothing in the project sets security headers (no vercel.json, _headers or server config), so the built site ships without them. Low severity, but real."
+    }
+  ]
+}

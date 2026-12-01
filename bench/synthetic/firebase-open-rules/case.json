@@ -1,0 +1,47 @@
+{
+  "id": "firebase-open-rules",
+  "title": "Firestore, Storage and Realtime Database open to everyone",
+  "stack": [
+    "firebase",
+    "vite"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-FB-001",
+      "file": "firestore.rules",
+      "verdict": "tp",
+      "note": "Every document readable and writable by anyone.",
+      "line": 5
+    },
+    {
+      "rule": "LP-FB-002",
+      "file": "storage.rules",
+      "verdict": "tp",
+      "note": "Every file readable and writable by anyone.",
+      "line": 5
+    },
+    {
+      "rule": "LP-FB-003",
+      "file": "database.rules.json",
+      "verdict": "tp",
+      "note": "Anyone reads the whole database.",
+      "line": 3
+    },
+    {
+      "rule": "LP-FB-003",
+      "file": "database.rules.json",
+      "verdict": "tp",
+      "note": "Anyone overwrites the whole database.",
+      "line": 4
+    },
+    {
+      "rule": "LP-CFG-001",
+      "file": "firebase.json",
+      "verdict": "fp",
+      "note": "firebase.json has no hosting section: Firebase serves no site from this project, so there are no headers to set."
+    }
+  ]
+}

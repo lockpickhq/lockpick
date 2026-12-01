@@ -1,0 +1,19 @@
+[package]
+name = "lockpick-bench"
+description = "Precision and recall of the Lockpick rules on labeled projects"
+version = "0.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+authors = ["EduardoxDev"]
+publish = false
+
+# Its own workspace: the benchmark is a tool, not part of what ships.
+[workspace]
+members = ["."]
+
+[dependencies]
+anyhow = "1"
+lockpick-engine = { path = "../crates/engine" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tempfile = "3"

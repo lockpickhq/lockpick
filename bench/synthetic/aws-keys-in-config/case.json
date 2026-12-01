@@ -1,0 +1,20 @@
+{
+  "id": "aws-keys-in-config",
+  "title": "AWS access key pair in a config file",
+  "stack": [
+    "node",
+    "aws"
+  ],
+  "reviewers": [
+    "EduardoxDev"
+  ],
+  "labels": [
+    {
+      "rule": "LP-SEC-007",
+      "file": "src/s3.ts",
+      "verdict": "tp",
+      "note": "AWS access key id committed.",
+      "line": 5
+    }
+  ]
+}
