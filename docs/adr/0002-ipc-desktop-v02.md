@@ -13,7 +13,7 @@ Este documento fecha a fronteira entre a página (Svelte) e o Rust no app deskto
 
 1. **Lista fechada de comandos.** O `build.rs` declara no `AppManifest` exatamente os comandos da seção 3. Cada um vira a permissão `allow-<comando>` e a capability `main` concede só essas. Comando fora da lista é recusado pelo Tauri antes de chegar ao Rust (teste em `src-tauri/tests/ipc.rs`). Comando novo = editar este ADR + o manifesto + a capability no mesmo PR.
 2. **Nenhum plugin exposto à página.** Diálogo, atualização, notificação, instância única e vigilância são chamados só pelo Rust. A capability não tem `dialog:*`, `updater:*`, `notification:*`, `fs:*`, `shell:*` nem `http:*`.
-3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Raiz de disco, pasta pessoal e pasta do sistema nunca são autorizadas, venham de onde vierem. O comando usa a raiz canônica que a checagem devolveu, sem resolver a string da página de novo. Fora disso, o erro é `not-authorized` (seção 2).
+3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Raiz de disco, pasta pessoal e qualquer pasta acima dela (`C:\Users`, `/home`), pasta do sistema e o topo de Documentos, Área de Trabalho, Downloads e OneDrive nunca são autorizadas, venham de onde vierem. O comando usa a raiz canônica que a checagem devolveu, sem resolver a string da página de novo. Fora disso, o erro é `not-authorized` (seção 2).
 4. **Ids são opacos.** `project_id`, `scan_id`, `backup_id`, `tx_id` só aceitam `[A-Za-z0-9-]`, até 64 caracteres, e nunca um nome reservado do Windows (`CON`, `NUL`, `COM1`...). `ruleId` tem até 32 caracteres do mesmo conjunto e `token` é exatamente 32 caracteres hex minúsculos. Qualquer outra coisa é recusada antes de tocar o disco.
 5. **Erros** chegam como `AppError` (seção 2), nunca como texto solto.
 6. **Rede (D26).** Só o módulo `net` do Rust abre conexão, só para hosts fixos e só com o recurso ligado. A CSP continua `connect-src ipc: http://ipc.localhost`. Com tudo desligado, uma sessão inteira faz 0 conexões (teste).
@@ -95,7 +95,7 @@ type CategoryId = "data" | "secrets" | "auth" | "payments" | "dependencies" | "c
 | Comando | Argumentos | Retorno | Notas |
 |---|---|---|---|
 | `fix_preview` | `path`, `ruleId` | `FixPreview` | O `token` agora é o `FixPlan::token()` do motor (32 hex). `FixPreview` ganha `conflicts: { file: string, rules: string[] }[]`; com conflito, `fix_apply` recusa com `conflict`. |
-| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` (opcional: sem ele, a v0.1 continua funcionando) | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup de desfazer é gravado antes, fora do projeto; se a transação falhar, ele é apagado. **Até o PR do D28 entrar, esse backup fica em JSON sem cifra** no diretório do app, apagado depois de 30 dias, e perde o conteúdo antigo quando o fix é desfeito. A cifra (seção 3.4) chega no PR do D28. |
+| `fix_apply` | `path`, `ruleId`, `token`, `onProgress?: Channel<FixProgress>` (opcional: sem ele, a v0.1 continua funcionando) | `FixResult` | Grava pelo `apply_tx` (diário, rollback). `onProgress` recebe o `FixProgress` do ADR 0001 §3. O backup de desfazer é gravado antes, fora do projeto e cifrado (seção 3.4); se a transação falhar, ele é apagado. Quando o fix é desfeito, o backup deixa de guardar o conteúdo antigo. |
 | `fix_undo` | `backupId` | `Report` | **Mudou:** a raiz guardada no backup também passa pela checagem de pasta autorizada. |
 
 O lote (`selection` com várias regras e fingerprints) é da fase 3 (Fix-lote); o formato será `fix_preview { path, selection: { rules: string[], fingerprints: string[] } }`, com `ruleId` continuando aceito.
@@ -125,7 +125,7 @@ type BackupStatus = {
 };
 ```
 
-**Estado (PR #13):** pendente, vem no PR do D28. Hoje: retenção fixa de 30 dias aplicada ao abrir o app, e o backup desfeito não guarda mais os arquivos antigos. Com o D28: backups vencidos são apagados ao abrir o app e a cada hora, e os backups em texto da v0.1 são cifrados na primeira abertura da v0.2.
+Cada backup é um arquivo `backups/<id>.lpb`: `LPB1` + nonce de 24 bytes + XChaCha20-Poly1305, com o id do backup como dado associado (um arquivo renomeado para outro id não abre). A chave (256 bits, aleatória, uma por usuário) fica no chaveiro do sistema: Gerenciador de Credenciais no Windows, Keychain no macOS, Secret Service no Linux. Sem chaveiro, ela fica em `backup.key` no diretório do app, `0600`, e `key_store` vira `"file"`. No Unix a pasta é `0700` e os arquivos `0600`. Backups vencidos são apagados ao abrir o app e a cada hora; um arquivo que não dá para apagar não impede os outros. Backups em texto da v0.1 (`backups/<id>.json`) são cifrados na primeira abertura da v0.2 e o original em texto é apagado.
 
 ### 3.5 Privacidade e rede (D26, novo)
 
@@ -210,7 +210,7 @@ O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`)
 
 ## 6. Decisões e alternativas
 
-- **Backups do desktop fora do projeto e cifrados** (no diretório do app; a cifra chega com o D28), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
+- **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
 - **Updater só no Rust** com endpoint estático: a página não consegue apontar o updater para outro servidor, e a checagem não carrega dados.
 - **Instância única** com o plugin oficial; a pasta recebida pelo argumento é tratada como escolha do usuário (é o próprio usuário quem arrasta no ícone).
 - **Cancelar varredura**: o motor ainda não aceita cancelamento no meio (ScanOptions não tem sinal de parada). Até o Motor-núcleo/Motor-desempenho acrescentar isso, `cancel_scan` responde na hora e descarta o resultado, e a varredura termina em segundo plano sem gravar nada. A interface não muda quando o motor parar de verdade.
