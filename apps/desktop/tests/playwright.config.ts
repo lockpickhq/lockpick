@@ -16,8 +16,10 @@ export default defineConfig({
   // axe on a full page takes a few seconds; a loaded runner needs more room.
   timeout: 60_000,
   workers: ci ? 2 : 4,
-  // CI never writes a baseline: a missing one fails and shows up as -actual.png.
-  updateSnapshots: ci ? "none" : "missing",
+  // A missing baseline is written, never an existing one overwritten. In CI
+  // the job then fails on any new file and uploads it for review (see
+  // .github/workflows/quality.yml), so nothing is accepted silently.
+  updateSnapshots: "missing",
   reporter: ci ? [["list"], ["html", { open: "never", outputFolder: "report" }]] : "list",
   // One baseline per OS: fonts rasterize differently on each. CI compares
   // the Linux ones; `npm run visual:update` in the Playwright image makes them.

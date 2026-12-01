@@ -131,6 +131,22 @@ jobs:
       - name: axe and visual regression
         working-directory: apps/desktop/tests
         run: npx playwright test
+      - name: No baseline was missing
+        if: success() || failure()
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          new=$(git status --porcelain --untracked-files=all -- apps/desktop/tests/__screenshots__)
+          if [ -n "$new" ]; then
+            echo "$new"
+            echo "::error::New visual baselines were written. Review them in the desktop-ui-baselines artifact and commit them."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: desktop-ui-baselines
+          path: apps/desktop/tests/__screenshots__/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         if: failure()
         with:

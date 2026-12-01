@@ -38,8 +38,9 @@ docker run --rm -v "$PWD/../../..:/w" -w /w/apps/desktop/tests \
 When a visual change is on purpose, update the baselines in the same PR and
 look at the diff of every PNG before committing. If the job fails, its
 `desktop-ui-results` artifact holds the expected, actual and diff images of
-every failed comparison, plus the screenshots it would write as new
-baselines.
+every failed comparison. A state with no baseline yet gets one written in CI,
+and the job still fails until it is committed: the new files are in the
+`desktop-ui-baselines` artifact, made in the same image as the comparisons.
 
 ## Known violations
 
