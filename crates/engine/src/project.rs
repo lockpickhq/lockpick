@@ -215,6 +215,8 @@ pub struct Project {
     pub skipped: Vec<Skipped>,
     /// Whether this looks like a project at all (M-Q2).
     pub info: ProjectInfo,
+    /// Migrations split into statements once per scan (M-P1).
+    sql: crate::incremental::SqlIndex,
 }
 
 #[derive(Debug, Default, Clone)]
@@ -534,7 +536,15 @@ impl Project {
             served_git_dirs,
             skipped,
             info,
+            sql: Default::default(),
         })
+    }
+
+    /// Every SQL file outside build output, in replay (path) order, with
+    /// the byte ranges of its statements. Parsed once per project, in
+    /// parallel, however many analyzers ask.
+    pub fn sql_statements(&self) -> Vec<(&SourceFile, &[(usize, usize)])> {
+        self.sql.statements(self)
     }
 
     pub fn file(&self, rel: &str) -> Option<&SourceFile> {

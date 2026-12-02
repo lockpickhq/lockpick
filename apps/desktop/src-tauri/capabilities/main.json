@@ -22,6 +22,8 @@
     "allow-fix-apply",
     "allow-fix-undo",
     "allow-tx-recover",
+    "allow-backup-status",
+    "allow-backup-set-retention",
     "allow-export-report",
     "allow-print-report",
     "allow-app-info",
