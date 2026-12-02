@@ -125,7 +125,7 @@ pub fn render(v: &View) -> String {
     let style = stylesheet(v);
     let w = v.words;
     let mut h = String::with_capacity(style.len() + 64 * 1024);
-    let _ = write!(
+    let _ = writeln!(
         h,
         "<!doctype html>\n<html lang=\"{lang}\">\n<head>\n<meta charset=\"utf-8\">\n\
 <meta http-equiv=\"Content-Security-Policy\" content=\"{csp}\">\n\
@@ -134,7 +134,7 @@ pub fn render(v: &View) -> String {
 <meta name=\"color-scheme\" content=\"dark light\">\n\
 <meta name=\"generator\" content=\"{tool}\">\n\
 <title>{title}</title>\n<style>{style}</style>\n</head>\n<body>\n\
-<a class=\"skip\" href=\"#findings\">{skip}</a>\n",
+<a class=\"skip\" href=\"#findings\">{skip}</a>",
         lang = v.lang,
         // Only constants and base64: nothing to escape.
         csp = csp(&style),
@@ -190,7 +190,7 @@ fn header(h: &mut String, v: &View) {
             }
             h.push_str("</div>\n");
             if !b.white_label {
-                let _ = write!(h, "<div class=\"with\">{}</div>\n", lockup());
+                let _ = writeln!(h, "<div class=\"with\">{}</div>", lockup());
             }
         }
         None => {
@@ -296,9 +296,9 @@ fn hero(h: &mut String, v: &View) {
     h.push_str("\">\n");
     match &v.score {
         Some(s) => {
-            let _ = write!(
+            let _ = writeln!(
                 h,
-                "<p class=\"label\">{}</p>\n<div class=\"grade g-{}\"><span class=\"letter\">{}</span><span class=\"of\"><b>{}</b>/100</span></div>\n<div class=\"g-{}\">{}</div>\n",
+                "<p class=\"label\">{}</p>\n<div class=\"grade g-{}\"><span class=\"letter\">{}</span><span class=\"of\"><b>{}</b>/100</span></div>\n<div class=\"g-{}\">{}</div>",
                 esc(w.overall),
                 s.tone,
                 esc(&s.grade),
@@ -308,9 +308,9 @@ fn hero(h: &mut String, v: &View) {
             );
         }
         None => {
-            let _ = write!(
+            let _ = writeln!(
                 h,
-                "<p class=\"label\">{}</p>\n<div class=\"grade g-none\"><span class=\"letter\">—</span></div>\n",
+                "<p class=\"label\">{}</p>\n<div class=\"grade g-none\"><span class=\"letter\">—</span></div>",
                 esc(w.overall)
             );
         }
@@ -358,9 +358,9 @@ fn stacked(h: &mut String, v: &View) {
 }
 
 fn section_head(h: &mut String, num: &str, id: &str, title: &str) {
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<div class=\"sh\"><p class=\"eyebrow\">{num}</p><h2 id=\"{id}\">{}</h2></div>\n",
+        "<div class=\"sh\"><p class=\"eyebrow\">{num}</p><h2 id=\"{id}\">{}</h2></div>",
         esc(title)
     );
 }
@@ -399,9 +399,9 @@ fn categories(h: &mut String, v: &View) {
         h.push_str("</p>\n</li>\n");
     }
     h.push_str("</ul>\n");
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<div class=\"method\"><h3 class=\"label\">{}</h3><p>{}</p></div>\n",
+        "<div class=\"method\"><h3 class=\"label\">{}</h3><p>{}</p></div>",
         esc(w.method),
         esc(v.method_note)
     );
@@ -414,15 +414,15 @@ fn findings(h: &mut String, v: &View) {
     section_head(h, "02", "findings", w.findings);
 
     // The index: one row per rule.
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<nav class=\"index\" aria-label=\"{}\"><ol>\n",
+        "<nav class=\"index\" aria-label=\"{}\"><ol>",
         esc(w.index)
     );
     for g in &v.groups {
-        let _ = write!(
+        let _ = writeln!(
             h,
-            "<li><a href=\"#{}\"><span class=\"sev s-{}\">{}</span><span class=\"rid\">{}</span><span class=\"t\">{}</span><span class=\"n\">×{}</span></a></li>\n",
+            "<li><a href=\"#{}\"><span class=\"sev s-{}\">{}</span><span class=\"rid\">{}</span><span class=\"t\">{}</span><span class=\"n\">×{}</span></a></li>",
             g.anchor,
             g.severity,
             esc(g.severity_label),
@@ -441,9 +441,9 @@ fn findings(h: &mut String, v: &View) {
 
 fn group(h: &mut String, v: &View, g: &GroupView) {
     let w = v.words;
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<article class=\"group\" id=\"{}\" aria-labelledby=\"{}-t\">\n<div class=\"meta\"><span class=\"tag sev-tag s-{}\">{}</span><span class=\"tag\">{}</span><span class=\"tag\"><i class=\"sq c-{}\"></i>{}</span><span class=\"tag\">{}</span>{}</div>\n<h3 id=\"{}-t\">{}</h3>\n",
+        "<article class=\"group\" id=\"{}\" aria-labelledby=\"{}-t\">\n<div class=\"meta\"><span class=\"tag sev-tag s-{}\">{}</span><span class=\"tag\">{}</span><span class=\"tag\"><i class=\"sq c-{}\"></i>{}</span><span class=\"tag\">{}</span>{}</div>\n<h3 id=\"{}-t\">{}</h3>",
         g.anchor,
         g.anchor,
         g.severity,
@@ -460,9 +460,9 @@ fn group(h: &mut String, v: &View, g: &GroupView) {
         g.anchor,
         esc(&g.title),
     );
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<div class=\"three\">\n<div><h4>{}</h4><p>{}</p></div>\n<div><h4>{}</h4><p>{}</p></div>\n<div><h4>{}</h4><p>{}</p></div>\n</div>\n",
+        "<div class=\"three\">\n<div><h4>{}</h4><p>{}</p></div>\n<div><h4>{}</h4><p>{}</p></div>\n<div><h4>{}</h4><p>{}</p></div>\n</div>",
         esc(w.what),
         rich(&g.explain),
         esc(w.attack),
@@ -471,9 +471,9 @@ fn group(h: &mut String, v: &View, g: &GroupView) {
         rich(&g.fix),
     );
 
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<h4 class=\"where\">{} · {}</h4>\n",
+        "<h4 class=\"where\">{} · {}</h4>",
         esc(w.where_),
         esc(&g.count_label)
     );
@@ -487,7 +487,7 @@ fn group(h: &mut String, v: &View, g: &GroupView) {
         if loc.client_exposed {
             let _ = write!(h, "<span class=\"warn\">{}</span> · ", esc(w.browser));
         }
-        let _ = write!(h, "{}</span></figcaption>\n", esc(loc.confidence));
+        let _ = writeln!(h, "{}</span></figcaption>", esc(loc.confidence));
         if !loc.detail.is_empty() {
             let _ = writeln!(h, "<p class=\"detail\">{}</p>", rich(&loc.detail));
         }
@@ -495,9 +495,9 @@ fn group(h: &mut String, v: &View, g: &GroupView) {
             code(h, &loc.snippet);
         }
         if let Some(e) = &loc.evidence {
-            let _ = write!(
+            let _ = writeln!(
                 h,
-                "<div class=\"proof\"><h4>{}</h4><p>{}</p></div>\n",
+                "<div class=\"proof\"><h4>{}</h4><p>{}</p></div>",
                 esc(w.proof),
                 rich(e)
             );
@@ -596,9 +596,9 @@ fn appendix(h: &mut String, v: &View) {
     }
     h.push_str("</dl>\n");
     if let Some(a) = &v.attestation {
-        let _ = write!(
+        let _ = writeln!(
             h,
-            "<h3 class=\"label\">{}</h3>\n<p class=\"note\">{}</p>\n<p class=\"hash\">{}</p>\n",
+            "<h3 class=\"label\">{}</h3>\n<p class=\"note\">{}</p>\n<p class=\"hash\">{}</p>",
             esc(w.attestation),
             esc(w.attestation_note),
             esc(a)
@@ -628,9 +628,9 @@ fn appendix(h: &mut String, v: &View) {
 }
 
 fn footer(h: &mut String, v: &View) {
-    let _ = write!(
+    let _ = writeln!(
         h,
-        "<footer class=\"foot\"><div class=\"wrap foot-in\"><span>{} {}</span><span>lockpick.report.v1</span></div></footer>\n",
+        "<footer class=\"foot\"><div class=\"wrap foot-in\"><span>{} {}</span><span>lockpick.report.v1</span></div></footer>",
         esc(v.words.generated),
         esc(&v.tool)
     );

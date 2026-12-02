@@ -62,7 +62,7 @@ fn check(file: &str, got: &str) {
         .unwrap_or_else(|_| panic!("{file} is missing: run with LOCKPICK_BLESS=1"))
         .replace("\r\n", "\n");
     assert!(
-        want == got,
+        want == *got,
         "{file} changed: run with LOCKPICK_BLESS=1 and review the diff"
     );
 }
