@@ -3,11 +3,14 @@
 
 mod ci;
 mod config;
+mod doctor;
 mod errors;
+mod fixing;
 mod folder;
 mod gitref;
 mod history;
 mod init;
+mod install;
 mod locale;
 mod render;
 mod term;
@@ -190,12 +193,30 @@ enum Command {
         /// Write without asking (required when not running in a terminal).
         #[arg(short, long)]
         yes: bool,
-        /// Put back the files changed by the last `lockpick fix`.
-        #[arg(long, conflicts_with_all = ["rules", "yes"])]
+        /// Put back the files changed by the last `lockpick fix` (same as `lockpick undo`).
+        #[arg(long, conflicts_with_all = ["rules", "yes", "patch"])]
         undo: bool,
+        /// Ask about each patch (y/n/a/d/q), also when stdin is not a terminal
+        /// [default in a terminal].
+        #[arg(short, long, conflicts_with_all = ["yes", "dry_run"])]
+        patch: bool,
         /// Only fix these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
         rules: Vec<String>,
+    },
+    /// Put back the files changed by the last `lockpick fix`.
+    ///
+    /// Refuses when a file was edited after the fix, so no work is lost.
+    Undo {
+        /// Project folder.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// Check this install: version, copies on the PATH, config, terminal, permissions.
+    Doctor {
+        /// Project folder whose lockpick.toml is checked.
+        #[arg(default_value = ".")]
+        path: PathBuf,
     },
     /// List the rules.
     Rules {
@@ -294,17 +315,84 @@ fn check_rules(rules: &RuleSet, ids: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// Asks on the terminal before writing; anything but yes means no.
-fn confirm(plan: &fix::FixPlan, lang: Lang) -> Result<bool> {
-    let mut err = anstream::stderr().lock();
-    err.write_all(render::confirm_prompt(plan, lang).as_bytes())?;
-    err.flush()?;
-    let mut answer = String::new();
-    std::io::stdin().read_line(&mut answer)?;
-    Ok(matches!(
-        answer.trim().to_lowercase().as_str(),
-        "y" | "yes" | "s" | "sim"
-    ))
+/// Writes a checked plan with a backup, re-scans from disk and reports.
+/// Exit 1 when a finding the plan targeted is still there.
+fn write_fix(
+    path: &Path,
+    before: &lockpick_engine::Report,
+    plan: &fix::FixPlan,
+    opts: &ScanOptions,
+    lang: Lang,
+) -> Result<ExitCode> {
+    let backup = plan.apply_with_backup(path).context("applying the fix")?;
+    let after = scan(path, opts)?;
+    let mut out = anstream::stdout().lock();
+    out.write_all(render::applied(plan, before, &after, &backup, lang).as_bytes())?;
+    out.flush()?;
+    Ok(if fixing::left(plan, &after) > 0 {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
+/// `lockpick fix` patch by patch: each diff, then y/n/a/d/q.
+fn fix_one_by_one(
+    path: &Path,
+    before: &lockpick_engine::Report,
+    plan: &fix::FixPlan,
+    opts: &ScanOptions,
+    rules: &RuleSet,
+    lang: Lang,
+) -> Result<ExitCode> {
+    // Check the paths before asking, so the user is never asked to approve
+    // a write that would be refused.
+    plan.check(path).context("checking the fix")?;
+    let mut text = String::new();
+    render::brand_line(&mut text, lang, &render::t(lang, "fix", "correção"));
+    let mut out = anstream::stdout().lock();
+    out.write_all(text.as_bytes())?;
+    let total = plan.patches.len();
+    let stdin = std::io::stdin();
+    let taken = fixing::choose(total, |i| {
+        out.write_all(render::patch(&plan.patches[i], lang).as_bytes())?;
+        out.flush()?;
+        loop {
+            let mut err = anstream::stderr().lock();
+            err.write_all(fixing::prompt(i, total, lang).as_bytes())?;
+            err.flush()?;
+            let mut line = String::new();
+            // End of input answers "quit": nothing is written.
+            if stdin.read_line(&mut line)? == 0 {
+                err.write_all(b"\n")?;
+                return Ok(fixing::Answer::Quit);
+            }
+            if !stdin.is_terminal() {
+                // Answers from a pipe are not echoed: show them.
+                writeln!(err, "{}", render::clean(line.trim()))?;
+            }
+            match fixing::parse(&line) {
+                Some(a) => return Ok(a),
+                None => err.write_all(fixing::help(lang).as_bytes())?,
+            }
+        }
+    })?;
+    let chosen = match taken {
+        Some(t) if !t.is_empty() => fixing::subset(plan, &t, before),
+        _ => {
+            out.write_all(render::not_written(lang).as_bytes())?;
+            out.flush()?;
+            return Ok(ExitCode::SUCCESS);
+        }
+    };
+    // Patches can depend on each other: verify what was taken on its own.
+    let v = fix::verify(path, before, &chosen, opts).context("verifying the fix")?;
+    out.write_all(render::verified(&v, before, rules, lang).as_bytes())?;
+    out.write_all(render::still_on_you(&chosen, lang).as_bytes())?;
+    out.flush()?;
+    drop(out);
+    chosen.check(path).context("checking the fix")?;
+    write_fix(path, before, &chosen, opts, lang)
 }
 
 /// Whether styled text written to stdout reaches a terminal.
@@ -507,6 +595,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             dry_run,
             yes,
             undo,
+            patch,
             rules: only,
         } => {
             folder::check(&path)?;
@@ -519,6 +608,11 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             let opts = ScanOptions::new();
             let before = scan(&path, &opts)?;
             let plan = fix::plan(&path, &before, &only).context("planning the fix")?;
+            let one_by_one =
+                !dry_run && !yes && (patch || std::io::stdin().is_terminal()) && !plan.is_empty();
+            if one_by_one {
+                return fix_one_by_one(&path, &before, &plan, &opts, rules, lang);
+            }
             let verification = if plan.is_empty() {
                 None
             } else {
@@ -545,19 +639,44 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             // approve a write that would be refused.
             plan.check(&path).context("checking the fix")?;
             if !yes {
-                if !std::io::stdin().is_terminal() {
-                    return Err(CliError::fix_needs_confirmation().into());
-                }
-                if !confirm(&plan, lang)? {
-                    out.write_all(render::not_written(lang).as_bytes())?;
-                    out.flush()?;
-                    return Ok(ExitCode::SUCCESS);
-                }
+                return Err(CliError::fix_needs_confirmation().into());
             }
-            let backup = plan.apply_with_backup(&path).context("applying the fix")?;
-            let after = scan(&path, &opts)?;
-            out.write_all(render::applied(&plan, &before, &after, &backup, lang).as_bytes())?;
+            write_fix(&path, &before, &plan, &opts, lang)
+        }
+        Command::Doctor { path } => {
+            let config = match config::load(&path, None, rules) {
+                Ok(l) if l.path.is_none() => None,
+                Ok(l) => Some(Ok(l.summary(lang).unwrap_or_default())),
+                Err(e) => Some(Err(errors::classify(&e)
+                    .detail
+                    .unwrap_or_else(|| format!("{e:#}")))),
+            };
+            let facts = doctor::Facts {
+                exe: std::env::current_exe().ok(),
+                script_dir: install::script_dir(&env),
+                copies: install::on_path(std::env::var_os("PATH").as_deref()),
+                folder: &path,
+                config,
+                colors: stdout_colors(),
+                links: term::links(stdout_colors(), &env) != term::Links::Off,
+                long_paths: doctor::long_paths(),
+                state_dir: history::state_dir(&env),
+            };
+            let checks = doctor::checks(&facts, rules, lang);
+            let mut out = anstream::stdout().lock();
+            out.write_all(doctor::render(&checks, lang).as_bytes())?;
             out.flush()?;
+            let broken = checks.iter().any(|c| c.status == doctor::Status::Fail);
+            Ok(if broken {
+                ExitCode::from(1)
+            } else {
+                ExitCode::SUCCESS
+            })
+        }
+        Command::Undo { path } => {
+            folder::check(&path)?;
+            let mut out = anstream::stdout().lock();
+            out.write_all(render::undone(fix::undo(&path)?, lang).as_bytes())?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Rules { json } => {

@@ -153,7 +153,7 @@ fn fix_asks_first_backs_up_and_undoes() {
 
     let o = lockpick(&["fix", p, "--yes"]);
     assert_eq!(o.status.code(), Some(0), "{}", stdout(&o));
-    assert!(stdout(&o).contains("lockpick fix --undo"), "{}", stdout(&o));
+    assert!(stdout(&o).contains("lockpick undo"), "{}", stdout(&o));
     assert_eq!(count(), 2);
     assert_eq!(
         std::fs::read_dir(dir.join(".lockpick/backups"))

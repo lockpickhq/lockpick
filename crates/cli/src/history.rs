@@ -24,7 +24,7 @@ impl Previous {
 }
 
 /// `LOCKPICK_STATE_DIR`, else the platform's per-user state folder.
-fn state_dir(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
+pub fn state_dir(env: &dyn Fn(&str) -> Option<String>) -> Option<PathBuf> {
     if let Some(d) = env("LOCKPICK_STATE_DIR") {
         return Some(PathBuf::from(d));
     }

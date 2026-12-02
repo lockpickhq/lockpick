@@ -202,8 +202,8 @@ impl CliError {
             ),
         )
         .hint(L::new(
-            "Review with lockpick fix --dry-run, then run it again with --yes.",
-            "Revise com lockpick fix --dry-run e rode de novo com --yes.",
+            "Review with lockpick fix --dry-run, then run it again with --yes (or --patch to answer patch by patch).",
+            "Revise com lockpick fix --dry-run e rode de novo com --yes (ou --patch para responder patch a patch).",
         ))
     }
 
