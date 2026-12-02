@@ -122,7 +122,8 @@ pub fn render(
         #[cfg(not(feature = "pdf"))]
         Format::Pdf => {
             return Err(bad(
-                "this build of lockpick has no PDF engine (feature `pdf`); use --format html",
+                "this build of lockpick has no PDF engine: use --format html and print it to PDF, \
+                 the desktop app, or `cargo install lockpick-cli` (feature `pdf`)",
             ))
         }
     })

@@ -294,8 +294,8 @@ impl CliError {
             ),
         )
         .hint(L::new(
-            "Check --agency and --client (up to 80 characters), --accent (#rrggbb),              --logo (PNG, JPEG or SVG up to 512 KB) and --date (YYYY-MM-DD).",
-            "Confira --agency e --client (até 80 caracteres), --accent (#rrggbb),              --logo (PNG, JPEG ou SVG até 512 KB) e --date (AAAA-MM-DD).",
+            "Check --agency and --client (up to 80 characters), --accent (#rrggbb), --logo (PNG, JPEG or SVG up to 512 KB) and --date (YYYY-MM-DD).",
+            "Confira --agency e --client (até 80 caracteres), --accent (#rrggbb), --logo (PNG, JPEG ou SVG até 512 KB) e --date (AAAA-MM-DD).",
         ))
         .detail(detail)
     }

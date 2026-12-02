@@ -73,8 +73,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/out"
           cp "target/$TARGET/release/lockpick" "$RUNNER_TEMP/out/lockpick-$NAME"
           (cd "$RUNNER_TEMP/out" && sha256sum "lockpick-$NAME" | tee "lockpick-$NAME.sha256")
-      # The PDF engine (Typst) is the bulk of the binary. Past the budget,
-      # ship it behind the `pdf` feature off by default instead.
+      # The shipped CLI is built without the PDF engine (see build-cli.sh),
+      # which alone would take it to about 52 MiB.
       - name: Size (budget 21 MiB)
         run: |
           size="$(wc -c < "target/$TARGET/release/lockpick")"
