@@ -284,6 +284,22 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `--format html|md|pdf` refused the branding, the date or the report.
+    pub fn bad_document(detail: String) -> Self {
+        Self::new(
+            "LP-E014",
+            L::new(
+                "Could not build the report document.",
+                "Não consegui montar o documento do laudo.",
+            ),
+        )
+        .hint(L::new(
+            "Check --agency and --client (up to 80 characters), --accent (#rrggbb), --logo (PNG, JPEG or SVG up to 512 KB) and --date (YYYY-MM-DD).",
+            "Confira --agency e --client (até 80 caracteres), --accent (#rrggbb), --logo (PNG, JPEG ou SVG até 512 KB) e --date (AAAA-MM-DD).",
+        ))
+        .detail(detail)
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -403,6 +419,7 @@ mod tests {
         ("LP-E011", "undo-edited"),
         ("LP-E012", "fix-failed"),
         ("LP-E013", "cannot-read-report"),
+        ("LP-E014", "bad-document"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -447,6 +464,7 @@ mod tests {
             CliError::undo_edited(String::new()),
             CliError::fix_failed(String::new()),
             CliError::cannot_read_report(p, String::new()),
+            CliError::bad_document(String::new()),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();

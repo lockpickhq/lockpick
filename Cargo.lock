@@ -1695,6 +1695,7 @@ dependencies = [
  "anyhow",
  "clap",
  "lockpick-engine",
+ "lockpick-report",
  "lockpick-report-schema",
  "serde_json",
  "sha2 0.10.9",

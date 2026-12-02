@@ -35,8 +35,13 @@ cargo_home="$(native "${CARGO_HOME:-$HOME/.cargo}")"
 RUSTFLAGS="${RUSTFLAGS:-} --remap-path-prefix=$src=/lockpick --remap-path-prefix=$cargo_home=/cargo"
 export RUSTFLAGS
 
+# The shipped CLI leaves out the PDF engine (feature `pdf`, Typst): it takes
+# the binary from under 21 MiB to about 52 MiB. `--format html` prints to PDF
+# from any browser; `cargo install lockpick-cli` and the desktop app have PDF.
+features="--no-default-features"
+
 if [ "$mode" = "zig" ]; then
-    cargo zigbuild --release --locked -p lockpick-cli --target "$target"
+    cargo zigbuild --release --locked -p lockpick-cli $features --target "$target"
 else
-    cargo build --release --locked -p lockpick-cli --target "$target"
+    cargo build --release --locked -p lockpick-cli $features --target "$target"
 fi
