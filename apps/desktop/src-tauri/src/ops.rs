@@ -9,7 +9,7 @@ use crate::view::{self, ReportView, ScanKind};
 use anyhow::{bail, Result};
 use lockpick_engine::fix::{self, ApplyOptions, FixProgress, Patch, Recovered};
 use lockpick_engine::{
-    builtin_rules, safe_fs, scan_with_progress, Progress, Report, ScanOptions, L,
+    builtin_rules, output, safe_fs, scan_with_progress, Lang, Progress, Report, ScanOptions, L,
 };
 use serde::Serialize;
 use std::collections::{BTreeSet, HashSet};
@@ -705,10 +705,77 @@ pub fn load(store: &Store, project_id: &str, scan_id: &str) -> Result<Loaded> {
     })
 }
 
+/// A saved scan as a file to hand over: extension, dialog label and bytes.
+/// The HTML and PDF are rendered by lockpick-report, the same renderer as
+/// `lockpick report`, so the app and the CLI give the same document.
+pub fn export(
+    s: &StoredScan,
+    format: &str,
+    lang: Lang,
+) -> Result<(&'static str, &'static str, Vec<u8>)> {
+    let rules = builtin_rules();
+    let pretty = |v: serde_json::Value| -> Result<Vec<u8>> {
+        Ok((serde_json::to_string_pretty(&v)? + "\n").into_bytes())
+    };
+    let document = || {
+        let opts = lockpick_report::Options {
+            project: Some(store::project_name(Path::new(&s.report.root))),
+            date: lockpick_report::Date::from_unix(s.scanned_at / 1000),
+            ..Default::default()
+        };
+        (output::to_report(&s.report, rules, lang), opts)
+    };
+    Ok(match format {
+        "sarif" => (
+            "sarif",
+            "SARIF 2.1.0",
+            pretty(output::to_sarif(&s.report, rules, lang))?,
+        ),
+        "json" => (
+            "json",
+            "JSON",
+            pretty(output::to_json(&s.report, rules, lang))?,
+        ),
+        "html" => {
+            let (doc, opts) = document();
+            (
+                "html",
+                "HTML",
+                lockpick_report::html(&doc, &opts)?.into_bytes(),
+            )
+        }
+        "pdf" => {
+            let (doc, opts) = document();
+            ("pdf", "PDF", lockpick_report::pdf(&doc, &opts)?)
+        }
+        other => bail!("unknown format {other}"),
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::error::Localized;
+
+    #[test]
+    fn exports_render_the_saved_scan() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let r = scan(&store, &root(&path), &|_| {}, &|| false).unwrap();
+        let s = store.load_scan(&r.project_id, &r.scan_id).unwrap();
+        let (ext, _, html) = export(&s, "html", Lang::Pt).unwrap();
+        assert_eq!(ext, "html");
+        let html = String::from_utf8(html).unwrap();
+        assert!(html.starts_with("<!doctype html>"));
+        assert!(!html.contains("<script"));
+        assert!(html.contains("LP-STRIPE-001") && html.contains("shop"));
+        let (ext, _, pdf) = export(&s, "pdf", Lang::En).unwrap();
+        assert_eq!(ext, "pdf");
+        assert!(pdf.starts_with(b"%PDF-"));
+        let (_, _, json) = export(&s, "json", Lang::En).unwrap();
+        assert!(serde_json::from_slice::<serde_json::Value>(&json).is_ok());
+        assert!(export(&s, "docx", Lang::En).is_err());
+    }
 
     fn copy_dir(from: &Path, to: &Path) {
         std::fs::create_dir_all(to).unwrap();

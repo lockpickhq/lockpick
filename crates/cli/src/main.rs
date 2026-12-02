@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `lockpick`: we pick your app's locks before attackers do.
 
+mod document;
 mod errors;
 mod folder;
 mod history;
@@ -65,9 +66,14 @@ enum Command {
         /// Print the report as SARIF 2.1.0 (GitHub code scanning).
         #[arg(long)]
         sarif: bool,
-        /// Write the JSON/SARIF/text report to a file instead of stdout.
-        #[arg(short, long, value_name = "FILE")]
+        /// Write the report as a document to hand over (pdf needs -o).
+        #[arg(long, value_enum, conflicts_with_all = ["json", "sarif"])]
+        format: Option<document::Format>,
+        /// Write the report to a file instead of stdout.
+        #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
         output: Option<PathBuf>,
+        #[command(flatten)]
+        doc: document::DocArgs,
         /// Exit with code 1 when a finding of this severity or worse exists.
         #[arg(long, value_enum, default_value = "high")]
         fail_on: FailOn,
@@ -97,6 +103,19 @@ enum Command {
         /// Show every place, the proof and the plain-language explanation.
         #[arg(short, long)]
         verbose: bool,
+    },
+    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF.
+    Report {
+        /// The report file (lockpick.report.v1 JSON).
+        file: PathBuf,
+        /// Document format.
+        #[arg(long, value_enum, default_value = "html")]
+        format: document::Format,
+        /// Where to write it (stdout for html and md when left out).
+        #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
+        output: Option<PathBuf>,
+        #[command(flatten)]
+        doc: document::DocArgs,
     },
     /// Suggest patches for common findings and prove they close them.
     Fix {
@@ -176,16 +195,29 @@ fn fail(e: &CliError, lang: Lang) -> ExitCode {
     ExitCode::from(e.exit)
 }
 
-fn write_out(output: Option<&Path>, text: &str) -> Result<()> {
+fn write_out(output: Option<&Path>, text: impl AsRef<[u8]>) -> Result<()> {
+    let text = text.as_ref();
     match output {
         Some(p) => std::fs::write(p, text).map_err(|e| CliError::cannot_write(p, &e).into()),
         None => {
             let mut out = std::io::stdout().lock();
-            out.write_all(text.as_bytes())?;
+            out.write_all(text)?;
             out.flush()?;
             Ok(())
         }
     }
+}
+
+/// Reads and checks a saved `lockpick.report.v1` file.
+fn read_report(file: &Path) -> Result<schema::Report> {
+    let text = std::fs::read_to_string(file).map_err(|e| {
+        CliError::cannot_read_report(file, errors::io_kind(&e).get(Lang::En).to_string())
+    })?;
+    let doc: schema::Report = serde_json::from_str(&text)
+        .map_err(|e| CliError::cannot_read_report(file, e.to_string()))?;
+    doc.check()
+        .map_err(|e| CliError::cannot_read_report(file, e))?;
+    Ok(doc)
 }
 
 /// Every id must name a rule, or the error suggests the closest one.
@@ -225,7 +257,9 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             path,
             json,
             sarif,
+            format,
             output,
+            doc: doc_args,
             fail_on,
             min_severity,
             rules: only,
@@ -245,7 +279,10 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             report.root = path.display().to_string();
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
-            if json || sarif {
+            if let Some(format) = format {
+                let bytes = document::render(&doc, format, &doc_args, document::today())?;
+                write_out(output.as_deref(), bytes)?;
+            } else if json || sarif {
                 let v = if json {
                     serde_json::to_value(&doc)?
                 } else {
@@ -314,13 +351,7 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             min_severity,
             verbose,
         } => {
-            let text = std::fs::read_to_string(&file).map_err(|e| {
-                CliError::cannot_read_report(&file, errors::io_kind(&e).get(Lang::En).to_string())
-            })?;
-            let doc: schema::Report = serde_json::from_str(&text)
-                .map_err(|e| CliError::cannot_read_report(&file, e.to_string()))?;
-            doc.check()
-                .map_err(|e| CliError::cannot_read_report(&file, e))?;
+            let doc = read_report(&file)?;
             // The report's own language, unless --lang asks otherwise.
             let words = doc.lang.parse().unwrap_or(lang);
             let links = term::Links::Off;
@@ -336,6 +367,17 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             let mut out = anstream::stdout().lock();
             out.write_all(render::report(&doc, &view).as_bytes())?;
             out.flush()?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Report {
+            file,
+            format,
+            output,
+            doc: doc_args,
+        } => {
+            let doc = read_report(&file)?;
+            let bytes = document::render(&doc, format, &doc_args, document::modified(&file))?;
+            write_out(output.as_deref(), bytes)?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Fix {

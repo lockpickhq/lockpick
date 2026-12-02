@@ -199,6 +199,32 @@ impl Date {
             .then_some(Date { year, month, day })
     }
 
+    /// The UTC date `secs` seconds after 1970-01-01, for callers that turn a
+    /// timestamp into the scan date. `None` before 1970 or after 9999.
+    pub fn from_unix(secs: u64) -> Option<Date> {
+        // Howard Hinnant's days_from_civil, inverted.
+        let z = (secs / 86_400) as i64 + 719_468;
+        let era = z / 146_097;
+        let doe = z - era * 146_097;
+        let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+        let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+        let mp = (5 * doy + 2) / 153;
+        let day = (doy - (153 * mp + 2) / 5 + 1) as u8;
+        let month = if mp < 10 { mp + 3 } else { mp - 9 } as u8;
+        let year = yoe + era * 400 + i64::from(month <= 2);
+        Date::new(u16::try_from(year).ok().filter(|y| *y <= 9999)?, month, day)
+    }
+
+    /// Parses `2026-03-04`.
+    pub fn parse_iso(s: &str) -> Option<Date> {
+        let mut p = s.split('-');
+        let (y, m, d) = (p.next()?, p.next()?, p.next()?);
+        if p.next().is_some() || y.len() != 4 || m.len() != 2 || d.len() != 2 {
+            return None;
+        }
+        Date::new(y.parse().ok()?, m.parse().ok()?, d.parse().ok()?)
+    }
+
     /// `2026-03-04`.
     pub fn iso(self) -> String {
         format!("{:04}-{:02}-{:02}", self.year, self.month, self.day)
@@ -393,6 +419,21 @@ mod tests {
         assert!(Date::new(2026, 2, 29).is_none());
         assert!(Date::new(2028, 2, 29).is_some());
         assert!(Date::new(2026, 13, 1).is_none());
+    }
+
+    #[test]
+    fn dates_from_timestamps_and_text() {
+        assert_eq!(Date::from_unix(0), Date::new(1970, 1, 1));
+        assert_eq!(Date::from_unix(951_782_400), Date::new(2000, 2, 29));
+        assert_eq!(
+            Date::from_unix(1_772_582_400 + 86_399),
+            Date::new(2026, 3, 4)
+        );
+        assert_eq!(Date::from_unix(u64::MAX), None);
+        assert_eq!(Date::parse_iso("2026-03-04"), Date::new(2026, 3, 4));
+        for bad in ["2026-3-4", "2026-02-30", "2026-03-04-1", "x", ""] {
+            assert_eq!(Date::parse_iso(bad), None, "{bad}");
+        }
     }
 
     #[test]

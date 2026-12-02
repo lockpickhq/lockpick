@@ -32,18 +32,16 @@ const COMMANDS = new Set([
 // Internal commands @tauri-apps/api uses for events and channels.
 const PLUMBING = /^plugin:(event|__TAURI_CHANNEL__)\|[a-z_]+$/;
 
-// Paths and ids are short; only an exported HTML report can be big.
+// Paths and ids are short. Reports are rendered in Rust, never sent by the page.
 const MAX_STRING = 32 * 1024;
-const MAX_HTML = 32 * 1024 * 1024;
 
-function saneArgs(cmd, payload) {
+function saneArgs(payload) {
   if (payload === null || payload === undefined) return true;
   if (typeof payload !== "object" || Array.isArray(payload)) return false;
-  for (const [key, value] of Object.entries(payload)) {
+  for (const value of Object.values(payload)) {
     if (typeof value !== "string") continue;
     if (value.includes("\0")) return false;
-    const max = cmd === "export_report" && key === "html" ? MAX_HTML : MAX_STRING;
-    if (value.length > max) return false;
+    if (value.length > MAX_STRING) return false;
   }
   return true;
 }
@@ -57,7 +55,7 @@ window.__TAURI_ISOLATION_HOOK__ = (payload) => {
   const cmd = payload && payload.cmd;
   const allowed =
     typeof cmd === "string" &&
-    (PLUMBING.test(cmd) || (COMMANDS.has(cmd) && saneArgs(cmd, payload.payload)));
+    (PLUMBING.test(cmd) || (COMMANDS.has(cmd) && saneArgs(payload.payload)));
   if (allowed) return payload;
   return { ...payload, cmd: REFUSED, payload: {} };
 };

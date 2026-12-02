@@ -15,7 +15,7 @@ use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store}
 use crate::vault::{KeyStore, Vault};
 use crate::view::ReportView;
 use lockpick_engine::fix::{FixProgress, Recovered};
-use lockpick_engine::{builtin_rules, output, Lang, Progress};
+use lockpick_engine::{builtin_rules, Lang, Progress};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -240,11 +240,9 @@ async fn tx_recover(db: Db<'_>, access: Granted<'_>, path: String) -> Res<Vec<Re
     .await
 }
 
-/// Largest rendered report `export_report` accepts.
-const MAX_HTML: usize = 32 * 1024 * 1024;
-
 /// Saves a report where the user chooses, through the system dialog. The
-/// page never picks the path. `html` is the rendered report for "html".
+/// page never picks the path and never sends the document: Rust renders it
+/// from the saved scan (HTML and PDF by lockpick-report).
 #[tauri::command]
 async fn export_report<R: Runtime>(
     app: AppHandle<R>,
@@ -253,35 +251,11 @@ async fn export_report<R: Runtime>(
     scan_id: String,
     format: String,
     lang: Lang,
-    html: Option<String>,
 ) -> Res<Option<String>> {
     let store = db.inner().clone();
     blocking(move || {
         let s = store.load_scan(&project_id, &scan_id)?;
-        let rules = builtin_rules();
-        let (ext, label, body) = match format.as_str() {
-            "sarif" => (
-                "sarif",
-                "SARIF 2.1.0",
-                serde_json::to_string_pretty(&output::to_sarif(&s.report, rules, lang))?,
-            ),
-            "json" => (
-                "json",
-                "JSON",
-                serde_json::to_string_pretty(&output::to_json(&s.report, rules, lang))?,
-            ),
-            "html" => (
-                "html",
-                "HTML",
-                match html {
-                    // The same limit as the isolation hook, enforced here.
-                    Some(h) if h.len() <= MAX_HTML => h,
-                    Some(_) => anyhow::bail!("the report is too large to save"),
-                    None => anyhow::bail!("missing html"),
-                },
-            ),
-            other => anyhow::bail!("unknown format {other}"),
-        };
+        let (ext, label, body) = ops::export(&s, &format, lang)?;
         let name = store::project_name(Path::new(&s.report.root));
         let Some(dest) = app
             .dialog()
@@ -293,7 +267,7 @@ async fn export_report<R: Runtime>(
             return Ok(None);
         };
         let dest = dest.into_path()?;
-        std::fs::write(&dest, body + "\n")?;
+        std::fs::write(&dest, body)?;
         Ok(Some(dest.display().to_string()))
     })
     .await

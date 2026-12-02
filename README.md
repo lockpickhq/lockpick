@@ -133,11 +133,17 @@ come from the `Desktop` workflow.
 lockpick scan [PATH]                 report in the terminal
     --lang pt|en                     language (default: LOCKPICK_LANG / LANG, else en)
     --json | --sarif [-o FILE]       machine-readable output
+    --format html|md|pdf [-o FILE]   the report as a document to hand over (pdf needs -o)
     --fail-on critical|high|medium|low|info|none   (default: high)
     --min-severity <SEV>             hide lower findings in the terminal
     --rule <ID>                      run only some rules (repeatable)
     --osv-db <DIR>                   extra OSV advisories (offline folder)
     -v, --verbose                    plain-language "why" for every finding
+lockpick report <laudo.json> [--format html|md|pdf] [-o FILE]
+    a saved --json report as a document (default html on stdout)
+    --agency NAME [--client NAME] [--logo FILE] [--accent '#rrggbb'] [--white-label]
+                                     agency branding (also on scan --format)
+    --project NAME, --date YYYY-MM-DD   cover name and date
 lockpick fix [PATH] [--dry-run] [--rule <ID>] [--yes]
     shows the diff and the re-scan, then asks before writing (--yes outside a
     terminal); the original files are saved in .lockpick/backups/
