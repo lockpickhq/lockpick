@@ -642,7 +642,7 @@ dependencies = [
  "lockpick-engine",
  "lockpick-report-schema",
  "serde_json",
- "sha2",
+ "sha2 0.10.9",
  "tempfile",
 ]
 
