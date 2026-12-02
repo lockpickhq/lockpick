@@ -2,6 +2,7 @@
 //! Scan history and fix backups, as plain JSON files in the app's data
 //! folder. Nothing here ever leaves the machine.
 
+use crate::vault::{owner_only, KeyStore, Vault, MAGIC};
 use crate::view::ScanKind;
 use anyhow::{bail, Context, Result};
 use lockpick_engine::Report;
@@ -111,12 +112,36 @@ pub struct Backup {
     pub undone: bool,
 }
 
-/// Undo backups are deleted after this many days.
-pub const RETENTION_DAYS: u64 = 30;
-
 pub struct Store {
     dir: PathBuf,
     lock: Mutex<()>,
+    vault: Vault,
+}
+
+/// Backups older than this are deleted, unless the user picks another
+/// period (1-365 days).
+pub const DEFAULT_RETENTION_DAYS: u32 = 30;
+const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+
+#[derive(Serialize, Deserialize)]
+struct Settings {
+    #[serde(default = "default_retention")]
+    backup_days: u32,
+}
+
+fn default_retention() -> u32 {
+    DEFAULT_RETENTION_DAYS
+}
+
+/// What the Settings screen shows about backups (ADR 0002, 3.4).
+#[derive(Debug, Serialize)]
+pub struct BackupStatus {
+    /// Always true: there is no unencrypted mode.
+    pub encrypted: bool,
+    pub key_store: KeyStore,
+    pub retention_days: u32,
+    pub count: usize,
+    pub bytes: u64,
 }
 
 fn write_json(path: &Path, v: &impl Serialize) -> Result<()> {
@@ -154,10 +179,17 @@ fn check_id(id: &str) -> Result<()> {
 }
 
 impl Store {
+    /// A store whose backup key is a file in `dir` (tests).
+    #[cfg(test)]
     pub fn new(dir: PathBuf) -> Self {
+        Store::with_vault(dir.clone(), Vault::file_only(dir))
+    }
+
+    pub fn with_vault(dir: PathBuf, vault: Vault) -> Self {
         Store {
             dir,
             lock: Mutex::new(()),
+            vault,
         }
     }
 
@@ -270,16 +302,34 @@ impl Store {
         Ok(ForgetResult { scans, backups })
     }
 
-    /// Every backup that can be read, with its file.
-    fn backups(&self) -> Vec<(PathBuf, Backup)> {
-        let dir = self.dir.join("backups");
-        fs::read_dir(&dir)
+    fn backup_dir(&self) -> PathBuf {
+        self.dir.join("backups")
+    }
+
+    /// Sealed backup files (`.lpb`) and v0.1 plain ones (`.json`), with ids.
+    fn backup_files(&self) -> Vec<(String, PathBuf)> {
+        fs::read_dir(self.backup_dir())
             .into_iter()
             .flatten()
             .flatten()
             .map(|e| e.path())
-            .filter(|p| p.extension().is_some_and(|x| x == "json"))
-            .filter_map(|p| read_json::<Backup>(&p).ok().map(|b| (p, b)))
+            .filter_map(|p| {
+                let ext = p.extension()?.to_str()?;
+                if ext != "lpb" && ext != "json" {
+                    return None;
+                }
+                let id = p.file_stem()?.to_str()?.to_string();
+                check_id(&id).ok()?;
+                Some((id, p))
+            })
+            .collect()
+    }
+
+    /// Every backup that can be read, with its file.
+    fn backups(&self) -> Vec<(PathBuf, Backup)> {
+        self.backup_files()
+            .into_iter()
+            .filter_map(|(id, p)| self.read_backup(&id, &p).ok().map(|b| (p, b)))
             .collect()
     }
 
@@ -289,34 +339,127 @@ impl Store {
     }
 
     pub fn remove_backup(&self, id: &str) -> Result<()> {
-        fs::remove_file(self.backup_file(id)?)?;
+        check_id(id)?;
+        for ext in ["lpb", "json"] {
+            let p = self.backup_dir().join(format!("{id}.{ext}"));
+            if p.exists() {
+                fs::remove_file(p)?;
+            }
+        }
         Ok(())
     }
 
-    fn backup_file(&self, id: &str) -> Result<PathBuf> {
-        check_id(id)?;
-        Ok(self.dir.join("backups").join(format!("{id}.json")))
+    fn read_backup(&self, id: &str, path: &Path) -> Result<Backup> {
+        let bytes = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
+        let plain = if bytes.starts_with(MAGIC) {
+            self.vault.open(id, &bytes)?
+        } else {
+            bytes // v0.1, until migrate_backups seals it
+        };
+        let b: Backup = serde_json::from_slice(&plain)?;
+        if b.id != id {
+            bail!("backup {id} holds another backup");
+        }
+        Ok(b)
     }
 
+    /// Saves a backup sealed with the vault key, readable only by the user.
     pub fn save_backup(&self, b: &Backup) -> Result<()> {
-        write_json(&self.backup_file(&b.id)?, b)
+        check_id(&b.id)?;
+        let dir = self.backup_dir();
+        fs::create_dir_all(&dir)?;
+        owner_only(&dir)?;
+        let sealed = self.vault.seal(&b.id, &serde_json::to_vec(b)?)?;
+        let path = dir.join(format!("{}.lpb", b.id));
+        let tmp = path.with_extension("tmp");
+        fs::write(&tmp, sealed)?;
+        owner_only(&tmp)?;
+        fs::rename(&tmp, &path).with_context(|| format!("writing {}", path.display()))?;
+        // A v0.1 copy in clear text must not outlive the sealed one.
+        let plain = dir.join(format!("{}.json", b.id));
+        if plain.exists() {
+            fs::remove_file(plain)?;
+        }
+        Ok(())
     }
 
     pub fn load_backup(&self, id: &str) -> Result<Backup> {
-        read_json(&self.backup_file(id)?)
+        check_id(id)?;
+        for ext in ["lpb", "json"] {
+            let p = self.backup_dir().join(format!("{id}.{ext}"));
+            if p.exists() {
+                return self.read_backup(id, &p);
+            }
+        }
+        bail!("backup {id} not found")
     }
 
-    /// Deletes backups older than [`RETENTION_DAYS`]. Returns how many.
-    pub fn purge_backups(&self, now: u64) -> Result<usize> {
-        let limit = now.saturating_sub(RETENTION_DAYS * 24 * 60 * 60 * 1000);
+    /// Seals the clear-text backups v0.1 left. Returns how many.
+    pub fn migrate_backups(&self) -> Result<usize> {
         let mut n = 0;
-        for (path, b) in self.backups() {
-            if b.created_at < limit {
-                fs::remove_file(path)?;
+        for (id, p) in self.backup_files() {
+            if p.extension().is_some_and(|x| x == "json") {
+                let b = self.read_backup(&id, &p)?;
+                self.save_backup(&b)?;
                 n += 1;
             }
         }
         Ok(n)
+    }
+
+    fn settings(&self) -> Settings {
+        read_json(&self.dir.join("settings.json")).unwrap_or(Settings {
+            backup_days: DEFAULT_RETENTION_DAYS,
+        })
+    }
+
+    pub fn set_retention(&self, days: u32) -> Result<()> {
+        if !(1..=365).contains(&days) {
+            bail!("keep backups between 1 and 365 days");
+        }
+        let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.settings();
+        s.backup_days = days;
+        write_json(&self.dir.join("settings.json"), &s)
+    }
+
+    /// Deletes backups older than the retention period. One that cannot be
+    /// opened (another key, damaged) goes by its file date. Returns how many
+    /// were deleted.
+    pub fn purge_backups(&self, now: u64) -> Result<usize> {
+        let limit = now.saturating_sub(u64::from(self.settings().backup_days) * DAY_MS);
+        let mut n = 0;
+        for (id, p) in self.backup_files() {
+            let created = match self.read_backup(&id, &p) {
+                Ok(b) => b.created_at,
+                Err(_) => fs::metadata(&p)
+                    .and_then(|m| m.modified())
+                    .ok()
+                    .and_then(|t| t.duration_since(UNIX_EPOCH).ok())
+                    .map_or(now, |d| d.as_millis() as u64),
+            };
+            // One file that cannot be deleted (open elsewhere, permissions)
+            // does not keep the others: the next hourly round retries it.
+            if created < limit && fs::remove_file(&p).is_ok() {
+                n += 1;
+            }
+        }
+        Ok(n)
+    }
+
+    pub fn backup_status(&self) -> Result<BackupStatus> {
+        let files = self.backup_files();
+        Ok(BackupStatus {
+            encrypted: true,
+            key_store: self.vault.key_store()?,
+            retention_days: self.settings().backup_days,
+            count: files.len(),
+            bytes: files
+                .iter()
+                .filter_map(|(_, p)| fs::metadata(p).ok())
+                .map(|m| m.len())
+                .sum(),
+        })
     }
 }
 
@@ -364,28 +507,80 @@ mod tests {
         assert!(check_id("COMA").is_ok());
     }
 
+    fn backup(id: &str, at: u64) -> Backup {
+        Backup {
+            id: id.into(),
+            project_id: "p".into(),
+            root: "/x".into(),
+            rule_id: "LP-SEC-001".into(),
+            created_at: at,
+            files: vec![BackupFile {
+                file: ".env".into(),
+                before: Some("OPENAI_API_KEY=sk-proj-secret".into()),
+                after_hash: "h".into(),
+            }],
+            undone: false,
+        }
+    }
+
+    /// D28: no backup rests in clear text; v0.1 ones are sealed on open.
+    #[test]
+    fn backups_are_sealed_and_migrated() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path().to_path_buf());
+        store.save_backup(&backup("1-0001", now_ms())).unwrap();
+        let file = dir.path().join("backups/1-0001.lpb");
+        let raw = fs::read(&file).unwrap();
+        assert!(!String::from_utf8_lossy(&raw).contains("sk-proj"));
+        let back = store.load_backup("1-0001").unwrap();
+        assert_eq!(
+            back.files[0].before.as_deref(),
+            Some("OPENAI_API_KEY=sk-proj-secret")
+        );
+
+        // A v0.1 backup in clear text.
+        let old = dir.path().join("backups/2-0001.json");
+        fs::write(
+            &old,
+            serde_json::to_vec(&backup("2-0001", now_ms())).unwrap(),
+        )
+        .unwrap();
+        assert!(store.load_backup("2-0001").is_ok());
+        assert_eq!(store.migrate_backups().unwrap(), 1);
+        assert!(!old.exists());
+        assert!(dir.path().join("backups/2-0001.lpb").exists());
+        assert_eq!(store.load_backup("2-0001").unwrap().id, "2-0001");
+
+        // A sealed file renamed to another id does not open.
+        fs::copy(&file, dir.path().join("backups/3-0001.lpb")).unwrap();
+        assert!(store.load_backup("3-0001").is_err());
+
+        let st = store.backup_status().unwrap();
+        assert!(st.encrypted);
+        assert_eq!(st.key_store, KeyStore::File);
+        assert_eq!(st.retention_days, DEFAULT_RETENTION_DAYS);
+        assert_eq!(st.count, 3);
+    }
+
     #[test]
     fn old_backups_are_purged() {
         let dir = tempfile::tempdir().unwrap();
         let store = Store::new(dir.path().to_path_buf());
-        let day = 24 * 60 * 60 * 1000;
-        let now = 100 * day;
-        for (id, age) in [("1-0001", 31), ("1-0002", 29)] {
-            store
-                .save_backup(&Backup {
-                    id: id.into(),
-                    project_id: "p".into(),
-                    root: "/x".into(),
-                    rule_id: "LP-SEC-001".into(),
-                    created_at: now - age * day,
-                    files: vec![],
-                    undone: false,
-                })
-                .unwrap();
-        }
+        let now = 100 * DAY_MS;
+        store
+            .save_backup(&backup("1-0001", now - 31 * DAY_MS))
+            .unwrap();
+        store
+            .save_backup(&backup("1-0002", now - 29 * DAY_MS))
+            .unwrap();
         assert_eq!(store.purge_backups(now).unwrap(), 1);
         assert!(store.load_backup("1-0001").is_err());
         assert!(store.load_backup("1-0002").is_ok());
+        store.set_retention(7).unwrap();
+        assert_eq!(store.purge_backups(now).unwrap(), 1);
+        assert!(store.set_retention(0).is_err());
+        assert!(store.set_retention(366).is_err());
+        assert_eq!(store.backup_status().unwrap().retention_days, 7);
     }
 
     #[test]
