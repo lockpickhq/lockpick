@@ -9,7 +9,7 @@ mod render;
 mod term;
 
 use anyhow::{Context, Result};
-use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 use errors::CliError;
 use lockpick_engine::{fix, output, scan, Lang, RuleSet, ScanOptions, Severity};
 use lockpick_report_schema as schema;
@@ -126,17 +126,6 @@ enum Command {
     Explain {
         /// Rule id, e.g. LP-SUPA-001.
         id: String,
-    },
-    /// Print a shell completion script.
-    ///
-    /// bash: lockpick completions bash > ~/.local/share/bash-completion/completions/lockpick
-    /// zsh: lockpick completions zsh > "${fpath[1]}/_lockpick"
-    /// fish: lockpick completions fish > ~/.config/fish/completions/lockpick.fish
-    /// PowerShell: lockpick completions powershell | Out-String | Invoke-Expression
-    #[command(verbatim_doc_comment)]
-    Completions {
-        #[arg(value_enum)]
-        shell: clap_complete::Shell,
     },
 }
 
@@ -440,12 +429,6 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             };
             let mut out = anstream::stdout().lock();
             out.write_all(render::explain(r, lang).as_bytes())?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Completions { shell } => {
-            let mut out = std::io::stdout().lock();
-            clap_complete::generate(shell, &mut Cli::command(), "lockpick", &mut out);
-            out.flush()?;
             Ok(ExitCode::SUCCESS)
         }
     }
