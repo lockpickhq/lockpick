@@ -20,6 +20,8 @@ const COMMANDS: &[&str] = &[
     "fix_apply",
     "fix_undo",
     "tx_recover",
+    "backup_status",
+    "backup_set_retention",
     "export_report",
     "print_report",
     "app_info",
