@@ -303,7 +303,7 @@ fn read_key(path: &Path) -> Option<[u8; 32]> {
 /// existing file) and returns its path.
 fn write_temp(dir: &Path, data: &[u8]) -> std::io::Result<PathBuf> {
     let mut nonce = [0u8; 8];
-    getrandom::fill(&mut nonce).map_err(std::io::Error::other)?;
+    getrandom::fill(&mut nonce).map_err(|e| std::io::Error::other(e.to_string()))?;
     let tmp = dir.join(format!(".tmp-{}", hex(&nonce)));
     let mut opts = OpenOptions::new();
     opts.write(true).create_new(true);

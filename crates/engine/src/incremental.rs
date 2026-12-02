@@ -19,10 +19,14 @@ use crate::project::{FileKind, Project, SourceFile};
 use rayon::prelude::*;
 use std::sync::OnceLock;
 
+/// Byte ranges of the statements of one SQL file.
+type Ranges = Vec<(usize, usize)>;
+
 /// Statement ranges of every migration, computed on first use.
 #[derive(Default)]
 pub struct SqlIndex {
-    split: OnceLock<Vec<(usize, Vec<(usize, usize)>)>>,
+    /// `(index in project.files, ranges)`, in path order.
+    split: OnceLock<Vec<(usize, Ranges)>>,
 }
 
 impl SqlIndex {
