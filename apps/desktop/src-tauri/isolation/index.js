@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+// Tauri isolation hook (S18, ADR 0002 section 5): a convenience filter, not
+// a security boundary. Only the commands of ADR 0002 and the event/channel
+// plumbing of @tauri-apps/api are forwarded as sent. A script already in
+// the page can get around it (Tauri encrypts the arguments, not the command
+// name, and has no replay protection), so the boundary is Rust: Tauri's
+// access control (capabilities/main.json) and the checks in every command.
+"use strict";
+
+const COMMANDS = new Set([
+  "pick_folder",
+  "inspect_folder",
+  "scan_project",
+  "cancel_scan",
+  "open_example",
+  "list_projects",
+  "list_history",
+  "load_scan",
+  "forget_project",
+  "fix_preview",
+  "fix_apply",
+  "fix_undo",
+  "tx_recover",
+  "export_report",
+  "print_report",
+  "app_info",
+  "window_ready",
+]);
+
+// Internal commands @tauri-apps/api uses for events and channels.
+const PLUMBING = /^plugin:(event|__TAURI_CHANNEL__)\|[a-z_]+$/;
+
+// Paths and ids are short; only an exported HTML report can be big.
+const MAX_STRING = 32 * 1024;
+const MAX_HTML = 32 * 1024 * 1024;
+
+function saneArgs(cmd, payload) {
+  if (payload === null || payload === undefined) return true;
+  if (typeof payload !== "object" || Array.isArray(payload)) return false;
+  for (const [key, value] of Object.entries(payload)) {
+    if (typeof value !== "string") continue;
+    if (value.includes("\0")) return false;
+    const max = cmd === "export_report" && key === "html" ? MAX_HTML : MAX_STRING;
+    if (value.length > max) return false;
+  }
+  return true;
+}
+
+// A refused message still reaches Rust, renamed to a command that does not
+// exist, so the caller's promise rejects with "not allowed" instead of
+// hanging. Its arguments are dropped.
+const REFUSED = "lockpick_refused_by_isolation";
+
+window.__TAURI_ISOLATION_HOOK__ = (payload) => {
+  const cmd = payload && payload.cmd;
+  const allowed =
+    typeof cmd === "string" &&
+    (PLUMBING.test(cmd) || (COMMANDS.has(cmd) && saneArgs(cmd, payload.payload)));
+  if (allowed) return payload;
+  return { ...payload, cmd: REFUSED, payload: {} };
+};

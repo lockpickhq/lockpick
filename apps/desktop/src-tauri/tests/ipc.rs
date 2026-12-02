@@ -1,0 +1,295 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The IPC as the page sees it (S18, ADR 0002): the real config, capability
+//! and command handler on Tauri's mock runtime.
+
+use proptest::prelude::*;
+use serde_json::{json, Value};
+use std::path::Path;
+use std::sync::OnceLock;
+use tauri::ipc::{CallbackFn, InvokeBody};
+use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
+use tauri::webview::InvokeRequest;
+use tauri::{App, Manager, WebviewWindow, WebviewWindowBuilder};
+
+/// Every command of ADR 0002, section 3.
+const COMMANDS: &[&str] = &[
+    "pick_folder",
+    "inspect_folder",
+    "scan_project",
+    "cancel_scan",
+    "open_example",
+    "list_projects",
+    "list_history",
+    "load_scan",
+    "forget_project",
+    "fix_preview",
+    "fix_apply",
+    "fix_undo",
+    "tx_recover",
+    "export_report",
+    "print_report",
+    "app_info",
+    "window_ready",
+];
+
+struct Harness {
+    _app: App<MockRuntime>,
+    window: WebviewWindow<MockRuntime>,
+    _data: tempfile::TempDir,
+}
+
+fn harness() -> Harness {
+    // Never the user's real history: the app keeps its data here.
+    let data = tempfile::tempdir().unwrap();
+    std::env::set_var("LOCKPICK_DATA_DIR", data.path());
+    let mut app = lockpick_desktop_lib::builder(mock_builder(), Vec::new())
+        .build(tauri::generate_context!())
+        .unwrap();
+    // Setup (state, the window from the config) runs on the first event.
+    #[allow(deprecated)] // one iteration, not a loop
+    app.run_iteration(|_, _| {});
+    let window = match app.get_webview_window("main") {
+        Some(w) => w,
+        None => WebviewWindowBuilder::new(&app, "main", Default::default())
+            .build()
+            .unwrap(),
+    };
+    Harness {
+        _app: app,
+        window,
+        _data: data,
+    }
+}
+
+/// The app's own origin, as the page has it on this platform.
+fn local_url() -> &'static str {
+    if cfg!(windows) {
+        "http://tauri.localhost"
+    } else {
+        "tauri://localhost"
+    }
+}
+
+fn invoke_from(
+    w: &WebviewWindow<MockRuntime>,
+    url: &str,
+    cmd: &str,
+    args: Value,
+) -> Result<Value, Value> {
+    get_ipc_response(
+        w,
+        InvokeRequest {
+            cmd: cmd.into(),
+            callback: CallbackFn(0),
+            error: CallbackFn(1),
+            url: url.parse().unwrap(),
+            body: InvokeBody::Json(args),
+            headers: Default::default(),
+            invoke_key: INVOKE_KEY.to_string(),
+        },
+    )
+    .map(|b| b.deserialize::<Value>().unwrap())
+}
+
+fn invoke(w: &WebviewWindow<MockRuntime>, cmd: &str, args: Value) -> Result<Value, Value> {
+    invoke_from(w, local_url(), cmd, args)
+}
+
+/// Refused by Tauri's access control, before any command code runs.
+fn refused_by_acl(e: &Value) -> bool {
+    let s = e.to_string();
+    s.contains("not allowed") || s.contains("not found") || s.contains("Not allowed")
+}
+
+fn h() -> &'static std::sync::Mutex<Harness> {
+    static H: OnceLock<std::sync::Mutex<Harness>> = OnceLock::new();
+    H.get_or_init(|| std::sync::Mutex::new(harness()))
+}
+
+#[test]
+fn listed_commands_reach_rust() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    let info = invoke(&h.window, "app_info", json!({})).unwrap();
+    assert!(info["rules"].as_u64().unwrap() > 0);
+    assert!(info["startup_ms"].is_u64());
+    // Every command in the capability exists: wrong arguments fail inside
+    // the command layer, not in the access control.
+    for cmd in COMMANDS {
+        if [
+            "pick_folder",
+            "export_report",
+            "print_report",
+            "scan_project",
+            "fix_apply",
+        ]
+        .contains(cmd)
+        {
+            continue; // dialogs, printing and channels need a real webview
+        }
+        if let Err(e) = invoke(&h.window, cmd, json!({})) {
+            assert!(!refused_by_acl(&e), "{cmd} refused by ACL: {e}");
+        }
+    }
+    // The capability lists exactly these commands.
+    let cap: Value = serde_json::from_str(include_str!("../capabilities/main.json")).unwrap();
+    let mut granted: Vec<String> = cap["permissions"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .filter_map(|p| {
+            p.as_str()?
+                .strip_prefix("allow-")
+                .map(|c| c.replace('-', "_"))
+        })
+        .collect();
+    granted.sort();
+    let mut expected: Vec<String> = COMMANDS.iter().map(|c| c.to_string()).collect();
+    expected.sort();
+    assert_eq!(granted, expected);
+}
+
+/// S18: what is not in the manifest is refused, plugins included.
+#[test]
+fn commands_outside_the_manifest_are_refused() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    for cmd in [
+        "not_a_command",
+        "plugin:dialog|open",
+        "plugin:dialog|save",
+        "plugin:window|close",
+        "plugin:webview|create_webview_window",
+        "plugin:event|emit",
+        "plugin:path|resolve_directory",
+        "plugin:app|version",
+    ] {
+        let e = invoke(&h.window, cmd, json!({})).unwrap_err();
+        assert!(refused_by_acl(&e), "{cmd} was not refused: {e}");
+    }
+    // A remote page in the same window gets nothing.
+    let e = invoke_from(&h.window, "https://example.com", "app_info", json!({})).unwrap_err();
+    assert!(refused_by_acl(&e), "{e}");
+}
+
+/// D27: a folder never chosen cannot be read, scanned, fixed or recovered.
+#[test]
+fn never_chosen_folders_are_refused() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("package.json"), "{}").unwrap();
+    let path = dir.path().display().to_string();
+    for (cmd, args) in [
+        ("inspect_folder", json!({ "path": path })),
+        (
+            "fix_preview",
+            json!({ "path": path, "ruleId": "LP-STRIPE-001" }),
+        ),
+        ("tx_recover", json!({ "path": path })),
+    ] {
+        let e = invoke(&h.window, cmd, args).unwrap_err();
+        assert_eq!(e["code"], "not-authorized", "{cmd}: {e}");
+    }
+    // fix_apply goes through the same check (its channel is optional).
+    let e = invoke(
+        &h.window,
+        "fix_apply",
+        json!({ "path": path, "ruleId": "LP-STRIPE-001", "token": "0".repeat(32) }),
+    )
+    .unwrap_err();
+    assert_eq!(e["code"], "not-authorized", "{e}");
+    assert!(!dir.path().join(".lockpick").exists());
+}
+
+/// The example is granted alone and opens like a chosen folder.
+#[test]
+fn example_opens_and_is_granted() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    let info = invoke(&h.window, "open_example", json!({})).unwrap();
+    assert_eq!(info["example"], true);
+    let path = info["path"].as_str().unwrap().to_string();
+    let again = invoke(&h.window, "inspect_folder", json!({ "path": path })).unwrap();
+    assert_eq!(again["example"], true);
+    let p = invoke(
+        &h.window,
+        "fix_preview",
+        json!({ "path": path, "ruleId": "LP-STRIPE-001" }),
+    )
+    .unwrap();
+    assert_eq!(p["token"].as_str().unwrap().len(), 32);
+    let parent = Path::new(&path).parent().unwrap().display().to_string();
+    let e = invoke(&h.window, "inspect_folder", json!({ "path": parent })).unwrap_err();
+    assert_eq!(e["code"], "not-authorized");
+    std::fs::remove_dir_all(&path).unwrap();
+}
+
+fn hostile_string() -> impl Strategy<Value = String> {
+    let parts = prop_oneof![
+        Just("..".to_string()),
+        Just(".".to_string()),
+        Just("/".to_string()),
+        Just("\\".to_string()),
+        Just(r"\\?\".to_string()),
+        Just(r"\\?\UNC\".to_string()),
+        Just("C:".to_string()),
+        Just("\0".to_string()),
+        Just("%2e%2e".to_string()),
+        Just("~".to_string()),
+        Just(std::env::temp_dir().display().to_string()),
+        "[a-zA-Z0-9 _.-]{0,12}",
+        "\\PC{0,6}",
+    ];
+    prop::collection::vec(parts, 0..8).prop_map(|v| v.concat())
+}
+
+fn hostile_value() -> impl Strategy<Value = Value> {
+    prop_oneof![
+        hostile_string().prop_map(Value::String),
+        any::<i64>().prop_map(|n| json!(n)),
+        any::<bool>().prop_map(Value::Bool),
+        Just(Value::Null),
+        Just(json!([])),
+        Just(json!({ "path": ".." })),
+        Just(json!(u64::MAX)),
+        Just(json!(-1)),
+    ]
+}
+
+proptest! {
+    #![proptest_config(ProptestConfig { cases: 256, failure_persistence: None, ..ProptestConfig::default() })]
+
+    /// Hostile arguments never crash a command and never get past the
+    /// folder check: the page cannot name a folder it was not given.
+    #[test]
+    fn hostile_arguments_are_refused(
+        path in hostile_value(),
+        id in hostile_value(),
+        rule in hostile_value(),
+        token in hostile_value(),
+        limit in hostile_value(),
+    ) {
+        let h = h().lock().unwrap_or_else(|e| e.into_inner());
+        let calls = [
+            ("inspect_folder", json!({ "path": path })),
+            ("fix_preview", json!({ "path": path, "ruleId": rule })),
+            ("fix_apply", json!({ "path": path, "ruleId": rule, "token": token })),
+            ("tx_recover", json!({ "path": path })),
+            ("fix_undo", json!({ "backupId": id })),
+            ("load_scan", json!({ "projectId": id, "scanId": token })),
+            ("list_history", json!({ "projectId": id, "limit": limit, "before": limit })),
+            ("forget_project", json!({ "projectId": rule })),
+        ];
+        for (cmd, args) in calls {
+            match invoke(&h.window, cmd, args.clone()) {
+                // Only the harmless answers may succeed: empty lists for
+                // projects that do not exist.
+                Ok(v) => prop_assert!(
+                    ["list_history", "forget_project"].contains(&cmd),
+                    "{} accepted {}: {}", cmd, args, v
+                ),
+                Err(e) => prop_assert!(
+                    !e.to_string().contains("panicked"),
+                    "{} panicked on {}: {}", cmd, args, e
+                ),
+            }
+        }
+    }
+}

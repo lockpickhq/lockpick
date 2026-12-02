@@ -1,0 +1,4 @@
+# The report must render the same bytes on every platform.
+* text eol=lf
+*.ttf binary
+*.woff2 binary

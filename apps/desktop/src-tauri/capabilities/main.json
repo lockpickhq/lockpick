@@ -1,0 +1,30 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "main",
+  "description": "The main window, and only it: the app's own commands listed in ADR 0002 (each one by name) and listening to events. No plugin is exposed to the page: dialogs, updates, notifications and the folder watcher run in Rust.",
+  "windows": [
+    "main"
+  ],
+  "local": true,
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "allow-pick-folder",
+    "allow-inspect-folder",
+    "allow-scan-project",
+    "allow-cancel-scan",
+    "allow-open-example",
+    "allow-list-projects",
+    "allow-list-history",
+    "allow-load-scan",
+    "allow-forget-project",
+    "allow-fix-preview",
+    "allow-fix-apply",
+    "allow-fix-undo",
+    "allow-tx-recover",
+    "allow-export-report",
+    "allow-print-report",
+    "allow-app-info",
+    "allow-window-ready"
+  ]
+}
