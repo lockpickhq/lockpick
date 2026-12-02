@@ -1,0 +1,199 @@
+
+  ▚ lockpick 0.1.2 · local scan · nothing leaves this machine
+  Checked   14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 0 ms
+
+   D   44/100 · 9 problems in 13 places
+
+  Data             ██░░░░░░░░  21           Secrets          ██░░░░░░░░  19
+  Routes and auth  ██████████ 100           Payments         ██████████ 100
+  Dependencies     █████░░░░░  49           Config           █████████░  86
+
+  ◆ CRITICAL  Firestore security rules open to everyone: Anyone can read, write these documents.
+              LP-FB-001
+              firestore.rules:5
+                4 │     match /{document=**} {
+              ▶ 5 │       allow read, write: if true;
+                6 │     }
+              why    Your Firestore rules allow access without checking who is asking (`if
+                     true`, no condition, or the 30-day "test mode" date). The Firebase config
+                     in your site is public, so anyone can use it to read, overwrite or delete
+                     every document.
+              attack Copies the Firebase config from your page's JavaScript and uses the
+                     Firebase SDK in their own script to list, change or delete every document.
+              fix    Require a signed-in user and check ownership, e.g. `allow read, write: if
+                     request.auth != null && request.auth.uid == userId;` inside `match
+                     /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
+              more   https://firebase.google.com/docs/firestore/security/insecure-rules
+
+  ◆ CRITICAL  Firebase Realtime Database open to everyone  ×2
+              LP-FB-003
+              database.rules.json:3
+              Anyone can read the database.
+                2 │   "rules": {
+              ▶ 3 │     ".read": true,
+                4 │     ".write": true
+              database.rules.json:4
+              Anyone can write the database.
+                3 │     ".read": true,
+              ▶ 4 │     ".write": true
+                5 │   }
+              why    `".read": true` or `".write": true` lets anyone on the internet dump or
+                     overwrite your whole Realtime Database with a single request to
+                     https://<project>.firebaseio.com/.json
+              attack Requests https://<project>.firebaseio.com/.json once and gets the whole
+                     database, or sends a PUT that replaces it.
+              fix    Use auth-based rules, e.g. `".read": "auth != null && auth.uid === $uid"`
+                     under `"users": { "$uid": { ... } }`, then deploy with `firebase deploy
+                     --only database`.
+              more   https://firebase.google.com/docs/database/security
+
+  ◆ CRITICAL  OpenAI API key exposed  ×2
+              LP-SEC-004
+              .env:3
+              ! visible to anyone: this ships to every visitor's browser
+                2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+                4 │ 
+              dist/assets/index-4f2a9c1e.js:1
+              ! visible to anyone: this ships to every visitor's browser
+              ▶ 1 │ …ini",messages:[{role:"user",content:`Summarize: ${t}`}]},{headers:{Authorization:"Bearer sk-proj-Lk…3Kd5"}});return e.data.choices[0].message.content}export{s};
+                2 │ 
+              why    With your OpenAI key, anyone can run models on your bill. Bots find leaked
+                     keys within minutes and can burn thousands of dollars in a day. A key used
+                     from the browser is always leaked: anyone can open DevTools and copy it.
+              attack A bot scraping GitHub and websites picks up the key within minutes and
+                     resells it or burns your credit running models.
+              fix    Revoke the key at platform.openai.com/api-keys, create a new one, keep it
+                     in a server-only OPENAI_API_KEY variable and call OpenAI from a server
+                     route that checks who is asking. Set a monthly spending limit.
+              more   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
+
+  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×2
+              LP-SEC-009
+              .env:3
+              VITE_OPENAI_API_KEY is inlined into the JavaScript sent to every browser.
+                2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+                4 │ 
+              src/lib/ai.ts:7
+              VITE_OPENAI_API_KEY is inlined into the JavaScript sent to every browser.
+                6 │     { model: "gpt-4o-mini", messages: [{ role: "user", content: `Summarize: ${text}` }] },
+              ▶ 7 │     { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },
+                8 │   );
+              why    Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are
+                     copied into the JavaScript that every visitor downloads. Putting a secret
+                     key there publishes it to the whole internet, even if the .env file itself
+                     is never committed.
+              attack Opens your site, searches the downloaded JavaScript for the variable's
+                     value and copies the key. No hacking needed.
+              fix    Rename the variable without the public prefix (lockpick fix does it),
+                     rotate the key because it was already published, and move the code that
+                     uses it to the server (a Next.js route handler, a Supabase Edge Function or
+                     a Firebase Function). Then rebuild and redeploy.
+              more   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+              more   https://vite.dev/guide/env-and-mode
+
+  ● HIGH      Dependency with a known vulnerability  ×2
+              LP-DEP-001
+              package.json:13
+              axios@1.6.0 has 1 known vulnerability: CVE-2025-27152 (high): axios sends requests
+              (and credentials) to absolute URLs, enabling SSRF
+                12 │     "react-dom": "18.2.0",
+              ▶ 13 │     "axios": "1.6.0",
+                14 │     "vite": "5.0.0"
+              proof  Installed version 1.6.0 (from pnpm-lock.yaml). Fixed in 1.8.2: run `npm
+                     install axios@1.8.2`.
+              package.json:14
+              vite@5.0.0 has 1 known vulnerability: CVE-2025-30208 (medium): Vite dev server
+              lets attackers read arbitrary files (server.fs.deny bypass)
+                13 │     "axios": "1.6.0",
+              ▶ 14 │     "vite": "5.0.0"
+                15 │   }
+              proof  Installed version 5.0.0 (from pnpm-lock.yaml). Fixed in 5.4.15: run `npm
+                     install vite@5.4.15`.
+              why    A package installed in this project has a publicly known vulnerability (CVE
+                     / GitHub advisory). Attackers scan the internet for apps running vulnerable
+                     versions, especially of frameworks like Next.js, because the exploit is
+                     already written.
+              attack Looks up the version your site runs, downloads the public exploit for that
+                     advisory and points it at your site.
+              fix    Upgrade to the fixed version shown (`npm install <package>@<version>`, or
+                     the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
+                     checks an offline snapshot of advisories; pass `--osv-db <folder>` with an
+                     OSV export for full coverage.
+              more   https://osv.dev
+
+  ● HIGH      Firebase Storage rules open to everyone: Anyone can read, write these files.
+              LP-FB-002
+              storage.rules:5
+                4 │     match /{allPaths=**} {
+              ▶ 5 │       allow read, write;
+                6 │     }
+              why    Anyone can list and download the files your users uploaded (documents,
+                     photos, invoices) or upload their own: your bucket becomes free hosting for
+                     malware and you pay the bill.
+              attack Uses the public config to list the bucket and download your users' uploads,
+                     or uploads malware and serves it from your domain.
+              fix    Scope files by user, e.g. `match /users/{uid}/{file=**} { allow read,
+                     write: if request.auth != null && request.auth.uid == uid; }`, and limit
+                     size and type with `request.resource.size` and `contentType`.
+              more   https://firebase.google.com/docs/storage/security
+
+  ● HIGH      .env file with secrets goes into git: `.env` is committed to git with:
+              VITE_OPENAI_API_KEY.
+              LP-SEC-010
+              .env:3
+                2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+                4 │ 
+              why    This .env file holds secrets and is not ignored by git, so it gets pushed
+                     with your code. Anyone with access to the repository (or to a public fork,
+                     a zip export or a leaked laptop) gets every key in it. Deleting the file
+                     later does not remove it from git history.
+              attack Gets access to the repository (a public fork, an ex-collaborator, a leaked
+                     zip) and reads every key from the file or from git history.
+              fix    Add `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached
+                     <file>`, rotate every key listed, and keep a .env.example with empty values
+                     to document what is needed.
+              more   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+
+  ■ LOW       Browser security headers are not configured: Missing headers:
+              Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
+              LP-CFG-001
+              firebase.json:1
+              ▶ 1 │ {
+                2 │   "hosting": {
+              why    Security headers tell browsers to block common attacks: a
+                     Content-Security-Policy limits which scripts may run (reducing the damage
+                     of XSS), X-Frame-Options stops other sites from framing yours to trick
+                     clicks, and X-Content-Type-Options stops file-type confusion.
+              attack Uses another weakness, such as an XSS or a page loaded inside an invisible
+                     frame on their site, and nothing in the browser stops it.
+              fix    Add them where your host reads headers: `headers()` in next.config,
+                     `"headers"` in vercel.json or firebase.json, or a `_headers` file on
+                     Netlify. Start with `X-Frame-Options: DENY`, `X-Content-Type-Options:
+                     nosniff` and a Content-Security-Policy.
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+              more   https://owasp.org/www-project-secure-headers/
+
+  ■ LOW       Source maps published in production
+              LP-CFG-003
+              vite.config.ts:6
+                5 │   plugins: [react()],
+              ▶ 6 │   build: { sourcemap: true },
+                7 │ });
+              why    Source maps rebuild your original, readable source code in the browser's
+                     DevTools, with comments, internal API routes and business logic. That makes
+                     it much easier to find the next hole.
+              attack Opens DevTools > Sources and reads your original code, comments included,
+                     looking for hidden routes, admin checks and keys.
+              fix    Turn them off for production (`productionBrowserSourceMaps: false` in
+                     next.config, `build.sourcemap: false` or `"hidden"` in vite.config) and
+                     upload maps privately to your error tracker if you need them.
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+              more   https://vite.dev/config/build-options#build-sourcemap
+
+  Found     ◆ 7 critical · ● 3 high · ▬ 1 medium · ■ 2 low
+            Lockpick is an automated check of common holes. It does not prove that an app is secure.
+  Next      lockpick fix . --dry-run   # fixes 4 places and re-checks
+

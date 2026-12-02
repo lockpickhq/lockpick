@@ -1,0 +1,100 @@
+{
+  "findings": [],
+  "groups": [],
+  "lang": "pt",
+  "project": {
+    "detected": true,
+    "markers": [
+      "firebase.json",
+      "firestore.rules",
+      "package.json",
+      "storage.rules"
+    ]
+  },
+  "root": ".",
+  "schema": "lockpick.report.v1",
+  "score": {
+    "categories": [
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "data",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "secrets",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "auth",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "payments",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "dependencies",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "config",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
+      }
+    ],
+    "grade": "A+",
+    "overall": 100
+  },
+  "skipped": [],
+  "stats": {
+    "code_rules": 21,
+    "duration_ms": 0,
+    "files_scanned": 13,
+    "files_skipped": 0,
+    "packages": 3,
+    "rules_run": 27,
+    "secret_rules": 6,
+    "sql_files": 0,
+    "tables": 0
+  },
+  "status": "ok",
+  "summary": {
+    "by_severity": {
+      "critical": 0,
+      "high": 0,
+      "info": 0,
+      "low": 0,
+      "medium": 0
+    },
+    "findings": 0,
+    "fixable": 0,
+    "groups": 0
+  },
+  "tool": {
+    "name": "lockpick",
+    "rules": "5424a1a2b798d9c0",
+    "version": "0.1.2"
+  }
+}

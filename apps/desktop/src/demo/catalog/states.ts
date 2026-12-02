@@ -15,6 +15,7 @@ export const groups = {
   chrome: { pt: "Janela", en: "Window" },
   feedback: { pt: "Retorno e movimento", en: "Feedback and motion" },
   edge: { pt: "Vazios, erros e bordas", en: "Empty, error and edge" },
+  screens: { pt: "Telas reais (motor gravado)", en: "Real screens (recorded engine)" },
 } satisfies Record<string, L>;
 export type Group = keyof typeof groups;
 
@@ -49,6 +50,25 @@ export const states: State[] = [
   { id: "scan-cancelled", group: "edge", title: { pt: "Varredura cancelada", en: "Scan cancelled" } },
   { id: "scan-failed", group: "edge", title: { pt: "Varredura falhou", en: "Scan failed" } },
   { id: "clean", group: "edge", title: { pt: "Nenhum achado", en: "No findings" } },
+
+  // The real App at one moment, driven by the mock (screens.ts). Phase 2, Desktop-UI.
+  { id: "screen-home", group: "screens", title: { pt: "Início, primeiro uso", en: "Home, first run" } },
+  { id: "screen-tour", group: "screens", title: { pt: "App de exemplo com o tour (D1)", en: "Example app with the tour (D1)" } },
+  { id: "screen-scanning", group: "screens", title: { pt: "Varredura em andamento", en: "Scan in progress" } },
+  { id: "screen-huge", group: "screens", title: { pt: "Projeto enorme, com aviso (D7)", en: "Huge project, with a warning (D7)" } },
+  { id: "screen-cancelled", group: "screens", title: { pt: "Varredura cancelada (D7)", en: "Scan cancelled (D7)" } },
+  { id: "screen-no-permission", group: "screens", title: { pt: "Sem permissão (D7)", en: "No permission (D7)" } },
+  { id: "screen-not-project", group: "screens", title: { pt: "Não é um projeto (D7)", en: "Not a project (D7)" } },
+  { id: "screen-report", group: "screens", title: { pt: "Laudo agrupado com notas por categoria (D2, D3)", en: "Grouped report with category scores (D2, D3)" } },
+  { id: "screen-filters", group: "screens", title: { pt: "Filtros do laudo (D2)", en: "Report filters (D2)" } },
+  { id: "screen-search", group: "screens", title: { pt: "Busca no laudo (D2)", en: "Report search (D2)" } },
+  { id: "screen-compact", group: "screens", title: { pt: "Laudo na densidade compacta (D16)", en: "Report, compact density (D16)" } },
+  { id: "screen-palette", group: "screens", title: { pt: "Paleta de comandos (D8)", en: "Command palette (D8)" } },
+  { id: "screen-shortcuts", group: "screens", title: { pt: "Atalhos de teclado (D8)", en: "Keyboard shortcuts (D8)" } },
+  { id: "screen-fix-done", group: "screens", title: { pt: "Corrigido, com o efeito na nota (D3, D15)", en: "Fixed, with the effect on the grade (D3, D15)" } },
+  { id: "screen-history", group: "screens", title: { pt: "Histórico com tendência (D6)", en: "History with trend (D6)" } },
+  { id: "screen-compare", group: "screens", title: { pt: "Comparar varreduras (D5)", en: "Compare scans (D5)" } },
+  { id: "screen-settings", group: "screens", title: { pt: "Configurações (D16, zoom)", en: "Settings (D16, zoom)" } },
 ];
 
 /** The real screens, driven by the mock (src/demo/mock.ts) instead of a catalog page. */

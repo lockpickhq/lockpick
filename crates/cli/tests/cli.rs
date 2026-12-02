@@ -12,9 +12,15 @@ fn lockpick(args: &[&str]) -> Output {
     Command::new(env!("CARGO_BIN_EXE_lockpick"))
         .args(args)
         .env("NO_COLOR", "1")
-        .env_remove("LOCKPICK_LANG")
+        .env("LOCKPICK_NO_HISTORY", "1")
+        // English unless --lang says otherwise (Windows would follow the system).
+        .env("LOCKPICK_LANG", "en")
         .output()
         .expect("run lockpick")
+}
+
+fn stderr(o: &Output) -> String {
+    String::from_utf8_lossy(&o.stderr).into_owned()
 }
 
 fn stdout(o: &Output) -> String {
@@ -140,7 +146,8 @@ fn fix_asks_first_backs_up_and_undoes() {
     // No terminal (stdin is closed here) and no --yes: refuse, write nothing.
     let o = lockpick(&["fix", p]);
     assert_eq!(o.status.code(), Some(2), "{}", stdout(&o));
-    assert!(String::from_utf8_lossy(&o.stderr).contains("--yes"));
+    assert!(stderr(&o).contains("--yes"), "{}", stderr(&o));
+    assert!(stderr(&o).contains("LP-E008"), "{}", stderr(&o));
     assert_eq!(count(), 1);
     assert!(!dir.join(".lockpick").exists());
 
@@ -179,6 +186,7 @@ fn terminal_output_neutralises_escape_sequences() {
         .args(["scan", tmp.path().to_str().unwrap()])
         .env_remove("NO_COLOR")
         .env("CLICOLOR_FORCE", "1")
+        .env("LOCKPICK_NO_HISTORY", "1")
         .env_remove("LOCKPICK_LANG")
         .output()
         .unwrap();
