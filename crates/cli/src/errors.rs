@@ -284,6 +284,61 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick.toml` does not parse or names something that does not
+    /// exist. `line` 0 means the file could not be read at all.
+    pub fn invalid_config(
+        path: &Path,
+        line: usize,
+        col: usize,
+        message: String,
+        hint: Option<String>,
+    ) -> Self {
+        let p = shown(path);
+        let at = if line == 0 {
+            p.clone()
+        } else {
+            format!("{p}:{line}:{col}")
+        };
+        let detail = match hint {
+            Some(h) => format!("{at}: {message} ({h})"),
+            None => format!("{at}: {message}"),
+        };
+        Self::new(
+            "LP-E014",
+            L::new(
+                format!("The configuration in {p} is not valid."),
+                format!("A configuração em {p} não é válida."),
+            ),
+        )
+        .hint(L::new(
+            format!(
+                "Fix the line shown below; the format is at {}.",
+                crate::config::SCHEMA_URL
+            ),
+            format!(
+                "Corrija a linha indicada abaixo; o formato está em {}.",
+                crate::config::SCHEMA_URL
+            ),
+        ))
+        .detail(detail)
+    }
+
+    /// `lockpick ci` could not read the baseline it was given.
+    pub fn baseline(what: &str, detail: String) -> Self {
+        Self::new(
+            "LP-E015",
+            L::new(
+                format!("Could not read the baseline {what}, so new findings cannot be told apart."),
+                format!("Não consegui ler a base {what}, então não dá para separar os achados novos."),
+            ),
+        )
+        .hint(L::new(
+            "Pass a git ref that exists here (in CI, fetch with fetch-depth: 0) or a file from lockpick ci --write-baseline.",
+            "Passe uma ref do git que exista aqui (na CI, busque com fetch-depth: 0) ou um arquivo de lockpick ci --write-baseline.",
+        ))
+        .detail(detail)
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -403,6 +458,8 @@ mod tests {
         ("LP-E011", "undo-edited"),
         ("LP-E012", "fix-failed"),
         ("LP-E013", "cannot-read-report"),
+        ("LP-E014", "invalid-config"),
+        ("LP-E015", "baseline-unavailable"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -447,6 +504,8 @@ mod tests {
             CliError::undo_edited(String::new()),
             CliError::fix_failed(String::new()),
             CliError::cannot_read_report(p, String::new()),
+            CliError::invalid_config(p, 1, 1, String::new(), None),
+            CliError::baseline("x", String::new()),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();
