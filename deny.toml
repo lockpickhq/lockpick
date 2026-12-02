@@ -35,6 +35,14 @@ ignore = [
   # code is `VariantStrIter`, which neither we nor Tauri/wry call. Goes away
   # when Tauri moves to glib >= 0.20 (Renovate tracks the tauri bump).
   { id = "RUSTSEC-2024-0429", reason = "glib 0.18 VariantStrIter is never used; desktop on Linux only, waits for Tauri to move to glib >= 0.20" },
+  # quick-xml 0.38 (CPU and memory DoS on hostile XML), pulled in only by
+  # citationberg 0.7 (latest), Typst's CSL bibliography parser. crates/report
+  # never typesets a bibliography: its template is fixed, and the compiler's
+  # world serves no file but the template, the report JSON and two images, so
+  # no XML ever reaches quick-xml. (SVG logos go through usvg/roxmltree.)
+  # Goes away when citationberg moves to quick-xml >= 0.41 (Renovate tracks typst).
+  { id = "RUSTSEC-2026-0194", reason = "quick-xml 0.38 via Typst's citationberg; crates/report never parses CSL/XML, its fixed template has no bibliography" },
+  { id = "RUSTSEC-2026-0195", reason = "quick-xml 0.38 via Typst's citationberg; crates/report never parses CSL/XML, its fixed template has no bibliography" },
 ]
 
 [licenses]
@@ -54,6 +62,14 @@ allow = [
   "AGPL-3.0-only",
 ]
 confidence-threshold = 0.9
+
+# Narrow exceptions: one crate, one license, and why.
+exceptions = [
+  # Typst (the PDF engine of crates/report) numbers pages with it. Dual
+  # licensed 0BSD OR CC0-1.0; 0BSD is more permissive than MIT and compatible
+  # with AGPL-3.0. Allowed for this crate only, not globally.
+  { name = "roman-numerals-rs", allow = ["0BSD"] },
+]
 
 [licenses.private]
 # Our own unpublished crates (the desktop app) are checked like the rest.
