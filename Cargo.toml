@@ -17,3 +17,19 @@ rust-version = "1.82"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# Size (C15): the grammars are big generated C tables and the TOML parser
+# runs once per command; optimizing them for size keeps the shipped CLI
+# under its 21 MiB budget (checked in reproducible.yml).
+[profile.release.package.tree-sitter-javascript]
+opt-level = "s"
+[profile.release.package.tree-sitter-typescript]
+opt-level = "s"
+[profile.release.package.tree-sitter-sequel]
+opt-level = "s"
+[profile.release.package.toml]
+opt-level = "s"
+[profile.release.package.toml_parser]
+opt-level = "s"
+[profile.release.package.winnow]
+opt-level = "s"
