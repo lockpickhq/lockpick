@@ -2,7 +2,7 @@
 //! What the screens show: an engine report joined with its rules, in both
 //! languages, so switching language never needs a new scan.
 
-use lockpick_engine::model::ScanStats;
+use lockpick_engine::model::{ScanStats, Scorecard, Skipped};
 use lockpick_engine::{Confidence, Finding, Report, RuleSet, Severity, SnippetLine, L};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -16,6 +16,8 @@ pub enum ScanKind {
     Fix,
     /// The re-check right after a fix was undone.
     Undo,
+    /// A re-scan the folder watcher started after files changed (D19).
+    Watch,
 }
 
 #[derive(Debug, Serialize)]
@@ -24,7 +26,10 @@ pub struct FindingView {
     pub rule_id: String,
     pub severity: Severity,
     pub confidence: Confidence,
-    pub category: String,
+    /// Score category (`data`, `secrets`, ...), the same ids as the scorecard.
+    pub category: &'static str,
+    /// Technologies the rule is about (`supabase`, `nextjs`, ...).
+    pub stack: Vec<String>,
     pub title: L,
     pub message: Option<L>,
     pub file: String,
@@ -33,11 +38,68 @@ pub struct FindingView {
     pub snippet: Vec<SnippetLine>,
     pub evidence: Option<L>,
     pub explain: L,
+    /// The explanation at each level (plain, dev, audit).
+    pub levels: Levels,
+    pub cwe: Vec<String>,
+    pub owasp: Vec<String>,
     pub attack: L,
     pub fix: L,
     pub client_exposed: bool,
     pub autofix: bool,
     pub references: Vec<String>,
+}
+
+#[derive(Debug, Default, Serialize)]
+pub struct Levels {
+    pub plain: L,
+    pub dev: L,
+    pub audit: L,
+}
+
+#[derive(Debug, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Status {
+    Ok,
+    /// The folder has nothing to scan: no score.
+    Empty,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CategoryView {
+    pub id: &'static str,
+    pub score: u32,
+    pub tenths: u32,
+    pub grade: &'static str,
+    pub findings: usize,
+    pub worst: Option<Severity>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct ScorecardView {
+    pub overall: Option<u32>,
+    pub grade: Option<&'static str>,
+    pub categories: Vec<CategoryView>,
+}
+
+impl From<Scorecard> for ScorecardView {
+    fn from(s: Scorecard) -> Self {
+        ScorecardView {
+            overall: s.overall,
+            grade: s.grade,
+            categories: s
+                .categories
+                .into_iter()
+                .map(|c| CategoryView {
+                    id: c.category.as_str(),
+                    score: c.score,
+                    tenths: c.tenths,
+                    grade: c.grade,
+                    findings: c.findings,
+                    worst: c.worst,
+                })
+                .collect(),
+        }
+    }
 }
 
 #[derive(Debug, Serialize)]
@@ -57,13 +119,16 @@ pub struct ReportView {
     pub stats: ScanStats,
     pub findings: Vec<FindingView>,
     pub engine_version: &'static str,
+    pub status: Status,
+    pub scorecard: ScorecardView,
+    pub skipped: Vec<Skipped>,
 }
 
 fn trimmed(l: &L) -> L {
     L::new(l.en.trim(), l.pt.trim())
 }
 
-fn finding(rules: &RuleSet, f: &Finding) -> FindingView {
+fn finding(rules: &RuleSet, r: &Report, f: &Finding) -> FindingView {
     let rule = rules.get(&f.rule_id).map(|r| &r.rule);
     let text =
         |pick: fn(&lockpick_engine::Rule) -> &L| rule.map(|r| trimmed(pick(r))).unwrap_or_default();
@@ -72,7 +137,8 @@ fn finding(rules: &RuleSet, f: &Finding) -> FindingView {
         rule_id: f.rule_id.clone(),
         severity: f.severity,
         confidence: rule.map(|r| r.confidence).unwrap_or_default(),
-        category: rule.map(|r| r.category.clone()).unwrap_or_default(),
+        category: r.category_of(&f.rule_id).as_str(),
+        stack: rule.map(|r| r.stack.clone()).unwrap_or_default(),
         title: rule
             .map(|r| r.title.clone())
             .unwrap_or_else(|| L::new(&f.rule_id, &f.rule_id)),
@@ -83,6 +149,13 @@ fn finding(rules: &RuleSet, f: &Finding) -> FindingView {
         snippet: f.snippet.clone(),
         evidence: f.evidence.as_ref().map(trimmed),
         explain: text(|r| &r.explain),
+        levels: Levels {
+            plain: text(|r| &r.explanation.plain),
+            dev: text(|r| &r.explanation.dev),
+            audit: text(|r| &r.explanation.audit),
+        },
+        cwe: rule.map(|r| r.cwe.clone()).unwrap_or_default(),
+        owasp: rule.map(|r| r.owasp.clone()).unwrap_or_default(),
         attack: text(|r| &r.attack),
         fix: text(|r| &r.fix),
         client_exposed: f.client_exposed,
@@ -101,7 +174,7 @@ pub struct Meta<'a> {
 
 pub fn report(rules: &RuleSet, r: &Report, m: Meta) -> ReportView {
     let (score, grade) = r.score();
-    let mut findings: Vec<FindingView> = r.findings.iter().map(|f| finding(rules, f)).collect();
+    let mut findings: Vec<FindingView> = r.findings.iter().map(|f| finding(rules, r, f)).collect();
     findings.sort_by(|a, b| {
         b.severity
             .cmp(&a.severity)
@@ -128,5 +201,12 @@ pub fn report(rules: &RuleSet, r: &Report, m: Meta) -> ReportView {
         stats: r.stats.clone(),
         findings,
         engine_version: lockpick_engine::VERSION,
+        status: if r.is_project() {
+            Status::Ok
+        } else {
+            Status::Empty
+        },
+        scorecard: r.scorecard().into(),
+        skipped: r.skipped.clone(),
     }
 }

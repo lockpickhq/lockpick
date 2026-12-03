@@ -1,0 +1,31 @@
+[package]
+name = "lockpick-mcp"
+description = "Lockpick for AI agents: an MCP server (scan, explain, fix with confirmation, verify) and a pre-commit hook"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+# rmcp needs a newer compiler than the engine; the toolchain is pinned anyway.
+rust-version = "1.88"
+homepage = "https://getlockpick.com/agents"
+keywords = ["security", "mcp", "pre-commit", "supabase", "agents"]
+categories = ["development-tools"]
+include = ["src/**", "Cargo.toml"]
+
+[dependencies]
+anyhow = "1"
+lockpick-engine = { path = "../engine", version = "0.1.2" }
+lockpick-report-schema = { path = "../report-schema", version = "0.1.2" }
+# No default features: they pull chrono (RUSTSEC-2026-0543) and nothing here
+# needs it. stdio is the only transport: the server never opens a socket.
+rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
+schemars = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["rt", "io-std"] }
+
+[dev-dependencies]
+rmcp = { version = "3.12", default-features = false, features = ["client", "macros", "server", "transport-io"] }
+tempfile = "3"
+tokio = { version = "1", features = ["rt", "macros", "io-util"] }

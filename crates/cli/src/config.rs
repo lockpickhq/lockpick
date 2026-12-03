@@ -11,6 +11,7 @@
 use crate::errors::CliError;
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use lockpick_engine::{Lang, Report, RuleSet, Severity};
+use lockpick_report_schema as schema;
 use serde::Deserialize;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -308,6 +309,37 @@ impl Loaded {
         before - report.findings.len()
     }
 
+    /// [`Loaded::apply`] and [`Loaded::rules_to_run`] for findings already in
+    /// the report format (`lockpick ci --staged`, which scans with every rule).
+    pub fn apply_to_findings(&self, findings: &mut Vec<schema::Finding>, rules: &RuleSet) {
+        let run = self.rules_to_run(&[], rules);
+        findings.retain(|f| {
+            (run.is_empty() || run.iter().any(|id| id.eq_ignore_ascii_case(&f.rule_id)))
+                && !self
+                    .ignore
+                    .as_ref()
+                    .is_some_and(|set| set.is_match(&f.file))
+        });
+        for f in findings.iter_mut() {
+            if let Some((_, level)) = self
+                .config
+                .rules
+                .severity
+                .iter()
+                .find(|(id, _)| id.get_ref().eq_ignore_ascii_case(&f.rule_id))
+            {
+                f.severity = match level {
+                    Level::Critical => schema::Severity::Critical,
+                    Level::High => schema::Severity::High,
+                    Level::Medium => schema::Severity::Medium,
+                    Level::Low => schema::Severity::Low,
+                    Level::Info => schema::Severity::Info,
+                };
+            }
+        }
+        findings.sort_by_key(|f| std::cmp::Reverse(f.severity));
+    }
+
     /// One line for the top of the report: what this file changes, so a
     /// project's config can never quietly hide a rule.
     pub fn summary(&self, lang: Lang) -> Option<String> {
@@ -439,7 +471,7 @@ baseline = "origin/main"
     #[test]
     fn errors_point_at_the_line() {
         let e = parse_str("lang = \"pt\"\n\n[rules]\ndisabel = [\"LP-CFG-003\"]\n").unwrap_err();
-        assert_eq!(e.code, "LP-E014");
+        assert_eq!(e.code, "LP-E015");
         let d = e.detail.clone().unwrap();
         assert!(d.starts_with("lockpick.toml:4:1"), "{d}");
         assert!(d.contains("disabel"), "{d}");

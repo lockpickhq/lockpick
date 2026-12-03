@@ -13,29 +13,41 @@
     "withGlobalTauri": false,
     "windows": [
       {
+        "label": "main",
         "title": "Lockpick",
         "width": 1280,
         "height": 820,
         "minWidth": 960,
         "minHeight": 620,
         "backgroundColor": "#0b0b0b",
-        "dragDropEnabled": true
+        "dragDropEnabled": true,
+        "visible": false
       }
     ],
     "security": {
       "csp": {
         "default-src": "'self'",
         "script-src": "'self'",
-        "style-src": "'self'",
+        "style-src": "'self' 'sha256-YEercZJImS+vUX2bz7vkQ0aA4rtBIPLuCEWz+yraQ/g='",
         "img-src": "'self' data:",
         "font-src": "'self'",
         "connect-src": "ipc: http://ipc.localhost",
         "object-src": "'none'",
         "base-uri": "'none'",
         "form-action": "'none'",
-        "frame-ancestors": "'none'"
+        "frame-ancestors": "'none'",
+        "trusted-types": "svelte-trusted-html lockpick-report"
       },
-      "freezePrototype": true
+      "freezePrototype": true,
+      "pattern": {
+        "use": "isolation",
+        "options": {
+          "dir": "isolation"
+        }
+      },
+      "capabilities": [
+        "main"
+      ]
     }
   },
   "bundle": {

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tx-recover"
+description = "Enables the tx_recover command without any pre-configured scope."
+commands.allow = ["tx_recover"]
+
+[[permission]]
+identifier = "deny-tx-recover"
+description = "Denies the tx_recover command without any pre-configured scope."
+commands.deny = ["tx_recover"]

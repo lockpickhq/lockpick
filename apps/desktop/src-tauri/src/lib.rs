@@ -1,45 +1,32 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-//! Lockpick desktop: the same engine as the CLI, behind a few commands.
-//! The app has no network code at all; scans and fixes run on this machine.
+//! Lockpick desktop: the same engine as the CLI, behind the commands of
+//! ADR 0002. The app has no network code; scans and fixes run on this
+//! machine.
 
+mod error;
 mod ops;
 mod store;
+mod vault;
 mod view;
 
-use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded, Localized};
-use crate::store::{ProjectEntry, ScanSummary, Store};
+use crate::error::{cancelled, AppError};
+use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded};
+use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store};
+use crate::vault::{KeyStore, Vault};
 use crate::view::ReportView;
-use lockpick_engine::{builtin_rules, output, Lang, Progress, L};
+use lockpick_engine::fix::{FixProgress, Recovered};
+use lockpick_engine::{builtin_rules, Lang, Progress};
 use serde::Serialize;
-use std::sync::Arc;
-use tauri::ipc::Channel;
-use tauri::{AppHandle, DragDropEvent, Manager, State, WebviewEvent, WebviewWindow};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::time::{Duration, Instant};
+use tauri::ipc::{Channel, JavaScriptChannelId};
+use tauri::{
+    AppHandle, DragDropEvent, Emitter, Manager, Runtime, State, Webview, WebviewEvent,
+    WebviewWindow,
+};
 use tauri_plugin_dialog::DialogExt;
-
-/// Errors reach the screen in the user's language.
-#[derive(Debug, Serialize)]
-pub struct AppError {
-    en: String,
-    pt: String,
-}
-
-impl From<anyhow::Error> for AppError {
-    fn from(e: anyhow::Error) -> Self {
-        match e.downcast_ref::<Localized>() {
-            Some(Localized(L { en, pt })) => AppError {
-                en: en.clone(),
-                pt: pt.clone(),
-            },
-            None => {
-                let text = format!("{e:#}");
-                AppError {
-                    en: text.clone(),
-                    pt: text,
-                }
-            }
-        }
-    }
-}
 
 type Res<T> = Result<T, AppError>;
 type Db<'a> = State<'a, Arc<Store>>;
@@ -55,16 +42,46 @@ async fn blocking<T: Send + 'static>(
         .map_err(AppError::from)
 }
 
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The scan in progress, so `cancel_scan` can stop waiting for it.
+#[derive(Default)]
+struct Scans {
+    current: Mutex<Option<Arc<Cancel>>>,
+}
+
+#[derive(Default)]
+struct Cancel {
+    flag: AtomicBool,
+    notify: tokio::sync::Notify,
+}
+
+/// Window start-up (D29) and folders the app was opened with (D24), held
+/// until the page says it can listen.
+struct Startup {
+    started: Instant,
+    ready: AtomicBool,
+    queued: Mutex<Vec<FolderInfo>>,
+}
+
+/// When the process started, as close to `main` as the library gets.
+static STARTED: OnceLock<Instant> = OnceLock::new();
+
 #[tauri::command]
-async fn pick_folder(app: AppHandle, access: Granted<'_>) -> Res<Option<FolderInfo>> {
+async fn pick_folder<R: Runtime>(
+    app: AppHandle<R>,
+    access: Granted<'_>,
+) -> Res<Option<FolderInfo>> {
     let access = access.inner().clone();
     blocking(move || {
         let Some(picked) = app.dialog().file().blocking_pick_folder() else {
             return Ok(None);
         };
         let path = picked.into_path()?;
-        access.grant(&path);
-        ops::folder_info(&path.display().to_string()).map(Some)
+        let root = access.grant(&path).unwrap_or(path);
+        ops::folder_info(&root, false).map(Some)
     })
     .await
 }
@@ -73,27 +90,63 @@ async fn pick_folder(app: AppHandle, access: Granted<'_>) -> Res<Option<FolderIn
 async fn inspect_folder(db: Db<'_>, access: Granted<'_>, path: String) -> Res<FolderInfo> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
-        access.check(&store, &path)?;
-        ops::folder_info(&path)
+        let root = access.check(&store, &path)?;
+        ops::folder_info(&root, access.is_example(&root))
     })
     .await
+}
+
+#[tauri::command]
+async fn open_example(access: Granted<'_>) -> Res<FolderInfo> {
+    let access = access.inner().clone();
+    blocking(move || ops::open_example(&access)).await
 }
 
 #[tauri::command]
 async fn scan_project(
     db: Db<'_>,
     access: Granted<'_>,
+    scans: State<'_, Scans>,
     path: String,
     on_progress: Channel<Progress>,
 ) -> Res<ReportView> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
-    blocking(move || {
-        access.check(&store, &path)?;
-        ops::scan(&store, &path, &|p| {
-            let _ = on_progress.send(p);
-        })
-    })
-    .await
+    let cancel = Arc::new(Cancel::default());
+    *lock(&scans.current) = Some(cancel.clone());
+    let flag = cancel.clone();
+    let work = blocking(move || {
+        let root = access.check(&store, &path)?;
+        let stopped = || flag.flag.load(Ordering::Relaxed);
+        ops::scan(
+            &store,
+            &root,
+            &|p| {
+                if !stopped() {
+                    let _ = on_progress.send(p);
+                }
+            },
+            &stopped,
+        )
+    });
+    // The engine cannot stop halfway yet: a cancelled scan answers now and
+    // finishes in the background without saving anything.
+    let out = tokio::select! {
+        r = work => r,
+        _ = cancel.notify.notified() => Err(AppError::from(cancelled())),
+    };
+    let mut current = lock(&scans.current);
+    if current.as_ref().is_some_and(|c| Arc::ptr_eq(c, &cancel)) {
+        *current = None;
+    }
+    out
+}
+
+#[tauri::command]
+fn cancel_scan(scans: State<'_, Scans>) {
+    if let Some(c) = lock(&scans.current).take() {
+        c.flag.store(true, Ordering::Relaxed);
+        c.notify.notify_one();
+    }
 }
 
 #[tauri::command]
@@ -102,9 +155,22 @@ fn list_projects(db: Db<'_>) -> Vec<ProjectEntry> {
 }
 
 #[tauri::command]
-async fn list_history(db: Db<'_>, project_id: String) -> Res<Vec<ScanSummary>> {
+async fn list_history(
+    db: Db<'_>,
+    project_id: String,
+    limit: Option<usize>,
+    before: Option<u64>,
+) -> Res<Vec<ScanSummary>> {
     let store = db.inner().clone();
-    blocking(move || store.history(&project_id)).await
+    blocking(move || {
+        let all = store.history(&project_id)?;
+        Ok(all
+            .into_iter()
+            .filter(|s| before.is_none_or(|b| s.scanned_at < b))
+            .take(limit.unwrap_or(usize::MAX))
+            .collect())
+    })
+    .await
 }
 
 #[tauri::command]
@@ -114,7 +180,7 @@ async fn load_scan(db: Db<'_>, project_id: String, scan_id: String) -> Res<Loade
 }
 
 #[tauri::command]
-async fn forget_project(db: Db<'_>, project_id: String) -> Res<()> {
+async fn forget_project(db: Db<'_>, project_id: String) -> Res<ForgetResult> {
     let store = db.inner().clone();
     blocking(move || store.forget(&project_id)).await
 }
@@ -128,69 +194,69 @@ async fn fix_preview(
 ) -> Res<FixPreview> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
-        access.check(&store, &path)?;
-        ops::preview(&path, &rule_id)
+        let root = access.check(&store, &path)?;
+        ops::preview(&root, &rule_id)
     })
     .await
 }
 
 #[tauri::command]
-async fn fix_apply(
+#[allow(clippy::too_many_arguments)]
+async fn fix_apply<R: Runtime>(
+    webview: Webview<R>,
     db: Db<'_>,
     access: Granted<'_>,
     path: String,
     rule_id: String,
     token: String,
+    on_progress: Option<JavaScriptChannelId>,
 ) -> Res<FixResult> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
+    let channel: Option<Channel<FixProgress>> = on_progress.map(|c| c.channel_on(webview));
     blocking(move || {
-        access.check(&store, &path)?;
-        ops::apply(&store, &path, &rule_id, &token)
+        let root = access.check(&store, &path)?;
+        ops::apply(&store, &root, &rule_id, &token, &|p| {
+            if let Some(c) = &channel {
+                let _ = c.send(p);
+            }
+        })
     })
     .await
 }
 
 #[tauri::command]
-async fn fix_undo(db: Db<'_>, backup_id: String) -> Res<ReportView> {
-    let store = db.inner().clone();
-    blocking(move || ops::undo(&store, &backup_id)).await
+async fn fix_undo(db: Db<'_>, access: Granted<'_>, backup_id: String) -> Res<ReportView> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || ops::undo(&store, &access, &backup_id)).await
+}
+
+#[tauri::command]
+async fn tx_recover(db: Db<'_>, access: Granted<'_>, path: String) -> Res<Vec<Recovered>> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || {
+        let root = access.check(&store, &path)?;
+        ops::tx_recover(&root)
+    })
+    .await
 }
 
 /// Saves a report where the user chooses, through the system dialog. The
-/// page never picks the path. `html` is the rendered report for "html".
+/// page never picks the path and never sends the document: Rust renders it
+/// from the saved scan (HTML and PDF by lockpick-report).
 #[tauri::command]
-async fn export_report(
-    app: AppHandle,
+async fn export_report<R: Runtime>(
+    app: AppHandle<R>,
     db: Db<'_>,
     project_id: String,
     scan_id: String,
     format: String,
     lang: Lang,
-    html: Option<String>,
 ) -> Res<Option<String>> {
     let store = db.inner().clone();
     blocking(move || {
         let s = store.load_scan(&project_id, &scan_id)?;
-        let rules = builtin_rules();
-        let (ext, label, body) = match format.as_str() {
-            "sarif" => (
-                "sarif",
-                "SARIF 2.1.0",
-                serde_json::to_string_pretty(&output::to_sarif(&s.report, rules, lang))?,
-            ),
-            "json" => (
-                "json",
-                "JSON",
-                serde_json::to_string_pretty(&output::to_json(&s.report, rules, lang))?,
-            ),
-            "html" => (
-                "html",
-                "HTML",
-                html.ok_or_else(|| anyhow::anyhow!("missing html"))?,
-            ),
-            other => anyhow::bail!("unknown format {other}"),
-        };
-        let name = store::project_name(std::path::Path::new(&s.report.root));
+        let (ext, label, body) = ops::export(&s, &format, lang)?;
+        let name = store::project_name(Path::new(&s.report.root));
         let Some(dest) = app
             .dialog()
             .file()
@@ -201,7 +267,7 @@ async fn export_report(
             return Ok(None);
         };
         let dest = dest.into_path()?;
-        std::fs::write(&dest, body + "\n")?;
+        std::fs::write(&dest, body)?;
         Ok(Some(dest.display().to_string()))
     })
     .await
@@ -209,10 +275,34 @@ async fn export_report(
 
 /// System print dialog, where "Save as PDF" lives on every platform.
 #[tauri::command]
-fn print_report(window: WebviewWindow) -> Res<()> {
+fn print_report<R: Runtime>(window: WebviewWindow<R>) -> Res<()> {
     window
         .print()
         .map_err(|e| AppError::from(anyhow::anyhow!("{e}")))
+}
+
+#[tauri::command]
+async fn backup_status(db: Db<'_>) -> Res<BackupStatus> {
+    let store = db.inner().clone();
+    blocking(move || store.backup_status()).await
+}
+
+#[tauri::command]
+async fn backup_set_retention(db: Db<'_>, days: u32) -> Res<BackupStatus> {
+    let store = db.inner().clone();
+    blocking(move || {
+        store.set_retention(days)?;
+        store.purge_backups(store::now_ms())?;
+        store.backup_status()
+    })
+    .await
+}
+
+/// Seals v0.1 backups and deletes expired ones (D28). Errors are not fatal:
+/// the next round tries again.
+fn tend_backups(store: &Store) {
+    let _ = store.migrate_backups();
+    let _ = store.purge_backups(store::now_ms());
 }
 
 #[derive(Serialize)]
@@ -221,26 +311,137 @@ struct AppInfo {
     engine: &'static str,
     rules: usize,
     advisories: usize,
+    /// From the start of the process to this call (D29).
+    startup_ms: u64,
 }
 
 #[tauri::command]
-fn app_info() -> AppInfo {
+fn app_info(startup: State<'_, Startup>) -> AppInfo {
     AppInfo {
         version: env!("CARGO_PKG_VERSION"),
         engine: lockpick_engine::VERSION,
         rules: builtin_rules().rules.len(),
         advisories: lockpick_engine::bundled_advisories(),
+        startup_ms: startup.started.elapsed().as_millis() as u64,
     }
 }
 
-#[cfg_attr(mobile, tauri::mobile_entry_point)]
-pub fn run() {
-    tauri::Builder::default()
-        .plugin(tauri_plugin_dialog::init())
-        .setup(|app| {
+/// Shows the main window and gives it the focus.
+fn reveal<R: Runtime>(app: &AppHandle<R>) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.unminimize();
+        let _ = w.show();
+        let _ = w.set_focus();
+    }
+}
+
+/// The page painted its first content (D29): show the window, then hand it
+/// the folders the app was opened with (D24).
+#[tauri::command]
+fn window_ready<R: Runtime>(app: AppHandle<R>, startup: State<'_, Startup>) {
+    if !startup.ready.swap(true, Ordering::SeqCst) {
+        reveal(&app);
+    }
+    for info in lock(&startup.queued).drain(..) {
+        let _ = app.emit_to("main", "open-folder", info);
+    }
+    // Backups whose key is in a file, not the keychain: the page warns once.
+    let store = app.state::<Arc<Store>>().inner().clone();
+    let handle = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let status = store.backup_status();
+        if let Ok(BackupStatus {
+            key_store: KeyStore::File,
+            count: 1..,
+            ..
+        }) = status
+        {
+            let _ = handle.emit_to(
+                "main",
+                "backup-warning",
+                serde_json::json!({ "key_store": "file" }),
+            );
+        }
+    });
+}
+
+/// Folders among the arguments the app was started with (or that a second
+/// launch passed on). Dropping a folder on the app icon is the user choosing
+/// it, so each one is granted; anything that is not a folder is ignored.
+fn open_args<R: Runtime>(app: &AppHandle<R>, args: &[String], cwd: &Path) {
+    let access = app.state::<Arc<Access>>();
+    let startup = app.state::<Startup>();
+    for arg in args {
+        if arg.starts_with('-') || arg.is_empty() {
+            continue;
+        }
+        let p = PathBuf::from(arg);
+        let p = if p.is_absolute() { p } else { cwd.join(p) };
+        let Some(root) = access.grant(&p) else {
+            continue;
+        };
+        let Ok(info) = ops::folder_info(&root, false) else {
+            continue;
+        };
+        if startup.ready.load(Ordering::SeqCst) {
+            let _ = app.emit_to("main", "open-folder", info);
+        } else {
+            lock(&startup.queued).push(info);
+        }
+    }
+}
+
+/// The app on top of `base`, opened with `args` (the folders among them are
+/// granted, D24). `run` passes a builder with the single-instance plugin
+/// first and the process arguments; tests pass the mock runtime's.
+pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri::Builder<R> {
+    let started = *STARTED.get_or_init(Instant::now);
+    base.plugin(tauri_plugin_dialog::init())
+        .setup(move |app| {
             let dir = app.path().app_data_dir()?;
-            app.manage(Arc::new(Store::new(dir)));
+            // Tests keep their history away from the user's (debug builds
+            // only: the shipped app has no such switch).
+            #[cfg(debug_assertions)]
+            let dir = std::env::var_os("LOCKPICK_DATA_DIR")
+                .map(PathBuf::from)
+                .unwrap_or(dir);
+            // Tests and debug runs with their own data folder never touch the
+            // user's keychain.
+            #[cfg(debug_assertions)]
+            let vault = if std::env::var_os("LOCKPICK_DATA_DIR").is_some() {
+                Vault::file_only(dir.clone())
+            } else {
+                Vault::system(dir.clone())
+            };
+            #[cfg(not(debug_assertions))]
+            let vault = Vault::system(dir.clone());
+            let store = Arc::new(Store::with_vault(dir, vault));
+            app.manage(store.clone());
+            tauri::async_runtime::spawn(async move {
+                loop {
+                    let s = store.clone();
+                    let _ = tauri::async_runtime::spawn_blocking(move || tend_backups(&s)).await;
+                    tokio::time::sleep(Duration::from_secs(60 * 60)).await;
+                }
+            });
             app.manage(Arc::new(Access::default()));
+            app.manage(Scans::default());
+            app.manage(Startup {
+                started,
+                ready: AtomicBool::new(false),
+                queued: Mutex::new(Vec::new()),
+            });
+            let cwd = std::env::current_dir().unwrap_or_default();
+            open_args(app.handle(), &args, &cwd);
+            // The window is born hidden (no white flash). If the page never
+            // says it is ready, show it anyway.
+            let handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tokio::time::sleep(Duration::from_millis(1500)).await;
+                if !handle.state::<Startup>().ready.swap(true, Ordering::SeqCst) {
+                    reveal(&handle);
+                }
+            });
             Ok(())
         })
         // A folder dropped on the window is one the user chose. This runs on
@@ -257,6 +458,8 @@ pub fn run() {
             pick_folder,
             inspect_folder,
             scan_project,
+            cancel_scan,
+            open_example,
             list_projects,
             list_history,
             load_scan,
@@ -264,10 +467,40 @@ pub fn run() {
             fix_preview,
             fix_apply,
             fix_undo,
+            tx_recover,
+            backup_status,
+            backup_set_retention,
             export_report,
             print_report,
             app_info,
+            window_ready,
         ])
-        .run(tauri::generate_context!())
-        .expect("error while running Lockpick");
+}
+
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    STARTED.get_or_init(Instant::now);
+    // A second launch focuses this window and passes its folder on (D24).
+    // It must be the first plugin.
+    let base =
+        tauri::Builder::default().plugin(tauri_plugin_single_instance::init(|app, args, cwd| {
+            open_args(app, args.get(1..).unwrap_or_default(), Path::new(&cwd));
+            reveal(app);
+        }));
+    builder(base, std::env::args().skip(1).collect())
+        .build(tauri::generate_context!())
+        .expect("error while building Lockpick")
+        .run(|_app, _event| {
+            // macOS hands folders dropped on the Dock icon as an event.
+            #[cfg(target_os = "macos")]
+            if let tauri::RunEvent::Opened { urls } = _event {
+                let args: Vec<String> = urls
+                    .iter()
+                    .filter_map(|u| u.to_file_path().ok())
+                    .map(|p| p.display().to_string())
+                    .collect();
+                open_args(_app, &args, Path::new("/"));
+                reveal(_app);
+            }
+        });
 }
