@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `lockpick`: we pick your app's locks before attackers do.
 
+mod ci;
+mod config;
 mod document;
 mod errors;
 mod folder;
+mod gitref;
 mod history;
+mod init;
 mod locale;
 mod render;
 mod term;
@@ -53,6 +57,53 @@ enum FailOn {
     None,
 }
 
+/// Where the settings come from.
+#[derive(clap::Args, Clone, Default)]
+struct ConfigArgs {
+    /// Settings file [default: lockpick.toml in the folder, if any].
+    #[arg(long, value_name = "FILE", conflicts_with = "no_config")]
+    config: Option<PathBuf>,
+    /// Ignore lockpick.toml.
+    #[arg(long)]
+    no_config: bool,
+}
+
+impl ConfigArgs {
+    fn load(&self, folder: &Path, rules: &RuleSet) -> Result<config::Loaded> {
+        if self.no_config {
+            return Ok(config::Loaded::default());
+        }
+        config::load(folder, self.config.as_deref(), rules)
+    }
+}
+
+#[derive(Subcommand)]
+enum HookAction {
+    /// Install it in this repository (git hooks or Husky; prints the lefthook snippet).
+    Install {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// Remove what `lockpick hook install` added, and nothing else.
+    Uninstall {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// What the hook runs: `lockpick ci --staged`.
+    Run {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Block the commit on a staged finding of this severity or worse [default: high].
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOn>,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+}
+
 #[derive(Subcommand)]
 enum Command {
     /// Scan a project folder and print the report.
@@ -74,9 +125,9 @@ enum Command {
         output: Option<PathBuf>,
         #[command(flatten)]
         doc: document::DocArgs,
-        /// Exit with code 1 when a finding of this severity or worse exists.
-        #[arg(long, value_enum, default_value = "high")]
-        fail_on: FailOn,
+        /// Exit with code 1 when a finding of this severity or worse exists [default: high].
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOn>,
         /// Hide problems below this severity in the terminal report.
         #[arg(long, value_name = "SEVERITY")]
         min_severity: Option<Severity>,
@@ -92,6 +143,76 @@ enum Command {
         /// A folder with nothing to scan is not an error (exit 0 instead of 2).
         #[arg(long)]
         allow_empty: bool,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+    /// The check for a CI pipeline: with a baseline, fails only on new findings.
+    ///
+    /// Writes a Markdown summary to $GITHUB_STEP_SUMMARY when it is set.
+    /// Exit codes: 0 nothing new at or above --fail-on, 1 new findings at or
+    /// above it, 2 error.
+    #[command(verbatim_doc_comment)]
+    Ci {
+        /// Folder to scan.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Check only what is staged for commit (the pre-commit check): findings in
+        /// staged files, with their staged content, and a patch block an agent can apply.
+        #[arg(long, conflicts_with_all = ["baseline", "diff", "write_baseline", "sarif", "json", "comment", "osv_db"])]
+        staged: bool,
+        /// Only report findings not in this baseline: a git ref (origin/main)
+        /// or a file from `lockpick ci --write-baseline` or `lockpick scan --json`
+        /// [default: [ci] baseline in lockpick.toml].
+        #[arg(long, value_name = "FILE|REF", conflicts_with = "diff")]
+        baseline: Option<String>,
+        /// Only report findings new since this branch forked off <BASE> (merge base).
+        #[arg(long, value_name = "BASE")]
+        diff: Option<String>,
+        /// Write the fingerprints of every finding to FILE, to use as --baseline later.
+        #[arg(long, value_name = "FILE")]
+        write_baseline: Option<PathBuf>,
+        /// Also write the new findings as SARIF 2.1.0 to FILE.
+        #[arg(long, value_name = "FILE")]
+        sarif: Option<PathBuf>,
+        /// Also write the new findings as JSON (lockpick.report.v1) to FILE.
+        #[arg(long, value_name = "FILE")]
+        json: Option<PathBuf>,
+        /// Post the summary on the pull request, updating Lockpick's earlier comment
+        /// (GitHub Actions; needs GITHUB_TOKEN with pull-requests: write).
+        #[arg(long)]
+        comment: bool,
+        /// Exit with code 1 when a new finding of this severity or worse exists [default: high].
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOn>,
+        /// Extra OSV advisories (folder of OSV JSON files).
+        #[arg(long, value_name = "DIR")]
+        osv_db: Vec<PathBuf>,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+    /// Write a lockpick.toml for this project (and, if asked, a .lockpickignore and a GitHub workflow).
+    Init {
+        /// Project folder.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Also write .github/workflows/lockpick.yml.
+        #[arg(long)]
+        workflow: bool,
+        /// Also write a .lockpickignore.
+        #[arg(long)]
+        ignore: bool,
+        /// Also install the pre-commit hook (`lockpick hook install`).
+        #[arg(long)]
+        hook: bool,
+        /// Write lockpick.toml, .lockpickignore and the workflow without asking
+        /// (the hook only with --hook).
+        #[arg(short, long)]
+        yes: bool,
+    },
+    /// The pre-commit hook: blocks a commit with a critical or high finding in staged files.
+    Hook {
+        #[command(subcommand)]
+        action: HookAction,
     },
     /// Print a saved report (`lockpick scan --json`) like `lockpick scan` does.
     Show {
@@ -168,15 +289,17 @@ fn main() -> ExitCode {
     if cli.no_color || std::env::var_os("NO_COLOR").is_some() {
         anstream::ColorChoice::Never.write_global();
     }
-    let lang = match cli.lang.as_deref().map(str::parse::<Lang>) {
-        Some(Ok(l)) => l,
+    let flag = match cli.lang.as_deref().map(str::parse::<Lang>) {
+        Some(Ok(l)) => Some(l),
         Some(Err(_)) => {
             let e = CliError::unknown_language(cli.lang.as_deref().unwrap_or(""));
             return fail(&e, locale::detect(None));
         }
-        None => locale::detect(None),
+        None => None,
     };
-    match run(cli.command, lang) {
+    // A project's lockpick.toml may set the language once it is read.
+    let mut lang = Lang::En;
+    match run(cli.command, flag, &mut lang) {
         Ok(code) => code,
         Err(e) => {
             // `lockpick scan | head` closes the pipe early: not an error.
@@ -250,8 +373,15 @@ fn stdout_colors() -> bool {
     anstream::AutoStream::choice(&std::io::stdout()) != anstream::ColorChoice::Never
 }
 
-fn run(command: Command, lang: Lang) -> Result<ExitCode> {
+/// Language: --lang, then lockpick.toml, then the environment and system.
+fn choose_lang(flag: Option<Lang>, cfg: &config::Loaded) -> Lang {
+    flag.or(cfg.lang()).unwrap_or_else(|| locale::detect(None))
+}
+
+fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
     let rules = lockpick_engine::builtin_rules();
+    *lang_out = locale::detect(flag);
+    let lang = *lang_out;
     match command {
         Command::Scan {
             path,
@@ -266,17 +396,28 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
             osv_db,
             verbose,
             allow_empty,
+            config,
         } => {
             check_rules(rules, &only)?;
             folder::check(&path)?;
-            let filtered = !only.is_empty();
+            let cfg = config.load(&path, rules)?;
+            let lang = choose_lang(flag, &cfg);
+            *lang_out = lang;
+            let fail_on = fail_on
+                .map(threshold)
+                .or(cfg.fail_on())
+                .unwrap_or(Some(Severity::High));
+            let min_severity = min_severity.or(cfg.min_severity());
+            let to_run = cfg.rules_to_run(&only, rules);
+            let filtered = !to_run.is_empty();
             let opts = ScanOptions {
-                only_rules: only,
+                only_rules: to_run,
                 osv_paths: osv_db,
                 ..ScanOptions::new()
             };
             let mut report = scan(&path, &opts)?;
             report.root = path.display().to_string();
+            cfg.apply(&mut report);
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
             if let Some(format) = format {
@@ -313,6 +454,8 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
                     min: min_severity,
                     verbose,
                     previous: previous.as_ref(),
+                    config: cfg.summary(lang),
+                    heading: None,
                 };
                 let text = render::report(&doc, &view);
                 match &output {
@@ -337,7 +480,7 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
                 let app = folder::project_above(&path);
                 return Err(CliError::nothing_to_scan(&path, app.as_deref()).into());
             }
-            let failed = threshold(fail_on)
+            let failed = fail_on
                 .zip(report.max_severity())
                 .is_some_and(|(t, max)| max >= t);
             Ok(if failed {
@@ -346,6 +489,97 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
                 ExitCode::SUCCESS
             })
         }
+        Command::Ci {
+            path,
+            staged,
+            baseline,
+            diff,
+            write_baseline,
+            sarif,
+            json,
+            comment,
+            fail_on,
+            osv_db,
+            config,
+        } => {
+            folder::check(&path)?;
+            let cfg = config.load(&path, rules)?;
+            let lang = choose_lang(flag, &cfg);
+            *lang_out = lang;
+            let fail_on = fail_on
+                .map(threshold)
+                .or(cfg.fail_on())
+                .unwrap_or(Some(Severity::High));
+            if staged {
+                return ci::run_staged(&path, &cfg, rules, fail_on, lang);
+            }
+            ci::run(
+                &ci::Options {
+                    path,
+                    baseline: baseline.or_else(|| cfg.config.ci.baseline.clone()),
+                    diff,
+                    write_baseline,
+                    sarif,
+                    json,
+                    comment,
+                    fail_on,
+                    osv_db,
+                },
+                &cfg,
+                rules,
+                lang,
+                &env,
+            )
+        }
+        Command::Init {
+            path,
+            workflow,
+            ignore,
+            hook,
+            yes,
+        } => {
+            folder::check(&path)?;
+            let asked = init::Asked {
+                workflow: workflow || yes,
+                ignore: ignore || yes,
+                hook,
+            };
+            init::run(&path, asked, yes, flag, lang)?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Hook { action } => match action {
+            HookAction::Install { path } => {
+                folder::check(&path)?;
+                let done = lockpick_mcp::hook::install(&path)?;
+                let mut out = anstream::stdout().lock();
+                out.write_all(render::hook_installed(&done, lang).as_bytes())?;
+                out.flush()?;
+                Ok(ExitCode::SUCCESS)
+            }
+            HookAction::Uninstall { path } => {
+                folder::check(&path)?;
+                let done = lockpick_mcp::hook::uninstall(&path)?;
+                let mut out = anstream::stdout().lock();
+                out.write_all(render::hook_removed(&done, lang).as_bytes())?;
+                out.flush()?;
+                Ok(ExitCode::SUCCESS)
+            }
+            HookAction::Run {
+                path,
+                fail_on,
+                config,
+            } => {
+                folder::check(&path)?;
+                let cfg = config.load(&path, rules)?;
+                let lang = choose_lang(flag, &cfg);
+                *lang_out = lang;
+                let fail_on = fail_on
+                    .map(threshold)
+                    .or(cfg.fail_on())
+                    .unwrap_or(Some(Severity::High));
+                ci::run_staged(&path, &cfg, rules, fail_on, lang)
+            }
+        },
         Command::Show {
             file,
             min_severity,
@@ -363,6 +597,8 @@ fn run(command: Command, lang: Lang) -> Result<ExitCode> {
                 min: min_severity,
                 verbose,
                 previous: None,
+                config: None,
+                heading: None,
             };
             let mut out = anstream::stdout().lock();
             out.write_all(render::report(&doc, &view).as_bytes())?;

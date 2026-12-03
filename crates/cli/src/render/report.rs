@@ -29,6 +29,10 @@ pub struct ReportView<'a> {
     pub verbose: bool,
     /// The last scan of this folder, for deltas.
     pub previous: Option<&'a Previous>,
+    /// What lockpick.toml changed, shown so it never hides a rule quietly.
+    pub config: Option<String>,
+    /// Replaces the score block (`lockpick ci` lists only what is new).
+    pub heading: Option<String>,
 }
 
 pub(crate) fn sev(s: schema::Severity) -> Severity {
@@ -183,6 +187,14 @@ fn header(out: &mut String, r: &schema::Report, v: &ReportView) {
         paint(dim(), &format!("{:<10}", t(lang, "Checked", "Conferi"))),
         paint(dim(), &parts.join(" · "))
     );
+    if let Some(c) = &v.config {
+        let _ = writeln!(
+            out,
+            "  {}{}",
+            paint(dim(), &format!("{:<10}", t(lang, "Config", "Config"))),
+            paint(brass(), c)
+        );
+    }
     if !r.skipped.is_empty() {
         let mut names: Vec<String> = r
             .skipped
@@ -634,7 +646,17 @@ pub fn report(r: &schema::Report, v: &ReportView) -> String {
         let _ = writeln!(out);
         return out;
     };
-    scorecard(&mut out, r, score, v);
+    match &v.heading {
+        Some(h) => {
+            let _ = writeln!(
+                out,
+                "
+  {}",
+                paint(bold(), h)
+            );
+        }
+        None => scorecard(&mut out, r, score, v),
+    }
     let mut hidden = 0;
     let mut previous_compact = false;
     for g in &r.groups {
