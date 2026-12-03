@@ -18,9 +18,11 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# Size (C15): the grammars are big generated C tables and the TOML parser
-# runs once per command; optimizing them for size keeps the shipped CLI
-# under its 21 MiB budget (checked in reproducible.yml).
+# Size (C15): the shipped CLI has a 21 MiB budget (reproducible.yml).
+# Optimized for size: the grammars (generated C tables) and the code that
+# runs once per command (argument parsing, lockpick.toml, the terminal and
+# document renderers, the hook). The scan itself (engine, tree-sitter
+# runtime, regex) keeps opt-level 3.
 [profile.release.package.tree-sitter-javascript]
 opt-level = "s"
 [profile.release.package.tree-sitter-typescript]
@@ -32,4 +34,12 @@ opt-level = "s"
 [profile.release.package.toml_parser]
 opt-level = "s"
 [profile.release.package.winnow]
+opt-level = "s"
+[profile.release.package.clap_builder]
+opt-level = "s"
+[profile.release.package.lockpick-cli]
+opt-level = "s"
+[profile.release.package.lockpick-report]
+opt-level = "s"
+[profile.release.package.lockpick-mcp]
 opt-level = "s"
