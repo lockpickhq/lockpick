@@ -218,7 +218,7 @@ fn a_missing_baseline_is_a_coded_error() {
     );
     assert_eq!(o.status.code(), Some(2));
     let err = String::from_utf8_lossy(&o.stderr);
-    assert!(err.contains("LP-E015"), "{err}");
+    assert!(err.contains("LP-E016"), "{err}");
     let o = lockpick(&["ci", "--diff", "--output=x"], tmp.path(), &[]);
     assert_eq!(o.status.code(), Some(2));
 }
@@ -299,4 +299,90 @@ fn init_writes_the_right_config_and_is_idempotent() {
         .collect();
         assert_eq!(before, after, "{name}: init is not idempotent");
     }
+}
+
+#[test]
+fn staged_checks_only_what_is_about_to_be_committed() {
+    if !has_git() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let r = tmp.path();
+    copy_dir(&examples().join("next-supabase-vulnerable"), r);
+    git(r, &["init", "-q", "-b", "main"]);
+    git(r, &["add", "-A"]);
+    git(r, &["commit", "-qm", "old findings"]);
+
+    // Nothing staged: the old findings do not block.
+    let o = lockpick(&["ci", "--staged"], r, &[]);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stdout)
+    );
+
+    let key = ["sk", "live", "51Hx9QpZ2kL7mN3vB8cX4dR6tY1wE0aSq"].join("_");
+    std::fs::create_dir_all(r.join("lib")).unwrap();
+    std::fs::write(
+        r.join("lib/pay.ts"),
+        format!("export const stripe = \"{key}\";\n"),
+    )
+    .unwrap();
+    git(r, &["add", "lib/pay.ts"]);
+    let o = lockpick(&["ci", "--staged"], r, &[]);
+    let stdout = String::from_utf8_lossy(&o.stdout);
+    assert_eq!(o.status.code(), Some(1), "{stdout}");
+    assert!(stdout.contains("lib/pay.ts"), "{stdout}");
+    assert!(stdout.contains("<lockpick-fix version=\"1\">"), "{stdout}");
+    assert!(!stdout.contains(&key), "secret printed:\n{stdout}");
+    // `lockpick hook run` is the same check.
+    let o = lockpick(&["hook", "run"], r, &[]);
+    assert_eq!(o.status.code(), Some(1));
+
+    // lockpick.toml applies: an ignored path lets the commit through.
+    std::fs::write(r.join("lockpick.toml"), "[paths]\nignore = [\"lib/**\"]\n").unwrap();
+    let o = lockpick(&["ci", "--staged"], r, &[]);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}{}",
+        String::from_utf8_lossy(&o.stdout),
+        String::from_utf8_lossy(&o.stderr)
+    );
+
+    // --staged is its own mode.
+    let o = lockpick(&["ci", "--staged", "--baseline", "main"], r, &[]);
+    assert_eq!(o.status.code(), Some(2));
+}
+
+#[test]
+fn init_installs_the_hook_when_asked() {
+    if !has_git() {
+        return;
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    let r = tmp.path();
+    copy_dir(&examples().join("next-supabase-safe"), r);
+    git(r, &["init", "-q", "-b", "main"]);
+    let o = lockpick(&["init", "--yes", "--hook"], r, &[]);
+    assert_eq!(
+        o.status.code(),
+        Some(0),
+        "{}",
+        String::from_utf8_lossy(&o.stderr)
+    );
+    let hook = std::fs::read_to_string(r.join(".git/hooks/pre-commit")).unwrap();
+    assert!(hook.contains("lockpick hook run"), "{hook}");
+    // Again: idempotent.
+    let o = lockpick(&["init", "--yes", "--hook"], r, &[]);
+    assert_eq!(o.status.code(), Some(0));
+    assert!(String::from_utf8_lossy(&o.stdout).contains("already runs lockpick"));
+    // --yes alone never touches git's hooks.
+    let o = lockpick(&["hook", "uninstall"], r, &[]);
+    assert_eq!(o.status.code(), Some(0));
+    assert!(!r.join(".git/hooks/pre-commit").exists());
+    let o = lockpick(&["init", "--yes"], r, &[]);
+    assert_eq!(o.status.code(), Some(0));
+    assert!(!r.join(".git/hooks/pre-commit").exists());
 }

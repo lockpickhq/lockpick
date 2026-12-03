@@ -618,6 +618,59 @@ pub fn comment(target: &PrTarget, token: &str, text: &str) -> Result<&'static st
     }
 }
 
+/// `lockpick ci --staged`: only what is about to be committed. The same
+/// check as the pre-commit hook (`lockpick_mcp::hook::run`), with the
+/// project's `lockpick.toml` applied on top. Exit 1 blocks the commit.
+pub fn run_staged(
+    dir: &Path,
+    cfg: &Loaded,
+    rules: &RuleSet,
+    fail_on: Option<Severity>,
+    lang: Lang,
+) -> Result<ExitCode> {
+    use lockpick_mcp::hook;
+    let opts = hook::RunOptions {
+        // With no threshold nothing blocks; `blocking` is recounted below.
+        fail_on: fail_on.unwrap_or(Severity::Critical),
+        lang,
+    };
+    let mut outcome = hook::run(dir, &opts)?;
+    cfg.apply_to_findings(&mut outcome.findings, rules);
+    let blocking: Vec<&schema::Finding> = outcome
+        .findings
+        .iter()
+        .filter(|f| fail_on.is_some_and(|t| engine_sev(f.severity) >= t))
+        .collect();
+    // The patch was built for the findings before the config; offer it only
+    // when every file it touches still has a blocking finding.
+    let still_needed = outcome.fix.as_ref().is_some_and(|fx| {
+        fx.files
+            .iter()
+            .all(|file| blocking.iter().any(|f| &f.file == file))
+    });
+    outcome.blocking = blocking.len();
+    if !still_needed {
+        outcome.fix = None;
+    }
+    // Plain text (agents read it too); control characters from the scanned
+    // files are neutralized, CRLF lines in the diff shown as LF.
+    let text = outcome.render().replace("\r\n", "\n");
+    let mut out = anstream::stdout().lock();
+    out.write_all(crate::render::clean(&text).as_bytes())?;
+    out.flush()?;
+    Ok(ExitCode::from(outcome.exit_code()))
+}
+
+fn engine_sev(s: schema::Severity) -> Severity {
+    match s {
+        schema::Severity::Critical => Severity::Critical,
+        schema::Severity::High => Severity::High,
+        schema::Severity::Medium => Severity::Medium,
+        schema::Severity::Low => Severity::Low,
+        _ => Severity::Info,
+    }
+}
+
 /// Whether the new findings fail the build.
 pub fn fails(new: &Report, fail_on: Option<Severity>) -> bool {
     fail_on

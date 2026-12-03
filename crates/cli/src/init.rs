@@ -184,16 +184,21 @@ fn ask(question: &str) -> Result<bool> {
     ))
 }
 
+/// The extras asked for on the command line.
+pub struct Asked {
+    pub workflow: bool,
+    pub ignore: bool,
+    pub hook: bool,
+}
+
 /// `lockpick init`. The language of the written files is `--lang`, or the
 /// one detected from the environment.
-pub fn run(
-    root: &Path,
-    workflow: bool,
-    ignore: bool,
-    yes: bool,
-    flag: Option<Lang>,
-    lang: Lang,
-) -> Result<()> {
+pub fn run(root: &Path, asked: Asked, yes: bool, flag: Option<Lang>, lang: Lang) -> Result<()> {
+    let Asked {
+        workflow,
+        ignore,
+        hook,
+    } = asked;
     use crate::render::{dim, green, paint, t};
     use std::fmt::Write as _;
     use std::io::IsTerminal;
@@ -251,6 +256,24 @@ pub fn run(
                 writeln!(out, "  {} {rel} {}", paint(dim(), "·"), paint(dim(), &kept))
             }
         };
+    }
+    // The hook goes in last: it is the only step that touches git's files,
+    // and only in a git repository.
+    let in_git =
+        std::fs::canonicalize(root).is_ok_and(|r| r.ancestors().any(|a| a.join(".git").exists()));
+    let hook = hook
+        || (interactive
+            && in_git
+            && ask(&t(
+                lang,
+                "Also install the pre-commit hook (blocks a commit that adds a critical or high finding)?",
+                "Instalar também o hook de pre-commit (bloqueia o commit que adiciona achado crítico ou alto)?",
+            ))?);
+    if hook {
+        out.push_str(&crate::render::hook_installed(
+            &lockpick_mcp::hook::install(root)?,
+            lang,
+        ));
     }
     out.push('\n');
     crate::render::next(&mut out, lang, "lockpick scan");
