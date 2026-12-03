@@ -5,7 +5,7 @@
 //! meaning never depends on color (NO_COLOR keeps glyphs and words).
 
 use anstyle::{Ansi256Color, AnsiColor, Color, Style};
-use lockpick_engine::fix::{FixPlan, Verification};
+use lockpick_engine::fix::{FixPlan, Patch, Verification};
 use lockpick_engine::{CompiledRule, Lang, Report, RuleSet, Severity};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
@@ -271,6 +271,91 @@ fn notes(out: &mut String, plan: &FixPlan, lang: Lang) {
     }
 }
 
+/// One patch: the file, what changes it and its diff.
+pub fn patch(p: &Patch, lang: Lang) -> String {
+    let mut out = String::new();
+    let rules_list: Vec<&str> = p.rules.iter().map(|s| s.as_str()).collect();
+    let what = if p.before.is_none() {
+        t(lang, "new file", "arquivo novo")
+    } else {
+        t(lang, "changed", "alterado")
+    };
+    let _ = writeln!(
+        out,
+        "\n  {}  {}",
+        paint(c256(110).bold(), &p.file),
+        paint(dim(), &format!("{what} · {}", rules_list.join(", ")))
+    );
+    let diff = p.diff();
+    // Skip the ---/+++ header: the file name is already above.
+    let body: Vec<&str> = diff.lines().skip(2).collect();
+    diff_lines(&mut out, &body);
+    out
+}
+
+/// The re-scan with a plan applied: per rule before → after, and the score.
+pub fn verified(v: &Verification, before: &Report, rules: &RuleSet, lang: Lang) -> String {
+    let mut out = String::new();
+    let _ = writeln!(
+        out,
+        "\n  {} {}",
+        paint(green(), "✓"),
+        t(
+            lang,
+            "Re-scanned the project with these patches applied",
+            "Varri o projeto de novo com estas correções aplicadas"
+        )
+    );
+    for (rule, b, a) in &v.per_rule {
+        let title = rules
+            .get(rule)
+            .map(|r| r.rule.title.get(lang).to_string())
+            .unwrap_or_default();
+        let (mark, s) = if *a == 0 {
+            ("✓", green())
+        } else {
+            ("✗", sev_style(Severity::Critical))
+        };
+        let _ = writeln!(
+            out,
+            "  {} {:<14} {}  {}",
+            paint(s, mark),
+            rule,
+            paint(s, &format!("{b} → {a}")),
+            paint(dim(), &title)
+        );
+    }
+    let (s0, g0) = before.score();
+    let (s1, g1) = v.after.score();
+    let left = v.after.problems().len();
+    let all_closed = v.per_rule.iter().all(|(_, _, a)| *a == 0);
+    let verdict = if all_closed {
+        t(lang, "Fixed and verified.", "Corrigido e reconferido.")
+    } else {
+        t(lang, "Partly fixed.", "Corrigido em parte.")
+    };
+    let _ = writeln!(
+        out,
+        "\n  {} {} {} → {}  {}",
+        paint(green().bold(), &verdict),
+        t(lang, "Score", "Nota"),
+        grade_badge(g0),
+        grade_badge(g1),
+        paint(
+            dim(),
+            &format!(
+                "{s0} → {s1}/100 · {}",
+                t(
+                    lang,
+                    &format!("{} left", plural(left, "way in", "ways in")),
+                    &format!("ainda {}", plural(left, "brecha", "brechas"))
+                )
+            )
+        )
+    );
+    out
+}
+
 pub fn fix_plan(
     plan: &FixPlan,
     verification: Option<&Verification>,
@@ -324,81 +409,10 @@ pub fn fix_plan(
         return out;
     }
     for p in &plan.patches {
-        let rules_list: Vec<&str> = p.rules.iter().map(|s| s.as_str()).collect();
-        let what = if p.before.is_none() {
-            t(lang, "new file", "arquivo novo")
-        } else {
-            t(lang, "changed", "alterado")
-        };
-        let _ = writeln!(
-            out,
-            "\n  {}  {}",
-            paint(c256(110).bold(), &p.file),
-            paint(dim(), &format!("{what} · {}", rules_list.join(", ")))
-        );
-        let diff = p.diff();
-        // Skip the ---/+++ header: the file name is already above.
-        let body: Vec<&str> = diff.lines().skip(2).collect();
-        diff_lines(&mut out, &body);
+        out.push_str(&patch(p, lang));
     }
     if let Some(v) = verification {
-        let _ = writeln!(
-            out,
-            "\n  {} {}",
-            paint(green(), "✓"),
-            t(
-                lang,
-                "Re-scanned the project with these patches applied",
-                "Varri o projeto de novo com estas correções aplicadas"
-            )
-        );
-        for (rule, b, a) in &v.per_rule {
-            let title = rules
-                .get(rule)
-                .map(|r| r.rule.title.get(lang).to_string())
-                .unwrap_or_default();
-            let (mark, s) = if *a == 0 {
-                ("✓", green())
-            } else {
-                ("✗", sev_style(Severity::Critical))
-            };
-            let _ = writeln!(
-                out,
-                "  {} {:<14} {}  {}",
-                paint(s, mark),
-                rule,
-                paint(s, &format!("{b} → {a}")),
-                paint(dim(), &title)
-            );
-        }
-        let (s0, g0) = before.score();
-        let (s1, g1) = v.after.score();
-        let left = v.after.problems().len();
-        let all_closed = v.per_rule.iter().all(|(_, _, a)| *a == 0);
-        let verdict = if all_closed {
-            t(lang, "Fixed and verified.", "Corrigido e reconferido.")
-        } else {
-            t(lang, "Partly fixed.", "Corrigido em parte.")
-        };
-        let _ = writeln!(
-            out,
-            "\n  {} {} {} → {}  {}",
-            paint(green().bold(), &verdict),
-            t(lang, "Score", "Nota"),
-            grade_badge(g0),
-            grade_badge(g1),
-            paint(
-                dim(),
-                &format!(
-                    "{s0} → {s1}/100 · {}",
-                    t(
-                        lang,
-                        &format!("{} left", plural(left, "way in", "ways in")),
-                        &format!("ainda {}", plural(left, "brecha", "brechas"))
-                    )
-                )
-            )
-        );
+        out.push_str(&verified(v, before, rules, lang));
     }
     notes(&mut out, plan, lang);
     let _ = writeln!(out);
@@ -417,25 +431,12 @@ pub fn fix_plan(
     out
 }
 
-pub fn confirm_prompt(plan: &FixPlan, lang: Lang) -> String {
-    let n = plan.patches.len();
-    format!(
-        "  {} {} ",
-        paint(brass(), "?"),
-        t(
-            lang,
-            &format!(
-                "Write {}? A backup goes to {}. [y/N]",
-                plural(n, "file", "files"),
-                lockpick_engine::fix::BACKUP_DIR
-            ),
-            &format!(
-                "Gravar {}? Um backup vai para {}. [s/N]",
-                plural(n, "arquivo", "arquivos"),
-                lockpick_engine::fix::BACKUP_DIR
-            ),
-        )
-    )
+/// What the user still has to do by hand after the plan.
+pub fn still_on_you(plan: &FixPlan, lang: Lang) -> String {
+    let mut out = String::new();
+    notes(&mut out, plan, lang);
+    let _ = writeln!(out);
+    out
 }
 
 pub fn not_written(lang: Lang) -> String {
@@ -488,8 +489,8 @@ pub fn applied(
         lang,
         &t(
             lang,
-            "git diff   # review, then commit (undo: lockpick fix --undo)",
-            "git diff   # revise e faça o commit (desfazer: lockpick fix --undo)",
+            "git diff   # review, then commit (undo: lockpick undo)",
+            "git diff   # revise e faça o commit (desfazer: lockpick undo)",
         ),
     );
     let _ = writeln!(out);
