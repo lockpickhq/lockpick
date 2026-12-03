@@ -14,9 +14,11 @@
 //! ```
 
 mod builtin;
+pub mod cache;
 pub mod fix;
 mod gitindex;
 pub mod i18n;
+mod incremental;
 pub mod lang;
 pub mod model;
 pub mod output;
@@ -36,7 +38,10 @@ mod embedded {
 pub use i18n::{Lang, L};
 pub use model::{Confidence, Finding, Report, Severity, SnippetLine};
 pub use rule::{builtin_rules, CompiledRule, Rule, RuleSet};
-pub use scan::{scan, scan_with, scan_with_progress, Progress, ScanOptions};
+pub use scan::{
+    scan, scan_with, scan_with_control, scan_with_progress, Cancelled, Progress, ScanControl,
+    ScanOptions,
+};
 
 /// Engine version, shown in reports.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");

@@ -7,7 +7,6 @@
 //! REST API to anyone holding the (public) anon key.
 
 use crate::i18n::L;
-use crate::lang::{self, Grammar};
 use crate::model::{Finding, Severity};
 use crate::project::{FileKind, Project, SourceFile};
 use crate::rule::CompiledRule;
@@ -40,55 +39,14 @@ fn normalize(s: &str) -> String {
         .to_lowercase()
 }
 
-/// Splits SQL files into statements using the tree-sitter SQL grammar,
-/// which copes with `$$` function bodies, strings and comments.
+/// Every statement of every migration, in replay order. The split (tree-sitter
+/// SQL grammar, see `incremental::split_sql`) is shared by the whole scan.
 pub fn statements(project: &Project) -> Vec<Stmt<'_>> {
     let mut out = Vec::new();
-    for file in project
-        .files
-        .iter()
-        .filter(|f| f.kind == FileKind::Sql && !f.in_bundle)
-    {
+    // Split once per scan and shared by every replay (M-P1).
+    for (file, ranges) in project.sql_statements() {
         let src = &file.content;
-        let mut ranges = Vec::new();
-        if let Some(tree) = lang::parse(Grammar::Sql, src) {
-            let root = tree.root_node();
-            let mut cur = root.walk();
-            // Start of an unparsed statement still waiting for its `;`: the
-            // grammar can stop in the middle of one (`alter function f()`)
-            // and parse the rest (`set search_path = x`) as a statement.
-            let mut open: Option<usize> = None;
-            for child in root.children(&mut cur) {
-                if matches!(child.kind(), "comment" | "marginalia") {
-                    continue;
-                }
-                if child.kind() == ";" {
-                    if let Some(start) = open.take() {
-                        ranges.push((start, child.end_byte()));
-                    }
-                    continue;
-                }
-                if child.kind() == "ERROR" {
-                    // Unparsed region: fall back to splitting on `;`.
-                    let mut pos = child.start_byte();
-                    for piece in src[child.byte_range()].split_inclusive(';') {
-                        let start = open.take().unwrap_or(pos);
-                        pos += piece.len();
-                        if piece.ends_with(';') {
-                            ranges.push((start, pos));
-                        } else {
-                            open = Some(start);
-                        }
-                    }
-                } else if open.is_none() {
-                    ranges.push((child.start_byte(), child.end_byte()));
-                }
-            }
-            if let Some(start) = open {
-                ranges.push((start, src.len()));
-            }
-        }
-        for (s, e) in ranges {
+        for &(s, e) in ranges {
             let text = &src[s..e];
             let lead = text.len() - text.trim_start().len();
             let norm = normalize(text);

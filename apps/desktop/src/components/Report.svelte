@@ -1,6 +1,5 @@
 <script lang="ts">
   import { api } from "../lib/api";
-  import { buildHtml } from "../lib/export";
   import { applyFilters, group } from "../lib/groups";
   import { fmtDate, fmtMs } from "../lib/i18n";
   import { scorecardOf } from "../lib/score";
@@ -78,15 +77,14 @@
     queueMicrotask(() => document.querySelector<HTMLElement>(".groups .row.on")?.focus());
   }
 
-  async function doExport(kind: "html" | "pdf" | "sarif" | "json") {
+  async function doExport(kind: "html" | "pdf" | "sarif" | "json" | "print") {
     exportOpen = false;
     try {
-      if (kind === "pdf") {
+      if (kind === "print") {
         await api.print();
         return;
       }
-      const html = kind === "html" ? buildHtml(report, app.lang) : undefined;
-      const path = await api.exportReport(report.project_id, report.scan_id, kind, app.lang, html);
+      const path = await api.exportReport(report.project_id, report.scan_id, kind, app.lang);
       if (path) toast(t("report.saved", { path }));
     } catch (e) {
       fail(e);
@@ -141,6 +139,7 @@
             <button role="menuitem" onclick={() => doExport("pdf")}>{t("report.exportPdf")}<span>.pdf</span></button>
             <button role="menuitem" onclick={() => doExport("sarif")}>{t("report.exportSarif")}<span>.sarif</span></button>
             <button role="menuitem" onclick={() => doExport("json")}>{t("report.exportJson")}<span>.json</span></button>
+            <button role="menuitem" onclick={() => doExport("print")}>{t("report.print")}</button>
           </div>
         {/if}
       </div>
