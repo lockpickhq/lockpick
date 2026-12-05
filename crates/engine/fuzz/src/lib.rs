@@ -67,6 +67,7 @@ fn scan_overlay(rules: &RuleSet, files: BTreeMap<String, String>, only: &[&str])
         },
         only_rules: only.iter().map(|s| s.to_string()).collect(),
         osv_paths: Vec::new(),
+        advisory_db: None,
     };
     scan_with(rules, empty_root(), &opts).expect("scanning an existing empty folder")
 }
