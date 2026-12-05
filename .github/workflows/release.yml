@@ -12,6 +12,9 @@
 #                       write" on RELEASES_REPO only
 #   HOMEBREW_TAP_TOKEN  fine-grained PAT with an expiry, "Contents: read and
 #                       write" on lockpickhq/homebrew-tap only
+#   TAURI_SIGNING_PRIVATE_KEY, TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+#                       the minisign release key (Tauri format), which signs
+#                       the desktop updater packages and SHA256SUMS.minisig
 # npm and crates.io use trusted publishing (OIDC): there is no npm or
 # crates.io token anywhere.
 #
@@ -37,6 +40,7 @@ on:
       - apps/desktop/src-tauri/Cargo.toml
       - apps/desktop/src-tauri/Cargo.lock
       - apps/desktop/src-tauri/tauri.conf.json
+      - apps/desktop/src-tauri/tests/fixtures/update/**
 
 permissions: {}
 
@@ -236,7 +240,10 @@ jobs:
               one "$B/nsis/Lockpick_${V}_x64-setup.exe" lockpick-desktop-windows-x64-setup.exe
               one "$B/msi/Lockpick_${V}_x64_*.msi" lockpick-desktop-windows-x64.msi ;;
             macos)
-              one "$B/dmg/Lockpick_${V}_universal.dmg" lockpick-desktop-macos-universal.dmg ;;
+              one "$B/dmg/Lockpick_${V}_universal.dmg" lockpick-desktop-macos-universal.dmg
+              # The updater's package (D23): the app bundle, gzipped tar.
+              [ -d "$B/macos/Lockpick.app" ] || { echo "::error::no $B/macos/Lockpick.app"; exit 1; }
+              COPYFILE_DISABLE=1 tar -czf dist/lockpick-desktop-macos-universal.app.tar.gz -C "$B/macos" Lockpick.app ;;
             linux)
               one "$B/appimage/Lockpick_${V}_amd64.AppImage" lockpick-desktop-linux-x86_64.AppImage
               one "$B/deb/Lockpick_${V}_amd64.deb" lockpick-desktop-linux-amd64.deb
@@ -350,6 +357,7 @@ jobs:
             dist/lockpick-desktop-*.AppImage
             dist/lockpick-desktop-*.deb
             dist/lockpick-desktop-*.rpm
+            dist/lockpick-desktop-*.app.tar.gz
           sbom-path: dist/lockpick-desktop.cdx.json
       - name: SBOM attestation (desktop, front end)
         uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
@@ -361,6 +369,7 @@ jobs:
             dist/lockpick-desktop-*.AppImage
             dist/lockpick-desktop-*.deb
             dist/lockpick-desktop-*.rpm
+            dist/lockpick-desktop-*.app.tar.gz
           sbom-path: dist/lockpick-desktop-frontend.cdx.json
       - name: Verify every attestation, as a user would
         working-directory: dist
@@ -384,9 +393,85 @@ jobs:
           path: dist/SHA256SUMS.sigstore.json
           if-no-files-found: error
 
+  # The minisign key (D23, C9): signs every desktop updater package into
+  # latest.json, and SHA256SUMS into SHA256SUMS.minisig for `lockpick
+  # update`. The signer is built before the key is in reach; only the
+  # signing step sees it.
+  minisign:
+    name: minisign (updater + SHA256SUMS)
+    needs: [meta, checksums]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the signer (locked, no key in reach)
+        run: |
+          rustup toolchain install
+          cargo build --locked --release --manifest-path packaging/ci/minisign-sign/Cargo.toml
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Sign the updater packages and SHA256SUMS
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: |
+          sh packaging/updater-sign.sh packaging/ci/minisign-sign/target/release/lockpick-minisign-sign             dist "$VERSION" "https://github.com/$RELEASES_REPO/releases/download/v$VERSION"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: minisign
+          path: |
+            dist/SHA256SUMS.minisig
+            dist/latest.json
+          if-no-files-found: error
+
+  # The same signing on every dry run, with a throwaway key made here: the
+  # script and the packages it needs are tested before a tag needs them.
+  minisign-dry-run:
+    name: minisign (dry run, throwaway key)
+    needs: [meta, checksums]
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'tag') }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the signer
+        run: |
+          rustup toolchain install
+          cargo build --locked --release --manifest-path packaging/ci/minisign-sign/Cargo.toml
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release
+          path: dist
+      - name: Sign with a throwaway key
+        run: |
+          signer=packaging/ci/minisign-sign/target/release/lockpick-minisign-sign
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD="$(openssl rand -hex 16)"
+          export TAURI_SIGNING_PRIVATE_KEY_PASSWORD
+          "$signer" keygen "$RUNNER_TEMP/key"
+          TAURI_SIGNING_PRIVATE_KEY="$(cat "$RUNNER_TEMP/key/secret.b64")"
+          LOCKPICK_PUBKEY="$(cat "$RUNNER_TEMP/key/public.b64")"
+          export TAURI_SIGNING_PRIVATE_KEY LOCKPICK_PUBKEY
+          sh packaging/updater-sign.sh "$signer" dist "$VERSION"             "https://github.com/$RELEASES_REPO/releases/download/v$VERSION"
+          rm -rf "$RUNNER_TEMP/key"
+          jq . dist/latest.json
+
   publish-binaries:
     name: publish binaries
-    needs: [meta, sign]
+    needs: [meta, sign, minisign]
     if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     environment: release
@@ -403,6 +488,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signature
+          path: dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: minisign
           path: dist
       - name: Release notes
         env:
@@ -431,6 +520,14 @@ jobs:
           else
             gh release create "$TAG" dist/* --repo "$RELEASES_REPO" --title "lockpick $TAG" --notes-file notes.md $prerelease
           fi
+          # The desktop beta channel follows every release, stable or not:
+          # its latest.json lives in the pre-release `beta` (stable users
+          # read releases/latest, which skips pre-releases). This one file is
+          # a pointer, so it is the only one ever replaced.
+          if ! gh release view beta --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release create beta --repo "$RELEASES_REPO" --prerelease --title "beta channel"               --notes "latest.json of the newest release, for the desktop app's beta channel. Not a release itself."
+          fi
+          gh release upload beta dist/latest.json --clobber --repo "$RELEASES_REPO"
 
   # Dry run of the npm packages on every run, without any credential.
   npm-pack:

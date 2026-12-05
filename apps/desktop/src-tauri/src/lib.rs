@@ -1,17 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Lockpick desktop: the same engine as the CLI, behind the commands of
-//! ADR 0002. The app has no network code; scans and fixes run on this
-//! machine.
+//! ADR 0002. Scans and fixes run on this machine; the only connection the
+//! app can make is the update check, through `net`, when the user turns it
+//! on (D26).
 
 mod error;
+mod net;
 mod ops;
 mod store;
+mod update;
 mod vault;
 mod view;
 
 use crate::error::{cancelled, AppError};
+use crate::net::{FeatureId, Net, NetFeature};
 use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded};
-use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store};
+use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store, UpdateChannel};
+use crate::update::{UpdateInfo, UpdateProgress, Updates};
 use crate::vault::{KeyStore, Vault};
 use crate::view::ReportView;
 use lockpick_engine::fix::{FixProgress, Recovered};
@@ -31,6 +36,7 @@ use tauri_plugin_dialog::DialogExt;
 type Res<T> = Result<T, AppError>;
 type Db<'a> = State<'a, Arc<Store>>;
 type Granted<'a> = State<'a, Arc<Access>>;
+type Network<'a> = State<'a, Arc<Net>>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -298,6 +304,44 @@ async fn backup_set_retention(db: Db<'_>, days: u32) -> Res<BackupStatus> {
     .await
 }
 
+/// Every network feature, on or off, and where it may connect (D26).
+#[tauri::command]
+fn privacy_list(net: Network<'_>) -> Vec<NetFeature> {
+    net.list()
+}
+
+#[tauri::command]
+async fn privacy_set(net: Network<'_>, id: FeatureId, enabled: bool) -> Res<Vec<NetFeature>> {
+    let net = net.inner().clone();
+    blocking(move || net.set(id, enabled)).await
+}
+
+#[tauri::command]
+async fn update_check<R: Runtime>(
+    app: AppHandle<R>,
+    net: Network<'_>,
+    db: Db<'_>,
+    updates: State<'_, Arc<Updates>>,
+) -> Res<Option<UpdateInfo>> {
+    Ok(update::check(&app, &net, &db, &updates).await?)
+}
+
+#[tauri::command]
+async fn update_install<R: Runtime>(
+    app: AppHandle<R>,
+    net: Network<'_>,
+    updates: State<'_, Arc<Updates>>,
+    on_progress: Channel<UpdateProgress>,
+) -> Res<()> {
+    Ok(update::install(&app, &net, &updates, on_progress).await?)
+}
+
+#[tauri::command]
+async fn update_set_channel(db: Db<'_>, channel: UpdateChannel) -> Res<()> {
+    let store = db.inner().clone();
+    blocking(move || store.set_update_channel(channel)).await
+}
+
 /// Seals v0.1 backups and deletes expired ones (D28). Errors are not fatal:
 /// the next round tries again.
 fn tend_backups(store: &Store) {
@@ -397,6 +441,9 @@ fn open_args<R: Runtime>(app: &AppHandle<R>, args: &[String], cwd: &Path) {
 pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri::Builder<R> {
     let started = *STARTED.get_or_init(Instant::now);
     base.plugin(tauri_plugin_dialog::init())
+        // Called only from Rust (update.rs); the page has no updater
+        // permission.
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let dir = app.path().app_data_dir()?;
             // Tests keep their history away from the user's (debug builds
@@ -417,6 +464,16 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             let vault = Vault::system(dir.clone());
             let store = Arc::new(Store::with_vault(dir, vault));
             app.manage(store.clone());
+            let net = Arc::new(Net::new(store.clone()));
+            let updates = Arc::new(Updates::default());
+            app.manage(net.clone());
+            app.manage(updates.clone());
+            tauri::async_runtime::spawn(update::background(
+                app.handle().clone(),
+                net,
+                store.clone(),
+                updates,
+            ));
             tauri::async_runtime::spawn(async move {
                 loop {
                     let s = store.clone();
@@ -470,6 +527,11 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             tx_recover,
             backup_status,
             backup_set_retention,
+            privacy_list,
+            privacy_set,
+            update_check,
+            update_install,
+            update_set_channel,
             export_report,
             print_report,
             app_info,
