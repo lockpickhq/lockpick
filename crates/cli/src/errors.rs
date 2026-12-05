@@ -372,6 +372,21 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick ui` (or `scan -i`) without a terminal to draw on.
+    pub fn ui_needs_terminal() -> Self {
+        Self::new(
+            "LP-E018",
+            L::new(
+                "The interactive view needs a terminal, and this is not one.",
+                "A tela interativa precisa de um terminal, e isto não é um.",
+            ),
+        )
+        .hint(L::new(
+            "Use lockpick scan for the report and lockpick fix --patch to fix patch by patch.",
+            "Use lockpick scan para o laudo e lockpick fix --patch para corrigir patch a patch.",
+        ))
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -495,6 +510,7 @@ mod tests {
         ("LP-E015", "invalid-config"),
         ("LP-E016", "baseline-unavailable"),
         ("LP-E017", "update-failed"),
+        ("LP-E018", "ui-needs-terminal"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -543,6 +559,7 @@ mod tests {
             CliError::invalid_config(p, 1, 1, String::new(), None),
             CliError::baseline("x", String::new()),
             CliError::update_failed(String::new()),
+            CliError::ui_needs_terminal(),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();
