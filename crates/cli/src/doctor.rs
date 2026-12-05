@@ -48,6 +48,94 @@ pub struct Facts<'a> {
     /// `Some(enabled)` on Windows when the setting could be read.
     pub long_paths: Option<bool>,
     pub state_dir: Option<PathBuf>,
+    pub advisories: Advisories,
+}
+
+/// The OSV bases (M-O1): built in, and installed by `lockpick db update`.
+#[derive(Debug, Clone)]
+pub struct Advisories {
+    /// (built, advisories) of the base in the binary.
+    pub builtin: (u64, usize),
+    /// `Ok((built, advisories))` when installed and verified, `Err` when
+    /// installed but it does not verify, `None` when not installed.
+    pub installed: Option<Result<(u64, usize), String>>,
+    pub now: u64,
+}
+
+fn base_age(lang: Lang, generated: u64, now: u64) -> String {
+    let d = now.saturating_sub(generated) / 86_400;
+    let date = lockpick_engine::osvdb::date(generated);
+    t(
+        lang,
+        &format!("{date} ({d} day{} old)", if d == 1 { "" } else { "s" }),
+        &format!("{date} ({d} dia{})", if d == 1 { "" } else { "s" }),
+    )
+}
+
+fn advisories_check(a: &Advisories, lang: Lang) -> Check {
+    let label = t(lang, "Advisory base", "Base de alertas");
+    let (b_gen, b_n) = a.builtin;
+    match &a.installed {
+        None => check(
+            Status::Ok,
+            label,
+            t(
+                lang,
+                &format!(
+                    "built in, {} · {b_n} advisories (most used packages)",
+                    base_age(lang, b_gen, a.now)
+                ),
+                &format!(
+                    "embutida, {} · {b_n} alertas (pacotes mais usados)",
+                    base_age(lang, b_gen, a.now)
+                ),
+            ),
+            Some(t(
+                lang,
+                "every npm and PyPI package: lockpick db update",
+                "todos os pacotes npm e PyPI: lockpick db update",
+            )),
+        ),
+        Some(Ok((generated, n))) => {
+            let stale = a.now.saturating_sub(*generated) / 86_400 > crate::db::STALE_DAYS;
+            check(
+                if stale { Status::Warn } else { Status::Ok },
+                label,
+                t(
+                    lang,
+                    &format!(
+                        "full, {} · {n} advisories · signature verified",
+                        base_age(lang, *generated, a.now)
+                    ),
+                    &format!(
+                        "completa, {} · {n} alertas · assinatura conferida",
+                        base_age(lang, *generated, a.now)
+                    ),
+                ),
+                stale.then(|| {
+                    t(
+                        lang,
+                        "update: lockpick db update",
+                        "atualize: lockpick db update",
+                    )
+                }),
+            )
+        }
+        Some(Err(e)) => check(
+            Status::Fail,
+            label,
+            t(
+                lang,
+                &format!("the installed base does not verify and is not used: {e}"),
+                &format!("a base instalada não confere e não é usada: {e}"),
+            ),
+            Some(t(
+                lang,
+                "reinstall: lockpick db update",
+                "reinstale: lockpick db update",
+            )),
+        ),
+    }
 }
 
 pub fn checks(f: &Facts, rules: &RuleSet, lang: Lang) -> Vec<Check> {
@@ -86,23 +174,12 @@ pub fn checks(f: &Facts, rules: &RuleSet, lang: Lang) -> Vec<Check> {
         t(lang, "Rules", "Regras"),
         t(
             lang,
-            &format!(
-                "{} built in · {} OSV advisories bundled",
-                rules.rules.len(),
-                lockpick_engine::bundled_advisories()
-            ),
-            &format!(
-                "{} embutidas · {} alertas OSV incluídos",
-                rules.rules.len(),
-                lockpick_engine::bundled_advisories()
-            ),
+            &format!("{} built in", rules.rules.len()),
+            &format!("{} embutidas", rules.rules.len()),
         ),
-        Some(t(
-            lang,
-            "newer advisories: lockpick scan --osv-db <folder of OSV JSON>",
-            "alertas mais novos: lockpick scan --osv-db <pasta de JSON do OSV>",
-        )),
+        None,
     ));
+    out.push(advisories_check(&f.advisories, lang));
 
     out.push(match &f.config {
         None => check(
@@ -334,7 +411,41 @@ mod tests {
             links: true,
             long_paths: None,
             state_dir: None,
+            advisories: Advisories {
+                builtin: (1_764_892_800, 1200),
+                installed: None,
+                now: 1_765_152_000,
+            },
         }
+    }
+
+    #[test]
+    fn says_how_old_the_advisory_base_is() {
+        let tmp = tempfile::tempdir().unwrap();
+        let mut f = facts(tmp.path());
+        let by = |f: &Facts, lang| {
+            checks(f, lockpick_engine::builtin_rules(), lang)
+                .into_iter()
+                .find(|c| c.label == t(lang, "Advisory base", "Base de alertas"))
+                .unwrap()
+        };
+        let c = by(&f, Lang::Pt);
+        assert_eq!(c.status, Status::Ok);
+        assert!(c.detail.contains("embutida, 2025-12-05 (3 dias)"), "{c:?}");
+        assert!(c.fix.unwrap().contains("lockpick db update"));
+
+        f.advisories.installed = Some(Ok((1_765_065_600, 250_000)));
+        let c = by(&f, Lang::En);
+        assert_eq!(c.status, Status::Ok);
+        assert!(c.detail.contains("full, 2025-12-07 (1 day old)"), "{c:?}");
+
+        f.advisories.now += 30 * 86_400;
+        assert_eq!(by(&f, Lang::En).status, Status::Warn);
+
+        f.advisories.installed = Some(Err("does not match its signature".into()));
+        let c = by(&f, Lang::En);
+        assert_eq!(c.status, Status::Fail);
+        assert!(c.detail.contains("not used"), "{c:?}");
     }
 
     #[test]

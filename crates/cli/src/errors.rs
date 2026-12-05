@@ -372,6 +372,24 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick db update` did not install the advisory base: the download
+    /// failed, its signature did not verify, or it is older than the one
+    /// installed. The installed base is unchanged.
+    pub fn db_update_failed(detail: String) -> Self {
+        Self::new(
+            "LP-E018",
+            L::new(
+                "The advisory base was not installed: it could not be downloaded, its signature did not check out, or it is older than the one you have. Scans keep using the current base.",
+                "A base de alertas não foi instalada: não deu para baixar, a assinatura não conferiu ou ela é mais velha que a sua. As varreduras continuam com a base atual.",
+            ),
+        )
+        .hint(L::new(
+            "Try again in a few minutes (a new base may be being published). If it keeps failing, report it: https://github.com/lockpickhq/lockpick/issues",
+            "Tente de novo em alguns minutos (uma base nova pode estar sendo publicada). Se continuar, avise: https://github.com/lockpickhq/lockpick/issues",
+        ))
+        .detail(detail)
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -495,6 +513,7 @@ mod tests {
         ("LP-E015", "invalid-config"),
         ("LP-E016", "baseline-unavailable"),
         ("LP-E017", "update-failed"),
+        ("LP-E018", "db-update-failed"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -543,6 +562,7 @@ mod tests {
             CliError::invalid_config(p, 1, 1, String::new(), None),
             CliError::baseline("x", String::new()),
             CliError::update_failed(String::new()),
+            CliError::db_update_failed(String::new()),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();

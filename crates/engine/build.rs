@@ -87,5 +87,8 @@ fn main() {
         ));
     }
     code.push_str("];\n");
+    // The top-packages snapshot (src/osvdb.rs), refreshed from the osv-db workflow.
+    println!("cargo:rerun-if-changed=data/osv/top.lpdb");
+    code.push_str("pub static OSV_TOP: &[u8] = include_bytes!(concat!(env!(\"CARGO_MANIFEST_DIR\"), \"/data/osv/top.lpdb\"));\n");
     fs::write(out.join("embedded.rs"), code).expect("writing embedded.rs");
 }

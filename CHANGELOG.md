@@ -7,6 +7,24 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **Updatable, signed advisory base (OSV).** `lockpick db update` downloads
+  the full npm and PyPI base, published daily by the osv-db workflow, and
+  installs it only if its minisign signature checks out against the key
+  built into the binary and it is newer than what is installed; anything
+  else is refused and the current base stays (`LP-E018`). `lockpick db
+  status` shows which base scans use. The binary carries a base of the
+  2,000 most used packages (about 500 KB), so a fresh install already knows
+  their advisories. Every scan re-verifies the installed base and ignores
+  one that does not check out.
+- **The report says how old the base is.** The terminal header, the HTML/PDF
+  report (`advisories` in the JSON report) and `lockpick doctor` show the
+  date of the advisory base; doctor warns when the installed one is over a
+  week old.
+- **PyPI dependencies.** `poetry.lock`, `uv.lock`, `pdm.lock`,
+  `Pipfile.lock` and `requirements*.txt` are checked against the base too.
+
 ## [0.1.2] - 2026-11-29
 
 Security fix release. An internal audit of v0.1.1 found two high-severity

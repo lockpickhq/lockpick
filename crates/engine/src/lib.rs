@@ -21,6 +21,7 @@ pub mod i18n;
 mod incremental;
 pub mod lang;
 pub mod model;
+pub mod osvdb;
 pub mod output;
 pub mod project;
 pub mod rule;
@@ -36,7 +37,7 @@ mod embedded {
 }
 
 pub use i18n::{Lang, L};
-pub use model::{Confidence, Finding, Report, Severity, SnippetLine};
+pub use model::{AdvisoryDbInfo, Confidence, DbSource, Finding, Report, Severity, SnippetLine};
 pub use rule::{builtin_rules, CompiledRule, Rule, RuleSet};
 pub use scan::{
     scan, scan_with, scan_with_control, scan_with_progress, Cancelled, Progress, ScanControl,
@@ -48,5 +49,5 @@ pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 /// Number of advisories in the bundled offline OSV snapshot.
 pub fn bundled_advisories() -> usize {
-    builtin::bundled_advisory_count()
+    osvdb::bundled_db().len()
 }

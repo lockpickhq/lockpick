@@ -204,6 +204,14 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
             secret_rules: s.secret_rules as u64,
             code_rules: s.code_rules as u64,
         },
+        advisories: report.advisory_db.as_ref().map(|a| schema::Advisories {
+            date: a.date.clone(),
+            count: a.advisories as u64,
+            source: match a.source {
+                crate::model::DbSource::Bundled => schema::AdvisorySource::Bundled,
+                crate::model::DbSource::Downloaded => schema::AdvisorySource::Downloaded,
+            },
+        }),
         skipped: report
             .skipped
             .iter()

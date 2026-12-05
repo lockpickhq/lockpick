@@ -41,4 +41,7 @@ tempfile = "3"
 toml = { version = "0.9", default-features = false, features = ["parse", "serde", "std"] }
 
 [dev-dependencies]
+# Sign test advisory bases with throwaway keys.
+minisign = "0.7"
+ruzstd = "0.8"
 schemars = "1"

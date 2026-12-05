@@ -139,6 +139,31 @@ pub struct Report {
     /// Score category of every rule that ran (empty before v0.2).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub rule_categories: BTreeMap<String, Category>,
+    /// The advisory base the dependency check used (`None` when it did not
+    /// run, and in reports saved before v0.2).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advisory_db: Option<AdvisoryDbInfo>,
+}
+
+/// Which OSV base a scan matched packages against, and how old it is.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AdvisoryDbInfo {
+    /// `YYYY-MM-DD` the base was built (UTC).
+    pub date: String,
+    /// Unix seconds the base was built.
+    pub generated: u64,
+    pub advisories: usize,
+    pub source: DbSource,
+}
+
+/// Where the advisories of a scan come from.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum DbSource {
+    /// Built into the binary (top packages).
+    Bundled,
+    /// Installed with `lockpick db update`.
+    Downloaded,
 }
 
 /// What was looked at, for the "what we checked" lines of a report.
