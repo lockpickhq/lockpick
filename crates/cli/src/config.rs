@@ -287,6 +287,11 @@ impl Loaded {
             .collect()
     }
 
+    /// The `[paths] ignore` globs, if any.
+    pub fn ignore_set(&self) -> Option<&GlobSet> {
+        self.ignore.as_ref()
+    }
+
     /// Applies severity changes and path ignores to a finished scan.
     /// Returns how many findings the ignores removed.
     pub fn apply(&self, report: &mut Report) -> usize {

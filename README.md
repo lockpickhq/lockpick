@@ -140,6 +140,10 @@ lockpick scan [PATH]                 report in the terminal
     --rule <ID>                      run only some rules (repeatable)
     --osv-db <DIR>                   extra OSV advisories (offline folder)
     -v, --verbose                    plain-language "why" for every finding
+    -w, --watch                      keep watching: scan again on every save
+lockpick watch [PATH]                same as scan --watch: prints only what changed
+                                     (new / fixed), respects .lockpickignore and
+                                     lockpick.toml; Ctrl-C stops
 lockpick report <laudo.json> [--format html|md|pdf] [-o FILE]
     a saved --json report as a document (default html on stdout)
     --agency NAME [--client NAME] [--logo FILE] [--accent '#rrggbb'] [--white-label]

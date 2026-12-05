@@ -7,6 +7,15 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **`lockpick watch`** (also `lockpick scan --watch`): scans once, then again
+  whenever a file is saved, and prints only the findings that appeared or were
+  fixed. Changes settle for 150 ms before a scan, which uses the scan cache.
+  `.lockpickignore`, `[paths] ignore` and the folders Lockpick never scans do
+  not trigger a scan, and editing `lockpick.toml` or `.lockpickignore`
+  reloads them. Read only.
+
 ## [0.1.2] - 2026-11-29
 
 Security fix release. An internal audit of v0.1.1 found two high-severity
