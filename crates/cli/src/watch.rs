@@ -81,7 +81,9 @@ pub struct Settings {
 
 /// Which changed paths are worth a scan.
 pub struct Filter {
-    root: PathBuf,
+    /// The folder as given and its real path: events can come with either
+    /// (macOS reports `/private/var/...` for a folder under `/var/...`).
+    roots: Vec<PathBuf>,
     lockpickignore: Option<Gitignore>,
     config: Option<globset::GlobSet>,
     config_file: Option<PathBuf>,
@@ -107,7 +109,9 @@ impl Filter {
             None
         };
         Filter {
-            root: root.to_path_buf(),
+            roots: std::iter::once(root.to_path_buf())
+                .chain(std::fs::canonicalize(root).ok().filter(|c| c != root))
+                .collect(),
             lockpickignore,
             config: cfg.ignore_set().cloned(),
             config_file: cfg.path.clone(),
@@ -115,7 +119,7 @@ impl Filter {
     }
 
     fn rel(&self, path: &Path) -> Option<String> {
-        let rel = path.strip_prefix(&self.root).ok()?;
+        let rel = self.roots.iter().find_map(|r| path.strip_prefix(r).ok())?;
         let mut parts = Vec::new();
         for c in rel.components() {
             match c {
@@ -683,6 +687,21 @@ mod tests {
         let mut b2 = Batch::default();
         f.add(&ev(write, &[&root.join(".lockpickignore")]), &mut b2);
         assert!(b2.reload);
+    }
+
+    #[test]
+    fn events_under_the_real_path_count_too() {
+        let dir = tempfile::tempdir().unwrap();
+        let real = std::fs::canonicalize(dir.path()).unwrap();
+        let f = Filter::new(dir.path(), &Loaded::default());
+        let mut b = Batch::default();
+        let write = EventKind::Modify(ModifyKind::Data(DataChange::Content));
+        f.add(&ev(write, &[&real.join("src/a.ts")]), &mut b);
+        f.add(&ev(write, &[&dir.path().join("src/b.ts")]), &mut b);
+        assert_eq!(
+            b.files.iter().map(String::as_str).collect::<Vec<_>>(),
+            ["src/a.ts", "src/b.ts"]
+        );
     }
 
     #[test]
