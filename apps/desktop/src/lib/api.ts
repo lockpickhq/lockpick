@@ -10,11 +10,15 @@ import type {
   FixResult,
   FolderInfo,
   Loaded,
+  NetFeature,
+  NetFeatureId,
   ProjectEntry,
   Progress,
   Recovered,
   Report,
   ScanSummary,
+  UpdateChannel,
+  UpdateInfo,
 } from "./types";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -68,6 +72,11 @@ export const api = {
     call<string | null>("export_report", { projectId, scanId, format, lang }),
   print: () => call<void>("print_report"),
   info: () => call<AppInfo>("app_info"),
+  /** Network features and their switches (D26). Rust does the connecting. */
+  privacy: () => call<NetFeature[]>("privacy_list"),
+  setPrivacy: (id: NetFeatureId, enabled: boolean) => call<NetFeature[]>("privacy_set", { id, enabled }),
+  updateCheck: () => call<UpdateInfo | null>("update_check"),
+  setUpdateChannel: (channel: UpdateChannel) => call<void>("update_set_channel", { channel }),
 };
 
 /** A folder handed to the app from outside (dropped on its icon, D24): already authorized. */

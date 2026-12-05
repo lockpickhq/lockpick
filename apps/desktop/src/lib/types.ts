@@ -185,6 +185,28 @@ export interface Loaded {
   rule_id: string | null;
 }
 
+/** docs/adr/0002 3.5: something the app can connect for, and where. */
+export type NetFeatureId = "updates";
+export interface NetFeature {
+  id: NetFeatureId;
+  enabled: boolean;
+  /** False until the user answered (first run). */
+  asked: boolean;
+  hosts: string[];
+  purpose: { en: string; pt: string };
+  sends: { en: string; pt: string };
+  /** Updates only: the channel followed. */
+  channel?: UpdateChannel;
+}
+
+export type UpdateChannel = "stable" | "beta";
+export interface UpdateInfo {
+  version: string;
+  date: string | null;
+  notes: string | null;
+  channel: UpdateChannel;
+}
+
 export interface AppInfo {
   version: string;
   engine: string;

@@ -16,7 +16,7 @@ Este documento fecha a fronteira entre a página (Svelte) e o Rust no app deskto
 3. **Caminhos autorizados (D27).** Todo comando que recebe `path` (ou que chega num caminho por um id) exige que a pasta, já canônica, seja uma das que o usuário escolheu nesta sessão (diálogo, arrastar na janela, arrastar no ícone do app, argumento de linha de comando) ou uma do histórico que ainda existe e continua sendo pasta. Subpasta de uma pasta autorizada **não** é autorizada: o projeto é a raiz inteira. Raiz de disco, pasta pessoal e qualquer pasta acima dela (`C:\Users`, `/home`), pasta do sistema e o topo de Documentos, Área de Trabalho, Downloads e OneDrive nunca são autorizadas, venham de onde vierem. O comando usa a raiz canônica que a checagem devolveu, sem resolver a string da página de novo. Fora disso, o erro é `not-authorized` (seção 2).
 4. **Ids são opacos.** `project_id`, `scan_id`, `backup_id`, `tx_id` só aceitam `[A-Za-z0-9-]`, até 64 caracteres, e nunca um nome reservado do Windows (`CON`, `NUL`, `COM1`...). `ruleId` tem até 32 caracteres do mesmo conjunto e `token` é exatamente 32 caracteres hex minúsculos. Qualquer outra coisa é recusada antes de tocar o disco.
 5. **Erros** chegam como `AppError` (seção 2), nunca como texto solto.
-6. **Rede (D26).** Só o módulo `net` do Rust abre conexão, só para hosts fixos e só com o recurso ligado. A CSP continua `connect-src ipc: http://ipc.localhost`. Com tudo desligado, uma sessão inteira faz 0 conexões (teste).
+6. **Rede (D26).** Só o módulo `net` do Rust abre conexão, só para hosts fixos e só com o recurso ligado. O cliente HTTP só aceita HTTPS, não manda `Referer` e só segue redirecionamento (até 5) para os hosts do recurso; o pacote de atualização também precisa estar nesses hosts. Recurso nunca perguntado fica desligado. A CSP continua `connect-src ipc: http://ipc.localhost`. Com tudo desligado, uma sessão inteira faz 0 conexões (`src-tauri/tests/net.rs`: o processo usa um proxy local que conta as conexões; ligar `updates` no fim prova que o proxy vê o tráfego, e só `CONNECT github.com:443`).
 7. **Sem telemetria.** Nada é enviado sobre uso, erros ou conteúdo. A única coisa que pode sair na v0.2 é a checagem de atualização, se ligada.
 
 ## 2. Erros
@@ -143,8 +143,11 @@ type NetFeature = {
   hosts: string[];                    // exatamente para onde pode conectar
   purpose: { en: string; pt: string };
   sends: { en: string; pt: string };  // o que sai, em linguagem simples
+  channel?: "stable" | "beta";        // só em "updates": o canal seguido
 };
 ```
+
+`updates` pode conectar a `github.com`, `objects.githubusercontent.com` e `release-assets.githubusercontent.com` (onde o GitHub serve os arquivos das releases).
 
 O painel "Privacidade" lista `privacy_list()` inteiro. Desligar um recurso fecha o que estiver em andamento.
 
@@ -161,7 +164,12 @@ type UpdateInfo = { version: string; date: string | null; notes: string | null; 
 type UpdateProgress = { stage: "downloading", done: number, total: number | null } | { stage: "verifying" } | { stage: "installing" };
 ```
 
-Com `updates` ligado, o Rust checa sozinho ao abrir e a cada 24 h, e avisa pelo evento `update-available`. A checagem é um `GET` num arquivo estático (`latest.json` da release): não manda versão, sistema nem id; o servidor vê só o IP, como em qualquer download.
+Com `updates` ligado, o Rust checa sozinho ao abrir, a cada 24 h e quando a chave muda, e avisa pelo evento `update-available`. A checagem é um `GET` num arquivo estático, sem parâmetros nem placeholders: não manda versão, sistema nem id; o servidor vê só o IP, como em qualquer download.
+
+- **stable:** `https://github.com/lockpickhq/lockpick-releases/releases/latest/download/latest.json` (o "latest" do GitHub pula pré-releases).
+- **beta:** `https://github.com/lockpickhq/lockpick-releases/releases/download/beta/latest.json`; o `release.yml` troca esse arquivo a cada tag, estável ou não.
+
+O `latest.json` e as assinaturas saem do job `minisign` do `release.yml`, com a chave do environment `release` (a mesma assina o `SHA256SUMS.minisig` do `lockpick update`). A assinatura de cada pacote leva `version:<v>` no comentário assinado e o app exige isso (`requireSignedVersion`): um `latest.json` adulterado não consegue anunciar um pacote antigo, legítimo, como versão nova. O plugin confere a assinatura e o Rust confere de novo (`update::verify_package`, com teste de assinatura trocada, de outra chave e de versão errada). O plugin do updater é registrado só para o Rust; a capability não tem `updater:*`.
 
 ### 3.7 Vigilância (D19, novo)
 
