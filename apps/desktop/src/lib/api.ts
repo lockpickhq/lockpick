@@ -63,8 +63,9 @@ export const api = {
   fixApply: (path: string, ruleId: string, token: string) =>
     call<FixResult>("fix_apply", { path, ruleId, token }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
-  exportReport: (projectId: string, scanId: string, format: "html" | "sarif" | "json", lang: string, html?: string) =>
-    call<string | null>("export_report", { projectId, scanId, format, lang, html: html ?? null }),
+  /** Rendered and saved in Rust, where the user picks the path. */
+  exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>
+    call<string | null>("export_report", { projectId, scanId, format, lang }),
   print: () => call<void>("print_report"),
   info: () => call<AppInfo>("app_info"),
 };

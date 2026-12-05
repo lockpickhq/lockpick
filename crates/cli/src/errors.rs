@@ -284,6 +284,22 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `--format html|md|pdf` refused the branding, the date or the report.
+    pub fn bad_document(detail: String) -> Self {
+        Self::new(
+            "LP-E014",
+            L::new(
+                "Could not build the report document.",
+                "Não consegui montar o documento do laudo.",
+            ),
+        )
+        .hint(L::new(
+            "Check --agency and --client (up to 80 characters), --accent (#rrggbb), --logo (PNG, JPEG or SVG up to 512 KB) and --date (YYYY-MM-DD).",
+            "Confira --agency e --client (até 80 caracteres), --accent (#rrggbb), --logo (PNG, JPEG ou SVG até 512 KB) e --date (AAAA-MM-DD).",
+        ))
+        .detail(detail)
+    }
+
     /// `lockpick.toml` does not parse or names something that does not
     /// exist. `line` 0 means the file could not be read at all.
     pub fn invalid_config(
@@ -304,7 +320,7 @@ impl CliError {
             None => format!("{at}: {message}"),
         };
         Self::new(
-            "LP-E014",
+            "LP-E015",
             L::new(
                 format!("The configuration in {p} is not valid."),
                 format!("A configuração em {p} não é válida."),
@@ -326,7 +342,7 @@ impl CliError {
     /// `lockpick ci` could not read the baseline it was given.
     pub fn baseline(what: &str, detail: String) -> Self {
         Self::new(
-            "LP-E015",
+            "LP-E016",
             L::new(
                 format!("Could not read the baseline {what}, so new findings cannot be told apart."),
                 format!("Não consegui ler a base {what}, então não dá para separar os achados novos."),
@@ -343,7 +359,7 @@ impl CliError {
     /// signature check failed. The installed copy is unchanged.
     pub fn update_failed(detail: String) -> Self {
         Self::new(
-            "LP-E016",
+            "LP-E017",
             L::new(
                 "The update was not installed: it could not be downloaded or its signature did not check out. This copy is unchanged.",
                 "A atualização não foi instalada: não deu para baixar ou a assinatura não conferiu. Esta cópia continua igual.",
@@ -475,9 +491,10 @@ mod tests {
         ("LP-E011", "undo-edited"),
         ("LP-E012", "fix-failed"),
         ("LP-E013", "cannot-read-report"),
-        ("LP-E014", "invalid-config"),
-        ("LP-E015", "baseline-unavailable"),
-        ("LP-E016", "update-failed"),
+        ("LP-E014", "bad-document"),
+        ("LP-E015", "invalid-config"),
+        ("LP-E016", "baseline-unavailable"),
+        ("LP-E017", "update-failed"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -522,6 +539,7 @@ mod tests {
             CliError::undo_edited(String::new()),
             CliError::fix_failed(String::new()),
             CliError::cannot_read_report(p, String::new()),
+            CliError::bad_document(String::new()),
             CliError::invalid_config(p, 1, 1, String::new(), None),
             CliError::baseline("x", String::new()),
             CliError::update_failed(String::new()),

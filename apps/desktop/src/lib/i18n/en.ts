@@ -55,6 +55,7 @@ export const en = {
   "report.exportPdf": "Report (PDF)",
   "report.exportSarif": "SARIF (GitHub code scanning)",
   "report.exportJson": "JSON",
+  "report.print": "Print…",
   "report.saved": "Saved to {path}",
   "report.none": "No findings with this filter.",
   "report.fixable": "auto-fix",

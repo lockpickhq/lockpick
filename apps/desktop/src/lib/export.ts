@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The standalone report (HTML export and PDF print), built from the same data
-// as the screen. Every value is escaped; the file has no scripts.
+// The printable report (Report → Print), built from the same data as the
+// screen. Every value is escaped. The saved HTML and PDF files are rendered
+// in Rust by lockpick-report (export_report).
 
-import reportCss from "./report.css?raw";
 import { fmtDate, fmtMs, pick, sevLabel, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import { SEVERITIES, type Report } from "./types";
 
@@ -54,20 +54,4 @@ export function reportBody(r: Report, lang: Lang): string {
 ${findings || `<p class="rp-f">${esc(t("report.cleanNote"))}</p>`}
 <footer class="rp-foot">Lockpick ${esc(r.engine_version)} · ${esc(t("status.offline"))} · github.com/lockpickhq/lockpick</footer>
 </main>`;
-}
-
-export function buildHtml(r: Report, lang: Lang): string {
-  return `<!doctype html>
-<html lang="${lang === "pt" ? "pt-BR" : "en"}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">
-<title>Lockpick · ${esc(r.project_name)} · ${esc(r.grade)}</title>
-<style>body{margin:0;background:#fff}${reportCss}</style>
-</head>
-<body>
-${reportBody(r, lang)}
-</body>
-</html>`;
 }

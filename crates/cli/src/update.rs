@@ -26,10 +26,9 @@ use anyhow::{bail, Context, Result};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
-/// The release signing key (minisign, Ed25519). `None` until the release
-/// pipeline signs `SHA256SUMS` with it; until then this binary refuses to
-/// replace itself and points at the install script.
-pub const PUBLIC_KEY: Option<&str> = None;
+/// The official release signing key (minisign, Ed25519, key id
+/// C02DE9E95179E4D2). `SHA256SUMS.minisig` must verify against it.
+pub const PUBLIC_KEY: &str = "RWTS5HlR6ektwBx9vvR4GweEQz/idn22NTeJliehDGUr1mNCSKc9pygS";
 
 const RELEASES: &str = "https://github.com/lockpickhq/lockpick/releases";
 
@@ -292,6 +291,14 @@ mod tests {
             .join("tests/fixtures/update")
             .join(name);
         std::fs::read_to_string(p).unwrap()
+    }
+
+    #[test]
+    fn the_built_in_key_is_the_release_key() {
+        minisign_verify::PublicKey::from_base64(PUBLIC_KEY).expect("a minisign public key");
+        // "Ed" + key id (little endian) + 32-byte Ed25519 key.
+        assert_eq!(PUBLIC_KEY.len(), 56);
+        assert!(PUBLIC_KEY.starts_with("RWTS5HlR6ekt"));
     }
 
     #[test]

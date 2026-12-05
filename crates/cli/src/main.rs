@@ -4,6 +4,7 @@
 mod ci;
 mod config;
 mod doctor;
+mod document;
 mod errors;
 mod fixing;
 mod folder;
@@ -17,7 +18,7 @@ mod term;
 mod update;
 
 use anyhow::{Context, Result};
-use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
+use clap::{Parser, Subcommand, ValueEnum};
 use errors::CliError;
 use lockpick_engine::{fix, output, scan, Lang, RuleSet, ScanOptions, Severity};
 use lockpick_report_schema as schema;
@@ -81,6 +82,33 @@ impl ConfigArgs {
 }
 
 #[derive(Subcommand)]
+enum HookAction {
+    /// Install it in this repository (git hooks or Husky; prints the lefthook snippet).
+    Install {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// Remove what `lockpick hook install` added, and nothing else.
+    Uninstall {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+    },
+    /// What the hook runs: `lockpick ci --staged`.
+    Run {
+        /// A folder inside the repository.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Block the commit on a staged finding of this severity or worse [default: high].
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOn>,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+}
+
+#[derive(Subcommand)]
 enum Command {
     /// Scan a project folder and print the report.
     Scan {
@@ -93,9 +121,14 @@ enum Command {
         /// Print the report as SARIF 2.1.0 (GitHub code scanning).
         #[arg(long)]
         sarif: bool,
-        /// Write the JSON/SARIF/text report to a file instead of stdout.
-        #[arg(short, long, value_name = "FILE")]
+        /// Write the report as a document to hand over (pdf needs -o).
+        #[arg(long, value_enum, conflicts_with_all = ["json", "sarif"])]
+        format: Option<document::Format>,
+        /// Write the report to a file instead of stdout.
+        #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
         output: Option<PathBuf>,
+        #[command(flatten)]
+        doc: document::DocArgs,
         /// Exit with code 1 when a finding of this severity or worse exists [default: high].
         #[arg(long, value_enum)]
         fail_on: Option<FailOn>,
@@ -127,6 +160,10 @@ enum Command {
         /// Folder to scan.
         #[arg(default_value = ".")]
         path: PathBuf,
+        /// Check only what is staged for commit (the pre-commit check): findings in
+        /// staged files, with their staged content, and a patch block an agent can apply.
+        #[arg(long, conflicts_with_all = ["baseline", "diff", "write_baseline", "sarif", "json", "comment", "osv_db"])]
+        staged: bool,
         /// Only report findings not in this baseline: a git ref (origin/main)
         /// or a file from `lockpick ci --write-baseline` or `lockpick scan --json`
         /// [default: [ci] baseline in lockpick.toml].
@@ -168,9 +205,18 @@ enum Command {
         /// Also write a .lockpickignore.
         #[arg(long)]
         ignore: bool,
-        /// Write everything without asking.
+        /// Also install the pre-commit hook (`lockpick hook install`).
+        #[arg(long)]
+        hook: bool,
+        /// Write lockpick.toml, .lockpickignore and the workflow without asking
+        /// (the hook only with --hook).
         #[arg(short, long)]
         yes: bool,
+    },
+    /// The pre-commit hook: blocks a commit with a critical or high finding in staged files.
+    Hook {
+        #[command(subcommand)]
+        action: HookAction,
     },
     /// Print a saved report (`lockpick scan --json`) like `lockpick scan` does.
     Show {
@@ -182,6 +228,19 @@ enum Command {
         /// Show every place, the proof and the plain-language explanation.
         #[arg(short, long)]
         verbose: bool,
+    },
+    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF.
+    Report {
+        /// The report file (lockpick.report.v1 JSON).
+        file: PathBuf,
+        /// Document format.
+        #[arg(long, value_enum, default_value = "html")]
+        format: document::Format,
+        /// Where to write it (stdout for html and md when left out).
+        #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
+        output: Option<PathBuf>,
+        #[command(flatten)]
+        doc: document::DocArgs,
     },
     /// Suggest patches for common findings and prove they close them.
     Fix {
@@ -244,17 +303,6 @@ enum Command {
         /// Rule id, e.g. LP-SUPA-001.
         id: String,
     },
-    /// Print a shell completion script.
-    ///
-    /// bash: lockpick completions bash > ~/.local/share/bash-completion/completions/lockpick
-    /// zsh: lockpick completions zsh > "${fpath[1]}/_lockpick"
-    /// fish: lockpick completions fish > ~/.config/fish/completions/lockpick.fish
-    /// PowerShell: lockpick completions powershell | Out-String | Invoke-Expression
-    #[command(verbatim_doc_comment)]
-    Completions {
-        #[arg(value_enum)]
-        shell: clap_complete::Shell,
-    },
 }
 
 fn threshold(f: FailOn) -> Option<Severity> {
@@ -306,16 +354,29 @@ fn fail(e: &CliError, lang: Lang) -> ExitCode {
     ExitCode::from(e.exit)
 }
 
-fn write_out(output: Option<&Path>, text: &str) -> Result<()> {
+fn write_out(output: Option<&Path>, text: impl AsRef<[u8]>) -> Result<()> {
+    let text = text.as_ref();
     match output {
         Some(p) => std::fs::write(p, text).map_err(|e| CliError::cannot_write(p, &e).into()),
         None => {
             let mut out = std::io::stdout().lock();
-            out.write_all(text.as_bytes())?;
+            out.write_all(text)?;
             out.flush()?;
             Ok(())
         }
     }
+}
+
+/// Reads and checks a saved `lockpick.report.v1` file.
+fn read_report(file: &Path) -> Result<schema::Report> {
+    let text = std::fs::read_to_string(file).map_err(|e| {
+        CliError::cannot_read_report(file, errors::io_kind(&e).get(Lang::En).to_string())
+    })?;
+    let doc: schema::Report = serde_json::from_str(&text)
+        .map_err(|e| CliError::cannot_read_report(file, e.to_string()))?;
+    doc.check()
+        .map_err(|e| CliError::cannot_read_report(file, e))?;
+    Ok(doc)
 }
 
 /// Every id must name a rule, or the error suggests the closest one.
@@ -429,7 +490,9 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             path,
             json,
             sarif,
+            format,
             output,
+            doc: doc_args,
             fail_on,
             min_severity,
             rules: only,
@@ -460,7 +523,10 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             cfg.apply(&mut report);
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
-            if json || sarif {
+            if let Some(format) = format {
+                let bytes = document::render(&doc, format, &doc_args, document::today())?;
+                write_out(output.as_deref(), bytes)?;
+            } else if json || sarif {
                 let v = if json {
                     serde_json::to_value(&doc)?
                 } else {
@@ -528,6 +594,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
         }
         Command::Ci {
             path,
+            staged,
             baseline,
             diff,
             write_baseline,
@@ -546,6 +613,9 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 .map(threshold)
                 .or(cfg.fail_on())
                 .unwrap_or(Some(Severity::High));
+            if staged {
+                return ci::run_staged(&path, &cfg, rules, fail_on, lang);
+            }
             ci::run(
                 &ci::Options {
                     path,
@@ -568,24 +638,57 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             path,
             workflow,
             ignore,
+            hook,
             yes,
         } => {
             folder::check(&path)?;
-            init::run(&path, workflow || yes, ignore || yes, yes, flag, lang)?;
+            let asked = init::Asked {
+                workflow: workflow || yes,
+                ignore: ignore || yes,
+                hook,
+            };
+            init::run(&path, asked, yes, flag, lang)?;
             Ok(ExitCode::SUCCESS)
         }
+        Command::Hook { action } => match action {
+            HookAction::Install { path } => {
+                folder::check(&path)?;
+                let done = lockpick_mcp::hook::install(&path)?;
+                let mut out = anstream::stdout().lock();
+                out.write_all(render::hook_installed(&done, lang).as_bytes())?;
+                out.flush()?;
+                Ok(ExitCode::SUCCESS)
+            }
+            HookAction::Uninstall { path } => {
+                folder::check(&path)?;
+                let done = lockpick_mcp::hook::uninstall(&path)?;
+                let mut out = anstream::stdout().lock();
+                out.write_all(render::hook_removed(&done, lang).as_bytes())?;
+                out.flush()?;
+                Ok(ExitCode::SUCCESS)
+            }
+            HookAction::Run {
+                path,
+                fail_on,
+                config,
+            } => {
+                folder::check(&path)?;
+                let cfg = config.load(&path, rules)?;
+                let lang = choose_lang(flag, &cfg);
+                *lang_out = lang;
+                let fail_on = fail_on
+                    .map(threshold)
+                    .or(cfg.fail_on())
+                    .unwrap_or(Some(Severity::High));
+                ci::run_staged(&path, &cfg, rules, fail_on, lang)
+            }
+        },
         Command::Show {
             file,
             min_severity,
             verbose,
         } => {
-            let text = std::fs::read_to_string(&file).map_err(|e| {
-                CliError::cannot_read_report(&file, errors::io_kind(&e).get(Lang::En).to_string())
-            })?;
-            let doc: schema::Report = serde_json::from_str(&text)
-                .map_err(|e| CliError::cannot_read_report(&file, e.to_string()))?;
-            doc.check()
-                .map_err(|e| CliError::cannot_read_report(&file, e))?;
+            let doc = read_report(&file)?;
             // The report's own language, unless --lang asks otherwise.
             let words = doc.lang.parse().unwrap_or(lang);
             let links = term::Links::Off;
@@ -603,6 +706,17 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             let mut out = anstream::stdout().lock();
             out.write_all(render::report(&doc, &view).as_bytes())?;
             out.flush()?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Report {
+            file,
+            format,
+            output,
+            doc: doc_args,
+        } => {
+            let doc = read_report(&file)?;
+            let bytes = document::render(&doc, format, &doc_args, document::modified(&file))?;
+            write_out(output.as_deref(), bytes)?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Fix {
@@ -711,13 +825,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 ))?;
                 return Ok(ExitCode::SUCCESS);
             }
-            let Some(key) = update::PUBLIC_KEY else {
-                return Err(CliError::update_failed(
-                    "this build has no release signing key, so it cannot verify an update".into(),
-                )
-                .into());
-            };
-            let fetched = update::fetch(key, version.as_deref())
+            let fetched = update::fetch(update::PUBLIC_KEY, version.as_deref())
                 .map_err(|e| CliError::update_failed(format!("{e:#}")))?;
             let Some(release) = fetched else {
                 say(render::t(
@@ -805,12 +913,6 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             };
             let mut out = anstream::stdout().lock();
             out.write_all(render::explain(r, lang).as_bytes())?;
-            Ok(ExitCode::SUCCESS)
-        }
-        Command::Completions { shell } => {
-            let mut out = std::io::stdout().lock();
-            clap_complete::generate(shell, &mut Cli::command(), "lockpick", &mut out);
-            out.flush()?;
             Ok(ExitCode::SUCCESS)
         }
     }

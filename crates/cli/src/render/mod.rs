@@ -662,3 +662,82 @@ pub fn error(e: &crate::errors::CliError, lang: Lang) -> String {
     let _ = writeln!(out);
     out
 }
+
+/// What `lockpick hook install` (and `init --hook`) did.
+pub fn hook_installed(done: &lockpick_mcp::hook::InstallOutcome, lang: Lang) -> String {
+    let mut out = String::new();
+    let shown = |p: &Option<std::path::PathBuf>| {
+        p.as_ref()
+            .map(|p| clean(&p.display().to_string()).into_owned())
+            .unwrap_or_default()
+    };
+    if let Some(snippet) = done.snippet {
+        let _ = writeln!(
+            out,
+            "  {}\n\n{}",
+            t(
+                lang,
+                "This repository uses lefthook: add this to lefthook.yml (Lockpick does not edit it):",
+                "Este repositório usa lefthook: adicione isto ao lefthook.yml (o Lockpick não o edita):",
+            ),
+            snippet
+                .lines()
+                .map(|l| format!("    {l}\n"))
+                .collect::<String>()
+        );
+    } else if done.already {
+        let _ = writeln!(
+            out,
+            "  {} {} {}",
+            paint(dim(), "·"),
+            shown(&done.path),
+            paint(
+                dim(),
+                &t(
+                    lang,
+                    "already runs lockpick, left as it was",
+                    "já roda o lockpick, ficou como estava"
+                )
+            )
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "  {} {} {}",
+            paint(green(), "✓"),
+            shown(&done.path),
+            t(
+                lang,
+                "now runs lockpick on every commit",
+                "agora roda o lockpick a cada commit"
+            )
+        );
+    }
+    out
+}
+
+/// What `lockpick hook uninstall` removed.
+pub fn hook_removed(done: &lockpick_mcp::hook::UninstallOutcome, lang: Lang) -> String {
+    let mut out = String::new();
+    if done.paths.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}",
+            t(
+                lang,
+                "No Lockpick hook here: nothing changed.",
+                "Não há hook do Lockpick aqui: nada mudou."
+            )
+        );
+    }
+    for p in &done.paths {
+        let _ = writeln!(
+            out,
+            "  {} {} {}",
+            paint(green(), "✓"),
+            clean(&p.display().to_string()),
+            t(lang, "no longer runs lockpick", "não roda mais o lockpick")
+        );
+    }
+    out
+}

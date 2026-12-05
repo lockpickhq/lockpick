@@ -55,6 +55,7 @@ export const pt = {
   "report.exportPdf": "Laudo (PDF)",
   "report.exportSarif": "SARIF (GitHub code scanning)",
   "report.exportJson": "JSON",
+  "report.print": "Imprimir…",
   "report.saved": "Salvo em {path}",
   "report.none": "Nenhum achado com este filtro.",
   "report.fixable": "correção automática",

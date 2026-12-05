@@ -2,6 +2,7 @@
 //! Runs the rules over a loaded project.
 
 use crate::builtin;
+use crate::cache::{FileKey, ScanCache};
 use crate::i18n::L;
 use crate::lang;
 use crate::model::{Category, Finding, Report, Severity, SnippetLine};
@@ -14,7 +15,8 @@ use serde::Serialize;
 use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::Instant;
 use streaming_iterator::StreamingIterator;
 use tree_sitter::QueryCursor;
@@ -78,9 +80,58 @@ pub fn scan_with_progress(
     opts: &ScanOptions,
     progress: &(dyn Fn(Progress) + Sync),
 ) -> Result<Report> {
+    scan_with_control(rules, root, opts, &ScanControl::default(), progress)
+}
+
+/// How a long-running caller steers a scan: the scan cache and a stop
+/// signal. `ScanControl::default()` is a plain scan.
+#[derive(Debug, Default, Clone)]
+pub struct ScanControl {
+    /// Folder of the scan cache (C6), usually [`crate::cache::default_dir`].
+    /// Files that were clean last time are not scanned again; the report is
+    /// identical to a scan without cache.
+    pub cache_dir: Option<PathBuf>,
+    /// Set to `true` from any thread to stop the scan between files and
+    /// between analyzers. The scan then returns a [`Cancelled`] error and
+    /// leaves the cache as it was.
+    pub cancel: Option<Arc<AtomicBool>>,
+}
+
+impl ScanControl {
+    fn cancelled(&self) -> bool {
+        self.cancel
+            .as_ref()
+            .is_some_and(|c| c.load(Ordering::Relaxed))
+    }
+}
+
+/// The error of a scan stopped through [`ScanControl::cancel`]. Callers
+/// tell it apart with `err.is::<Cancelled>()`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("scan cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
+/// Like [`scan_with_progress`], with a cache and a stop signal.
+pub fn scan_with_control(
+    rules: &RuleSet,
+    root: &Path,
+    opts: &ScanOptions,
+    control: &ScanControl,
+    progress: &(dyn Fn(Progress) + Sync),
+) -> Result<Report> {
     let start = Instant::now();
     progress(Progress::Reading);
     let project = Project::load(root, &opts.load)?;
+    if control.cancelled() {
+        return Err(Cancelled.into());
+    }
     progress(Progress::Read {
         files: project.files.len(),
     });
@@ -100,21 +151,47 @@ pub fn scan_with_progress(
         osv_paths: &opts.osv_paths,
     };
 
+    let cache = control
+        .cache_dir
+        .as_deref()
+        .and_then(|dir| ScanCache::open(dir, &project.root, &active));
     let total = project.files.len();
     let step = (total / 100).max(1);
     let done = AtomicUsize::new(0);
-    let mut findings: Vec<Finding> = project
+    let per_file: Vec<(Vec<Finding>, Option<FileKey>)> = project
         .files
         .par_iter()
-        .flat_map_iter(|file| {
-            let out = scan_file(file, &active);
+        .map(|file| {
+            if control.cancelled() {
+                return (Vec::new(), None);
+            }
+            let key = cache.as_ref().map(|c| (c, c.key_of(file)));
+            let out = match key {
+                Some((c, k)) if c.is_clean(&k) => Vec::new(),
+                _ => scan_file(file, &active),
+            };
             let n = done.fetch_add(1, Ordering::Relaxed) + 1;
             if n % step == 0 || n == total {
                 progress(Progress::Files { done: n, total });
             }
-            out
+            let clean = key.filter(|_| out.is_empty()).map(|(_, k)| k);
+            (out, clean)
         })
         .collect();
+    if control.cancelled() {
+        return Err(Cancelled.into());
+    }
+    let mut clean = Vec::new();
+    let mut findings: Vec<Finding> = Vec::new();
+    for (out, key) in per_file {
+        findings.extend(out);
+        clean.extend(key);
+    }
+    // A verification scan sees contents that are not on disk: it reads the
+    // cache but never rewrites it.
+    if let Some(c) = cache.filter(|_| opts.load.overlay.is_empty()) {
+        c.save(clean);
+    }
 
     let analyzers: Vec<(&CompiledRule, &str)> = active
         .iter()
@@ -125,26 +202,21 @@ pub fn scan_with_progress(
             })
         })
         .collect();
-    let a_total = analyzers.len();
-    let a_done = AtomicUsize::new(0);
-    let builtin_findings: Vec<Finding> = analyzers
-        .par_iter()
-        .flat_map_iter(|(rule, name)| {
-            let out = builtin::run(name, rule, &ctx);
-            progress(Progress::Analyzer {
-                rule_id: rule.rule.id.clone(),
-                name: name.to_string(),
-                done: a_done.fetch_add(1, Ordering::Relaxed) + 1,
-                total: a_total,
-            });
-            out
-        })
-        .collect();
+    // Split the migrations once, up front, so the analyzers that replay
+    // them share it instead of racing to build it (M-P1).
+    project.sql_statements();
+    // The report stats replay the migrations too: run them alongside.
+    let (builtin_findings, stats) = rayon::join(
+        || run_analyzers(&analyzers, &ctx, control, progress),
+        || builtin::stats(&project, &active),
+    );
+    if control.cancelled() {
+        return Err(Cancelled.into());
+    }
     findings.extend(builtin_findings);
 
     progress(Progress::Finishing);
     let findings = finish(&project, findings);
-    let stats = builtin::stats(&project, &active);
     let rule_categories = active
         .iter()
         .map(|r| {
@@ -165,6 +237,33 @@ pub fn scan_with_progress(
         skipped: project.skipped.clone(),
         rule_categories,
     })
+}
+
+/// Runs the project-wide analyzers in parallel, reporting each one.
+fn run_analyzers(
+    analyzers: &[(&CompiledRule, &str)],
+    ctx: &builtin::Ctx,
+    control: &ScanControl,
+    progress: &(dyn Fn(Progress) + Sync),
+) -> Vec<Finding> {
+    let a_total = analyzers.len();
+    let a_done = AtomicUsize::new(0);
+    analyzers
+        .par_iter()
+        .flat_map_iter(|(rule, name)| {
+            if control.cancelled() {
+                return Vec::new();
+            }
+            let out = builtin::run(name, rule, ctx);
+            progress(Progress::Analyzer {
+                rule_id: rule.rule.id.clone(),
+                name: name.to_string(),
+                done: a_done.fetch_add(1, Ordering::Relaxed) + 1,
+                total: a_total,
+            });
+            out
+        })
+        .collect()
 }
 
 /// Removes suppressed and duplicated findings, sorts and fingerprints them.
