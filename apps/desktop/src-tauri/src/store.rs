@@ -7,6 +7,7 @@ use crate::view::ScanKind;
 use anyhow::{bail, Context, Result};
 use lockpick_engine::Report;
 use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -127,6 +128,31 @@ const DAY_MS: u64 = 24 * 60 * 60 * 1000;
 struct Settings {
     #[serde(default = "default_retention")]
     backup_days: u32,
+    /// The user's answer for each network feature (D26), by id. A feature
+    /// missing here was never asked about and stays off.
+    #[serde(default)]
+    net: BTreeMap<String, bool>,
+    #[serde(default)]
+    update_channel: UpdateChannel,
+}
+
+impl Default for Settings {
+    fn default() -> Self {
+        Settings {
+            backup_days: DEFAULT_RETENTION_DAYS,
+            net: BTreeMap::new(),
+            update_channel: UpdateChannel::default(),
+        }
+    }
+}
+
+/// Which releases the updater follows (D23).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum UpdateChannel {
+    #[default]
+    Stable,
+    Beta,
 }
 
 fn default_retention() -> u32 {
@@ -408,19 +434,40 @@ impl Store {
     }
 
     fn settings(&self) -> Settings {
-        read_json(&self.dir.join("settings.json")).unwrap_or(Settings {
-            backup_days: DEFAULT_RETENTION_DAYS,
+        read_json(&self.dir.join("settings.json")).unwrap_or_default()
+    }
+
+    fn edit_settings(&self, f: impl FnOnce(&mut Settings)) -> Result<()> {
+        let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
+        let mut s = self.settings();
+        f(&mut s);
+        write_json(&self.dir.join("settings.json"), &s)
+    }
+
+    /// The user's answer for a network feature; `None` if never asked.
+    pub fn net_choice(&self, id: &str) -> Option<bool> {
+        self.settings().net.get(id).copied()
+    }
+
+    pub fn set_net_choice(&self, id: &str, enabled: bool) -> Result<()> {
+        self.edit_settings(|s| {
+            s.net.insert(id.to_string(), enabled);
         })
+    }
+
+    pub fn update_channel(&self) -> UpdateChannel {
+        self.settings().update_channel
+    }
+
+    pub fn set_update_channel(&self, channel: UpdateChannel) -> Result<()> {
+        self.edit_settings(|s| s.update_channel = channel)
     }
 
     pub fn set_retention(&self, days: u32) -> Result<()> {
         if !(1..=365).contains(&days) {
             bail!("keep backups between 1 and 365 days");
         }
-        let _g = self.lock.lock().unwrap_or_else(|e| e.into_inner());
-        let mut s = self.settings();
-        s.backup_days = days;
-        write_json(&self.dir.join("settings.json"), &s)
+        self.edit_settings(|s| s.backup_days = days)
     }
 
     /// Deletes backups older than the retention period. One that cannot be

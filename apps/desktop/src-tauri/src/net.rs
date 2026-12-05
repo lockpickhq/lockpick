@@ -1,0 +1,247 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! The network (D26). This module is the only way the app connects
+//! anywhere: each feature has fixed hosts and its own switch, and nothing
+//! runs before the user answered for it. The page cannot connect (the CSP
+//! allows only `ipc:`) and has no network plugin.
+
+use crate::error::network_off;
+use crate::store::{Store, UpdateChannel};
+use lockpick_engine::L;
+use reqwest::redirect::Policy;
+use reqwest::ClientBuilder;
+use serde::{Deserialize, Serialize};
+use std::future::Future;
+use std::sync::Arc;
+use tauri::Url;
+use tokio::sync::Notify;
+
+/// Something in the app that can connect (ADR 0002, 3.5).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum FeatureId {
+    Updates,
+}
+
+/// Where the update check and download go: the release file on GitHub and
+/// the hosts GitHub redirects release downloads to.
+pub const UPDATE_HOSTS: &[&str] = &[
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+];
+
+impl FeatureId {
+    pub const ALL: &'static [FeatureId] = &[FeatureId::Updates];
+
+    pub fn key(self) -> &'static str {
+        match self {
+            FeatureId::Updates => "updates",
+        }
+    }
+
+    pub fn hosts(self) -> &'static [&'static str] {
+        match self {
+            FeatureId::Updates => UPDATE_HOSTS,
+        }
+    }
+
+    fn purpose(self) -> L {
+        match self {
+            FeatureId::Updates => L::new(
+                "Check for a new version of Lockpick once a day and install it when you ask.",
+                "Procurar uma versão nova do Lockpick uma vez por dia e instalar quando você pedir.",
+            ),
+        }
+    }
+
+    fn sends(self) -> L {
+        match self {
+            FeatureId::Updates => L::new(
+                "A plain request for a fixed file (latest.json) and, if you install, the download. No version, system, id or anything about your projects; GitHub sees your IP address, as with any download.",
+                "Um pedido simples de um arquivo fixo (latest.json) e, se você instalar, o download. Sem versão, sistema, id ou nada dos seus projetos; o GitHub vê seu endereço IP, como em qualquer download.",
+            ),
+        }
+    }
+}
+
+/// One line of the Privacy panel.
+#[derive(Debug, Serialize)]
+pub struct NetFeature {
+    pub id: FeatureId,
+    pub enabled: bool,
+    /// False until the user answered (first run, D23).
+    pub asked: bool,
+    pub hosts: &'static [&'static str],
+    pub purpose: L,
+    pub sends: L,
+    /// Updates only: the channel followed.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub channel: Option<UpdateChannel>,
+}
+
+/// The switches, and a signal for whatever is running when one goes off.
+pub struct Net {
+    store: Arc<Store>,
+    off: Notify,
+    changed: Notify,
+}
+
+impl Net {
+    pub fn new(store: Arc<Store>) -> Self {
+        Net {
+            store,
+            off: Notify::new(),
+            changed: Notify::new(),
+        }
+    }
+
+    /// On only if the user turned it on: a feature never asked about is off.
+    pub fn enabled(&self, id: FeatureId) -> bool {
+        self.store.net_choice(id.key()) == Some(true)
+    }
+
+    pub fn list(&self) -> Vec<NetFeature> {
+        FeatureId::ALL
+            .iter()
+            .map(|&id| {
+                let choice = self.store.net_choice(id.key());
+                NetFeature {
+                    id,
+                    enabled: choice == Some(true),
+                    asked: choice.is_some(),
+                    hosts: id.hosts(),
+                    purpose: id.purpose(),
+                    sends: id.sends(),
+                    channel: (id == FeatureId::Updates).then(|| self.store.update_channel()),
+                }
+            })
+            .collect()
+    }
+
+    /// Records the user's answer. Turning a feature off stops what it has
+    /// in flight.
+    pub fn set(&self, id: FeatureId, enabled: bool) -> anyhow::Result<Vec<NetFeature>> {
+        self.store.set_net_choice(id.key(), enabled)?;
+        if !enabled {
+            self.off.notify_waiters();
+        }
+        self.changed.notify_waiters();
+        Ok(self.list())
+    }
+
+    /// Wakes when any switch changes (the background check waits on it).
+    pub async fn changed(&self) {
+        self.changed.notified().await;
+    }
+
+    /// Runs `work` only while `id` is on: it fails with `network-off` when
+    /// the feature is off, and is dropped (its connection closed) as soon as
+    /// the user turns it off.
+    pub async fn run<T>(
+        &self,
+        id: FeatureId,
+        work: impl Future<Output = anyhow::Result<T>>,
+    ) -> anyhow::Result<T> {
+        let off = self.off.notified();
+        tokio::pin!(off);
+        off.as_mut().enable();
+        if !self.enabled(id) {
+            return Err(network_off());
+        }
+        tokio::select! {
+            r = work => r,
+            _ = off => Err(network_off()),
+        }
+    }
+}
+
+/// True for an HTTPS URL on one of the feature's hosts (no other port).
+pub fn allowed(id: FeatureId, url: &Url) -> bool {
+    url.scheme() == "https"
+        && url.port().is_none()
+        && url.username().is_empty()
+        && url
+            .host_str()
+            .is_some_and(|h| id.hosts().iter().any(|a| a.eq_ignore_ascii_case(h)))
+}
+
+/// The HTTP client rules for a feature: HTTPS only, redirects only to its
+/// hosts (at most 5), no `Referer`.
+pub fn configure(id: FeatureId) -> impl Fn(ClientBuilder) -> ClientBuilder + Send + Sync {
+    move |b| {
+        b.https_only(true)
+            .referer(false)
+            .redirect(Policy::custom(move |attempt| {
+                if attempt.previous().len() >= 5 {
+                    attempt.error("too many redirects")
+                } else if allowed(id, attempt.url()) {
+                    attempt.follow()
+                } else {
+                    attempt.error("redirect to a host outside the allow list")
+                }
+            }))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_listed_https_hosts() {
+        let ok = |u: &str| allowed(FeatureId::Updates, &u.parse().unwrap());
+        assert!(ok(
+            "https://github.com/lockpickhq/lockpick-releases/releases/latest/download/latest.json"
+        ));
+        assert!(ok("https://objects.githubusercontent.com/x"));
+        assert!(ok("https://release-assets.githubusercontent.com/x"));
+        assert!(!ok("http://github.com/x"));
+        assert!(!ok("https://github.com:8443/x"));
+        assert!(!ok("https://user@github.com/x"));
+        assert!(!ok("https://github.com.evil.example/x"));
+        assert!(!ok("https://evil.example/github.com"));
+        assert!(!ok("https://raw.githubusercontent.com/x"));
+    }
+
+    #[test]
+    fn features_start_off_and_follow_the_user() {
+        let dir = tempfile::tempdir().unwrap();
+        let net = Net::new(Arc::new(Store::new(dir.path().to_path_buf())));
+        let f = &net.list()[0];
+        assert!(!f.enabled && !f.asked);
+        assert!(!net.enabled(FeatureId::Updates));
+        net.set(FeatureId::Updates, true).unwrap();
+        assert!(net.enabled(FeatureId::Updates));
+        let f = &net.set(FeatureId::Updates, false).unwrap()[0];
+        assert!(!f.enabled && f.asked);
+    }
+
+    #[test]
+    fn turning_off_stops_work_in_flight() {
+        let dir = tempfile::tempdir().unwrap();
+        let net = Arc::new(Net::new(Arc::new(Store::new(dir.path().to_path_buf()))));
+        let rt = tokio::runtime::Builder::new_current_thread()
+            .enable_time()
+            .build()
+            .unwrap();
+        rt.block_on(async {
+            let off = net
+                .run(FeatureId::Updates, async { Ok(()) })
+                .await
+                .unwrap_err();
+            assert!(off.to_string().contains("off"));
+            net.set(FeatureId::Updates, true).unwrap();
+            let n = net.clone();
+            let stop = async move {
+                tokio::time::sleep(std::time::Duration::from_millis(20)).await;
+                n.set(FeatureId::Updates, false).unwrap();
+            };
+            let work = net.run(
+                FeatureId::Updates,
+                std::future::pending::<anyhow::Result<()>>(),
+            );
+            let (r, ()) = tokio::join!(work, stop);
+            assert!(r.is_err());
+        });
+    }
+}

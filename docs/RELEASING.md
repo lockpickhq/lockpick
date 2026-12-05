@@ -31,11 +31,12 @@ uploads, and gets no secret.
 | Job | Output | Needs |
 |---|---|---|
 | build | `lockpick-<target>.tar.gz` (Linux, macOS) / `.zip` (Windows) for the six targets below, each with `LICENSE`, `README.md`, `CHANGELOG.md` | nothing |
-| desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi`, `lockpick-desktop-macos-universal.dmg`, `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
+| desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi`, `lockpick-desktop-macos-universal.dmg` (and `lockpick-desktop-macos-universal.app.tar.gz`, the macOS updater package), `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
 | sbom | `lockpick-cli.cdx.json`, `lockpick-desktop.cdx.json`, `lockpick-desktop-frontend.cdx.json` (CycloneDX 1.5, `packaging/sbom.sh`) | nothing |
 | checksums | `SHA256SUMS` of every file above | nothing |
 | sign + attest (tag only, `release` environment) | `SHA256SUMS.sigstore.json` (Sigstore keyless); SLSA build provenance for every file; the SBOMs attested against the files they describe; then `gh attestation verify` on every file, as a user would | approval |
-| publish binaries (tag only, `release`) | a GitHub Release in `RELEASES_REPO` with all of the above and notes from `packaging/release-notes.sh`; fails if that release already has files | `RELEASES_TOKEN` in `release` |
+| minisign (tag only, `release`) | `SHA256SUMS.minisig` (signed comment `lockpick vX.Y.Z SHA256SUMS`, for `lockpick update`) and `latest.json` (the desktop updater: every package signed, `version:X.Y.Z` in the signed comment), by `packaging/updater-sign.sh` with the signer in `packaging/ci/minisign-sign`. Dry runs do the same with a throwaway key | `TAURI_SIGNING_PRIVATE_KEY`, `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` in `release` |
+| publish binaries (tag only, `release`) | a GitHub Release in `RELEASES_REPO` with all of the above and notes from `packaging/release-notes.sh`; fails if that release already has files. Then `latest.json` replaces the one in the pre-release `beta` (the desktop beta channel); that pointer is the only file ever replaced | `RELEASES_TOKEN` in `release` |
 | npm (tag only, `release`) | `@lockpickhq/cli` plus six `@lockpickhq/cli-<os>-<cpu>` packages, with npm provenance; versions already on npm are skipped | npm trusted publishing |
 | crates.io (tag only, `release`) | every publishable workspace crate (`cargo publish --workspace`) | crates.io trusted publishing |
 | homebrew (tag only, `release`) | `Formula/lockpick.rb` pushed to `lockpickhq/homebrew-tap`; winget manifests as the `package-manifests` artifact (rendered on every run) | `HOMEBREW_TAP_TOKEN` in `release` |

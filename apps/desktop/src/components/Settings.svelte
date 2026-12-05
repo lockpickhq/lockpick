@@ -4,6 +4,8 @@
   import type { Lang } from "../lib/i18n";
   import { Icon } from "./icons";
   import Logo from "./Logo.svelte";
+  import { api, asError } from "../lib/api";
+  import type { NetFeature, UpdateChannel } from "../lib/types";
 
   const langs: { id: Lang; label: string }[] = [
     { id: "pt", label: "Português (Brasil)" },
@@ -18,6 +20,48 @@
     { id: "comfortable", key: "set.comfortable" },
     { id: "compact", key: "set.compact" },
   ];
+
+  // Network features (D26): Rust holds the switches and does the connecting.
+  let net = $state<NetFeature[]>([]);
+  let channel = $state<UpdateChannel>("stable");
+  let checking = $state(false);
+  let checked = $state("");
+  api.privacy().then(
+    (l) => {
+      net = l;
+      channel = l.find((f) => f.channel)?.channel ?? "stable";
+    },
+    () => {},
+  );
+
+  async function setNet(f: NetFeature, on: boolean) {
+    checked = "";
+    try {
+      net = await api.setPrivacy(f.id, on);
+    } catch (e) {
+      checked = asError(e)[app.lang];
+    }
+  }
+  async function setChannel(c: UpdateChannel) {
+    channel = c;
+    await api.setUpdateChannel(c).catch(() => {});
+  }
+  async function checkNow() {
+    checking = true;
+    checked = "";
+    try {
+      const u = await api.updateCheck();
+      checked = u ? t("set.updateFound", { v: u.version }) : t("set.upToDate");
+    } catch (e) {
+      checked = asError(e)[app.lang];
+    } finally {
+      checking = false;
+    }
+  }
+  const onOff = $derived([
+    { id: "on", label: t("set.netOn") },
+    { id: "off", label: t("set.netOff") },
+  ]);
 
   // Radio groups move with the arrows, like native radios (one tab stop each).
   function arrows(e: KeyboardEvent) {
@@ -73,6 +117,27 @@
   </section>
 
   <section>
+    <h2>{t("set.net")}</h2>
+    <p class="hint top">{t("set.netHint")}</p>
+    {#each net as f (f.id)}
+      <div class="feature">
+        <p class="purpose" id={`net-${f.id}`}>{f.purpose[app.lang]}</p>
+        {@render seg(`net-${f.id}`, onOff, f.enabled ? "on" : "off", (v) => setNet(f, v === "on"))}
+        <p class="hint">{t("set.netSends", { s: f.sends[app.lang] })}</p>
+        <p class="hint mono">{t("set.netHosts")}: {f.hosts.join(", ")}</p>
+        {#if f.id === "updates" && f.enabled}
+          <h3 id="chan-h">{t("set.channel")}</h3>
+          <div class="row">
+            {@render seg("chan-h", [{ id: "stable", label: t("set.stable") }, { id: "beta", label: t("set.beta") }] as { id: UpdateChannel; label: string }[], channel, setChannel)}
+            <button class="btn ghost" disabled={checking} onclick={checkNow}>{t("set.checkNow")}</button>
+          </div>
+        {/if}
+      </div>
+    {/each}
+    {#if checked}<p class="hint" role="status">{checked}</p>{/if}
+  </section>
+
+  <section>
     <h2>{t("set.about")}</h2>
     <div class="about">
       <Logo height={20} />
@@ -97,6 +162,11 @@
   .seg button:hover { color: var(--fg); }
   .seg button[aria-checked="true"] { background: var(--btn-bg); color: var(--btn-fg); }
   .hint { margin-top: 10px; font-size: var(--text-sm); color: var(--fg-3); }
+  .hint.top { margin: 0 0 16px; max-width: 64ch; }
+  .feature { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .purpose { max-width: 64ch; color: var(--fg-2); }
+  h3 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); margin-top: 8px; }
+  .feature .hint { margin-top: 0; max-width: 64ch; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .row kbd { margin-left: 2px; }
   .about { display: flex; flex-direction: column; gap: 10px; }

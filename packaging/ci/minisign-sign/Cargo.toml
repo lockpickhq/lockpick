@@ -1,0 +1,13 @@
+[package]
+name = "lockpick-minisign-sign"
+description = "Signs release files with the Lockpick minisign key in CI (updater .sig and SHA256SUMS.minisig)"
+version = "0.0.0"
+edition = "2021"
+license = "AGPL-3.0-only"
+publish = false
+
+# A release tool, not part of the product workspace.
+[workspace]
+
+[dependencies]
+minisign = "=0.7.9"
