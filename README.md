@@ -149,6 +149,9 @@ lockpick fix [PATH] [--dry-run] [--rule <ID>] [--yes]
     shows the diff and the re-scan, then asks before writing (--yes outside a
     terminal); the original files are saved in .lockpick/backups/
 lockpick fix [PATH] --undo           put back the files of the last fix
+lockpick ui [PATH]                   (or scan -i) browse and fix in the terminal: panels for
+                                     the list, the detail and the diff; j/k, Tab, f preview a
+                                     fix, y write it, u undo, ? help; keyboard only, NO_COLOR ok
 lockpick rules
 lockpick explain <ID>
 ```

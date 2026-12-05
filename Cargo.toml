@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/engine", "crates/cli", "crates/report-schema", "crates/report", "crates/mcp"]
+members = ["crates/engine", "crates/cli", "crates/report-schema", "crates/report", "crates/mcp", "crates/tui"]
 # The desktop app is its own workspace (it needs system webview libraries).
 exclude = ["apps/desktop/src-tauri"]
 default-members = ["crates/cli"]
@@ -42,4 +42,8 @@ opt-level = "s"
 [profile.release.package.lockpick-report]
 opt-level = "s"
 [profile.release.package.lockpick-mcp]
+opt-level = "s"
+[profile.release.package.lockpick-tui]
+opt-level = "s"
+[profile.release.package.ratatui]
 opt-level = "s"

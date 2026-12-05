@@ -1,0 +1,514 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Drawing: header, the three panels, the status line and the key hints.
+//! Nothing here depends on color to be understood.
+
+use crate::app::{App, Pane, Preview};
+use crate::t;
+use lockpick_engine::{builtin_rules, Finding, Lang, Severity};
+use ratatui::layout::{Constraint, Layout, Position, Rect};
+use ratatui::style::{Color, Modifier, Style};
+use ratatui::text::{Line, Span};
+use ratatui::widgets::{
+    Block, BorderType, Borders, Clear, List, ListItem, ListState, Paragraph, Wrap,
+};
+use ratatui::Frame;
+
+/// Below this width the panels stack.
+const WIDE: u16 = 100;
+
+struct Paint {
+    on: bool,
+}
+
+impl Paint {
+    fn style(&self, s: Style) -> Style {
+        if self.on {
+            s
+        } else {
+            Style::default()
+        }
+    }
+
+    fn fg(&self, c: Color) -> Style {
+        self.style(Style::default().fg(c))
+    }
+
+    fn bold(&self) -> Style {
+        self.style(Style::default().add_modifier(Modifier::BOLD))
+    }
+
+    fn dim(&self) -> Style {
+        self.style(Style::default().add_modifier(Modifier::DIM))
+    }
+
+    fn severity(&self, s: Severity) -> Style {
+        self.fg(match s {
+            Severity::Critical | Severity::High => Color::Red,
+            Severity::Medium => Color::Yellow,
+            Severity::Low => Color::Blue,
+            Severity::Info => Color::Gray,
+        })
+    }
+}
+
+pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
+    let paint = Paint { on: app.color };
+    let rows = Layout::vertical([
+        Constraint::Length(1),
+        Constraint::Min(3),
+        // The status wraps to a second line rather than being cut.
+        Constraint::Length(2),
+        Constraint::Length(1),
+    ])
+    .split(f.area());
+    header(f, rows[0], app, &paint);
+
+    let body = rows[1];
+    let (list, detail, diff) = if body.width >= WIDE {
+        let cols = Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)])
+            .split(body);
+        let right = Layout::vertical([Constraint::Percentage(55), Constraint::Percentage(45)])
+            .split(cols[1]);
+        (cols[0], right[0], right[1])
+    } else {
+        let r = Layout::vertical([
+            Constraint::Percentage(35),
+            Constraint::Percentage(35),
+            Constraint::Percentage(30),
+        ])
+        .split(body);
+        (r[0], r[1], r[2])
+    };
+    let cursor_list = findings(f, list, app, &paint);
+    let cursor_detail = text_pane(
+        f,
+        detail,
+        app,
+        &paint,
+        Pane::Detail,
+        detail_lines(app, &paint),
+        app.detail_scroll,
+    );
+    let cursor_diff = text_pane(
+        f,
+        diff,
+        app,
+        &paint,
+        Pane::Diff,
+        diff_lines(app, &paint),
+        app.diff_scroll,
+    );
+
+    let status_style = if app.alert {
+        paint.fg(Color::Yellow).add_modifier(Modifier::BOLD)
+    } else {
+        Style::default()
+    };
+    let mark = if app.alert { "! " } else { "" };
+    f.render_widget(
+        Paragraph::new(Line::from(Span::styled(
+            format!("{mark}{}", app.status),
+            paint.style(status_style),
+        )))
+        .wrap(Wrap { trim: true }),
+        rows[2],
+    );
+    f.render_widget(
+        Paragraph::new(Line::from(Span::styled(hints(app), paint.dim()))),
+        rows[3],
+    );
+
+    // The cursor marks the focus, so screen readers and magnifiers follow it.
+    let cursor = match app.focus {
+        Pane::List => cursor_list,
+        Pane::Detail => cursor_detail,
+        Pane::Diff => cursor_diff,
+    };
+    if app.help {
+        let at = help(f, f.area(), app, &paint);
+        f.set_cursor_position(at);
+    } else {
+        f.set_cursor_position(cursor);
+    }
+}
+
+fn header(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) {
+    let n = app.findings().len();
+    let lang = app.lang;
+    let count = match (lang, n) {
+        (Lang::En, 1) => "1 finding".to_string(),
+        (Lang::En, n) => format!("{n} findings"),
+        (Lang::Pt, 1) => "1 achado".to_string(),
+        (Lang::Pt, n) => format!("{n} achados"),
+    };
+    let line = Line::from(vec![
+        Span::styled("lockpick", paint.bold()),
+        Span::raw(format!(" · {} · {count}", app.root.display())),
+        Span::styled(format!("   {}", t(lang, "? help", "? ajuda")), paint.dim()),
+    ]);
+    f.render_widget(Paragraph::new(line), area);
+}
+
+/// A panel's frame: heavier border and a `*` when focused, so the focus
+/// shows without color.
+fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
+    let lang = app.lang;
+    let (n, name) = match pane {
+        Pane::List => (1, t(lang, "Findings", "Achados")),
+        Pane::Detail => (2, t(lang, "Detail", "Detalhe")),
+        Pane::Diff => (3, t(lang, "Fix", "Correção")),
+    };
+    let focused = app.focus == pane;
+    let title = if focused {
+        format!(" * {n} {name} ")
+    } else {
+        format!(" {n} {name} ")
+    };
+    let b = Block::default().borders(Borders::ALL).title(title);
+    if focused {
+        b.border_type(BorderType::Thick)
+            .border_style(paint.fg(Color::Cyan))
+            .title_style(paint.bold())
+    } else {
+        b.border_type(BorderType::Plain)
+    }
+}
+
+/// Draws the list; returns where the selected row starts.
+fn findings(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) -> Position {
+    let lang = app.lang;
+    let b = block(app, paint, Pane::List);
+    let inner = b.inner(area);
+    if app.findings().is_empty() {
+        f.render_widget(
+            Paragraph::new(t(lang, "No problems found.", "Nenhum problema encontrado."))
+                .block(b)
+                .wrap(Wrap { trim: false }),
+            area,
+        );
+        return Position::new(inner.x, inner.y);
+    }
+    let items: Vec<ListItem<'_>> = app
+        .findings()
+        .iter()
+        .map(|x| {
+            ListItem::new(Line::from(vec![
+                Span::styled(
+                    format!("{:<8} ", x.severity.label().get(lang)),
+                    paint.severity(x.severity),
+                ),
+                Span::raw(format!("{}:{} ", x.file, x.line)),
+                Span::styled(x.rule_id.clone(), paint.dim()),
+            ]))
+        })
+        .collect();
+    let list = List::new(items)
+        .block(b)
+        .highlight_symbol("> ")
+        .highlight_style(paint.style(Style::default().add_modifier(Modifier::REVERSED)));
+    let mut state = ListState::default().with_selected(Some(app.selected));
+    f.render_stateful_widget(list, area, &mut state);
+    let row = app.selected.saturating_sub(state.offset()) as u16;
+    Position::new(inner.x, inner.y + row.min(inner.height.saturating_sub(1)))
+}
+
+fn text_pane(
+    f: &mut Frame<'_>,
+    area: Rect,
+    app: &App<'_>,
+    paint: &Paint,
+    pane: Pane,
+    lines: Vec<Line<'static>>,
+    scroll: u16,
+) -> Position {
+    let b = block(app, paint, pane);
+    let inner = b.inner(area);
+    f.render_widget(
+        Paragraph::new(lines)
+            .block(b)
+            .wrap(Wrap { trim: false })
+            .scroll((scroll, 0)),
+        area,
+    );
+    Position::new(inner.x, inner.y)
+}
+
+fn heading(text: String, paint: &Paint) -> Line<'static> {
+    Line::from(Span::styled(text, paint.bold()))
+}
+
+fn detail_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
+    let lang = app.lang;
+    let Some(x) = app.selected() else {
+        return vec![Line::from(t(
+            lang,
+            "Nothing to show: the scan found no problems.",
+            "Nada para mostrar: a varredura não achou problemas.",
+        ))];
+    };
+    let rule = builtin_rules().get(&x.rule_id).map(|r| &r.rule);
+    let mut out = Vec::new();
+    let title = rule
+        .map(|r| r.title.get(lang).to_string())
+        .unwrap_or_default();
+    let title = match &x.message {
+        Some(m) if !title.is_empty() => format!("{title}: {}", m.get(lang)),
+        Some(m) => m.get(lang).to_string(),
+        None => title,
+    };
+    out.push(heading(title, paint));
+    out.push(Line::from(vec![
+        Span::styled(
+            x.severity.label().get(lang).to_string(),
+            paint.severity(x.severity).add_modifier(Modifier::BOLD),
+        ),
+        Span::raw(format!(
+            " · {} · {}:{}:{}",
+            x.rule_id, x.file, x.line, x.column
+        )),
+    ]));
+    if x.client_exposed {
+        out.push(Line::from(t(
+            lang,
+            "Ships to every visitor's browser.",
+            "Vai para o navegador de todo visitante.",
+        )));
+    }
+    snippet(&mut out, x, paint);
+    if let Some(e) = &x.evidence {
+        out.push(Line::default());
+        out.push(heading(t(lang, "Proof", "Prova"), paint));
+        out.push(Line::from(e.get(lang).to_string()));
+    }
+    if let Some(r) = rule {
+        out.push(Line::default());
+        out.push(heading(
+            t(
+                lang,
+                "What an attacker can do",
+                "O que um atacante consegue",
+            ),
+            paint,
+        ));
+        out.push(Line::from(r.attack.get(lang).to_string()));
+        out.push(Line::default());
+        out.push(heading(t(lang, "How to fix", "Como corrigir"), paint));
+        out.push(Line::from(r.fix.get(lang).to_string()));
+        out.push(Line::default());
+        out.push(Line::from(if r.autofix.is_some() {
+            t(
+                lang,
+                "f previews an automatic fix, proved by a re-scan before anything is written.",
+                "f mostra uma correção automática, provada por uma revarredura antes de gravar qualquer coisa.",
+            )
+        } else {
+            t(
+                lang,
+                "No automatic fix for this rule: fix it by hand.",
+                "Sem correção automática para esta regra: corrija à mão.",
+            )
+        }));
+    }
+    out
+}
+
+fn snippet(out: &mut Vec<Line<'static>>, x: &Finding, paint: &Paint) {
+    if x.snippet.is_empty() {
+        return;
+    }
+    out.push(Line::default());
+    let width = x
+        .snippet
+        .iter()
+        .map(|s| s.line.to_string().len())
+        .max()
+        .unwrap_or(1);
+    for s in &x.snippet {
+        let mark = if s.highlight { ">" } else { " " };
+        let style = if s.highlight {
+            paint.bold()
+        } else {
+            paint.dim()
+        };
+        out.push(Line::from(vec![
+            Span::styled(format!("{mark} {:>width$} │ ", s.line), paint.dim()),
+            Span::styled(s.text.clone(), style),
+        ]));
+    }
+}
+
+fn diff_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
+    let lang = app.lang;
+    let Some(p) = &app.preview else {
+        let has_fix = app
+            .selected()
+            .and_then(|x| builtin_rules().get(&x.rule_id))
+            .is_some_and(|r| r.rule.autofix.is_some());
+        return vec![Line::from(if app.selected().is_none() {
+            String::new()
+        } else if has_fix {
+            t(
+                lang,
+                "Press f to preview the fix for this finding.",
+                "Aperte f para ver a correção deste achado.",
+            )
+        } else {
+            t(
+                lang,
+                "No automatic fix for this finding.",
+                "Sem correção automática para este achado.",
+            )
+        })];
+    };
+    preview_lines(p, lang, paint)
+}
+
+fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
+    let mut out = vec![heading(
+        format!(
+            "{} {}/{}",
+            t(
+                lang,
+                "Re-scan with this fix closes",
+                "A revarredura com esta correção fecha"
+            ),
+            p.closed,
+            p.targeted
+        ),
+        paint,
+    )];
+    if p.new > 0 {
+        out.push(Line::from(Span::styled(
+            format!(
+                "! {} {}",
+                p.new,
+                t(
+                    lang,
+                    "new finding(s) would appear.",
+                    "achado(s) novo(s) apareceria(m)."
+                )
+            ),
+            paint.fg(Color::Yellow),
+        )));
+    }
+    for n in &p.plan.notes {
+        out.push(Line::from(format!(
+            "{} {}: {}",
+            t(lang, "Still on you:", "Ainda com você:"),
+            n.rule_id,
+            n.text.get(lang)
+        )));
+    }
+    out.push(Line::from(Span::styled(
+        t(lang, "y apply · n cancel", "s aplicar · n cancelar"),
+        paint.bold(),
+    )));
+    for patch in &p.plan.patches {
+        out.push(Line::default());
+        for l in patch.diff().lines() {
+            let style = if l.starts_with("+++") || l.starts_with("---") {
+                paint.bold()
+            } else if l.starts_with('+') {
+                paint.fg(Color::Green)
+            } else if l.starts_with('-') {
+                paint.fg(Color::Red)
+            } else if l.starts_with("@@") {
+                paint.fg(Color::Cyan)
+            } else {
+                Style::default()
+            };
+            out.push(Line::from(Span::styled(l.to_string(), style)));
+        }
+    }
+    out
+}
+
+fn hints(app: &App<'_>) -> String {
+    let lang = app.lang;
+    if app.help {
+        return t(
+            lang,
+            "any key closes the help",
+            "qualquer tecla fecha a ajuda",
+        );
+    }
+    if app.previewing() {
+        return t(
+            lang,
+            "y apply · n cancel · j/k scroll · Tab panel · q quit",
+            "s aplicar · n cancelar · j/k rolar · Tab painel · q sair",
+        );
+    }
+    t(
+        lang,
+        "j/k move · Tab panel · f fix · u undo · r rescan · ? help · q quit",
+        "j/k mover · Tab painel · f corrigir · u desfazer · r revarrer · ? ajuda · q sair",
+    )
+}
+
+const KEYS: &[(&str, &str, &str)] = &[
+    (
+        "j k ↓ ↑",
+        "next / previous (scrolls in Detail and Fix)",
+        "próximo / anterior (rola em Detalhe e Correção)",
+    ),
+    (
+        "n N",
+        "next / previous finding from any panel",
+        "próximo / anterior achado de qualquer painel",
+    ),
+    ("g G", "first / last", "primeiro / último"),
+    ("Ctrl-d Ctrl-u", "page down / up", "página abaixo / acima"),
+    ("Tab h l 1 2 3", "change panel", "trocar de painel"),
+    ("Enter", "open the detail", "abrir o detalhe"),
+    (
+        "f",
+        "preview the fix: diff and re-scan, nothing written",
+        "prévia da correção: diff e revarredura, nada gravado",
+    ),
+    (
+        "y / n",
+        "apply / cancel the previewed fix",
+        "aplicar / cancelar a correção mostrada",
+    ),
+    (
+        "u",
+        "undo the last fix (lockpick undo)",
+        "desfazer a última correção (lockpick undo)",
+    ),
+    ("r", "scan again", "varrer de novo"),
+    ("q Esc Ctrl-C", "quit", "sair"),
+];
+
+/// The help over everything; returns where its first line starts.
+fn help(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) -> Position {
+    let lang = app.lang;
+    let w = area.width.min(76);
+    let h = area.height.min(KEYS.len() as u16 + 4);
+    let r = Rect::new(
+        area.x + (area.width - w) / 2,
+        area.y + (area.height - h) / 2,
+        w,
+        h,
+    );
+    let lines: Vec<Line<'_>> = KEYS
+        .iter()
+        .map(|(k, en, pt)| {
+            Line::from(vec![
+                Span::styled(format!("{k:<14}"), paint.bold()),
+                Span::raw(match lang {
+                    Lang::En => *en,
+                    Lang::Pt => *pt,
+                }),
+            ])
+        })
+        .collect();
+    let b = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Thick)
+        .title(format!(" {} ", t(lang, "Keys", "Teclas")));
+    let inner = b.inner(r);
+    f.render_widget(Clear, r);
+    f.render_widget(Paragraph::new(lines).block(b).wrap(Wrap { trim: false }), r);
+    Position::new(inner.x, inner.y)
+}
