@@ -69,6 +69,10 @@ exceptions = [
   # licensed 0BSD OR CC0-1.0; 0BSD is more permissive than MIT and compatible
   # with AGPL-3.0. Allowed for this crate only, not globally.
   { name = "roman-numerals-rs", allow = ["0BSD"] },
+  # The desktop's folder watch (D19) listens to the system's change
+  # notifications through it. CC0-1.0 is a public domain dedication,
+  # FSF-approved and compatible with AGPL-3.0. This crate only.
+  { name = "notify", allow = ["CC0-1.0"] },
 ]
 
 [licenses.private]

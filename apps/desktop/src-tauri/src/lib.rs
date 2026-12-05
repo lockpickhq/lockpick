@@ -2,7 +2,7 @@
 //! Lockpick desktop: the same engine as the CLI, behind the commands of
 //! ADR 0002. Scans and fixes run on this machine; the only connection the
 //! app can make is the update check, through `net`, when the user turns it
-//! on (D26).
+//! on (D26). The folder watcher (D19, `watch`) is local too.
 
 mod error;
 mod net;
@@ -11,6 +11,7 @@ mod store;
 mod update;
 mod vault;
 mod view;
+mod watch;
 
 use crate::error::{cancelled, AppError};
 use crate::net::{FeatureId, Net, NetFeature};
@@ -19,6 +20,7 @@ use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store,
 use crate::update::{UpdateInfo, UpdateProgress, Updates};
 use crate::vault::{KeyStore, Vault};
 use crate::view::ReportView;
+use crate::watch::{Notice, WatchRegressed, WatchState, WatchUpdate, Watchers};
 use lockpick_engine::fix::{FixProgress, Recovered};
 use lockpick_engine::{builtin_rules, Lang, Progress};
 use serde::Serialize;
@@ -32,11 +34,13 @@ use tauri::{
     WebviewWindow,
 };
 use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_notification::NotificationExt;
 
 type Res<T> = Result<T, AppError>;
 type Db<'a> = State<'a, Arc<Store>>;
 type Granted<'a> = State<'a, Arc<Access>>;
 type Network<'a> = State<'a, Arc<Net>>;
+type Watching<'a> = State<'a, Arc<Watchers>>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -108,11 +112,23 @@ async fn open_example(access: Granted<'_>) -> Res<FolderInfo> {
     blocking(move || ops::open_example(&access)).await
 }
 
+/// The scan the user just ran (or the re-check of a fix or an undo) is the
+/// new reference of the project's watcher, if it is watched (D19).
+fn rebase(watchers: &Watchers, view: &ReportView, verified: &[String]) {
+    let findings: Vec<String> = view
+        .findings
+        .iter()
+        .map(|f| f.fingerprint.clone())
+        .collect();
+    watchers.rebase(&view.project_id, &view.scan_id, &findings, verified);
+}
+
 #[tauri::command]
 async fn scan_project(
     db: Db<'_>,
     access: Granted<'_>,
     scans: State<'_, Scans>,
+    watchers: Watching<'_>,
     path: String,
     on_progress: Channel<Progress>,
 ) -> Res<ReportView> {
@@ -143,6 +159,10 @@ async fn scan_project(
     let mut current = lock(&scans.current);
     if current.as_ref().is_some_and(|c| Arc::ptr_eq(c, &cancel)) {
         *current = None;
+    }
+    drop(current);
+    if let Ok(view) = &out {
+        rebase(&watchers, view, &[]);
     }
     out
 }
@@ -186,9 +206,19 @@ async fn load_scan(db: Db<'_>, project_id: String, scan_id: String) -> Res<Loade
 }
 
 #[tauri::command]
-async fn forget_project(db: Db<'_>, project_id: String) -> Res<ForgetResult> {
-    let store = db.inner().clone();
-    blocking(move || store.forget(&project_id)).await
+async fn forget_project(
+    db: Db<'_>,
+    watchers: Watching<'_>,
+    project_id: String,
+) -> Res<ForgetResult> {
+    let (store, watchers) = (db.inner().clone(), watchers.inner().clone());
+    blocking(move || {
+        let r = store.forget(&project_id)?;
+        watchers.stop(&project_id);
+        store.set_watched(&project_id, false)?;
+        Ok(r)
+    })
+    .await
 }
 
 #[tauri::command]
@@ -212,6 +242,7 @@ async fn fix_apply<R: Runtime>(
     webview: Webview<R>,
     db: Db<'_>,
     access: Granted<'_>,
+    watchers: Watching<'_>,
     path: String,
     rule_id: String,
     token: String,
@@ -219,7 +250,7 @@ async fn fix_apply<R: Runtime>(
 ) -> Res<FixResult> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
     let channel: Option<Channel<FixProgress>> = on_progress.map(|c| c.channel_on(webview));
-    blocking(move || {
+    let res = blocking(move || {
         let root = access.check(&store, &path)?;
         ops::apply(&store, &root, &rule_id, &token, &|p| {
             if let Some(c) = &channel {
@@ -227,13 +258,161 @@ async fn fix_apply<R: Runtime>(
             }
         })
     })
+    .await?;
+    rebase(&watchers, &res.report, &res.verified);
+    Ok(res)
+}
+
+#[tauri::command]
+async fn fix_undo(
+    db: Db<'_>,
+    access: Granted<'_>,
+    watchers: Watching<'_>,
+    backup_id: String,
+) -> Res<ReportView> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    let view = blocking(move || ops::undo(&store, &access, &backup_id)).await?;
+    rebase(&watchers, &view, &[]);
+    Ok(view)
+}
+
+/// Starts watching a chosen folder (D19). The choice is kept: the project
+/// is watched again the next time the app opens.
+#[tauri::command]
+async fn watch_start(
+    db: Db<'_>,
+    access: Granted<'_>,
+    watchers: Watching<'_>,
+    path: String,
+    lang: Option<Lang>,
+) -> Res<WatchState> {
+    let (store, access, watchers) = (
+        db.inner().clone(),
+        access.inner().clone(),
+        watchers.inner().clone(),
+    );
+    blocking(move || {
+        let root = access.check(&store, &path)?;
+        if let Some(l) = lang {
+            watchers.set_lang(l);
+            store.set_watch_lang(l)?;
+        }
+        let state = watchers.start(&root)?;
+        store.set_watched(&state.project_id, true)?;
+        Ok(state)
+    })
+    .await
+}
+
+/// Stops watching. Stopping touches no file, so a folder that is gone (or
+/// no longer chosen) can still be stopped by the path the watcher shows.
+#[tauri::command]
+async fn watch_stop(
+    db: Db<'_>,
+    access: Granted<'_>,
+    watchers: Watching<'_>,
+    path: String,
+) -> Res<()> {
+    let (store, access, watchers) = (
+        db.inner().clone(),
+        access.inner().clone(),
+        watchers.inner().clone(),
+    );
+    blocking(move || {
+        let id = match access.check(&store, &path) {
+            Ok(root) => Some(store::project_id(&root)),
+            Err(_) => watchers.project_at(&path),
+        };
+        if let Some(id) = id {
+            watchers.stop(&id);
+            store.set_watched(&id, false)?;
+        }
+        Ok(())
+    })
     .await
 }
 
 #[tauri::command]
-async fn fix_undo(db: Db<'_>, access: Granted<'_>, backup_id: String) -> Res<ReportView> {
-    let (store, access) = (db.inner().clone(), access.inner().clone());
-    blocking(move || ops::undo(&store, &access, &backup_id)).await
+fn watch_list(watchers: Watching<'_>) -> Vec<WatchState> {
+    watchers.list()
+}
+
+/// System notifications from the watcher, on or off, in the page's language.
+#[tauri::command]
+async fn watch_set_notify(
+    db: Db<'_>,
+    watchers: Watching<'_>,
+    enabled: bool,
+    lang: Option<Lang>,
+) -> Res<()> {
+    let (store, watchers) = (db.inner().clone(), watchers.inner().clone());
+    blocking(move || {
+        store.set_watch_notify(enabled, lang)?;
+        watchers.set_notify(enabled);
+        if let Some(l) = lang {
+            watchers.set_lang(l);
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tauri::command]
+fn watch_get_notify(watchers: Watching<'_>) -> bool {
+    watchers.notify_enabled()
+}
+
+/// The watcher's reports, as page events and system notifications.
+struct AppSink<R: Runtime> {
+    app: AppHandle<R>,
+}
+
+impl<R: Runtime> watch::Sink for AppSink<R> {
+    fn state(&self, state: &WatchState) {
+        let _ = self.app.emit_to("main", "watch-state", state);
+    }
+
+    fn update(&self, update: &WatchUpdate) {
+        let _ = self.app.emit_to("main", "watch-update", update);
+    }
+
+    fn regressed(&self, regressed: &WatchRegressed) {
+        let _ = self.app.emit_to("main", "watch-regressed", regressed);
+    }
+
+    /// Only while the window is in the background: in front, the page
+    /// already shows the alert.
+    fn notify(&self, notice: &Notice) {
+        let in_front = self
+            .app
+            .get_webview_window("main")
+            .is_some_and(|w| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+        if in_front {
+            return;
+        }
+        let (title, body) = notice.text();
+        let _ = self
+            .app
+            .notification()
+            .builder()
+            .title(title)
+            .body(body)
+            .show();
+    }
+}
+
+/// Watches again the projects the user was watching (D19), if their folder
+/// is still a project of the history.
+fn resume_watching(store: &Store, access: &Access, watchers: &Watchers) {
+    let projects = store.projects();
+    for id in store.watched() {
+        let Some(p) = projects.iter().find(|p| p.id == id) else {
+            continue;
+        };
+        if let Ok(root) = access.check(store, &p.path) {
+            let _ = watchers.start(&root);
+        }
+    }
 }
 
 #[tauri::command]
@@ -441,6 +620,9 @@ fn open_args<R: Runtime>(app: &AppHandle<R>, args: &[String], cwd: &Path) {
 pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri::Builder<R> {
     let started = *STARTED.get_or_init(Instant::now);
     base.plugin(tauri_plugin_dialog::init())
+        // Called only from Rust (the watcher's AppSink); the page has no
+        // notification permission.
+        .plugin(tauri_plugin_notification::init())
         // Called only from Rust (update.rs); the page has no updater
         // permission.
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -462,6 +644,9 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             };
             #[cfg(not(debug_assertions))]
             let vault = Vault::system(dir.clone());
+            // The watcher's scan cache (C6): only keyed hashes of clean
+            // files, in the app's own folder.
+            let cache_dir = dir.join("scan-cache");
             let store = Arc::new(Store::with_vault(dir, vault));
             app.manage(store.clone());
             let net = Arc::new(Net::new(store.clone()));
@@ -474,6 +659,22 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                 store.clone(),
                 updates,
             ));
+            let access = Arc::new(Access::default());
+            app.manage(access.clone());
+            let watchers = Arc::new(Watchers::new(
+                store.clone(),
+                Arc::new(AppSink {
+                    app: app.handle().clone(),
+                }),
+                Some(cache_dir),
+            ));
+            app.manage(watchers.clone());
+            {
+                let store = store.clone();
+                tauri::async_runtime::spawn_blocking(move || {
+                    resume_watching(&store, &access, &watchers)
+                });
+            }
             tauri::async_runtime::spawn(async move {
                 loop {
                     let s = store.clone();
@@ -481,7 +682,6 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                     tokio::time::sleep(Duration::from_secs(60 * 60)).await;
                 }
             });
-            app.manage(Arc::new(Access::default()));
             app.manage(Scans::default());
             app.manage(Startup {
                 started,
@@ -525,6 +725,11 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             fix_apply,
             fix_undo,
             tx_recover,
+            watch_start,
+            watch_stop,
+            watch_list,
+            watch_set_notify,
+            watch_get_notify,
             backup_status,
             backup_set_retention,
             privacy_list,

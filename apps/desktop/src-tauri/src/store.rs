@@ -5,9 +5,9 @@
 use crate::vault::{owner_only, KeyStore, Vault, MAGIC};
 use crate::view::ScanKind;
 use anyhow::{bail, Context, Result};
-use lockpick_engine::Report;
+use lockpick_engine::{Lang, Report};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -134,6 +134,19 @@ struct Settings {
     net: BTreeMap<String, bool>,
     #[serde(default)]
     update_channel: UpdateChannel,
+    /// Projects the user is watching (D19), by id: watched again at start.
+    #[serde(default)]
+    watched: BTreeSet<String>,
+    /// System notifications from the watcher (on unless turned off).
+    #[serde(default = "yes")]
+    watch_notify: bool,
+    /// Language of those notifications, the page's.
+    #[serde(default)]
+    watch_lang: Lang,
+}
+
+fn yes() -> bool {
+    true
 }
 
 impl Default for Settings {
@@ -142,6 +155,9 @@ impl Default for Settings {
             backup_days: DEFAULT_RETENTION_DAYS,
             net: BTreeMap::new(),
             update_channel: UpdateChannel::default(),
+            watched: BTreeSet::new(),
+            watch_notify: true,
+            watch_lang: Lang::default(),
         }
     }
 }
@@ -461,6 +477,46 @@ impl Store {
 
     pub fn set_update_channel(&self, channel: UpdateChannel) -> Result<()> {
         self.edit_settings(|s| s.update_channel = channel)
+    }
+
+    /// Projects watched when the app last closed (D19).
+    pub fn watched(&self) -> Vec<String> {
+        self.settings().watched.into_iter().collect()
+    }
+
+    pub fn set_watched(&self, project: &str, on: bool) -> Result<()> {
+        check_id(project)?;
+        self.edit_settings(|s| {
+            if on {
+                s.watched.insert(project.to_string());
+            } else {
+                s.watched.remove(project);
+            }
+        })
+    }
+
+    pub fn watch_notify(&self) -> bool {
+        self.settings().watch_notify
+    }
+
+    pub fn watch_lang(&self) -> Lang {
+        self.settings().watch_lang
+    }
+
+    pub fn set_watch_notify(&self, enabled: bool, lang: Option<Lang>) -> Result<()> {
+        self.edit_settings(|s| {
+            s.watch_notify = enabled;
+            if let Some(l) = lang {
+                s.watch_lang = l;
+            }
+        })
+    }
+
+    pub fn set_watch_lang(&self, lang: Lang) -> Result<()> {
+        if self.watch_lang() == lang {
+            return Ok(());
+        }
+        self.edit_settings(|s| s.watch_lang = lang)
     }
 
     pub fn set_retention(&self, days: u32) -> Result<()> {

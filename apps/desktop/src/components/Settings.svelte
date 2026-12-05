@@ -6,6 +6,7 @@
   import Logo from "./Logo.svelte";
   import { api, asError } from "../lib/api";
   import type { NetFeature, UpdateChannel } from "../lib/types";
+  import { watch, setWatchNotify } from "../lib/watch.svelte";
 
   const langs: { id: Lang; label: string }[] = [
     { id: "pt", label: "Português (Brasil)" },
@@ -113,6 +114,19 @@
     <div class="row">
       <button class="btn ghost" onclick={() => (app.shortcuts = true)}><Icon name="command" />{t("set.showShortcuts")}<kbd>?</kbd></button>
       <button class="btn ghost" onclick={() => (app.palette = true)}><Icon name="search" />{t("cmd.palette")}<kbd>{keyLabel("Mod")}</kbd><kbd>K</kbd></button>
+    </div>
+  </section>
+
+  <section>
+    <h2>{t("set.watch")}</h2>
+    <p class="hint top">{t("set.watchHint")}</p>
+    <div class="feature">
+      <p class="purpose" id="watch-notify-h">{t("set.watchNotify")}</p>
+      {@render seg("watch-notify-h", onOff, watch.notify ? "on" : "off", (v) => setWatchNotify(v === "on"))}
+      <p class="hint">{t("set.watchNotifyHint")}</p>
+      {#if Object.keys(watch.states).length}
+        <p class="hint mono">{t("set.watchCount", { n: Object.keys(watch.states).length })}</p>
+      {/if}
     </div>
   </section>
 

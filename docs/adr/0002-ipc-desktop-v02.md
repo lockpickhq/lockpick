@@ -175,16 +175,30 @@ O `latest.json` e as assinaturas saem do job `minisign` do `release.yml`, com a 
 
 | Comando | Argumentos | Retorno |
 |---|---|---|
-| `watch_start` | `path` | `WatchState` |
+| `watch_start` | `path`, `lang?` | `WatchState` |
 | `watch_stop` | `path` | `void` |
 | `watch_list` | — | `WatchState[]` |
-| `watch_set_notify` | `enabled: boolean` | `void` |
+| `watch_set_notify` | `enabled: boolean`, `lang?` | `void` |
+| `watch_get_notify` | — | `boolean` |
 
 ```ts
-type WatchState = { project_id: string; path: string; since: number; last_scan_id: string | null };
+type WatchState = {
+  project_id: string; path: string; since: number; last_scan_id: string | null;
+  status: "watching" | "scanning" | "error"; checked_at: number | null;
+  alert: AlertItem[];   // achados novos desde a varredura de referência, piores primeiro, até 50
+  alert_total: number;  // contagem exata
+  error: AppError | null;
+};
+type AlertItem = { fingerprint: string; rule_id: string; severity: Severity; title: L; file: string; line: number; regressed: boolean };
 ```
 
-Debounce de 500 ms; ignora `.git`, `node_modules`, `.lockpick`, `target`, `dist`, `build`, `.next`. Cada revarredura que muda o conjunto de fingerprints vira um item do histórico com `kind: "watch"` (`ScanKind` ganha o valor `"watch"`). A comparação usa só fingerprint (ADR 0001 §1.4). Se um achado que um fix tinha verificado volta, o Rust manda uma notificação nativa (desligável) e o evento `watch-regressed`.
+- `watch_start` só aceita pasta já escolhida (`Access::check`); a escolha fica salva e o projeto volta a ser vigiado quando o app abre. `watch_stop` aceita também o `path` que o `WatchState` mostra, para parar uma pasta que sumiu. `forget_project` para a vigilância.
+- O Rust usa as notificações do próprio sistema (`notify`: ReadDirectoryChangesW, FSEvents, inotify), sem polling. Debounce de 500 ms, com teto de 2 s para pasta que nunca sossega (build escrevendo). Com transação de fix em andamento, espera ela terminar.
+- Mudança que não inicia varredura: pastas que o engine pula (`SKIP_DIRS` do `project.rs`, mais `.next/cache`), caminhos que um `.lockpickignore` deixa de fora e os globs de `[paths] ignore` do `lockpick.toml`. Mexer num desses arquivos recarrega as regras e varre de novo.
+- **Alerta:** achados da última revarredura que a varredura de referência (a última que o usuário rodou, ou a reconferência de um fix ou de um desfazer) não tinha, menos as regras de `[rules] disable` e os caminhos escondidos pelo `lockpick.toml`. Desfazer a mudança limpa o alerta; varrer, corrigir ou desfazer pelo app troca a referência.
+- Cada revarredura que muda o conjunto de fingerprints vira um item do histórico com `kind: "watch"` (`ScanKind` ganha o valor `"watch"`). A comparação usa só fingerprint (ADR 0001 §1.4).
+- **Notificação nativa** (desligável em Ajustes, ligada por padrão) só com a janela em segundo plano; leva regra, título, arquivo e linha, nunca trecho de código. O plugin de notificação é chamado só pelo Rust; a capability não tem `notification:*`. Se um achado que um fix tinha verificado volta, vem também o evento `watch-regressed`.
+- Nada aqui usa a rede.
 
 ### 3.8 App e janela
 
@@ -203,6 +217,7 @@ A página só escuta (`core:event:allow-listen`/`allow-unlisten`); não emite.
 |---|---|---|
 | `open-folder` | `FolderInfo` | D24: o app foi aberto de novo com uma pasta (arrastada no ícone ou por argumento). A pasta já está autorizada; a janela já foi focada. A UI abre/varre como num arrastar. |
 | `update-available` | `UpdateInfo` | D23, só com `updates` ligado. |
+| `watch-state` | `WatchState` | D19, a cada passo da vigilância (começou, varrendo, conferido, erro, referência nova). |
 | `watch-update` | `{ project_id, scan_id, new: string[], gone: string[], report: Report }` | D19, a cada revarredura que muda algo. `new`/`gone` são fingerprints. |
 | `watch-regressed` | `{ project_id, scan_id, findings: { fingerprint, rule_id, file, line }[] }` | D19, um achado já verificado como corrigido voltou. |
 | `backup-warning` | `{ key_store: "file" }` | D28, uma vez por sessão se o chaveiro do sistema não estiver disponível. |
