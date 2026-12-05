@@ -32,6 +32,7 @@ lockpick-engine = { path = "../engine", version = "0.1.2" }
 lockpick-mcp = { path = "../mcp", version = "0.1.2" }
 lockpick-report = { path = "../report", version = "0.1.2", default-features = false }
 lockpick-report-schema = { path = "../report-schema", version = "0.1.2" }
+minisign-verify = "0.3"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"

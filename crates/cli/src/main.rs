@@ -15,6 +15,7 @@ mod install;
 mod locale;
 mod render;
 mod term;
+mod update;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -276,6 +277,20 @@ enum Command {
         /// Project folder whose lockpick.toml is checked.
         #[arg(default_value = ".")]
         path: PathBuf,
+    },
+    /// Update lockpick: verified in place for the install script, or the
+    /// package manager's command.
+    ///
+    /// The only command that goes online. A copy from the install script is
+    /// replaced only after the release's SHA256SUMS checks out against the
+    /// signing key built into this binary, and the archive against it.
+    Update {
+        /// Only say whether there is a newer release.
+        #[arg(long)]
+        check: bool,
+        /// Install this version instead of the latest (e.g. 0.2.1).
+        #[arg(long, value_name = "VERSION")]
+        version: Option<String>,
     },
     /// List the rules.
     Rules {
@@ -786,6 +801,78 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             } else {
                 ExitCode::SUCCESS
             })
+        }
+        Command::Update { check, version } => {
+            let exe = std::env::current_exe().context("finding this executable")?;
+            update::clean_aside(&exe);
+            let method = install::method(&exe, install::script_dir(&env).as_deref());
+            let say = |text: String| -> Result<()> {
+                let mut out = anstream::stdout().lock();
+                writeln!(out, "  {}", render::clean(&text))?;
+                Ok(())
+            };
+            if let Err(cmd) = update::plan(method) {
+                say(render::t(
+                    lang,
+                    &format!(
+                        "This lockpick was installed with {}. Update it with:\n    {cmd}",
+                        method.name()
+                    ),
+                    &format!(
+                        "Este lockpick foi instalado com {}. Atualize com:\n    {cmd}",
+                        method.name()
+                    ),
+                ))?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            let fetched = update::fetch(update::PUBLIC_KEY, version.as_deref())
+                .map_err(|e| CliError::update_failed(format!("{e:#}")))?;
+            let Some(release) = fetched else {
+                say(render::t(
+                    lang,
+                    &format!(
+                        "lockpick {} is the latest release.",
+                        lockpick_engine::VERSION
+                    ),
+                    &format!(
+                        "lockpick {} é a versão mais recente.",
+                        lockpick_engine::VERSION
+                    ),
+                ))?;
+                return Ok(ExitCode::SUCCESS);
+            };
+            if check {
+                say(render::t(
+                    lang,
+                    &format!(
+                        "lockpick {} is out (this is {}). Install: lockpick update",
+                        release.version,
+                        lockpick_engine::VERSION
+                    ),
+                    &format!(
+                        "Saiu o lockpick {} (este é {}). Instale: lockpick update",
+                        release.version,
+                        lockpick_engine::VERSION
+                    ),
+                ))?;
+                return Ok(ExitCode::SUCCESS);
+            }
+            update::swap(&release.exe, &exe)
+                .map_err(|e| CliError::update_failed(format!("{e:#}")))?;
+            say(render::t(
+                lang,
+                &format!(
+                    "Updated {} → {} (signature and checksum verified).",
+                    lockpick_engine::VERSION,
+                    release.version
+                ),
+                &format!(
+                    "Atualizado {} → {} (assinatura e checksum conferidos).",
+                    lockpick_engine::VERSION,
+                    release.version
+                ),
+            ))?;
+            Ok(ExitCode::SUCCESS)
         }
         Command::Undo { path } => {
             folder::check(&path)?;

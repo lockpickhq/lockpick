@@ -355,6 +355,23 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick update` did not replace this copy: the download or its
+    /// signature check failed. The installed copy is unchanged.
+    pub fn update_failed(detail: String) -> Self {
+        Self::new(
+            "LP-E017",
+            L::new(
+                "The update was not installed: it could not be downloaded or its signature did not check out. This copy is unchanged.",
+                "A atualização não foi instalada: não deu para baixar ou a assinatura não conferiu. Esta cópia continua igual.",
+            ),
+        )
+        .hint(L::new(
+            "Try again later, or reinstall with the install script from https://getlockpick.com.",
+            "Tente mais tarde, ou reinstale com o script de instalação de https://getlockpick.com.",
+        ))
+        .detail(detail)
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -477,6 +494,7 @@ mod tests {
         ("LP-E014", "bad-document"),
         ("LP-E015", "invalid-config"),
         ("LP-E016", "baseline-unavailable"),
+        ("LP-E017", "update-failed"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -524,6 +542,7 @@ mod tests {
             CliError::bad_document(String::new()),
             CliError::invalid_config(p, 1, 1, String::new(), None),
             CliError::baseline("x", String::new()),
+            CliError::update_failed(String::new()),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();
