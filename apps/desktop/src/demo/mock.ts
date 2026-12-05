@@ -15,11 +15,12 @@
 //   ?empty          the scan finds no project (status "empty")
 //   ?huge           the folder has 48,213 files
 //   ?history=N      N saved scans in the history (default 9)
+//   ?watchalert     turning the folder watch on raises an alert after 1.5 s
 
 import fixture from "./fixture.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
-import type { FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary } from "../lib/types";
+import type { AlertItem, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
@@ -59,6 +60,7 @@ export const knobs = {
   empty: url.has("empty"),
   huge: url.has("huge"),
   history: Number(url.get("history") ?? 9),
+  watchalert: url.has("watchalert"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
@@ -132,6 +134,28 @@ function err(code: string) {
 }
 
 let updates = false;
+
+// Folder watch (D19). ?watchalert=1 raises an alert 1.5 s after the switch is turned on.
+let watched: WatchState | null = null;
+let watchNotify = true;
+let watchEmit: { state: (s: WatchState) => void; update: (u: WatchUpdate) => void } | null = null;
+
+function demoAlert(): AlertItem[] {
+  return base.findings.slice(0, 2).map((x, i) => ({
+    fingerprint: x.fingerprint,
+    rule_id: x.rule_id,
+    severity: x.severity,
+    title: x.title,
+    file: x.file,
+    line: x.line,
+    regressed: i === 1,
+  }));
+}
+
+export function onWatch(handlers: { state: (s: WatchState) => void; update: (u: WatchUpdate) => void }): () => void {
+  watchEmit = handlers;
+  return () => (watchEmit = null);
+}
 
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const r = (v: unknown) => v as T;
@@ -222,6 +246,23 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     case "print_report":
       window.print();
       return r(undefined);
+    case "watch_start": {
+      const s: WatchState = { project_id: base.project_id, path: String(args.path), since: Date.now(), last_scan_id: base.scan_id, status: "watching", checked_at: Date.now(), alert: [], alert_total: 0, error: null };
+      watched = s;
+      watchEmit?.state(s);
+      if (knobs.watchalert) setTimeout(() => watched && watchEmit?.state({ ...watched, alert: demoAlert(), alert_total: demoAlert().length }), 1500);
+      return r(s);
+    }
+    case "watch_stop":
+      watched = null;
+      return r(undefined);
+    case "watch_list":
+      return r(watched ? [watched] : []);
+    case "watch_set_notify":
+      watchNotify = args.enabled === true;
+      return r(undefined);
+    case "watch_get_notify":
+      return r(watchNotify);
     case "forget_project":
       projects = projects.filter((p) => p.id !== args.projectId);
       return r({ scans: 2, backups: 1 });

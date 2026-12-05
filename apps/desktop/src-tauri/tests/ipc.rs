@@ -26,6 +26,11 @@ const COMMANDS: &[&str] = &[
     "fix_apply",
     "fix_undo",
     "tx_recover",
+    "watch_start",
+    "watch_stop",
+    "watch_list",
+    "watch_set_notify",
+    "watch_get_notify",
     "backup_status",
     "backup_set_retention",
     "privacy_list",
@@ -194,6 +199,7 @@ fn never_chosen_folders_are_refused() {
             json!({ "path": path, "ruleId": "LP-STRIPE-001" }),
         ),
         ("tx_recover", json!({ "path": path })),
+        ("watch_start", json!({ "path": path, "lang": "pt" })),
     ] {
         let e = invoke(&h.window, cmd, args).unwrap_err();
         assert_eq!(e["code"], "not-authorized", "{cmd}: {e}");
@@ -228,6 +234,48 @@ fn example_opens_and_is_granted() {
     let parent = Path::new(&path).parent().unwrap().display().to_string();
     let e = invoke(&h.window, "inspect_folder", json!({ "path": parent })).unwrap_err();
     assert_eq!(e["code"], "not-authorized");
+    std::fs::remove_dir_all(&path).unwrap();
+}
+
+/// D19: a chosen folder can be watched, listed and stopped; the choice is
+/// kept for the next start and dropped when the watch stops.
+#[test]
+fn chosen_folders_can_be_watched() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    let info = invoke(&h.window, "open_example", json!({})).unwrap();
+    let path = info["path"].as_str().unwrap().to_string();
+    let s = invoke(
+        &h.window,
+        "watch_start",
+        json!({ "path": path, "lang": "pt" }),
+    )
+    .unwrap();
+    assert_eq!(s["project_id"], info["project_id"]);
+    assert_eq!(s["status"], "watching");
+    let list = invoke(&h.window, "watch_list", json!({})).unwrap();
+    assert!(list
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["project_id"] == info["project_id"]));
+    invoke(
+        &h.window,
+        "watch_set_notify",
+        json!({ "enabled": false, "lang": "en" }),
+    )
+    .unwrap();
+    assert_eq!(
+        invoke(&h.window, "watch_get_notify", json!({})).unwrap(),
+        false
+    );
+    invoke(&h.window, "watch_set_notify", json!({ "enabled": true })).unwrap();
+    invoke(&h.window, "watch_stop", json!({ "path": path })).unwrap();
+    let list = invoke(&h.window, "watch_list", json!({})).unwrap();
+    assert!(!list
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|w| w["project_id"] == info["project_id"]));
     std::fs::remove_dir_all(&path).unwrap();
 }
 
@@ -286,13 +334,15 @@ proptest! {
             ("load_scan", json!({ "projectId": id, "scanId": token })),
             ("list_history", json!({ "projectId": id, "limit": limit, "before": limit })),
             ("forget_project", json!({ "projectId": rule })),
+            ("watch_start", json!({ "path": path, "lang": rule })),
+            ("watch_stop", json!({ "path": path })),
         ];
         for (cmd, args) in calls {
             match invoke(&h.window, cmd, args.clone()) {
                 // Only the harmless answers may succeed: empty lists for
                 // projects that do not exist.
                 Ok(v) => prop_assert!(
-                    ["list_history", "forget_project"].contains(&cmd),
+                    ["list_history", "forget_project", "watch_stop"].contains(&cmd),
                     "{} accepted {}: {}", cmd, args, v
                 ),
                 Err(e) => prop_assert!(

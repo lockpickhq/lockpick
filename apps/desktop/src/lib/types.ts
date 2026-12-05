@@ -68,6 +68,43 @@ export interface Finding {
 /** "watch": a re-scan by the folder watch (D19, docs/adr/0002 3.7). */
 export type ScanKind = "scan" | "fix" | "undo" | "watch";
 
+/** One finding of a watched project's alert (D19): never its code. */
+export interface AlertItem {
+  fingerprint: string;
+  rule_id: string;
+  severity: Sev;
+  title: L;
+  file: string;
+  line: number;
+  /** A fix had closed it and the re-check confirmed it: it came back. */
+  regressed: boolean;
+}
+
+export type WatchStatus = "watching" | "scanning" | "error";
+
+/** A watched project (D19, docs/adr/0002 3.7). */
+export interface WatchState {
+  project_id: string;
+  path: string;
+  since: number;
+  last_scan_id: string | null;
+  status: WatchStatus;
+  checked_at: number | null;
+  /** New findings since the user's last scan (or fix, or undo), worst first, at most 50. */
+  alert: AlertItem[];
+  alert_total: number;
+  error: AppError | null;
+}
+
+/** watch-update: a re-scan changed the findings (fingerprints). */
+export interface WatchUpdate {
+  project_id: string;
+  scan_id: string;
+  new: string[];
+  gone: string[];
+  report: Report;
+}
+
 export interface Report {
   scan_id: string;
   project_id: string;
