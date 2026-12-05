@@ -18,7 +18,8 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# Size (C15): the shipped CLI has a 21 MiB budget (reproducible.yml).
+# Size (C15): the shipped CLI has a 22 MiB budget (reproducible.yml): 21 MiB
+# of code plus the built-in advisory base (data/osv/top.lpdb, up to 1 MB).
 # Optimized for size: the grammars (generated C tables) and the code that
 # runs once per command (argument parsing, lockpick.toml, the terminal and
 # document renderers, the hook). The scan itself (engine, tree-sitter
@@ -30,6 +31,11 @@ opt-level = "s"
 [profile.release.package.tree-sitter-sequel]
 opt-level = "s"
 [profile.release.package.toml]
+opt-level = "s"
+# The advisory base is decoded once per scan.
+[profile.release.package.ruzstd]
+opt-level = "s"
+[profile.release.package.postcard]
 opt-level = "s"
 [profile.release.package.toml_parser]
 opt-level = "s"
