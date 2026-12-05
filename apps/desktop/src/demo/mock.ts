@@ -131,12 +131,33 @@ function err(code: string) {
   return { code, ...(text[code] ?? { en: "Unexpected failure in the engine.", pt: "Falha inesperada no motor." }) };
 }
 
+let updates = false;
+
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const r = (v: unknown) => v as T;
   switch (cmd) {
     case "app_info":
       return r({ version: "0.2.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
+      return r(undefined);
+    case "privacy_list":
+    case "privacy_set":
+      if (cmd === "privacy_set") updates = args.enabled === true;
+      return r([
+        {
+          id: "updates",
+          enabled: updates,
+          asked: true,
+          hosts: ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"],
+          purpose: { en: "Check for a new version of Lockpick once a day and install it when you ask.", pt: "Procurar uma versão nova do Lockpick uma vez por dia e instalar quando você pedir." },
+          channel: "stable",
+          sends: { en: "A plain request for a fixed file (latest.json). Nothing about you or your projects.", pt: "Um pedido simples de um arquivo fixo (latest.json). Nada sobre você ou seus projetos." },
+        },
+      ]);
+    case "update_check":
+      if (!updates) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
+      return r(null);
+    case "update_set_channel":
       return r(undefined);
     case "list_projects":
       return r(projects);

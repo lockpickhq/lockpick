@@ -21,16 +21,23 @@ tauri-build = { version = "2", features = ["isolation"] }
 
 [dependencies]
 anyhow = "1"
+base64 = "0.22"
 chacha20poly1305 = "0.10"
 keyring = "4"
 lockpick-engine = { path = "../../../crates/engine" }
 lockpick-report = { path = "../../../crates/report" }
+minisign-verify = "0.2"
+# Only to name the redirect policy of the updater's client (D26).
+reqwest = { version = "0.13", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tauri = { version = "2", features = ["isolation"] }
 tauri-plugin-dialog = "2"
 tauri-plugin-single-instance = "2"
-tokio = { version = "1", features = ["sync", "macros", "time"] }
+# Pinned to the minor version: `configure_client` (the allow list) is not
+# covered by semver.
+tauri-plugin-updater = "~2.12"
+tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }

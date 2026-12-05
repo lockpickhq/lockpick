@@ -28,6 +28,11 @@ const COMMANDS: &[&str] = &[
     "tx_recover",
     "backup_status",
     "backup_set_retention",
+    "privacy_list",
+    "privacy_set",
+    "update_check",
+    "update_install",
+    "update_set_channel",
     "export_report",
     "print_report",
     "app_info",
@@ -123,6 +128,7 @@ fn listed_commands_reach_rust() {
             "print_report",
             "scan_project",
             "fix_apply",
+            "update_install",
         ]
         .contains(cmd)
         {
@@ -163,6 +169,8 @@ fn commands_outside_the_manifest_are_refused() {
         "plugin:event|emit",
         "plugin:path|resolve_directory",
         "plugin:app|version",
+        "plugin:updater|check",
+        "plugin:updater|download_and_install",
     ] {
         let e = invoke(&h.window, cmd, json!({})).unwrap_err();
         assert!(refused_by_acl(&e), "{cmd} was not refused: {e}");

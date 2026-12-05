@@ -22,6 +22,7 @@ pub enum Code {
     EditedSince,
     PendingTx,
     NoAutofix,
+    NetworkOff,
     Other,
 }
 
@@ -46,6 +47,14 @@ pub fn localized(code: Code, en: impl Into<String>, pt: impl Into<String>) -> an
         code,
     }
     .into()
+}
+
+pub fn network_off() -> anyhow::Error {
+    localized(
+        Code::NetworkOff,
+        "This feature is off in Settings > Privacy, so it does not connect.",
+        "Este recurso está desligado em Configurações > Privacidade, então não conecta.",
+    )
 }
 
 pub fn cancelled() -> anyhow::Error {
