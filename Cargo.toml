@@ -18,7 +18,8 @@ lto = "thin"
 codegen-units = 1
 strip = true
 
-# Size (C15): the shipped CLI has a 21 MiB budget (reproducible.yml).
+# Size (C15): the shipped CLI has a 22 MiB budget (reproducible.yml; 21 MiB
+# before the TUI, C2). The C15 goal of 15 MB or less is still open.
 # Optimized for size: the grammars (generated C tables) and the code that
 # runs once per command (argument parsing, lockpick.toml, the terminal and
 # document renderers, the hook). The scan itself (engine, tree-sitter
