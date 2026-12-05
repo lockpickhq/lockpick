@@ -5,7 +5,7 @@
 use crate::app::{App, Pane, Preview};
 use crate::t;
 use lockpick_engine::{builtin_rules, Finding, Lang, Severity};
-use ratatui::layout::{Constraint, Layout, Position, Rect};
+use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
 use ratatui::text::{Line, Span};
 use ratatui::widgets::{
@@ -53,31 +53,21 @@ impl Paint {
 
 pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
     let paint = Paint { on: app.color };
-    let rows = Layout::vertical([
-        Constraint::Length(1),
-        Constraint::Min(3),
-        // The status wraps to a second line rather than being cut.
-        Constraint::Length(2),
-        Constraint::Length(1),
-    ])
-    .split(f.area());
+    // Plain arithmetic instead of ratatui's Layout: its constraint solver
+    // costs more binary size than these few rectangles are worth (C15).
+    let area = f.area();
+    let rows = stack(area, &[1, 0, 2, 1]);
     header(f, rows[0], app, &paint);
 
     let body = rows[1];
     let (list, detail, diff) = if body.width >= WIDE {
-        let cols = Layout::horizontal([Constraint::Percentage(40), Constraint::Percentage(60)])
-            .split(body);
-        let right = Layout::vertical([Constraint::Percentage(55), Constraint::Percentage(45)])
-            .split(cols[1]);
-        (cols[0], right[0], right[1])
+        let (left, right) = split_h(body, 40);
+        let (top, bottom) = split_v(right, 55);
+        (left, top, bottom)
     } else {
-        let r = Layout::vertical([
-            Constraint::Percentage(35),
-            Constraint::Percentage(35),
-            Constraint::Percentage(30),
-        ])
-        .split(body);
-        (r[0], r[1], r[2])
+        let (top, rest) = split_v(body, 35);
+        let (mid, bottom) = split_v(rest, 54);
+        (top, mid, bottom)
     };
     let cursor_list = findings(f, list, app, &paint);
     let cursor_detail = text_pane(
@@ -130,6 +120,39 @@ pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
     } else {
         f.set_cursor_position(cursor);
     }
+}
+
+/// Rows of fixed heights from the top; the one height 0 takes what is left.
+fn stack(area: Rect, heights: &[u16]) -> Vec<Rect> {
+    let fixed: u16 = heights.iter().sum();
+    let flex = area.height.saturating_sub(fixed);
+    let mut y = area.y;
+    let mut out = Vec::with_capacity(heights.len());
+    for &h in heights {
+        let h = if h == 0 { flex } else { h };
+        let h = h.min(area.bottom().saturating_sub(y));
+        out.push(Rect::new(area.x, y, area.width, h));
+        y += h;
+    }
+    out
+}
+
+/// Left `pct` percent and the rest.
+fn split_h(area: Rect, pct: u16) -> (Rect, Rect) {
+    let w = (u32::from(area.width) * u32::from(pct) / 100) as u16;
+    (
+        Rect::new(area.x, area.y, w, area.height),
+        Rect::new(area.x + w, area.y, area.width - w, area.height),
+    )
+}
+
+/// Top `pct` percent and the rest.
+fn split_v(area: Rect, pct: u16) -> (Rect, Rect) {
+    let h = (u32::from(area.height) * u32::from(pct) / 100) as u16;
+    (
+        Rect::new(area.x, area.y, area.width, h),
+        Rect::new(area.x, area.y + h, area.width, area.height - h),
+    )
 }
 
 fn header(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) {
