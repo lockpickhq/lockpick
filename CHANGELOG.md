@@ -7,6 +7,18 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **Payment webhooks that trust the body** (`LP-PAY-001`): Mercado Pago,
+  Asaas, Efí, PagSeguro / PagBank, Paddle and Lemon Squeezy handlers that
+  act on the event without the provider's signature, shared token, mTLS or
+  a re-fetch of the payment by id.
+
+### Fixed
+
+- `LP-STRIPE-001` no longer reports a route that checks the logged-in user:
+  Stripe has no session, so the event names there are the app's own.
+
 ## [0.2.0] - 2026-12-06
 
 The first feature release since the launch. The CLI gains a new terminal

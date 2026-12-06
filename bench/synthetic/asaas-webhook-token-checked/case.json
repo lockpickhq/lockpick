@@ -1,0 +1,10 @@
+{
+  "id": "asaas-webhook-token-checked",
+  "title": "Asaas webhook that checks its access token",
+  "stack": [
+    "nextjs",
+    "payments"
+  ],
+  "reviewers": [],
+  "labels": []
+}
