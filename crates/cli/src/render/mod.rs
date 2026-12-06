@@ -13,6 +13,7 @@ use std::fmt::Write;
 use std::path::Path;
 
 mod report;
+pub(crate) use report::sev;
 pub use report::{report, ReportView};
 
 pub(crate) const WIDTH: usize = 96;
