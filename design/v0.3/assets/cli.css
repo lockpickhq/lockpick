@@ -1,0 +1,35 @@
+/* CLI prototypes: a terminal window painted with the ANSI palette from tokens-v2.json
+   (--ansi-*: dark terminal in the dark theme, light terminal in the light theme).
+   80 columns, the CLI's grid. The terminal font is the user's; Cascadia Mono stands in. */
+
+body { display: grid; place-items: center; min-height: 100vh; padding: var(--space-6); background: var(--bg-2); }
+.term { width: calc(80ch + 2 * 3ch); font: 14px / 1.45 "Cascadia Mono", "Cascadia Code", Consolas, "Geist Mono Variable", monospace; border: 1px solid var(--line-2); box-shadow: var(--shadow); background: var(--ansi-bg); color: var(--ansi-fg); }
+.term-bar { display: flex; align-items: center; gap: var(--space-2); height: 34px; padding: 0 var(--space-3); border-bottom: 1px solid color-mix(in srgb, var(--ansi-dim) 30%, transparent); font: var(--type-label) / 1 var(--font-mono); color: var(--ansi-dim); }
+.term-bar .dots { margin-left: auto; display: flex; gap: 12px; }
+.term-bar .dots i { width: 9px; height: 1.5px; background: var(--ansi-dim); }
+.term pre { margin: 0; padding: 1.2em 3ch 1.6em; font: inherit; white-space: pre; overflow: hidden; }
+.term .dim { color: var(--ansi-dim); }
+.term .key { color: var(--ansi-key); }
+.term .crit { color: var(--ansi-critical); }
+.term .high { color: var(--ansi-high); }
+.term .med { color: var(--ansi-medium); }
+.term .low { color: var(--ansi-low); }
+.term .info { color: var(--ansi-info); }
+.term .ok { color: var(--ansi-ok); }
+.term b { font-weight: 700; }
+.term .inv-key { background: var(--ansi-key); color: var(--ansi-bg); font-weight: 700; }
+.term .inv-med { background: var(--ansi-medium); color: var(--ansi-bg); font-weight: 700; }
+.term .cursor { background: var(--ansi-fg); color: var(--ansi-bg); }
+.caption { margin-top: var(--space-3); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); font-size: 11px; }
+.stack { display: grid; width: min-content; }
+.term .inv-ok { background: var(--ansi-ok); color: var(--ansi-bg); font-weight: 700; }
+.term .inv-crit { background: var(--ansi-critical); color: var(--ansi-bg); font-weight: 700; }
+/* Bars and the symbol are drawn as boxes here: a real terminal draws █ ░ as solid cells,
+   a browser leaves hairline seams between glyphs. */
+.term .b10 { display: inline-block; position: relative; width: 10ch; height: 0.9em; vertical-align: -0.1em; background: color-mix(in srgb, var(--ansi-dim) 28%, transparent); }
+.term .b10 i { position: absolute; inset: 0 auto 0 0; background: var(--ansi-fg); }
+.term .b10 i.crit { background: var(--ansi-critical); }
+.term .lg { position: relative; display: inline-block; width: 6ch; }
+.term .lg::before { content: ""; position: absolute; left: 0; top: 0.15em; width: 6ch; height: calc(3 * 1.45em - 0.3em); background: var(--ansi-fg);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 0 22 24'%3E%3Cpath fill-rule='evenodd' d='M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z'/%3E%3C/svg%3E") left top / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='1 0 22 24'%3E%3Cpath fill-rule='evenodd' d='M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z'/%3E%3C/svg%3E") left top / contain no-repeat; }

@@ -1,0 +1,293 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick · Landing v0.3</title>
+<meta name="lp-index" content="../index.html">
+<link rel="stylesheet" href="../../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="../assets/base.css">
+<script src="../assets/icons.js"></script>
+<script src="../assets/proto.js"></script>
+<style>
+  body { font-size: 15px; }
+  .wrap { max-width: var(--grid-site-max); margin: 0 auto; padding: 0 var(--grid-margin); }
+  section { border-top: 1px solid var(--line); }
+  .sec { padding: var(--space-9) 0; }
+  .eyebrow { display: flex; gap: var(--space-3); align-items: center; }
+  .eyebrow .ix { color: var(--key); }
+  h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono); letter-spacing: var(--tracking-title); margin-top: var(--space-3); max-width: 22ch; }
+  .lead { color: var(--fg-2); font-size: 17px; line-height: 1.55; max-width: 56ch; margin-top: var(--space-4); }
+
+  /* header */
+  .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+  .top .wrap { display: flex; align-items: center; gap: var(--space-6); height: 60px; }
+  .lockup { display: flex; align-items: center; gap: 10px; font: var(--weight-strong) 15px / 1 var(--font-mono); letter-spacing: -0.01em; }
+  .lockup svg { width: 18px; height: 18px; }
+  .top nav { display: flex; gap: var(--space-5); font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); }
+  .top .right { margin-left: auto; display: flex; align-items: center; gap: var(--space-3); }
+  .top .gh { display: inline-flex; gap: 6px; align-items: center; font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); }
+  .menu { display: none; }
+
+  /* hero: the claim on the left, a real attack path on the right */
+  .hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--space-8); padding-top: var(--space-9); padding-bottom: var(--space-8); align-items: center; }
+  .hero > * { min-width: 0; }
+  .hero h1 { font: var(--weight-medium) var(--type-display-fluid) / 0.98 var(--font-mono); letter-spacing: var(--tracking-display); margin-top: var(--space-4); }
+  .hero h1 em { font-style: normal; color: var(--key); }
+  .ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); align-items: stretch; }
+  .install { display: flex; align-items: center; gap: var(--space-3); height: var(--grid-control-lg); padding: 0 var(--space-3) 0 var(--space-4); border: 1px solid var(--line-2); background: var(--bg-1); font: var(--type-body) / 1 var(--font-mono); }
+  .install .dim { color: var(--fg-3); }
+  .install svg { color: var(--fg-3); }
+  .fine { margin-top: var(--space-4); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); letter-spacing: 0.02em; }
+
+  .route { border: 1px solid var(--line-2); background: var(--bg-1); box-shadow: var(--shadow); }
+  .route header { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .route header .sev { margin-left: auto; }
+  .stops { padding: var(--space-5) var(--space-5) var(--space-4); }
+  .stop { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--space-3); position: relative; padding-bottom: var(--space-5); }
+  .stop::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: 2px; width: 1.5px; background: var(--line-2); }
+  .stop:last-child { padding-bottom: 0; }
+  .stop:last-child::after { display: none; }
+  .stop .pin { width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--fg-3); background: var(--bg-1); position: relative; z-index: 1; }
+  .stop b { display: block; font: var(--weight-medium) 15px / 1.35 var(--font-mono); }
+  .stop small { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
+  .stop code { font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; }
+  .stop.hot::after { background: var(--sev-critical); }
+  .stop.fail .pin { background: var(--sev-critical); border-color: var(--sev-critical); }
+  .stop.fail b, .stop.end b { color: var(--sev-critical); }
+  .stop.end .pin { border-color: var(--sev-critical); }
+  .patch { margin: var(--space-3) 0 0; border: 1px solid var(--line); background: var(--bg); font: 12.5px / 1.7 var(--font-mono); }
+  .patch div { padding: 0 var(--space-3); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+  .patch .a { background: var(--add-bg); color: var(--add); }
+  .route footer { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); font: var(--type-body) / 1 var(--font-mono); }
+  .route footer .grade { width: 26px; height: 26px; font: var(--weight-strong) var(--type-body) / 1 var(--font-mono); }
+  .route footer .faint { margin-left: auto; font-size: var(--type-label); }
+
+  /* the five verbs, set on a rising step: the keyway cut, as a staircase */
+  .verbs { display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; margin-top: var(--space-7); }
+  .verb { border-top: 2px solid var(--fg); padding: var(--space-4) var(--space-4) 0 0; display: grid; gap: var(--space-2); }
+  .verb:nth-child(1) { margin-bottom: 0; }
+  .verb:nth-child(2) { margin-bottom: 16px; }
+  .verb:nth-child(3) { margin-bottom: 32px; }
+  .verb:nth-child(4) { margin-bottom: 48px; }
+  .verb:nth-child(5) { margin-bottom: 64px; border-top-style: dashed; border-top-color: var(--fg-3); }
+  .verb .n { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .verb b { font: var(--weight-medium) var(--type-title) / 1 var(--font-mono); letter-spacing: var(--tracking-title); }
+  .verb p { color: var(--fg-2); font-size: 14px; max-width: 26ch; }
+  .verb .tag { justify-self: start; }
+
+  /* three ways: the real desktop, the terminal, the agent */
+  .shot { margin-top: var(--space-7); border: 1px solid var(--line-2); box-shadow: var(--shadow); overflow: hidden; aspect-ratio: 1280 / 800; position: relative; background: var(--bg); }
+  .shot img { display: block; width: 100%; height: 100%; }
+  .ways { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--space-5); border: 1px solid var(--line); }
+  .ways > div { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
+  .ways > div + div { border-left: 1px solid var(--line); }
+  .ways b { font: var(--weight-medium) 16px / 1.3 var(--font-mono); display: flex; gap: var(--space-2); align-items: center; }
+  .ways p { color: var(--fg-2); font-size: 14px; }
+  .mini { background: var(--t-bg); color: var(--t-fg); font: 12px / 1.6 "Cascadia Mono", Consolas, var(--font-mono); padding: var(--space-3); border: 1px solid var(--t-line); white-space: pre; overflow: hidden; }
+  .mini .d { color: var(--t-dim); } .mini .r { color: var(--t-r); } .mini .g { color: var(--t-g); } .mini .k { color: var(--t-key); } .mini .y { color: var(--t-y); }
+
+  /* numbers we can prove */
+  .proof { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: var(--space-7); border-top: 1px solid var(--line); }
+  .proof div { padding: var(--space-5) var(--space-5) 0 0; display: grid; gap: var(--space-2); }
+  .proof .num { font: var(--weight-medium) var(--type-display) / 1 var(--font-mono); letter-spacing: var(--tracking-display); }
+  .proof p { color: var(--fg-2); font-size: 14px; max-width: 24ch; }
+  .source { margin-top: var(--space-5); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+
+  .vs { margin-top: var(--space-7); border: 1px solid var(--line); }
+  .vs .r { display: grid; grid-template-columns: 1fr 1fr 1.3fr; border-top: 1px solid var(--line); }
+  .vs .r:first-child { border-top: 0; background: var(--bg-1); }
+  .vs .r > * { padding: var(--space-4); }
+  .vs .r > * + * { border-left: 1px solid var(--line); }
+  .vs .r b { font: var(--weight-medium) 14px / 1.4 var(--font-mono); }
+  .vs .r span { color: var(--fg-2); font-size: 14px; }
+  .vs .r .us { color: var(--fg); }
+
+  .plans { display: grid; grid-template-columns: repeat(3, 1fr); margin-top: var(--space-7); border: 1px solid var(--line); }
+  .plan { padding: var(--space-5); display: grid; gap: var(--space-4); align-content: start; }
+  .plan + .plan { border-left: 1px solid var(--line); }
+  .plan.hi { background: var(--bg-1); box-shadow: inset 0 2px 0 var(--key); }
+  .plan h3 { font: var(--weight-medium) 16px / 1 var(--font-mono); }
+  .plan .price { display: flex; align-items: baseline; gap: 6px; }
+  .plan .price .num { font: var(--weight-medium) var(--type-display) / 1 var(--font-mono); letter-spacing: var(--tracking-display); }
+  .plan .alt { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .plan ul { display: grid; gap: var(--space-2); }
+  .plan li { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); font-size: 14px; color: var(--fg-2); }
+  .plan li svg { margin-top: 3px; color: var(--fg-3); }
+  .plan li.soon { color: var(--fg-3); }
+  .plan li.soon .tag { margin-left: 6px; height: 18px; }
+
+  .final { padding: var(--space-9) 0; text-align: left; }
+  .final .row { display: flex; align-items: end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; }
+  footer.site { border-top: 1px solid var(--line); padding: var(--space-6) 0 var(--space-7); font: var(--type-label) / 1.8 var(--font-mono); color: var(--fg-3); }
+  footer.site .wrap { display: flex; justify-content: space-between; gap: var(--space-5); flex-wrap: wrap; }
+
+  @media (max-width: 760px) {
+    body { font-size: 15px; }
+    .wrap { padding: 0 var(--grid-margin-sm); }
+    .top nav, .top .gh, .top .right .btn-key { display: none; }
+    .menu { display: inline-flex; }
+    .hero { grid-template-columns: 1fr; gap: var(--space-6); padding-top: var(--space-7); padding-bottom: var(--space-6); }
+    .route header { flex-wrap: wrap; }
+    .fine { word-break: break-word; }
+    .sec { padding: var(--space-8) 0; }
+    .install { width: 100%; justify-content: space-between; }
+    .ctas .btn-key { width: 100%; justify-content: center; }
+    .verbs { grid-template-columns: 1fr; gap: 0; }
+    .verb { margin: 0 !important; padding: var(--space-4) 0; }
+    .ways, .plans { grid-template-columns: 1fr; }
+    .ways > div + div, .plan + .plan { border-left: 0; border-top: 1px solid var(--line); }
+    .proof { grid-template-columns: 1fr 1fr; }
+    .vs .r { grid-template-columns: 1fr; }
+    .vs .r > * + * { border-left: 0; padding-top: 0; }
+    .vs .r:first-child { display: none; }
+    .stop code { display: none; }
+    .patch div { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="lockup" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z"/></svg>Lockpick</a>
+    <nav>
+      <a href="#how"><span lang="pt-BR">Como funciona</span><span lang="en">How it works</span></a>
+      <a href="#"><span lang="pt-BR">Regras</span><span lang="en">Rules</span></a>
+      <a href="#">Docs</a>
+      <a href="#pricing"><span lang="pt-BR">Preços</span><span lang="en">Pricing</span></a>
+      <a href="#">Changelog</a>
+    </nav>
+    <div class="right">
+      <a class="gh" href="#"><svg data-i="repo"></svg>GitHub</a>
+      <a class="btn btn-key" href="#"><svg data-i="export"></svg><span lang="pt-BR">Baixar grátis</span><span lang="en">Download free</span></a>
+      <button class="btn menu" aria-label="Menu"><svg data-i="menu"></svg></button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <div>
+      <div class="label"><span lang="pt-BR">Scanner de segurança para apps feitos com IA</span><span lang="en">Security scanner for apps built with AI</span></div>
+      <h1><span lang="pt-BR">Ache o caminho <em>antes</em> do invasor.</span><span lang="en">Find the way in <em>before</em> someone else does.</span></h1>
+      <p class="lead"><span lang="pt-BR">O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria e corrige com conferência. De graça, na sua máquina.</span><span lang="en">Lockpick reads your code, your database rules and your keys, shows how someone would get in, and fixes it with a re-check. Free, on your machine.</span></p>
+      <div class="ctas">
+        <a class="btn btn-key btn-lg" href="#"><svg data-i="export"></svg><span lang="pt-BR">Baixar o app grátis</span><span lang="en">Download the free app</span></a>
+        <span class="install"><span><span class="dim">$</span> npm i -g @lockpickhq/cli</span><svg data-i="copy"></svg></span>
+      </div>
+      <p class="fine"><span lang="pt-BR">Windows · macOS · Linux · código aberto (AGPL-3.0) · sem conta e sem rede durante a varredura</span><span lang="en">Windows · macOS · Linux · open source (AGPL-3.0) · no account and no network during a scan</span></p>
+    </div>
+
+    <div class="route" aria-label="Caminho do invasor">
+      <header><svg data-i="path"></svg><span>meu-saas · <span lang="pt-BR">caminho 1 de 3</span><span lang="en">path 1 of 3</span></span><span class="sev sev-critical"><span lang="pt-BR">crítico</span><span lang="en">critical</span></span></header>
+      <div class="stops">
+        <div class="stop"><span class="pin"></span><div><b><span lang="pt-BR">A chave anon está no bundle</span><span lang="en">The anon key is in the bundle</span></b><small><span lang="pt-BR">Pública por design. Qualquer visitante copia.</span><span lang="en">Public by design. Any visitor can copy it.</span></small></div><code>app-3f9c.js</code></div>
+        <div class="stop hot"><span class="pin"></span><div><b>GET /rest/v1/orders</b><small><span lang="pt-BR">Direto na API do Supabase, sem login.</span><span lang="en">Straight to the Supabase API, no sign-in.</span></small></div><code>supabase.co</code></div>
+        <div class="stop fail hot"><span class="pin"></span><div><b><span lang="pt-BR">orders não tem RLS</span><span lang="en">orders has no RLS</span></b><small><span lang="pt-BR">Quebre aqui e o caminho inteiro some:</span><span lang="en">Break it here and the whole path is gone:</span></small>
+          <div class="patch"><div class="a">+ alter table orders enable row level security;</div><div class="a">+ create policy "owner reads" on orders</div><div class="a">+   for select using (auth.uid() = user_id);</div></div></div><code>0007_orders.sql:12</code></div>
+        <div class="stop end"><span class="pin"></span><div><b><span lang="pt-BR">Lê todos os pedidos</span><span lang="en">Reads every order</span></b><small><span lang="pt-BR">Nome, e-mail e endereço dos seus clientes.</span><span lang="en">Your customers' names, emails and addresses.</span></small></div><code>LGPD</code></div>
+      </div>
+      <footer><span class="grade grade-c">C</span><span class="mono">58</span><svg data-i="arrow"></svg><span class="grade grade-b">B</span><span class="mono key">79</span><span class="faint"><span lang="pt-BR">depois de “Corrigir tudo”</span><span lang="en">after “Fix all”</span></span></footer>
+    </div>
+  </div>
+
+  <section id="how" class="sec">
+    <div class="wrap">
+      <div class="label eyebrow"><span class="ix">01</span><span lang="pt-BR">Como funciona</span><span lang="en">How it works</span></div>
+      <h2 class="h"><span lang="pt-BR">Acha, prova, corrige. Depois vigia.</span><span lang="en">Find it, prove it, fix it. Then keep watch.</span></h2>
+      <div class="verbs">
+        <div class="verb"><span class="n">01</span><b><span lang="pt-BR">acha</span><span lang="en">find</span></b><p><span lang="pt-BR">27 regras abertas para Supabase, Firebase, Stripe, chaves e rotas de IA.</span><span lang="en">27 open rules for Supabase, Firebase, Stripe, keys and AI routes.</span></p></div>
+        <div class="verb"><span class="n">02</span><b><span lang="pt-BR">prova</span><span lang="en">prove</span></b><p><span lang="pt-BR">O caminho do invasor, com o arquivo e a linha de cada passo.</span><span lang="en">The attack path, with the file and line of every step.</span></p></div>
+        <div class="verb"><span class="n">03</span><b><span lang="pt-BR">corrige</span><span lang="en">fix</span></b><p><span lang="pt-BR">O patch, a nova varredura e só então a gravação. Ou um pull request.</span><span lang="en">The patch, the re-scan, and only then the write. Or a pull request.</span></p></div>
+        <div class="verb"><span class="n">04</span><b><span lang="pt-BR">vigia</span><span lang="en">watch</span></b><p><span lang="pt-BR">lockpick watch confere a cada arquivo salvo, inclusive o que o seu agente escreve.</span><span lang="en">lockpick watch re-checks on every save, including what your agent writes.</span></p></div>
+        <div class="verb"><span class="n">05</span><b><span lang="pt-BR">certifica</span><span lang="en">certify</span></b><p><span lang="pt-BR">Um selo verificável para mostrar a quem compra de você.</span><span lang="en">A verifiable badge to show the people who buy from you.</span></p><span class="tag"><span lang="pt-BR">em breve · Pro</span><span lang="en">coming · Pro</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="label eyebrow"><span class="ix">02</span><span lang="pt-BR">Três jeitos de usar</span><span lang="en">Three ways to use it</span></div>
+      <h2 class="h"><span lang="pt-BR">O mesmo motor na janela, no terminal e no seu agente.</span><span lang="en">The same engine in a window, a terminal and your agent.</span></h2>
+      <a class="shot" href="../desktop/project.html"><img data-src="../shots/desktop-5-project" alt="Lockpick desktop: painel do projeto"></a>
+      <div class="ways">
+        <div><b><svg data-i="projects"></svg>Desktop</b><p><span lang="pt-BR">Para quem prefere não abrir o terminal. Escolha a pasta ou o repositório do GitHub e corrija com um clique.</span><span lang="en">For people who'd rather not open a terminal. Pick a folder or a GitHub repository and fix in one click.</span></p></div>
+        <div><b><svg data-i="terminal"></svg>CLI</b><p><span lang="pt-BR">Um binário. Rode lockpick na pasta e veja a nota, as 3 coisas e o caminho.</span><span lang="en">One binary. Run lockpick in the folder and see the grade, the 3 things and the path.</span></p>
+<div class="mini"><span class="d">$</span> lockpick scan
+  <span class="y">C 58</span>  <span class="r">■ 3 críticos</span> · 5 altos
+  <span class="k">→</span> lockpick fix --all  <span class="d">prevê</span> <span class="g">B 79</span></div></div>
+        <div><b><svg data-i="command"></svg><span lang="pt-BR">Agente e CI</span><span lang="en">Agent and CI</span></b><p><span lang="pt-BR">Claude Code, Cursor e outros chamam o Lockpick por MCP antes de dizer “pronto”. Na CI, SARIF no code scanning.</span><span lang="en">Claude Code, Cursor and others call Lockpick over MCP before they say “done”. In CI, SARIF into code scanning.</span></p>
+<div class="mini"><span class="d">- uses:</span> lockpickhq/action@v0
+  <span class="d">with:</span>
+    fail-on: <span class="r">critical</span></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec">
+    <div class="wrap">
+      <div class="label eyebrow"><span class="ix">03</span><span lang="pt-BR">Números que dá para conferir</span><span lang="en">Numbers you can check</span></div>
+      <h2 class="h"><span lang="pt-BR">Medido em público, sem inventar.</span><span lang="en">Measured in public, nothing made up.</span></h2>
+      <div class="proof">
+        <div><span class="num">27</span><p><span lang="pt-BR">regras abertas, cada uma com casos de teste</span><span lang="en">open rules, each with test cases</span></p></div>
+        <div><span class="num">100%</span><p><span lang="pt-BR">de recall no benchmark sintético (62 de 62)</span><span lang="en">recall on the synthetic benchmark (62 of 62)</span></p></div>
+        <div><span class="num">94%</span><p><span lang="pt-BR">de precisão: 4 falsos positivos, todos listados</span><span lang="en">precision: 4 false positives, all listed</span></p></div>
+        <div><span class="num">0</span><p><span lang="pt-BR">conexões de rede durante a varredura</span><span lang="en">network connections during a scan</span></p></div>
+      </div>
+      <p class="source"><span lang="pt-BR">Fonte: bench/baseline.json, 46 apps sintéticos públicos no repositório. É um benchmark nosso, feito para apps de IA; o de apps reais sai antes da 0.4.</span><span lang="en">Source: bench/baseline.json, 46 public synthetic apps in the repository. It's our own benchmark, built for AI apps; the one on real apps ships before 0.4.</span></p>
+
+      <div class="vs" role="table">
+        <div class="r" role="row"><span class="label"><span lang="pt-BR">O que você já tem</span><span lang="en">What you already have</span></span><span class="label"><span lang="pt-BR">O que faz</span><span lang="en">What it does</span></span><span class="label"><span lang="pt-BR">Onde o Lockpick soma</span><span lang="en">Where Lockpick adds</span></span></div>
+        <div class="r" role="row"><b>Supabase Security Advisor</b><span><span lang="pt-BR">Olha o banco: RLS e funções. Grátis, no painel.</span><span lang="en">Looks at the database: RLS and functions. Free, in the dashboard.</span></span><span class="us"><span lang="pt-BR">Código, banco, chaves, webhooks e rotas de IA juntos, com o caminho e a correção conferida.</span><span lang="en">Code, database, keys, webhooks and AI routes together, with the path and a checked fix.</span></span></div>
+        <div class="r" role="row"><b><span lang="pt-BR">Scan do construtor (ex.: Lovable)</span><span lang="en">Your builder's scan (e.g. Lovable)</span></b><span><span lang="pt-BR">Funciona dentro daquela plataforma.</span><span lang="en">Works inside that platform.</span></span><span class="us"><span lang="pt-BR">Qualquer repositório: no terminal, no desktop, no agente e na CI.</span><span lang="en">Any repository: in a terminal, on the desktop, in your agent and in CI.</span></span></div>
+        <div class="r" role="row"><b>Snyk · Semgrep · Aikido · GitGuardian</b><span><span lang="pt-BR">Ótimos e gerais, feitos para times de segurança.</span><span lang="en">Excellent and general, built for security teams.</span></span><span class="us"><span lang="pt-BR">Linguagem simples, regras da stack de quem faz com IA, LGPD, preço de indie, aberto e local.</span><span lang="en">Plain language, rules for the stacks AI builders use, LGPD, indie pricing, open and local.</span></span></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="pricing" class="sec">
+    <div class="wrap">
+      <div class="label eyebrow"><span class="ix">04</span><span lang="pt-BR">Preços</span><span lang="en">Pricing</span></div>
+      <h2 class="h"><span lang="pt-BR">O scanner é grátis. A nuvem é opcional.</span><span lang="en">The scanner is free. The cloud is optional.</span></h2>
+      <div class="plans">
+        <div class="plan"><h3>Free</h3><div class="price"><span class="num"><span lang="pt-BR">R$ 0</span><span lang="en">$0</span></span></div><span class="alt"><span lang="pt-BR">para sempre</span><span lang="en">forever</span></span>
+          <ul><li><svg data-i="check"></svg><span lang="pt-BR">CLI, desktop e todas as regras</span><span lang="en">CLI, desktop and every rule</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Corrigir tudo, caminho do invasor</span><span lang="en">Fix all, attack paths</span></li><li><svg data-i="check"></svg><span lang="pt-BR">GitHub no desktop: varrer e abrir PR</span><span lang="en">GitHub on desktop: scan and open PRs</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Assistente de chave vazada</span><span lang="en">Leaked-key assistant</span></li></ul>
+          <a class="btn btn-lg" href="#"><span lang="pt-BR">Baixar</span><span lang="en">Download</span></a></div>
+        <div class="plan hi"><h3>Pro</h3><div class="price"><span class="num"><span lang="pt-BR">R$ 59</span><span lang="en">$19</span></span><span class="faint mono"><span lang="pt-BR">/mês</span><span lang="en">/mo</span></span></div><span class="alt"><span lang="pt-BR">US$ 19 fora do Brasil</span><span lang="en">R$ 59 in Brazil</span></span>
+          <ul><li><svg data-i="check"></svg><span lang="pt-BR">Varredura a cada push, com histórico e alertas</span><span lang="en">A scan on every push, with history and alerts</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Correções em pull request, reatacadas</span><span lang="en">Fixes as pull requests, re-attacked</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Página pública “Verified by Lockpick”</span><span lang="en">Public “Verified by Lockpick” page</span></li><li class="soon"><svg data-i="history"></svg><span><span lang="pt-BR">Teste no site no ar</span><span lang="en">Live-site tests</span><span class="tag"><span lang="pt-BR">em breve</span><span lang="en">coming soon</span></span></span></li></ul>
+          <a class="btn btn-key btn-lg" href="#"><span lang="pt-BR">Entrar na lista</span><span lang="en">Join the waitlist</span></a></div>
+        <div class="plan"><h3><span lang="pt-BR">Time</span><span lang="en">Team</span></h3><div class="price"><span class="num"><span lang="pt-BR">R$ 249</span><span lang="en">$79</span></span><span class="faint mono"><span lang="pt-BR">/mês</span><span lang="en">/mo</span></span></div><span class="alt"><span lang="pt-BR">US$ 79 fora do Brasil</span><span lang="en">R$ 249 in Brazil</span></span>
+          <ul><li><svg data-i="check"></svg><span lang="pt-BR">Tudo do Pro, 20 projetos, 5 pessoas</span><span lang="en">Everything in Pro, 20 projects, 5 people</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Laudo com a sua marca, por cliente</span><span lang="en">Reports with your brand, per client</span></li><li><svg data-i="check"></svg><span lang="pt-BR">Painel e histórico compartilhados</span><span lang="en">Shared dashboard and history</span></li></ul>
+          <a class="btn btn-lg" href="#"><span lang="pt-BR">Entrar na lista</span><span lang="en">Join the waitlist</span></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap final">
+      <div class="row">
+        <h2 class="h" style="margin:0"><span lang="pt-BR">Leva um minuto para saber por onde entrariam.</span><span lang="en">It takes a minute to know the way in.</span></h2>
+        <div class="ctas" style="margin:0"><a class="btn btn-key btn-lg" href="#"><svg data-i="export"></svg><span lang="pt-BR">Baixar grátis</span><span lang="en">Download free</span></a><span class="install"><span><span class="dim">$</span> npm i -g @lockpickhq/cli</span><svg data-i="copy"></svg></span></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <span>Lockpick · <span lang="pt-BR">código aberto, AGPL-3.0</span><span lang="en">open source, AGPL-3.0</span></span>
+    <span><span lang="pt-BR">Privacidade · Segurança · Termos · Contato</span><span lang="en">Privacy · Security · Terms · Contact</span></span>
+  </div>
+</footer>
+
+<script>
+  // The desktop picture is the capture of desktop/project.html in the same language and
+  // theme (scripts/shoot.mjs takes the desktop screens first). It links to the live prototype.
+  (function () {
+    const q = new URLSearchParams(location.search);
+    const img = document.querySelector(".shot img");
+    img.src = `${img.dataset.src}.${q.get("lang") === "en" ? "en" : "pt"}.${q.get("theme") === "light" ? "light" : "dark"}.png`;
+  })();
+</script>
+</body>
+</html>

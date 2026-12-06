@@ -7,16 +7,22 @@
   "type": "module",
   "exports": {
     "./tokens.css": "./dist/tokens.css",
+    "./v2.css": "./dist/v2.css",
+    "./v2": {
+      "types": "./dist/v2.d.ts",
+      "default": "./dist/v2.js"
+    },
+    "./ansi.json": "./dist/ansi.json",
     ".": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"
     }
   },
-  "files": ["dist", "tokens.json"],
+  "files": ["dist", "tokens.json", "tokens-v2.json"],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
-    "test": "node --test test/tokens.test.mjs"
+    "test": "node --test test/tokens.test.mjs test/v2.test.mjs"
   },
   "engines": {
     "node": ">=20"

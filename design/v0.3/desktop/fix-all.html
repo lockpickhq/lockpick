@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick · Corrigir tudo</title>
+<meta name="lp-index" content="../index.html">
+<link rel="stylesheet" href="../../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/desktop.css">
+<script src="../assets/icons.js"></script>
+<script src="../assets/frame.js"></script>
+<script src="../assets/proto.js"></script>
+<style>
+  .main { display: grid; grid-template-rows: auto 1fr auto; overflow: hidden; }
+  .head { display: flex; align-items: flex-end; justify-content: space-between; padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); }
+  .head .meta { margin-top: 6px; font: var(--type-body) / 1.3 var(--font-mono); color: var(--fg-2); }
+  .work { display: grid; grid-template-columns: 264px 1fr 272px; min-height: 0; }
+
+  .files { border-right: 1px solid var(--line); overflow: auto; padding: var(--space-3) 0; }
+  .files .label { padding: var(--space-2) var(--space-4); }
+  .file { display: grid; grid-template-columns: 16px 1fr auto; gap: var(--space-2) var(--space-3); align-items: start; padding: var(--space-2) var(--space-4); cursor: pointer; }
+  .file:hover { background: var(--bg-2); }
+  .file[aria-current] { background: var(--key-bg); box-shadow: inset 2px 0 0 var(--key); }
+  .box { width: 14px; height: 14px; margin-top: 2px; border: 1.5px solid var(--fg-3); display: grid; place-items: center; }
+  .box.on { background: var(--key); border-color: var(--key); color: var(--key-ink); }
+  .box.on::after { content: ""; width: 7px; height: 4px; border: solid currentColor; border-width: 0 0 1.5px 1.5px; transform: translateY(-1px) rotate(-45deg); }
+  .file .n { font: var(--type-body) / 1.35 var(--font-mono); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  .file .n .dir { color: var(--fg-3); }
+  .file small { grid-column: 2 / -1; display: flex; align-items: center; gap: 6px; font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; }
+  .file .ct { font: var(--type-label) / 1.8 var(--font-mono); color: var(--fg-3); }
+  .file.off .n { color: var(--fg-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
+
+  .diffpane { overflow: auto; min-width: 0; padding: var(--space-4) var(--space-5); }
+  .diffpane h2 { display: flex; align-items: center; gap: var(--space-3); font: var(--weight-medium) var(--type-body) / 1 var(--font-mono); margin-bottom: var(--space-2); }
+  .diffpane .why { color: var(--fg-2); margin-bottom: var(--space-4); max-width: 70ch; }
+  .hunk { border: 1px solid var(--line); background: var(--bg-1); margin-bottom: var(--space-3); }
+  .hunk header { display: flex; align-items: center; gap: var(--space-2); padding: 6px 6px 6px var(--space-3); border-bottom: 1px solid var(--line); font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .hunk header .seg { margin-left: auto; display: flex; border: 1px solid var(--line-2); }
+  .hunk header .seg span { padding: 6px 10px; color: var(--fg-2); }
+  .hunk header .seg span[aria-pressed="true"] { background: var(--key-bg); color: var(--key); }
+  .code { font: 12px / 1.65 var(--font-mono); padding: var(--space-2) 0; overflow: hidden; }
+  .code div { display: grid; grid-template-columns: 36px 16px 1fr; padding-right: var(--space-3); white-space: pre-wrap; }
+  .code .ln { color: var(--fg-3); text-align: right; padding-right: 8px; }
+  .code .add { background: var(--add-bg); color: var(--add); }
+  .code .del { background: var(--del-bg); color: var(--del); }
+
+  .sum { border-left: 1px solid var(--line); padding: var(--space-4); overflow: auto; display: grid; gap: var(--space-5); align-content: start; }
+  .before-after { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-2); }
+  .before-after svg { color: var(--fg-3); }
+  .deltas { display: grid; gap: 4px; font: var(--type-body) / 1.5 var(--font-mono); }
+  .deltas div { display: flex; justify-content: space-between; color: var(--fg-2); }
+  .deltas b { font-weight: var(--weight-medium); color: var(--fg); }
+  .deltas .to { color: var(--key); }
+  .yours { display: grid; gap: var(--space-3); }
+  .yours li { border: 1px solid var(--line); padding: var(--space-3); display: grid; gap: 6px; background: var(--bg-1); }
+  .yours li b { font-weight: var(--weight-medium); display: flex; gap: var(--space-2); align-items: center; }
+  .yours li p { color: var(--fg-2); font-size: var(--type-body); }
+  .yours li a { color: var(--key); font: var(--type-label) / 1.4 var(--font-mono); display: inline-flex; gap: 6px; align-items: center; }
+
+  .applybar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--bg-1); }
+  .applybar .note { margin-left: auto; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); text-align: right; }
+</style>
+</head>
+<body data-nav="fix" data-project="on" data-net="github">
+<main class="main">
+  <div class="head">
+    <div>
+      <div class="label"><span lang="pt-BR">Corrigir tudo o que dá</span><span lang="en">Fix everything it can</span></div>
+      <h1 class="title" style="margin-top:6px"><span lang="pt-BR">7 correções em 6 arquivos</span><span lang="en">7 fixes in 6 files</span></h1>
+      <div class="meta"><span lang="pt-BR">Revise arquivo por arquivo. Nada é gravado até você aplicar.</span><span lang="en">Review file by file. Nothing is written until you apply.</span></div>
+    </div>
+    <div style="display:flex;gap:8px"><span class="tag"><span lang="pt-BR">6 aceitas</span><span lang="en">6 accepted</span></span><span class="tag"><span lang="pt-BR">1 recusada</span><span lang="en">1 declined</span></span></div>
+  </div>
+
+  <div class="work">
+    <nav class="files" aria-label="Arquivos">
+      <div class="label"><span lang="pt-BR">Arquivos</span><span lang="en">Files</span></div>
+      <div class="file"><span class="box on"></span><span class="n">0012_lockpick_orders_rls.sql</span><span class="ct">+3</span><small><span class="sev sev-critical dot">c</span>supabase/migrations/ · <span lang="pt-BR">novo</span><span lang="en">new</span></small></div>
+      <div class="file" aria-current="true"><span class="box on"></span><span class="n">route.ts</span><span class="ct">+8 −1</span><small><span class="sev sev-critical dot">c</span>app/api/webhooks/stripe/</small></div>
+      <div class="file"><span class="box on"></span><span class="n">ai.ts</span><span class="ct">+2 −3</span><small><span class="sev sev-high dot">h</span>lib/</small></div>
+      <div class="file"><span class="box on"></span><span class="n">route.ts</span><span class="ct">+14</span><small><span class="sev sev-high dot">h</span>app/api/ai/ · <span lang="pt-BR">novo</span><span lang="en">new</span></small></div>
+      <div class="file"><span class="box on"></span><span class="n">0013_lockpick_profiles.sql</span><span class="ct">+4</span><small><span class="sev sev-high dot">h</span>supabase/migrations/ · <span lang="pt-BR">2 blocos</span><span lang="en">2 hunks</span></small></div>
+      <div class="file off"><span class="box"></span><span class="n">next.config.ts</span><span class="ct">+9</span><small><span class="sev sev-low dot">l</span>./ · <span lang="pt-BR">recusada</span><span lang="en">declined</span></small></div>
+    </nav>
+
+    <section class="diffpane">
+      <h2><svg data-i="file"></svg>app/api/webhooks/stripe/route.ts<span class="tag">LP-STRIPE-001</span></h2>
+      <p class="why"><span lang="pt-BR">Hoje a rota aceita qualquer corpo como se viesse da Stripe. A correção confere a assinatura antes de ler o evento; sem ela, a resposta é 400.</span><span lang="en">Today the route takes any body as if it came from Stripe. The fix checks the signature before reading the event; without it, the answer is 400.</span></p>
+      <div class="hunk">
+        <header><span>@@ 1,9 @@</span><span class="seg"><span aria-pressed="true"><span lang="pt-BR">aceitar</span><span lang="en">accept</span></span><span><span lang="pt-BR">recusar</span><span lang="en">decline</span></span></span></header>
+        <div class="code">
+<div><span class="ln">1</span><span> </span><span>import Stripe from "stripe";</span></div>
+<div class="add"><span class="ln">2</span><span>+</span><span>const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);</span></div>
+<div><span class="ln">3</span><span> </span><span></span></div>
+<div><span class="ln">4</span><span> </span><span>export async function POST(req: Request) {</span></div>
+<div class="del"><span class="ln">5</span><span>−</span><span>  const event = await req.json();</span></div>
+<div class="add"><span class="ln">5</span><span>+</span><span>  const body = await req.text();</span></div>
+<div class="add"><span class="ln">6</span><span>+</span><span>  const sig = req.headers.get("stripe-signature") ?? "";</span></div>
+<div class="add"><span class="ln">7</span><span>+</span><span>  let event: Stripe.Event;</span></div>
+<div class="add"><span class="ln">8</span><span>+</span><span>  try {</span></div>
+<div class="add"><span class="ln">9</span><span>+</span><span>    event = stripe.webhooks.constructEvent(body, sig, process.env.STRIPE_WEBHOOK_SECRET!);</span></div>
+<div class="add"><span class="ln">10</span><span>+</span><span>  } catch {</span></div>
+<div class="add"><span class="ln">11</span><span>+</span><span>    return new Response("invalid signature", { status: 400 });</span></div>
+<div class="add"><span class="ln">12</span><span>+</span><span>  }</span></div>
+<div><span class="ln">13</span><span> </span><span>  if (event.type === "checkout.session.completed") {</span></div>
+        </div>
+      </div>
+      <p class="faint mono" style="font-size:var(--type-label)"><span lang="pt-BR">Conferido antes de mostrar: com este bloco, a nova varredura não acha mais LP-STRIPE-001 e não acha nada novo.</span><span lang="en">Checked before showing: with this hunk, the new scan no longer finds LP-STRIPE-001 and finds nothing new.</span></p>
+    </section>
+
+    <aside class="sum">
+      <div>
+        <div class="label"><span lang="pt-BR">Nota prevista</span><span lang="en">Predicted grade</span></div>
+        <div class="before-after"><span class="grade grade-c md">C</span><span class="mono faint">58</span><svg data-i="arrow"></svg><span class="grade grade-b md">B</span><span class="mono" style="color:var(--key)">79</span></div>
+      </div>
+      <div class="deltas">
+        <div><span lang="pt-BR">Pagamento</span><span lang="en">Payments</span><span><b>35</b> → <span class="to">70</span></span></div>
+        <div><span lang="pt-BR">Dados</span><span lang="en">Data</span><span><b>42</b> → <span class="to">78</span></span></div>
+        <div><span lang="pt-BR">Segredos</span><span lang="en">Secrets</span><span><b>64</b> → <span class="to">91</span></span></div>
+        <div><span>Config</span><span><b>81</b> → <b>81</b></span></div>
+      </div>
+      <div>
+        <div class="label" style="margin-bottom:var(--space-3)"><span lang="pt-BR">Fica com você (2)</span><span lang="en">Still yours (2)</span></div>
+        <ul class="yours">
+          <li><b><svg data-i="key"></svg><span lang="pt-BR">Girar a chave da OpenAI</span><span lang="en">Rotate the OpenAI key</span></b>
+            <p><span lang="pt-BR">Ela já foi publicada. O código novo não basta: a chave antiga ainda está em 3 commits.</span><span lang="en">It was already published. New code is not enough: the old key is still in 3 commits.</span></p>
+            <a href="#"><span lang="pt-BR">assistente de chave vazada</span><span lang="en">leaked-key assistant</span><svg data-i="arrow"></svg></a></li>
+          <li><b><svg data-i="settings"></svg><span lang="pt-BR">Cadastrar STRIPE_WEBHOOK_SECRET</span><span lang="en">Set STRIPE_WEBHOOK_SECRET</span></b>
+            <p><span lang="pt-BR">No painel da Stripe e na hospedagem, antes do deploy.</span><span lang="en">In the Stripe dashboard and your host, before deploying.</span></p></li>
+        </ul>
+      </div>
+    </aside>
+  </div>
+
+  <div class="applybar">
+    <a class="btn btn-key btn-lg" href="project.html"><svg data-i="check"></svg><span lang="pt-BR">Aplicar 6 de 7</span><span lang="en">Apply 6 of 7</span><span class="k">Ctrl ↵</span></a>
+    <button class="btn btn-lg"><svg data-i="pr"></svg><span lang="pt-BR">Aplicar e abrir PR</span><span lang="en">Apply and open a PR</span></button>
+    <button class="btn btn-ghost btn-lg"><span lang="pt-BR">Cancelar</span><span lang="en">Cancel</span></button>
+    <span class="note"><span lang="pt-BR">Tudo ou nada: se algo falhar no meio, nada muda.<br>Cópia em .lockpick/backups · desfazer: lockpick fix --undo</span><span lang="en">All or nothing: if anything fails midway, nothing changes.<br>Copy in .lockpick/backups · undo: lockpick fix --undo</span></span>
+  </div>
+</main>
+</body>
+</html>
