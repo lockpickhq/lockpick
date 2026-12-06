@@ -17,9 +17,15 @@ rust-version = "1.82"
 lto = "thin"
 codegen-units = 1
 strip = true
+# No unwinding (C15): 1.4 MB less. A panic is a bug and ends the process,
+# as it already did in the CLI; `lockpick mcp` now stops on one instead of
+# answering that tool call with an internal error. The TUI still restores
+# the terminal first (ratatui's panic hook). Tests ignore this setting.
+panic = "abort"
 
-# Size (C15): the shipped CLI has a 22 MiB budget (reproducible.yml; 21 MiB
-# before the TUI, C2). The C15 goal of 15 MB or less is still open.
+# Size (C15): the shipped CLI has a 15 MB budget (reproducible.yml). It was
+# 22 MiB; most of that was the SQL grammar's parse table, now compacted
+# (vendor/tree-sitter-sequel, [patch] at the end of this file).
 # Optimized for size: the grammars (generated C tables) and the code that
 # runs once per command (argument parsing, lockpick.toml, the terminal and
 # document renderers, the hook). The scan itself (engine, tree-sitter
@@ -61,3 +67,8 @@ opt-level = "z"
 opt-level = "z"
 [profile.release.package.unicode-truncate]
 opt-level = "z"
+
+# The SQL grammar with its parse tables compacted (C15): the same trees, 8 MB
+# less in the binary. See vendor/tree-sitter-sequel/README.md.
+[patch.crates-io]
+tree-sitter-sequel = { path = "vendor/tree-sitter-sequel" }

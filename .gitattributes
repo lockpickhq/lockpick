@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.png binary
+# Generated (vendor/tree-sitter-sequel/compact.py): collapsed in diffs.
+vendor/tree-sitter-sequel/src/parser.c linguist-generated=true

@@ -21,6 +21,7 @@ on:
       - Cargo.toml
       - Cargo.lock
       - crates/**
+      - vendor/**
   schedule:
     - cron: "17 6 * * 1" # weekly, Monday morning (UTC)
   workflow_dispatch:
@@ -75,14 +76,15 @@ jobs:
           (cd "$RUNNER_TEMP/out" && sha256sum "lockpick-$NAME" | tee "lockpick-$NAME.sha256")
       # The shipped CLI is built without the PDF engine (see build-cli.sh),
       # which alone would take it to about 52 MiB.
-      # 22 MiB since the interactive TUI (C2, crates/tui: ratatui + crossterm,
-      # about 270 KiB). The C15 goal (15 MB or less) is still open.
-      - name: Size (budget 22 MiB)
+      # 15 MB (C15; it was 22 MiB): the SQL grammar's parse tables are
+      # compacted (vendor/tree-sitter-sequel) and the release profile has
+      # panic = "abort".
+      - name: Size (budget 15 MB)
         run: |
           size="$(wc -c < "target/$TARGET/release/lockpick")"
           echo "lockpick: $((size / 1024)) KiB" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$size" -gt $((22 * 1024 * 1024)) ]; then
-            echo "::error::the CLI is $size bytes, over the 22 MiB budget"
+          if [ "$size" -gt 15000000 ]; then
+            echo "::error::the CLI is $size bytes, over the 15 MB budget"
             exit 1
           fi
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

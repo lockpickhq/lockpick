@@ -1,0 +1,21 @@
+# tree-sitter-sequel 0.3.13 (MIT, Derek Stride) with compacted parse tables
+# (C15): see README.md. The root Cargo.toml swaps it in with [patch].
+[package]
+name = "tree-sitter-sequel"
+description = "Tree-sitter Grammar for SQL (parse tables compacted for Lockpick)"
+version = "0.3.13"
+authors = ["derek stride"]
+license = "MIT"
+repository = "https://github.com/derekstride/tree-sitter-sql.git"
+edition = "2021"
+publish = false
+build = "build.rs"
+
+[lib]
+path = "lib.rs"
+
+[dependencies]
+tree-sitter-language = "0.1"
+
+[build-dependencies]
+cc = "1.2.1"
