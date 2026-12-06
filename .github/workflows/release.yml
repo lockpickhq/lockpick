@@ -135,17 +135,23 @@ jobs:
           else
             sh packaging/build-cli.sh "$TARGET"
           fi
-      # The same 15 MB budget as reproducible.yml, on every target (F6: the
-      # release profile unwinds on panic, which costs size).
-      - name: Size (budget 15 MB)
+      # The size budget, on every target. 15 MB as in reproducible.yml;
+      # 15.5 MB for x86_64 macOS and Windows, whose code is the largest: the
+      # release profile unwinds on panic so `lockpick mcp` survives a bug in
+      # one tool call (F6), and that costs 0.1 to 1.6 MB per target.
+      - name: Size budget
         shell: bash
         run: |
           bin="target/$TARGET/release/lockpick"
           [[ "$TARGET" == *windows* ]] && bin="$bin.exe"
-          size="$(wc -c < "$bin")"
-          echo "lockpick ($TARGET): $size bytes" | tee -a "$GITHUB_STEP_SUMMARY"
-          if [ "$size" -gt 15000000 ]; then
-            echo "::error::the CLI for $TARGET is $size bytes, over the 15 MB budget"
+          case "$TARGET" in
+            x86_64-apple-darwin|x86_64-pc-windows-msvc) budget=15500000 ;;
+            *) budget=15000000 ;;
+          esac
+          size="$(wc -c < "$bin" | tr -d ' ')"
+          echo "lockpick ($TARGET): $size bytes, budget $budget" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt "$budget" ]; then
+            echo "::error::the CLI for $TARGET is $size bytes, over its budget of $budget"
             exit 1
           fi
       - name: Smoke test

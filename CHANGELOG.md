@@ -13,8 +13,11 @@ change rule ids, output formats or flags; every such change is listed here.
   answers that call with the JSON-RPC internal error (-32603, `LP-E099`,
   without the panic's text, which can quote project data) and the next call
   works; before, it ended the server and the agent's session. The release
-  build unwinds on panic again; every target stays under the 15 MB budget,
-  now checked on all six in the release workflow.
+  build unwinds on panic again, which costs size: fat LTO and size-optimized
+  per-call crates win part of it back. The release workflow now checks the
+  size of all six targets (it checked only Linux): 15 MB, and 15.5 MB for
+  x86_64 macOS and Windows (15.2 MB and 15.1 MB now; x86_64 macOS was
+  already 15.3 MB in 0.2.0).
 
 ## [0.2.0] - 2026-12-06
 

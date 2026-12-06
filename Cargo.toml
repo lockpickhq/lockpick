@@ -21,8 +21,9 @@ strip = true
 # long-lived server, and a panic in one tool call must come back as that
 # call's internal error (LP-E099) instead of killing the agent's session.
 # In the CLI a panic is still a bug that ends the process; the TUI restores
-# the terminal first (ratatui's panic hook). The release workflow checks
-# every target against the 15 MB budget.
+# the terminal first (ratatui's panic hook). Fat LTO and size over speed
+# for the per-call crates below win part of it back; the release workflow
+# checks every target (15 MB; 15.5 MB for x86_64 macOS and Windows).
 panic = "unwind"
 
 # Size (C15): the shipped CLI has a 15 MB budget (reproducible.yml): code
