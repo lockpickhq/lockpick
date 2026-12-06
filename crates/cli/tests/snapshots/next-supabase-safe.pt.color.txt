@@ -1,5 +1,5 @@
 
-  [1m▚ lockpick[0m [2m0.1.2 · varredura local · nada sai desta máquina[0m
+  [1m▚ lockpick[0m [2m0.2.0 · varredura local · nada sai desta máquina[0m
   [2mConferi   [0m[2m15 arquivos · 1 arquivo SQL (2 tabelas) · 7 pacotes · 27 regras · 0 ms[0m
 
   [1m[7m[32m A+ [0m  [1m100/100 · nenhuma brecha encontrada pelas 27 regras[0m
