@@ -39,6 +39,13 @@ change rule ids, output formats or flags; every such change is listed here.
   cursor follows the selection for screen readers. `Ctrl-C` leaves the
   terminal as it was. Outside a terminal it stops with `LP-E018`.
 
+### Changed
+
+- The CLI binary is 13 MB instead of 22 MB (x86_64 Windows): the SQL
+  grammar's parse tables are stored compacted (same parses) and a panic
+  ends the process without unwinding. A panic in `lockpick mcp` now stops
+  the server instead of answering that call with an internal error.
+
 ## [0.1.2] - 2026-11-29
 
 Security fix release. An internal audit of v0.1.1 found two high-severity
