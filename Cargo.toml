@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/engine", "crates/cli", "crates/report-schema", "crates/report", "crates/mcp", "crates/tui"]
+members = ["crates/engine", "crates/cli", "crates/report-schema", "crates/report", "crates/mcp", "crates/tui", "crates/osvdb-build"]
 # The desktop app is its own workspace (it needs system webview libraries).
 exclude = ["apps/desktop/src-tauri"]
 default-members = ["crates/cli"]
@@ -23,7 +23,8 @@ strip = true
 # the terminal first (ratatui's panic hook). Tests ignore this setting.
 panic = "abort"
 
-# Size (C15): the shipped CLI has a 15 MB budget (reproducible.yml). It was
+# Size (C15): the shipped CLI has a 15 MB budget (reproducible.yml): code
+# plus the built-in advisory base (data/osv/top.lpdb, up to 1 MB). It was
 # 22 MiB; most of that was the SQL grammar's parse table, now compacted
 # (vendor/tree-sitter-sequel, [patch] at the end of this file).
 # Optimized for size: the grammars (generated C tables) and the code that
@@ -37,6 +38,11 @@ opt-level = "s"
 [profile.release.package.tree-sitter-sequel]
 opt-level = "s"
 [profile.release.package.toml]
+opt-level = "s"
+# The advisory base is decoded once per scan.
+[profile.release.package.ruzstd]
+opt-level = "s"
+[profile.release.package.postcard]
 opt-level = "s"
 [profile.release.package.toml_parser]
 opt-level = "s"

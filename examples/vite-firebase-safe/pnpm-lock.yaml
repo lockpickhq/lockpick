@@ -8,8 +8,8 @@ importers:
         specifier: ^12.6.0
         version: 12.6.0
       vite:
-        specifier: ^6.4.1
-        version: 6.4.1
+        specifier: ^6.4.6
+        version: 6.4.6
 
 packages:
 
@@ -19,5 +19,5 @@ packages:
   react@19.2.3:
     resolution: {integrity: sha512-demo}
 
-  vite@6.4.1:
+  vite@6.4.6:
     resolution: {integrity: sha512-demo}

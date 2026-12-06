@@ -7,12 +7,12 @@
     "build": "next build"
   },
   "dependencies": {
-    "next": "16.0.10",
+    "next": "16.5.0",
     "react": "19.2.3",
     "react-dom": "19.2.3",
     "@supabase/ssr": "0.7.0",
     "@supabase/supabase-js": "2.86.0",
     "stripe": "19.3.0",
-    "zod": "3.25.76"
+    "zod": "4.6.7"
   }
 }

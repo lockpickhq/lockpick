@@ -76,9 +76,10 @@ jobs:
           (cd "$RUNNER_TEMP/out" && sha256sum "lockpick-$NAME" | tee "lockpick-$NAME.sha256")
       # The shipped CLI is built without the PDF engine (see build-cli.sh),
       # which alone would take it to about 52 MiB.
-      # 15 MB (C15; it was 22 MiB): the SQL grammar's parse tables are
-      # compacted (vendor/tree-sitter-sequel) and the release profile has
-      # panic = "abort".
+      # 15 MB (C15; it was 22 MiB): code plus the built-in advisory base
+      # (crates/engine/data/osv/top.lpdb, up to 1 MB). The SQL grammar's parse
+      # tables are compacted (vendor/tree-sitter-sequel) and the release
+      # profile has panic = "abort".
       - name: Size (budget 15 MB)
         run: |
           size="$(wc -c < "target/$TARGET/release/lockpick")"

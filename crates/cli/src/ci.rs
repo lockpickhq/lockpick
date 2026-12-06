@@ -92,6 +92,7 @@ pub fn run(
     let opts = ScanOptions {
         only_rules: cfg.rules_to_run(&[], rules),
         osv_paths: o.osv_db.clone(),
+        advisory_db: crate::db::for_scan(env, lang),
         ..ScanOptions::new()
     };
     let mut full = scan_with_config(&o.path, &opts, cfg)?;

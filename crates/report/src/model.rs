@@ -495,6 +495,20 @@ impl View {
                 });
             }
         }
+        if let Some(a) = &report.advisories {
+            let date = crate::i18n::Date::parse_iso(&a.date)
+                .map(|d| lang.date(d))
+                .unwrap_or_else(|| a.date.clone());
+            let kind = match a.source {
+                lockpick_report_schema::AdvisorySource::Downloaded => w.base_downloaded,
+                _ => w.base_bundled,
+            };
+            technical.push(Row {
+                label: w.advisory_base,
+                value: format!("{date} ({kind})"),
+                mono: false,
+            });
+        }
         technical.push(Row {
             label: w.duration,
             value: lang.duration(st.duration_ms),
