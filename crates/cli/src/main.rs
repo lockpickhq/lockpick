@@ -17,6 +17,7 @@ mod locale;
 mod render;
 mod term;
 mod update;
+mod watch;
 
 use anyhow::{Context, Result};
 use clap::{Parser, Subcommand, ValueEnum};
@@ -148,9 +149,36 @@ enum Command {
         /// A folder with nothing to scan is not an error (exit 0 instead of 2).
         #[arg(long)]
         allow_empty: bool,
+        /// Keep watching: scan again on every save and print only what changed
+        /// (same as `lockpick watch`). Ctrl-C stops.
+        #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty", "interactive"])]
+        watch: bool,
         /// Browse the findings and fix them interactively (same as `lockpick ui`).
         #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output"])]
         interactive: bool,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+    /// Scan, then scan again on every save and print only what changed.
+    ///
+    /// Respects .lockpickignore and lockpick.toml (editing them reloads
+    /// them). Read only: nothing is written to the project. Ctrl-C stops.
+    Watch {
+        /// Folder to watch.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Hide problems below this severity.
+        #[arg(long, value_name = "SEVERITY")]
+        min_severity: Option<Severity>,
+        /// Only run these rules (repeatable).
+        #[arg(long = "rule", value_name = "ID")]
+        rules: Vec<String>,
+        /// Extra OSV advisories (folder of OSV JSON files).
+        #[arg(long, value_name = "DIR")]
+        osv_db: Vec<PathBuf>,
+        /// Show what an attacker could do with each new problem.
+        #[arg(short, long)]
+        verbose: bool,
         #[command(flatten)]
         config: ConfigArgs,
     },
@@ -642,6 +670,12 @@ fn fix_one_by_one(
     write_fix(path, before, &chosen, opts, lang)
 }
 
+/// `lockpick watch` and `lockpick scan --watch`.
+fn watch_folder(s: watch::Settings, rules: &RuleSet, lang: &mut Lang) -> Result<ExitCode> {
+    watch::run(&s, rules, lang)?;
+    Ok(ExitCode::SUCCESS)
+}
+
 /// `lockpick ui` / `scan -i`: the interactive view, then one sober line.
 /// Exit 1 when a finding at or above `fail_on` is left, like `scan`.
 fn ui(
@@ -729,11 +763,28 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             osv_db,
             verbose,
             allow_empty,
+            watch,
             interactive,
             config,
         } => {
             check_rules(rules, &only)?;
             folder::check(&path)?;
+            if watch {
+                return watch_folder(
+                    watch::Settings {
+                        path,
+                        only,
+                        osv_db,
+                        min: min_severity,
+                        verbose,
+                        config_file: config.config,
+                        no_config: config.no_config,
+                        lang_flag: flag,
+                    },
+                    rules,
+                    lang_out,
+                );
+            }
             let cfg = config.load(&path, rules)?;
             let lang = choose_lang(flag, &cfg);
             *lang_out = lang;
@@ -827,6 +878,31 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 ExitCode::SUCCESS
             })
         }
+        Command::Watch {
+            path,
+            min_severity,
+            rules: only,
+            osv_db,
+            verbose,
+            config,
+        } => {
+            check_rules(rules, &only)?;
+            folder::check(&path)?;
+            watch_folder(
+                watch::Settings {
+                    path,
+                    only,
+                    osv_db,
+                    min: min_severity,
+                    verbose,
+                    config_file: config.config,
+                    no_config: config.no_config,
+                    lang_flag: flag,
+                },
+                rules,
+                lang_out,
+            )
+        }
         Command::Ui {
             path,
             fail_on,
@@ -847,6 +923,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 osv_db,
                 verbose: false,
                 allow_empty: false,
+                watch: false,
                 interactive: true,
                 config,
             },

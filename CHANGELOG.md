@@ -24,6 +24,12 @@ change rule ids, output formats or flags; every such change is listed here.
   week old.
 - **PyPI dependencies.** `poetry.lock`, `uv.lock`, `pdm.lock`,
   `Pipfile.lock` and `requirements*.txt` are checked against the base too.
+- **`lockpick watch`** (also `lockpick scan --watch`): scans once, then again
+  whenever a file is saved, and prints only the findings that appeared or were
+  fixed. Changes settle for 150 ms before a scan, which uses the scan cache.
+  `.lockpickignore`, `[paths] ignore` and the folders Lockpick never scans do
+  not trigger a scan, and editing `lockpick.toml` or `.lockpickignore`
+  reloads them. Read only.
 - `lockpick ui [PATH]` (also `lockpick scan -i`): the findings in the
   terminal, in three panels (list, detail, fix diff), keyboard only with vim
   and lazygit style keys. `f` previews a fix and proves it with a re-scan,
