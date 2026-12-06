@@ -47,6 +47,10 @@ pub struct Report {
     pub status: Status,
     pub project: Project,
     pub stats: Stats,
+    /// The OSV advisory base packages were checked against, when the
+    /// dependency check ran.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub advisories: Option<Advisories>,
     /// Files the scan could not look at, and why.
     #[serde(default)]
     pub skipped: Vec<Skipped>,
@@ -111,6 +115,28 @@ pub struct Stats {
     pub secret_rules: u64,
     #[serde(default)]
     pub code_rules: u64,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Advisories {
+    /// The day the base was built, `YYYY-MM-DD` (UTC).
+    pub date: String,
+    /// Advisories in it.
+    pub count: u64,
+    pub source: AdvisorySource,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum AdvisorySource {
+    /// Built into lockpick: the most used packages.
+    Bundled,
+    /// The full base, installed with `lockpick db update` (signature verified).
+    Downloaded,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

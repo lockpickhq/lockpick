@@ -1,0 +1,18 @@
+[package]
+name = "lockpick-osvdb-build"
+description = "Builds Lockpick's compact OSV advisory base (M-O1); run by the osv-db workflow"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+publish = false
+
+[dependencies]
+anyhow = "1"
+lockpick-engine = { path = "../engine" }
+# The reference zstd at level 19: the client only ever decompresses (ruzstd).
+zstd = { version = "0.13", default-features = false }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"

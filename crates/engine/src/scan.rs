@@ -28,6 +28,10 @@ pub struct ScanOptions {
     pub only_rules: Vec<String>,
     /// Extra OSV advisory files or folders (offline).
     pub osv_paths: Vec<PathBuf>,
+    /// The full advisory base `lockpick db update` installed, verified by
+    /// the caller ([`crate::osvdb::load_installed`]). `None`: only the base
+    /// built into the binary (and `osv_paths`).
+    pub advisory_db: Option<Arc<crate::osvdb::AdvisoryDb>>,
 }
 
 impl ScanOptions {
@@ -149,6 +153,7 @@ pub fn scan_with_control(
     let ctx = builtin::Ctx {
         project: &project,
         osv_paths: &opts.osv_paths,
+        advisory_db: opts.advisory_db.as_deref(),
     };
 
     let cache = control
@@ -226,6 +231,14 @@ pub fn scan_with_control(
             )
         })
         .collect();
+    let advisory_db = active
+        .iter()
+        .any(|r| {
+            r.detectors.iter().any(
+                |d| matches!(d, CompiledDetector::Builtin { name } if name == "osv-dependencies"),
+            )
+        })
+        .then(|| crate::osvdb::info(opts.advisory_db.as_deref()));
     Ok(Report {
         root: root.display().to_string(),
         findings,
@@ -236,6 +249,7 @@ pub fn scan_with_control(
         project: Some(project.info.clone()),
         skipped: project.skipped.clone(),
         rule_categories,
+        advisory_db,
     })
 }
 

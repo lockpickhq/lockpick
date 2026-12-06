@@ -75,8 +75,10 @@ jobs:
           (cd "$RUNNER_TEMP/out" && sha256sum "lockpick-$NAME" | tee "lockpick-$NAME.sha256")
       # The shipped CLI is built without the PDF engine (see build-cli.sh),
       # which alone would take it to about 52 MiB.
-      # 22 MiB since the interactive TUI (C2, crates/tui: ratatui + crossterm,
-      # about 270 KiB). The C15 goal (15 MB or less) is still open.
+      # 22 MiB: code (the interactive TUI, C2, crates/tui: ratatui + crossterm,
+      # about 270 KiB) plus the built-in advisory base
+      # (crates/engine/data/osv/top.lpdb, up to 1 MB). The C15 goal (15 MB or
+      # less) is still open.
       - name: Size (budget 22 MiB)
         run: |
           size="$(wc -c < "target/$TARGET/release/lockpick")"

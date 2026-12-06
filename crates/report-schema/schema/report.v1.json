@@ -1,5 +1,48 @@
 {
   "$defs": {
+    "Advisories": {
+      "properties": {
+        "count": {
+          "description": "Advisories in it.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "date": {
+          "description": "The day the base was built, `YYYY-MM-DD` (UTC).",
+          "type": "string"
+        },
+        "source": {
+          "$ref": "#/$defs/AdvisorySource"
+        }
+      },
+      "required": [
+        "date",
+        "count",
+        "source"
+      ],
+      "type": "object"
+    },
+    "AdvisorySource": {
+      "oneOf": [
+        {
+          "enum": [
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "bundled",
+          "description": "Built into lockpick: the most used packages.",
+          "type": "string"
+        },
+        {
+          "const": "downloaded",
+          "description": "The full base, installed with `lockpick db update` (signature verified).",
+          "type": "string"
+        }
+      ]
+    },
     "BySeverity": {
       "properties": {
         "critical": {
@@ -510,6 +553,17 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "description": "A Lockpick scan report. Inside v1 every change is additive: readers ignore fields they do not know and read unknown enum values as \"other\".",
   "properties": {
+    "advisories": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Advisories"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "The OSV advisory base packages were checked against, when the\ndependency check ran."
+    },
     "findings": {
       "default": [],
       "description": "Ordered by severity (worst first), rule, file, line, column.",

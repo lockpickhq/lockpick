@@ -18,8 +18,8 @@
 //! next time.
 //!
 //! Downloads go through the system `curl`: HTTPS only (redirects too), TLS
-//! 1.2 or newer, size and time limits. This is the only command that checks
-//! for updates; nothing else talks to the network.
+//! 1.2 or newer, size and time limits. This and `lockpick db update` (which
+//! uses the same download) are the only commands that talk to the network.
 
 use crate::install::Method;
 use anyhow::{bail, Context, Result};
@@ -112,7 +112,7 @@ pub fn sha256_hex(bytes: &[u8]) -> String {
 }
 
 /// Downloads `url` into `dest` with the system curl.
-fn download(url: &str, dest: &Path, max_bytes: u64) -> Result<()> {
+pub(crate) fn download(url: &str, dest: &Path, max_bytes: u64) -> Result<()> {
     let o = std::process::Command::new("curl")
         .args([
             "--silent",

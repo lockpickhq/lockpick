@@ -3,6 +3,7 @@
 
 mod ci;
 mod config;
+mod db;
 mod doctor;
 mod document;
 mod errors;
@@ -335,7 +336,7 @@ enum Command {
     /// Update lockpick: verified in place for the install script, or the
     /// package manager's command.
     ///
-    /// The only command that goes online. A copy from the install script is
+    /// With `lockpick db update`, the only command that goes online. A copy from the install script is
     /// replaced only after the release's SHA256SUMS checks out against the
     /// signing key built into this binary, and the archive against it.
     Update {
@@ -345,6 +346,15 @@ enum Command {
         /// Install this version instead of the latest (e.g. 0.2.1).
         #[arg(long, value_name = "VERSION")]
         version: Option<String>,
+    },
+    /// The OSV advisory base dependencies are checked against.
+    ///
+    /// A base of the most used packages is built in; `lockpick db update`
+    /// installs the full one (npm and PyPI, published daily), only after its
+    /// signature checks out against the key built into this binary.
+    Db {
+        #[command(subcommand)]
+        action: DbAction,
     },
     /// List the rules.
     Rules {
@@ -359,6 +369,22 @@ enum Command {
     },
 }
 
+#[derive(Subcommand)]
+enum DbAction {
+    /// Download the latest full base, verify its signature and install it.
+    Update {
+        /// Install this base file instead of downloading (its signature is
+        /// FILE.minisig unless --sig says otherwise).
+        #[arg(long, value_name = "FILE")]
+        file: Option<PathBuf>,
+        /// Signature of --file.
+        #[arg(long, value_name = "FILE", requires = "file")]
+        sig: Option<PathBuf>,
+    },
+    /// Show which base scans use and how old it is.
+    Status,
+}
+
 fn threshold(f: FailOn) -> Option<Severity> {
     match f {
         FailOn::Critical => Some(Severity::Critical),
@@ -367,6 +393,125 @@ fn threshold(f: FailOn) -> Option<Severity> {
         FailOn::Low => Some(Severity::Low),
         FailOn::Info => Some(Severity::Info),
         FailOn::None => None,
+    }
+}
+
+/// `lockpick db update` and `lockpick db status`.
+fn run_db(action: DbAction, lang: Lang) -> Result<ExitCode> {
+    use lockpick_engine::osvdb;
+    let say = |text: String| -> Result<()> {
+        let mut out = anstream::stdout().lock();
+        writeln!(out, "  {}", render::clean(&text))?;
+        Ok(())
+    };
+    let dir = db::dir(&env);
+    let age = |generated: u64| {
+        let d = db::age_days(generated);
+        render::t(
+            lang,
+            &format!(
+                "{} ({d} day{} old)",
+                osvdb::date(generated),
+                if d == 1 { "" } else { "s" }
+            ),
+            &format!(
+                "{} ({d} dia{})",
+                osvdb::date(generated),
+                if d == 1 { "" } else { "s" }
+            ),
+        )
+    };
+    match action {
+        DbAction::Update { file, sig } => {
+            let dir = dir.ok_or_else(|| {
+                CliError::db_update_failed(
+                    "no cache folder on this system (set LOCKPICK_OSV_DIR)".into(),
+                )
+            })?;
+            let outcome = db::update(&dir, file.as_deref(), sig.as_deref())
+                .map_err(|e| CliError::db_update_failed(format!("{e:#}")))?;
+            match outcome {
+                db::Outcome::UpToDate { generated } => say(render::t(
+                    lang,
+                    &format!("The advisory base is up to date: {}.", age(generated)),
+                    &format!("A base de alertas já está em dia: {}.", age(generated)),
+                ))?,
+                db::Outcome::Installed { generated, advisories, previous } => {
+                    say(render::t(
+                        lang,
+                        &format!(
+                            "Advisory base of {} installed: {advisories} advisories, signature verified{}.",
+                            osvdb::date(generated),
+                            previous.map(|p| format!(" (was {})", osvdb::date(p))).unwrap_or_default()
+                        ),
+                        &format!(
+                            "Base de alertas de {} instalada: {advisories} alertas, assinatura conferida{}.",
+                            osvdb::date(generated),
+                            previous.map(|p| format!(" (era de {})", osvdb::date(p))).unwrap_or_default()
+                        ),
+                    ))?
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+        DbAction::Status => {
+            let builtin = osvdb::bundled_db();
+            say(render::t(
+                lang,
+                &format!(
+                    "Built in: {} · {} advisories (most used packages)",
+                    age(builtin.generated),
+                    builtin.len()
+                ),
+                &format!(
+                    "Embutida: {} · {} alertas (pacotes mais usados)",
+                    age(builtin.generated),
+                    builtin.len()
+                ),
+            ))?;
+            match db::installed(dir.as_deref(), osvdb::DB_PUBLIC_KEY) {
+                db::Installed::None => say(render::t(
+                    lang,
+                    "Full base: not installed. Install it: lockpick db update",
+                    "Base completa: não instalada. Instale: lockpick db update",
+                ))?,
+                db::Installed::Ok(s) => {
+                    let stale = db::age_days(s.generated) > db::STALE_DAYS;
+                    say(render::t(
+                        lang,
+                        &format!(
+                            "Full base: {} · {} advisories · signature verified{}",
+                            age(s.generated),
+                            s.advisories.len(),
+                            if stale {
+                                " · update: lockpick db update"
+                            } else {
+                                ""
+                            }
+                        ),
+                        &format!(
+                            "Base completa: {} · {} alertas · assinatura conferida{}",
+                            age(s.generated),
+                            s.advisories.len(),
+                            if stale {
+                                " · atualize: lockpick db update"
+                            } else {
+                                ""
+                            }
+                        ),
+                    ))?
+                }
+                db::Installed::Bad(e) => {
+                    say(render::t(
+                        lang,
+                        &format!("Full base: NOT USED, it does not verify ({e}). Reinstall: lockpick db update"),
+                        &format!("Base completa: NÃO USADA, não confere ({e}). Reinstale: lockpick db update"),
+                    ))?;
+                    return Ok(ExitCode::from(1));
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
     }
 }
 
@@ -653,6 +798,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             let opts = ScanOptions {
                 only_rules: to_run,
                 osv_paths: osv_db,
+                advisory_db: db::for_scan(&env, lang),
                 ..ScanOptions::new()
             };
             let mut report = scan(&path, &opts)?;
@@ -982,6 +1128,21 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 links: term::links(stdout_colors(), &env) != term::Links::Off,
                 long_paths: doctor::long_paths(),
                 state_dir: history::state_dir(&env),
+                advisories: doctor::Advisories {
+                    builtin: {
+                        let b = lockpick_engine::osvdb::bundled_db();
+                        (b.generated, b.len())
+                    },
+                    installed: match db::installed(
+                        db::dir(&env).as_deref(),
+                        lockpick_engine::osvdb::DB_PUBLIC_KEY,
+                    ) {
+                        db::Installed::None => None,
+                        db::Installed::Ok(s) => Some(Ok((s.generated, s.advisories.len()))),
+                        db::Installed::Bad(e) => Some(Err(e)),
+                    },
+                    now: lockpick_engine::osvdb::now(),
+                },
             };
             let checks = doctor::checks(&facts, rules, lang);
             let mut out = anstream::stdout().lock();
@@ -1066,6 +1227,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             ))?;
             Ok(ExitCode::SUCCESS)
         }
+        Command::Db { action } => run_db(action, lang),
         Command::Undo { path } => {
             folder::check(&path)?;
             let mut out = anstream::stdout().lock();

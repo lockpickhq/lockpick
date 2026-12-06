@@ -187,6 +187,32 @@ fn header(out: &mut String, r: &schema::Report, v: &ReportView) {
         paint(dim(), &format!("{:<10}", t(lang, "Checked", "Conferi"))),
         paint(dim(), &parts.join(" · "))
     );
+    if let Some(a) = &r.advisories {
+        let line = match a.source {
+            schema::AdvisorySource::Downloaded => t(
+                lang,
+                &format!("OSV advisories of {} · full base", a.date),
+                &format!("alertas OSV de {} · base completa", a.date),
+            ),
+            _ => t(
+                lang,
+                &format!(
+                    "OSV advisories of {} · built in (most used packages; all: lockpick db update)",
+                    a.date
+                ),
+                &format!(
+                    "alertas OSV de {} · embutida (pacotes mais usados; todos: lockpick db update)",
+                    a.date
+                ),
+            ),
+        };
+        let _ = writeln!(
+            out,
+            "  {}{}",
+            paint(dim(), &format!("{:<10}", "Base")),
+            paint(dim(), &line)
+        );
+    }
     if let Some(c) = &v.config {
         let _ = writeln!(
             out,

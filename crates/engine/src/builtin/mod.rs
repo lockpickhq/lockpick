@@ -17,6 +17,8 @@ use std::path::PathBuf;
 pub struct Ctx<'a> {
     pub project: &'a Project,
     pub osv_paths: &'a [PathBuf],
+    /// The full base `lockpick db update` installed, already verified.
+    pub advisory_db: Option<&'a crate::osvdb::AdvisoryDb>,
 }
 
 pub fn run(name: &str, rule: &CompiledRule, ctx: &Ctx) -> Vec<Finding> {
@@ -53,8 +55,4 @@ pub fn stats(project: &Project, rules: &[&CompiledRule]) -> crate::model::ScanSt
         secret_rules: has(|d| matches!(d, CompiledDetector::Secret { .. })),
         code_rules: has(|d| !matches!(d, CompiledDetector::Secret { .. })),
     }
-}
-
-pub fn bundled_advisory_count() -> usize {
-    deps::bundled_db().len()
 }
