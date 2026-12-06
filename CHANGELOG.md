@@ -15,6 +15,14 @@ change rule ids, output formats or flags; every such change is listed here.
   `.lockpickignore`, `[paths] ignore` and the folders Lockpick never scans do
   not trigger a scan, and editing `lockpick.toml` or `.lockpickignore`
   reloads them. Read only.
+- `lockpick ui [PATH]` (also `lockpick scan -i`): the findings in the
+  terminal, in three panels (list, detail, fix diff), keyboard only with vim
+  and lazygit style keys. `f` previews a fix and proves it with a re-scan,
+  `y` writes it with a backup, scans again and moves to the next finding, `u`
+  undoes it. Severity is always a word, the focus shows without color
+  (`--no-color`, `NO_COLOR`), the status line announces every action and the
+  cursor follows the selection for screen readers. `Ctrl-C` leaves the
+  terminal as it was. Outside a terminal it stops with `LP-E018`.
 
 ## [0.1.2] - 2026-11-29
 

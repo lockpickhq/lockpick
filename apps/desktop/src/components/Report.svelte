@@ -15,6 +15,8 @@
   import { Icon } from "./icons";
   import ScorePanel from "./ScorePanel.svelte";
   import Skipped from "./Skipped.svelte";
+  import WatchAlert from "./WatchAlert.svelte";
+  import WatchToggle from "./WatchToggle.svelte";
 
   let { report, narrow }: { report: Report; narrow: boolean } = $props();
 
@@ -126,6 +128,7 @@
       <span class="ppath" title={report.root}>{report.root}</span>
     </div>
     <div class="acts">
+      {#if app.folder && app.folder.project_id === report.project_id}<WatchToggle folder={app.folder} />{/if}
       <button class="btn ghost sm" onclick={rescan} disabled={!app.folder} title="{keyLabel('Mod')} R">
         <Icon name="rescan" /><span class="lbl">{t("report.rescan")}</span>
       </button>
@@ -195,6 +198,8 @@
       </div>
     {/if}
 
+    <WatchAlert projectId={report.project_id} {narrow} />
+
     {#if report.skipped?.length}<Skipped skipped={report.skipped} />{/if}
 
     {#if report.findings.length === 0 && app.resolved.length === 0}
@@ -249,7 +254,7 @@
   .crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
   .pname { font: 500 var(--text-lg) / 1 var(--mono); white-space: nowrap; }
   .ppath { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .acts { display: flex; gap: 8px; flex: none; }
+  .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
   .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-2); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow); }
   .menu button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 9px 10px; font-size: var(--text-md); }

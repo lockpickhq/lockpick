@@ -150,8 +150,11 @@ enum Command {
         allow_empty: bool,
         /// Keep watching: scan again on every save and print only what changed
         /// (same as `lockpick watch`). Ctrl-C stops.
-        #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty"])]
+        #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty", "interactive"])]
         watch: bool,
+        /// Browse the findings and fix them interactively (same as `lockpick ui`).
+        #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output"])]
+        interactive: bool,
         #[command(flatten)]
         config: ConfigArgs,
     },
@@ -175,6 +178,29 @@ enum Command {
         /// Show what an attacker could do with each new problem.
         #[arg(short, long)]
         verbose: bool,
+        #[command(flatten)]
+        config: ConfigArgs,
+    },
+    /// Browse the findings in the terminal and fix them one by one.
+    ///
+    /// Panels for the list, the detail and the fix's diff; vim keys (j/k,
+    /// g/G, Tab, ? for help). `f` previews a fix and proves it with a
+    /// re-scan, `y` writes it with a backup and scans again, `u` undoes it.
+    /// Keyboard only; works without colors (--no-color, NO_COLOR).
+    #[command(verbatim_doc_comment)]
+    Ui {
+        /// Folder to scan.
+        #[arg(default_value = ".")]
+        path: PathBuf,
+        /// Exit with code 1 when a finding of this severity or worse is left [default: high].
+        #[arg(long, value_enum)]
+        fail_on: Option<FailOn>,
+        /// Only run these rules (repeatable).
+        #[arg(long = "rule", value_name = "ID")]
+        rules: Vec<String>,
+        /// Extra OSV advisories (folder of OSV JSON files).
+        #[arg(long, value_name = "DIR")]
+        osv_db: Vec<PathBuf>,
         #[command(flatten)]
         config: ConfigArgs,
     },
@@ -505,6 +531,65 @@ fn watch_folder(s: watch::Settings, rules: &RuleSet, lang: &mut Lang) -> Result<
     Ok(ExitCode::SUCCESS)
 }
 
+/// `lockpick ui` / `scan -i`: the interactive view, then one sober line.
+/// Exit 1 when a finding at or above `fail_on` is left, like `scan`.
+fn ui(
+    path: &Path,
+    report: lockpick_engine::Report,
+    opts: &ScanOptions,
+    cfg: &config::Loaded,
+    fail_on: Option<Severity>,
+    lang: Lang,
+) -> Result<ExitCode> {
+    if !(std::io::stdin().is_terminal() && std::io::stdout().is_terminal()) {
+        return Err(CliError::ui_needs_terminal().into());
+    }
+    let root = std::path::absolute(path).unwrap_or_else(|_| path.to_path_buf());
+    let rescan = || -> Result<lockpick_engine::Report> {
+        let mut r = scan(path, opts)?;
+        r.root = path.display().to_string();
+        cfg.apply(&mut r);
+        Ok(r)
+    };
+    let done = lockpick_tui::run(lockpick_tui::Options {
+        root,
+        lang,
+        color: anstream::ColorChoice::global() != anstream::ColorChoice::Never,
+        report,
+        rescan: Box::new(rescan),
+    })?;
+    let (fixes, left) = (done.fixes, done.report.findings.len());
+    let en = format!(
+        "lockpick ui: {fixes} {} written, {left} {} left.",
+        if fixes == 1 { "fix" } else { "fixes" },
+        if left == 1 { "finding" } else { "findings" }
+    );
+    let pt = format!(
+        "lockpick ui: {fixes} {}, {left} {}.",
+        if fixes == 1 {
+            "correção gravada"
+        } else {
+            "correções gravadas"
+        },
+        if left == 1 {
+            "achado restante"
+        } else {
+            "achados restantes"
+        }
+    );
+    let mut out = anstream::stdout().lock();
+    writeln!(out, "  {}", render::t(lang, &en, &pt))?;
+    out.flush()?;
+    let failed = fail_on
+        .zip(done.report.max_severity())
+        .is_some_and(|(t, max)| max >= t);
+    Ok(if failed {
+        ExitCode::from(1)
+    } else {
+        ExitCode::SUCCESS
+    })
+}
+
 /// Whether styled text written to stdout reaches a terminal.
 fn stdout_colors() -> bool {
     anstream::AutoStream::choice(&std::io::stdout()) != anstream::ColorChoice::Never
@@ -534,6 +619,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             verbose,
             allow_empty,
             watch,
+            interactive,
             config,
         } => {
             check_rules(rules, &only)?;
@@ -574,6 +660,9 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             cfg.apply(&mut report);
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
+            if interactive && !(empty && !allow_empty) {
+                return ui(&path, report, &opts, &cfg, fail_on, lang);
+            }
             if let Some(format) = format {
                 let bytes = document::render(&doc, format, &doc_args, document::today())?;
                 write_out(output.as_deref(), bytes)?;
@@ -668,6 +757,33 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 lang_out,
             )
         }
+        Command::Ui {
+            path,
+            fail_on,
+            rules: only,
+            osv_db,
+            config,
+        } => run(
+            Command::Scan {
+                path,
+                json: false,
+                sarif: false,
+                format: None,
+                output: None,
+                doc: document::DocArgs::default(),
+                fail_on,
+                min_severity: None,
+                rules: only,
+                osv_db,
+                verbose: false,
+                allow_empty: false,
+                watch: false,
+                interactive: true,
+                config,
+            },
+            flag,
+            lang_out,
+        ),
         Command::Ci {
             path,
             staged,

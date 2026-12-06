@@ -19,6 +19,8 @@ import type {
   ScanSummary,
   UpdateChannel,
   UpdateInfo,
+  WatchState,
+  WatchUpdate,
 } from "./types";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -77,7 +79,31 @@ export const api = {
   setPrivacy: (id: NetFeatureId, enabled: boolean) => call<NetFeature[]>("privacy_set", { id, enabled }),
   updateCheck: () => call<UpdateInfo | null>("update_check"),
   setUpdateChannel: (channel: UpdateChannel) => call<void>("update_set_channel", { channel }),
+  /** Folder watch (D19): Rust watches, re-scans and notifies; the page only shows it. */
+  watchStart: (path: string, lang: string) => call<WatchState>("watch_start", { path, lang }),
+  watchStop: (path: string) => call<void>("watch_stop", { path }),
+  watchList: () => call<WatchState[]>("watch_list"),
+  watchSetNotify: (enabled: boolean, lang: string) => call<void>("watch_set_notify", { enabled, lang }),
+  watchGetNotify: () => call<boolean>("watch_get_notify"),
 };
+
+/** The folder watch's events (D19): its state after every step, and each re-scan that changed something. */
+export async function onWatch(handlers: {
+  state: (s: WatchState) => void;
+  update: (u: WatchUpdate) => void;
+}): Promise<() => void> {
+  if (!inTauri) {
+    if (!import.meta.env.DEV) return () => {};
+    const demo = await import("../demo/mock");
+    return demo.onWatch(handlers);
+  }
+  const { listen } = await import("@tauri-apps/api/event");
+  const offs = await Promise.all([
+    listen<WatchState>("watch-state", (e) => handlers.state(e.payload)),
+    listen<WatchUpdate>("watch-update", (e) => handlers.update(e.payload)),
+  ]);
+  return () => offs.forEach((off) => off());
+}
 
 /** A folder handed to the app from outside (dropped on its icon, D24): already authorized. */
 export async function onOpenFolder(handler: (f: FolderInfo) => void): Promise<() => void> {

@@ -4,6 +4,7 @@
   import { handleKey, registerReport } from "./lib/commands";
   import { errorText } from "./lib/edge";
   import { app, t, fail, refreshProjects, startScan, openProject, go, scanning, type Screen } from "./lib/state.svelte";
+  import { initWatch, watch } from "./lib/watch.svelte";
   import Logo from "./components/Logo.svelte";
   import { Icon, type IconName } from "./components/icons";
   import Home from "./components/Home.svelte";
@@ -97,6 +98,7 @@
       },
     }).then((f) => offs.push(f));
     onOpenFolder((f) => take(f)).then((f) => offs.push(f));
+    initWatch().then((f) => offs.push(f));
     return () => offs.forEach((f) => f());
   });
 
@@ -157,6 +159,11 @@
             <li>
               <button class="proj" class:on title={p.path} aria-current={on ? "true" : undefined} onclick={() => openProject(p)}>
                 <span class="pname">{p.name}</span>
+                {#if watch.states[p.id]}
+                  <span class="pwatch" class:alert={watch.states[p.id].alert_total > 0}>
+                    <Icon name="eye" label={watch.states[p.id].alert_total ? t("watch.badge", { n: watch.states[p.id].alert_total }) : t("watch.on")} />
+                  </span>
+                {/if}
                 <span class="pgrade grade-{p.last_grade.replace('+', 'p')}">{p.last_grade}</span>
               </button>
             </li>
@@ -269,7 +276,9 @@
   }
   .proj:hover { background: var(--bg-2); color: var(--fg); }
   .proj.on { background: var(--bg-2); color: var(--fg); }
-  .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; text-align: left; }
+  .pwatch { display: inline-flex; color: var(--ok); }
+  .pwatch.alert { color: var(--sev-high); }
   .pgrade { font: 500 var(--text-2xs) / 1 var(--mono); padding: 3px 5px; border: 1px solid currentColor; }
   .settings { margin: 8px; }
 

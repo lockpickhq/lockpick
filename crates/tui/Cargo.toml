@@ -1,0 +1,23 @@
+[package]
+name = "lockpick-tui"
+description = "The interactive terminal UI of Lockpick (lockpick ui): findings, details and verified fixes, keyboard only"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+# ratatui 0.30 needs 1.86; the toolchain is pinned anyway.
+rust-version = "1.88"
+homepage = "https://getlockpick.com"
+keywords = ["security", "tui", "supabase", "scanner"]
+categories = ["command-line-utilities", "development-tools"]
+include = ["src/**", "Cargo.toml"]
+
+[dependencies]
+anyhow = "1"
+lockpick-engine = { path = "../engine", version = "0.1.2" }
+# Only the crossterm backend (Windows Terminal, iTerm2, Alacritty, VS Code).
+ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
+
+[dev-dependencies]
+tempfile = "3"

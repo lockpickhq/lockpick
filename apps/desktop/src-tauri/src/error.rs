@@ -62,7 +62,7 @@ pub fn cancelled() -> anyhow::Error {
 }
 
 /// Errors reach the screen in the user's language.
-#[derive(Debug, Serialize)]
+#[derive(Clone, Debug, Serialize)]
 pub struct AppError {
     pub en: String,
     pub pt: String,

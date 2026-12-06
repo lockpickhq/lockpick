@@ -156,3 +156,19 @@ fn lp_e013_cannot_read_report() {
     std::fs::write(tmp.path().join("bad.json"), "{\"schema\":\"other\"}").unwrap();
     expect_error(&["show", "bad.json"], tmp.path(), "LP-E013");
 }
+
+#[test]
+fn lp_e018_ui_needs_a_terminal() {
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("package.json"), "{\"name\":\"app\"}").unwrap();
+    // Output captured: not a terminal, so nothing is drawn and nothing waits for keys.
+    for args in [
+        &["ui", ".", "--lang", "en"][..],
+        &["scan", "-i", "--lang", "en"],
+    ] {
+        let err = expect_error(args, tmp.path(), "LP-E018");
+        assert!(err.contains("lockpick fix --patch"), "{err}");
+    }
+    let o = lockpick(&["scan", "-i", "--json"], tmp.path());
+    assert_eq!(o.status.code(), Some(2), "-i and --json do not go together");
+}
