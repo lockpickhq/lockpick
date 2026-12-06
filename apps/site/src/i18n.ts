@@ -61,7 +61,7 @@ const en = {
     docs: "Read the docs",
     desktop: "Download the desktop app",
     source: "GitHub",
-    status: "v0.1.2 · pre-release · AGPL-3.0",
+    status: "v0.2.0 · pre-release · AGPL-3.0",
     quick: "Start in three steps",
     steps: [
       { t: "Install", d: "One binary, or the desktop app. No account, no API key.", cmd: "npx @lockpickhq/cli --version" },
@@ -227,7 +227,7 @@ const pt: Dict = {
     docs: "Ler a documentação",
     desktop: "Baixar o app desktop",
     source: "GitHub",
-    status: "v0.1.2 · pré-lançamento · AGPL-3.0",
+    status: "v0.2.0 · pré-lançamento · AGPL-3.0",
     quick: "Comece em três passos",
     steps: [
       { t: "Instale", d: "Um binário só, ou o app desktop. Sem conta, sem chave de API.", cmd: "npx @lockpickhq/cli --version" },

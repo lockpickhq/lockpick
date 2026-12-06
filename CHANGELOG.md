@@ -7,6 +7,15 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-06
+
+The first feature release since the launch. The CLI gains a new terminal
+report, HTML/Markdown reports, `lockpick init`, `lockpick ci`, fixes patch by
+patch, `lockpick undo`, `doctor`, `update`, `watch`, an interactive `ui` and a
+signed, updatable advisory base. The desktop app gains a new interface, scores
+by category, encrypted undo backups, folder watch and signed auto-update. The
+JSON output is now the `lockpick.report.v1` document (see Changed).
+
 ### Added
 
 - **Updatable, signed advisory base (OSV).** `lockpick db update` downloads
@@ -38,13 +47,150 @@ change rule ids, output formats or flags; every such change is listed here.
   (`--no-color`, `NO_COLOR`), the status line announces every action and the
   cursor follows the selection for screen readers. `Ctrl-C` leaves the
   terminal as it was. Outside a terminal it stops with `LP-E018`.
+- **New terminal report.** One block per rule, worst first, drawn from the
+  same `lockpick.report.v1` document `--json` prints, so the counts always
+  agree. Scores per category with what moved since the last scan of the same
+  folder (kept in the user's state folder, never in the project or in CI;
+  `LOCKPICK_NO_HISTORY` turns it off). `file:line` are clickable links on
+  terminals that support them (`LOCKPICK_EDITOR` opens your editor,
+  `LOCKPICK_HYPERLINKS=0|1` forces). The example report went from 243 lines
+  to 78. `lockpick show <report.json>` prints a saved report the same way.
+- **Reports as documents.** `lockpick scan --format html|md|pdf [-o FILE]`
+  and `lockpick report <report.json>` render a self-contained HTML page (no
+  scripts, strict CSP), GitHub-flavoured Markdown or a tagged PDF/UA-1, with
+  optional agency branding (`--agency`, `--client`, `--logo`, `--accent`,
+  `--white-label`). The prebuilt binaries ship without the PDF engine:
+  there `--format pdf` points to HTML (print to PDF from a browser), the
+  desktop app or `cargo install lockpick-cli`, which keep it.
+- **`lockpick init`** detects the stack and writes a commented
+  `lockpick.toml` in your language, and on request `.lockpickignore` and a
+  GitHub workflow (actions pinned by SHA, read-only token). It never touches
+  an existing file.
+- **`lockpick.toml`**, with a published JSON Schema. Errors point at the line
+  and column (`LP-E014`). It can only make the report quieter or louder,
+  never run anything, and whatever it turns off is printed at the top of
+  every report. `--config FILE` / `--no-config`.
+- **`lockpick ci`**: only the findings that are new against a baseline
+  (`--baseline <file|ref>`, `--diff <base>`, `--write-baseline`), SARIF and
+  JSON of the new findings, a GitHub step summary and one updatable PR
+  comment (`--comment`). Detects GitHub Actions, GitLab, CircleCI, Buildkite,
+  Jenkins, Azure, Bitbucket, Vercel and Netlify. Exit 1 only for new
+  findings at or above `--fail-on`. Git is only used through read-only
+  plumbing, with hooks, filters and helpers turned off.
+- **Pre-commit hook.** `lockpick hook install|uninstall|run` (and
+  `lockpick init --hook`) blocks a commit that adds a critical or high
+  finding in the staged content and prints the fix in a block an AI agent
+  can apply. It never overwrites a hook it did not write. Setup for Claude
+  Code, Cursor, Windsurf, GitLab CI and Vercel is in `docs/agents/`.
+- **`lockpick fix` patch by patch**, like `git add -p` (`y`/`n`/`a`/`d`/`q`;
+  `--patch` reads the answers from stdin). The patches taken are re-verified
+  together, then written in one transaction with a journal, rolled back on
+  failure and recovered after a crash. `lockpick undo` puts back the last
+  fix and refuses if you edited those files since.
+- **`lockpick doctor`**: version and install method with the right update
+  command, rules, advisory base, `lockpick.toml`, duplicate copies on the
+  PATH, terminal support, Windows long paths and the state folder. Offline.
+- **`lockpick update`** updates a copy installed by the install script in
+  place, after checking the release's `SHA256SUMS.minisig` against the key
+  built into the binary and the archive's SHA-256; it refuses downgrades and
+  replayed old signatures (`LP-E017`). Copies from npm, Homebrew, cargo,
+  winget or Scoop get their manager's command instead. `--check` only says
+  whether a newer version exists. No other command uses the network.
+- **Actionable errors.** Every error has a code (`LP-E001` to `LP-E019`), a
+  message in your language, the next step and a link to
+  `getlockpick.com/docs/errors`, and exits with 2.
+- **Empty folders.** A folder with nothing to scan exits 2 with `LP-E006`
+  and no grade, instead of "A+ 100/100" (`--allow-empty` exits 0). Run from
+  a subfolder of an app, the hint points at the app.
+- **Rules.** Three new checks for Supabase: an Edge Function using
+  `service_role` without checking who calls it (`LP-SUPA-005`, critical),
+  `verify_jwt = false` on a function that checks neither the user nor a
+  webhook signature (`LP-SUPA-006`), and `SECURITY DEFINER` without
+  `set search_path` (`LP-SUPA-007`). Every rule now has a category, CWE,
+  OWASP and LGPD references, three levels of explanation (plain, dev, audit)
+  and its own positive and negative test cases.
+- **Scores by category** (secrets, database access, payments...), which
+  never reach zero and go up with every fix, plus an overall score.
+- **Skipped files are reported** (unreadable, too large, a name that is not
+  UTF-8, a path too long) with the reason, and the scan goes on.
+- **Desktop: new interface.** Findings grouped by rule, search with `/` and
+  filters (severity, category, stack, has a fix, new since last scan),
+  scores by category and their change after each fix, comparison of two
+  scans (new, fixed, still there), a real trend chart that works from the
+  keyboard, a state and an action for every error (cancelled, no
+  permission, folder gone, interrupted fix...), a cancel button, a command
+  palette (`Ctrl/⌘K`) and shortcuts (`?` lists them), a one-column layout
+  below 1100 px, comfortable or compact density, and "Try the example
+  (30 s)" with a three-step tour. Screen reader regions, skip link,
+  `forced-colors` and 24 px targets; no serious or critical axe finding.
+- **Desktop: HTML and PDF reports** from the Export menu, rendered in Rust
+  from the saved scan, plus SARIF and JSON.
+- **Desktop: folder watch per project.** A switch in the report header
+  watches the folder with the system's change notifications (no polling)
+  and lists findings that appeared since your last scan, fix or undo; a
+  finding a fix had verified that comes back is flagged. A notification
+  (rule, file and line, never code) is shown while the window is in the
+  background, and can be turned off.
+- **Desktop: signed auto-update**, off until you turn it on in Settings >
+  Privacy and network, with a stable and a beta channel. Packages must be
+  signed with the official key, checked by the updater and again in Rust.
+- **Desktop: single instance.** Opening a folder from the command line, a
+  second launch or the macOS Dock goes to the running window.
+- **Releases** carry CycloneDX SBOMs and SLSA build provenance for every
+  file, `SHA256SUMS.minisig` (for `lockpick update`) and the desktop
+  updater's `latest.json`, next to the Sigstore signature of `SHA256SUMS`.
+  The Linux CLI build is reproducible (checked in CI).
 
 ### Changed
 
+- **`--json` prints the `lockpick.report.v1` document**, with a published
+  JSON Schema: `summary` counts places, groups, severities and fixable
+  findings (`summary.critical` is now `summary.by_severity.critical`), an
+  empty folder has `status: "empty"` and `score: null`, and skipped files
+  are listed. Scripts that read the 0.1 JSON need updating.
+- **Stable fingerprints.** A finding's fingerprint no longer depends on its
+  line, severity, message or secret value, so moving code does not make it
+  "new". SARIF carries it as `partialFingerprints["lockpick/v2"]`.
+- **Fewer false positives.** Server-only files (`*.server.ts`,
+  `"use server"`, `server-only`, SvelteKit, Nuxt, Remix and TanStack Start
+  server files, Edge Functions) are no longer treated as browser code. A
+  public variable holding a boolean, number, URL, placeholder or known
+  public key (`pk_`, `sb_publishable_`, anon JWT) is not a secret, while a
+  known secret format is one whatever its name (`LP-SEC-009`).
+  `LP-STRIPE-001` needs Stripe and webhook code in the file.
+- **Faster scans.** Migrations are split once per scan instead of six
+  times, and a cache remembers files with no finding: a 500-file Supabase
+  project went from about 440 ms to 220 ms, and 130 ms with the cache warm.
 - The CLI binary is 13 MB instead of 22 MB (x86_64 Windows): the SQL
   grammar's parse tables are stored compacted (same parses) and a panic
-  ends the process without unwinding. A panic in `lockpick mcp` now stops
-  the server instead of answering that call with an internal error.
+  ends the process without unwinding.
+- `lockpick fix` outside a terminal without `--yes` or `--patch` still
+  refuses (`LP-E008`); the hint now mentions `--patch`.
+
+### Security
+
+- **Desktop: hardened IPC.** Every command is its own permission, granted
+  only to the main window and the local origin; plugin commands are refused,
+  and Tauri's isolation pattern lets through only the documented commands.
+  `fix_undo` and recovery go through the same chosen-folder check as the
+  other commands, and folders above your home folder (and the top of
+  Documents, Desktop, Downloads, OneDrive) are refused as too broad.
+- **Desktop: encrypted undo backups.** Backups are sealed with
+  XChaCha20-Poly1305 under a key kept in the system keychain (Credential
+  Manager, Keychain, Secret Service; a `0600` file when there is none).
+  0.1 backups are sealed on first start. They expire after 30 days
+  (1 to 365, configurable).
+- **Desktop: network only through Rust, with an allow list.** Each feature
+  has fixed hosts and its own switch, HTTPS only. With updates off the app
+  makes no connection at all (tested through a counting proxy).
+- **Release pipeline.** Every action is pinned by commit, each job gets the
+  least permissions, publishing runs only from a `v*` tag on `main` after an
+  approval of the protected `release` environment, npm and crates.io use
+  trusted publishing (no long-lived tokens), and CI runs cargo-deny,
+  `npm audit` and zizmor on every pull request.
+- **Fuzzing.** Seven fuzz targets (SQL, lockfiles, rule loading, secret
+  masking, the safe-path gate of every write, scanning, fixing) run on every
+  pull request and for ten minutes each night.
 
 ## [0.1.2] - 2026-11-29
 

@@ -17,7 +17,7 @@ default = ["pdf"]
 pdf = ["dep:typst", "dep:typst-pdf", "dep:typst-layout", "dep:serde_json"]
 
 [dependencies]
-lockpick-report-schema = { path = "../report-schema", version = "0.1.2" }
+lockpick-report-schema = { path = "../report-schema", version = "0.2.0" }
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.10"
 base64 = "0.22"

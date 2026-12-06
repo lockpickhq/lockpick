@@ -29,11 +29,11 @@ anyhow = "1"
 clap = { version = "4", features = ["derive"] }
 globset = "0.4"
 ignore = "0.4"
-lockpick-engine = { path = "../engine", version = "0.1.2" }
-lockpick-mcp = { path = "../mcp", version = "0.1.2" }
-lockpick-report = { path = "../report", version = "0.1.2", default-features = false }
-lockpick-report-schema = { path = "../report-schema", version = "0.1.2" }
-lockpick-tui = { path = "../tui", version = "0.1.2" }
+lockpick-engine = { path = "../engine", version = "0.2.0" }
+lockpick-mcp = { path = "../mcp", version = "0.2.0" }
+lockpick-report = { path = "../report", version = "0.2.0", default-features = false }
+lockpick-report-schema = { path = "../report-schema", version = "0.2.0" }
+lockpick-tui = { path = "../tui", version = "0.2.0" }
 minisign-verify = "0.3"
 # `lockpick watch`: native file events (inotify, FSEvents, ReadDirectoryChangesW).
 notify = { version = "8", default-features = false, features = ["macos_fsevent"] }
