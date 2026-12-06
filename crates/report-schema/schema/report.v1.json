@@ -225,6 +225,13 @@
           "minimum": 0,
           "type": "integer"
         },
+        "path": {
+          "description": "The attacker's path to this finding, step by step: where they start\n(a key shipped to the browser), what lets them through (a table\nwithout RLS) and what they get (every row). Empty when the rule does\nnot link findings. Added in 0.3; older reports have no `path`.",
+          "items": {
+            "$ref": "#/$defs/PathStep"
+          },
+          "type": "array"
+        },
         "references": {
           "default": [],
           "items": {
@@ -305,6 +312,46 @@
         "title",
         "count",
         "fingerprints"
+      ],
+      "type": "object"
+    },
+    "PathStep": {
+      "description": "One step of [`Finding::path`].",
+      "properties": {
+        "file": {
+          "description": "Where it happens: relative path with `/` separators, when the step\nis in a file.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "finding": {
+          "description": "Fingerprint of the finding of this report that this step is, when\nthere is one (it can be the finding itself).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/StepKind"
+        },
+        "line": {
+          "description": "1-based, with `file`.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "What happens at this step, in the report's language.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "title"
       ],
       "type": "object"
     },
@@ -489,6 +536,32 @@
         {
           "const": "empty",
           "description": "Nothing to scan: no project markers, no score.",
+          "type": "string"
+        }
+      ]
+    },
+    "StepKind": {
+      "description": "The role of a [`PathStep`], in path order.",
+      "oneOf": [
+        {
+          "enum": [
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "entry",
+          "description": "Where the attacker starts: something they can get without help (a\nkey in the browser bundle, an open sign-up).",
+          "type": "string"
+        },
+        {
+          "const": "weakness",
+          "description": "What lets them through: the hole itself.",
+          "type": "string"
+        },
+        {
+          "const": "impact",
+          "description": "What they end up with: data read, changed or deleted.",
           "type": "string"
         }
       ]

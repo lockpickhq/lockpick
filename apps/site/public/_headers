@@ -29,3 +29,10 @@
 
 /og-*.png
   Cross-Origin-Resource-Policy: cross-origin
+
+# The JSON Schema of the report (crates/report-schema, ADR 0001): editors and
+# validators fetch it from any origin. A copy, kept equal by a test of that crate.
+/schema/*
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
+  Cross-Origin-Resource-Policy: cross-origin
