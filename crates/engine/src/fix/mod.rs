@@ -22,7 +22,9 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
+pub mod all;
 pub mod tx;
+pub use all::{plan_all, plan_all_selection, FixAll};
 pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Recovered};
 
 #[derive(Debug, Clone)]
