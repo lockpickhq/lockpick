@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick · Caminho do invasor</title>
+<meta name="lp-index" content="../index.html">
+<link rel="stylesheet" href="../../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/desktop.css">
+<script src="../assets/icons.js"></script>
+<script src="../assets/frame.js"></script>
+<script src="../assets/proto.js"></script>
+<style>
+  .tabs { display: flex; border: 1px solid var(--line); }
+  .tabs a { display: flex; align-items: center; gap: var(--space-2); height: var(--grid-control); padding: 0 var(--space-3); border-left: 1px solid var(--line); font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); }
+  .tabs a:first-child { border-left: 0; }
+  .tabs a[aria-current] { background: var(--bg-3); color: var(--fg); box-shadow: inset 0 -2px 0 var(--key); }
+
+  /* the route: four stops on one line, joined by the keyway step */
+  .route { display: grid; grid-template-columns: 1fr 40px 1fr 40px 1fr 40px 1fr; align-items: stretch; margin-top: var(--space-6); }
+  .stop { border: 1px solid var(--line-2); background: var(--bg-1); padding: var(--space-4); display: grid; align-content: start; gap: var(--space-2); }
+  .stop .label { display: flex; justify-content: space-between; }
+  .stop b { font: var(--weight-medium) var(--type-body) / 1.35 var(--font-mono); }
+  .stop p { color: var(--fg-2); }
+  .stop .path { font-size: var(--type-label); }
+  .stop.fail { border-color: var(--sev-critical); background: color-mix(in srgb, var(--sev-critical) 6%, var(--bg-1)); }
+  .stop.fail b { color: var(--sev-critical); }
+  .stop.impact { border-style: dashed; }
+  .join { position: relative; }
+  .join svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .join path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+  .join.hot path { stroke: var(--sev-critical); }
+  .breakhere { display: inline-flex; align-items: center; gap: 6px; color: var(--sev-critical); }
+
+  .below { margin-top: var(--space-5); }
+  .fixcard { grid-column: span 7; border: 1px solid var(--line); background: var(--bg-1); }
+  .fixcard header { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+  .fixcard header b { font-weight: var(--weight-medium); }
+  .diff { font: var(--type-body) / 1.7 var(--font-mono); padding: var(--space-2) 0; }
+  .diff div { padding: 0 var(--space-4); white-space: pre; }
+  .diff .add { background: var(--add-bg); color: var(--add); }
+  .diff .ctx { color: var(--fg-3); }
+  .fixcard footer { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
+  .fixcard footer .faint { margin-left: auto; white-space: nowrap; font: var(--type-label) / 1.4 var(--font-mono); }
+
+  .why { grid-column: span 5; display: grid; gap: var(--space-4); align-content: start; }
+  .why .panel { padding: var(--space-4); display: grid; gap: var(--space-2); }
+  .why ul { display: grid; gap: 6px; }
+  .why li { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); color: var(--fg-2); }
+  .why li svg { margin-top: 2px; color: var(--fg-3); }
+  .why li .path { font-size: var(--type-label); display: block; }
+</style>
+</head>
+<body data-nav="path" data-project="on" data-net="github">
+<main class="main">
+  <div class="page">
+    <div class="page-head">
+      <div>
+        <div class="label"><span lang="pt-BR">Caminho do invasor</span><span lang="en">Attack path</span></div>
+        <h1 class="title" style="margin-top:6px"><span lang="pt-BR">Qualquer pessoa lê todos os pedidos</span><span lang="en">Anyone can read every order</span></h1>
+        <div class="meta"><span class="sev sev-critical"><span lang="pt-BR">crítico</span><span lang="en">critical</span></span><span><span lang="pt-BR">4 passos · nenhum precisa de login</span><span lang="en">4 steps · none needs a sign-in</span></span></div>
+      </div>
+      <nav class="tabs" aria-label="Caminhos">
+        <a href="#" aria-current="page"><span class="sev sev-critical dot">c</span>1 · <span lang="pt-BR">pedidos</span><span lang="en">orders</span></a>
+        <a href="#"><span class="sev sev-critical dot">c</span>2 · <span lang="pt-BR">pagamento</span><span lang="en">payment</span></a>
+        <a href="#"><span class="sev sev-high dot">h</span>3 · <span lang="pt-BR">custo de IA</span><span lang="en">AI cost</span></a>
+      </nav>
+    </div>
+
+    <div class="route" role="list">
+      <article class="stop" role="listitem">
+        <div class="label"><span>01 · <span lang="pt-BR">entrada</span><span lang="en">way in</span></span><svg data-i="globe"></svg></div>
+        <b><span lang="pt-BR">A chave anon está no bundle</span><span lang="en">The anon key is in the bundle</span></b>
+        <p><span lang="pt-BR">Qualquer visitante abre o DevTools e copia. Isso é normal: ela foi feita para ser pública.</span><span lang="en">Any visitor opens DevTools and copies it. That's expected: it is meant to be public.</span></p>
+        <span class="path">.next/static/chunks/app-3f9c.js</span>
+      </article>
+      <div class="join"><svg viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M0 50 H16 V40 H24 V50 H40"/></svg></div>
+      <article class="stop" role="listitem">
+        <div class="label"><span>02 · <span lang="pt-BR">acesso</span><span lang="en">access</span></span><svg data-i="terminal"></svg></div>
+        <b>GET /rest/v1/orders</b>
+        <p><span lang="pt-BR">Com a chave, ele chama a API do Supabase direto, sem passar pelo seu app.</span><span lang="en">With the key, they call the Supabase API directly, skipping your app.</span></p>
+        <span class="path">supabase.co/rest/v1</span>
+      </article>
+      <div class="join hot"><svg viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M0 50 H16 V40 H24 V50 H40"/></svg></div>
+      <article class="stop fail" role="listitem">
+        <div class="label"><span>03 · <span lang="pt-BR">a falha</span><span lang="en">the hole</span></span><span class="breakhere"><svg data-i="fix"></svg><span lang="pt-BR">quebre aqui</span><span lang="en">break it here</span></span></div>
+        <b><span lang="pt-BR">orders não tem RLS</span><span lang="en">orders has no RLS</span></b>
+        <p><span lang="pt-BR">Sem Row Level Security, o banco responde a qualquer chave com todas as linhas.</span><span lang="en">Without Row Level Security, the database answers any key with every row.</span></p>
+        <span class="path">supabase/migrations/0007_orders.sql:12</span>
+      </article>
+      <div class="join hot"><svg viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M0 50 H16 V40 H24 V50 H40"/></svg></div>
+      <article class="stop impact" role="listitem">
+        <div class="label"><span>04 · <span lang="pt-BR">o estrago</span><span lang="en">the damage</span></span><svg data-i="database"></svg></div>
+        <b style="color:var(--sev-critical)"><span lang="pt-BR">Lê todos os pedidos</span><span lang="en">Reads every order</span></b>
+        <p><span lang="pt-BR">Colunas expostas: name, email, address, total. Dado pessoal: entra na LGPD.</span><span lang="en">Exposed columns: name, email, address, total. Personal data: GDPR and LGPD apply.</span></p>
+        <span class="path">public.orders · 5 <span lang="pt-BR">colunas</span><span lang="en">columns</span></span>
+      </article>
+    </div>
+
+    <div class="cols below">
+      <section class="fixcard">
+        <header><b><span lang="pt-BR">Corrigir no passo 03 quebra o caminho inteiro</span><span lang="en">Fixing step 03 breaks the whole path</span></b><span class="tag">LP-SUPA-001</span></header>
+        <div class="diff" aria-label="diff">
+          <div class="ctx">  supabase/migrations/0012_lockpick_orders_rls.sql  (<span lang="pt-BR">novo</span><span lang="en">new</span>)</div>
+          <div class="add">+ alter table public.orders enable row level security;</div>
+          <div class="add">+ create policy "orders: owner reads" on public.orders</div>
+          <div class="add">+   for select using (auth.uid() = user_id);</div>
+          <div class="ctx">  -- <span lang="pt-BR">conferido: a nova varredura não acha mais o caminho</span><span lang="en">checked: the new scan no longer finds the path</span></div>
+        </div>
+        <footer>
+          <a class="btn btn-key" href="fix-all.html"><svg data-i="fix"></svg><span lang="pt-BR">Corrigir este</span><span lang="en">Fix this one</span></a>
+          <a class="btn" href="fix-all.html"><span lang="pt-BR">Corrigir tudo (7)</span><span lang="en">Fix all (7)</span></a>
+          <span class="faint"><span lang="pt-BR">Dados 42 → 78 · C 58 → C 66</span><span lang="en">Data 42 → 78 · C 58 → C 66</span></span>
+        </footer>
+      </section>
+
+      <section class="why">
+        <div class="panel">
+          <span class="label"><span lang="pt-BR">Como o Lockpick sabe</span><span lang="en">How Lockpick knows</span></span>
+          <ul>
+            <li><svg data-i="check"></svg><span><span lang="pt-BR">A migration cria orders e nunca liga RLS</span><span lang="en">The migration creates orders and never enables RLS</span><span class="path">0007_orders.sql:12</span></span></li>
+            <li><svg data-i="check"></svg><span><span lang="pt-BR">Nenhuma policy para orders em 11 migrations</span><span lang="en">No policy for orders in 11 migrations</span><span class="path">supabase/migrations/</span></span></li>
+            <li><svg data-i="check"></svg><span><span lang="pt-BR">O cliente do navegador usa a chave anon</span><span lang="en">The browser client uses the anon key</span><span class="path">lib/supabase.ts:4</span></span></li>
+          </ul>
+        </div>
+        <p class="faint" style="font-size:var(--type-label);font-family:var(--font-mono);line-height:1.6"><span lang="pt-BR">Prova estática: lida dos seus arquivos, sem tocar no banco no ar. O teste no site no ar chega depois (Pro, em breve).</span><span lang="en">Static proof: read from your files, without touching the live database. Testing the live site comes later (Pro, coming soon).</span></p>
+      </section>
+    </div>
+  </div>
+</main>
+</body>
+</html>
