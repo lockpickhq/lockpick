@@ -5,21 +5,34 @@
 //! comes back, and what to do next. Every tool except `fix_apply` is marked
 //! read-only, so clients can run them without asking; `fix_apply` is marked
 //! destructive, so clients ask the user before each call.
+//!
+//! A panic in a tool (a bug) does not stop the server: that call answers
+//! with the JSON-RPC internal error (-32603, `LP-E099`) and the next call
+//! works. The release profile unwinds for this (F6).
 
 use crate::agent::{Sev, Workspace};
+use futures::FutureExt;
 use lockpick_engine::fix::{FixPlan, Selection};
 use lockpick_engine::rule::ExplainLevel;
 use rmcp::handler::server::router::prompt::PromptRouter;
 use rmcp::handler::server::router::tool::ToolRouter;
+use rmcp::handler::server::tool::ToolCallContext;
 use rmcp::handler::server::wrapper::Parameters;
 use rmcp::model::{
-    CallToolResult, Implementation, PromptMessage, Role, ServerCapabilities, ServerConfig,
+    CallToolRequestParams, CallToolResponse, CallToolResult, Implementation, PromptMessage, Role,
+    ServerCapabilities, ServerConfig,
 };
-use rmcp::{prompt, prompt_handler, prompt_router, tool, tool_handler, tool_router, ServerHandler};
+use rmcp::service::RequestContext;
+use rmcp::{
+    prompt, prompt_handler, prompt_router, tool, tool_handler, tool_router, ErrorData, RoleServer,
+    ServerHandler,
+};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
+use std::future::Future;
+use std::panic::AssertUnwindSafe;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 /// Previews kept for `fix_apply`, oldest dropped first.
 const MAX_PREVIEWS: usize = 32;
@@ -148,7 +161,8 @@ fn fail(e: anyhow::Error) -> CallToolResult {
     CallToolResult::structured_error(serde_json::to_value(ErrorOut { error }).unwrap_or_default())
 }
 
-/// Runs blocking engine work off the protocol loop.
+/// Runs blocking engine work off the protocol loop. A panic there is
+/// carried back to this task, so [`guarded`] answers it like any other.
 async fn blocking<T, F>(f: F) -> CallToolResult
 where
     T: Serialize + Send + 'static,
@@ -157,17 +171,58 @@ where
     match tokio::task::spawn_blocking(f).await {
         Ok(Ok(v)) => ok(&v),
         Ok(Err(e)) => fail(e),
+        Err(e) if e.is_panic() => std::panic::resume_unwind(e.into_panic()),
         Err(e) => fail(anyhow::anyhow!("internal error: {e}")),
     }
+}
+
+/// The error code of a bug (as in the CLI's `LP-E099`).
+const PANIC_CODE: &str = "LP-E099";
+
+/// Runs one tool call; a panic in it becomes that call's JSON-RPC internal
+/// error (-32603) instead of ending the server. The panic's own text is not
+/// sent: it can quote project data (the default hook still prints it to
+/// stderr, the client's log).
+async fn guarded<F>(tool: &str, call: F) -> Result<CallToolResponse, ErrorData>
+where
+    F: Future<Output = Result<CallToolResponse, ErrorData>>,
+{
+    match AssertUnwindSafe(call).catch_unwind().await {
+        Ok(r) => r,
+        Err(_) => Err(ErrorData::internal_error(
+            format!(
+                "{PANIC_CODE} internal error in `{tool}`: a bug in Lockpick, please report it at \
+                 https://github.com/lockpickhq/lockpick/issues. The server is still running; \
+                 run `scan` to see the project as it is now."
+            ),
+            Some(serde_json::json!({
+                "code": PANIC_CODE,
+                "tool": tool,
+                "docs": "https://getlockpick.com/docs/errors#lp-e099",
+            })),
+        )),
+    }
+}
+
+/// The previews, also after a panic while they were locked: every change
+/// to the list is a single `Vec` call, so it is never left half done.
+fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 #[tool_router(router = tool_router)]
 impl LockpickServer {
     pub fn new(ws: Workspace) -> Self {
+        #[allow(unused_mut)]
+        let mut tool_router = Self::tool_router();
+        #[cfg(test)]
+        {
+            tool_router += Self::test_router();
+        }
         LockpickServer {
             ws,
             previews: Arc::new(Mutex::new(Vec::new())),
-            tool_router: Self::tool_router(),
+            tool_router,
             prompt_router: Self::prompt_router(),
         }
     }
@@ -224,9 +279,7 @@ impl LockpickServer {
             };
             let (out, plan, dir) = ws.fix_preview(a.path.as_deref(), &sel)?;
             if !out.token.is_empty() {
-                let mut p = previews
-                    .lock()
-                    .map_err(|_| anyhow::anyhow!("internal error"))?;
+                let mut p = lock(&previews);
                 p.retain(|(t, _)| t != &out.token);
                 if p.len() >= MAX_PREVIEWS {
                     p.remove(0);
@@ -264,9 +317,7 @@ impl LockpickServer {
         // A token is good for one attempt: it leaves the list here, whether
         // the write then succeeds or not.
         let pending = {
-            let Ok(mut p) = self.previews.lock() else {
-                return fail(anyhow::anyhow!("internal error"));
-            };
+            let mut p = lock(&self.previews);
             p.iter()
                 .position(|(t, _)| *t == a.token)
                 .map(|i| p.remove(i).1)
@@ -342,6 +393,16 @@ impl LockpickServer {
 #[tool_handler(router = self.tool_router)]
 #[prompt_handler(router = self.prompt_router)]
 impl ServerHandler for LockpickServer {
+    async fn call_tool(
+        &self,
+        request: CallToolRequestParams,
+        context: RequestContext<RoleServer>,
+    ) -> Result<CallToolResponse, ErrorData> {
+        let tool = request.name.to_string();
+        let tcc = ToolCallContext::new(self, request, context);
+        guarded(&tool, self.tool_router.call(tcc)).await
+    }
+
     fn get_info(&self) -> ServerConfig {
         ServerConfig::new(
             ServerCapabilities::builder()
@@ -351,5 +412,92 @@ impl ServerHandler for LockpickServer {
         )
         .with_server_info(Implementation::new("lockpick", lockpick_engine::VERSION))
         .with_instructions(INSTRUCTIONS)
+    }
+}
+
+/// Tools that panic, for the tests only (never in a build).
+#[cfg(test)]
+#[tool_router(router = test_router)]
+impl LockpickServer {
+    #[tool(name = "test_panic", description = "Panics on the protocol task.")]
+    async fn test_panic(&self) -> CallToolResult {
+        panic!("test panic with project data: sk_live_secret")
+    }
+
+    #[tool(
+        name = "test_panic_locked",
+        description = "Panics on the blocking pool while holding the previews."
+    )]
+    async fn test_panic_locked(&self) -> CallToolResult {
+        let previews = self.previews.clone();
+        blocking(move || -> anyhow::Result<()> {
+            let _p = lock(&previews);
+            panic!("test panic while locked")
+        })
+        .await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use lockpick_engine::Lang;
+    use rmcp::model::{ClientConfig, ErrorCode};
+    use rmcp::{ClientHandler, ServiceExt};
+    use serde_json::{json, Value};
+
+    #[derive(Clone, Default)]
+    struct Client;
+
+    impl ClientHandler for Client {
+        fn get_info(&self) -> ClientConfig {
+            ClientConfig::default()
+        }
+    }
+
+    #[tokio::test(flavor = "current_thread")]
+    async fn a_panicking_tool_answers_internal_error_and_the_server_keeps_going() {
+        let dir = tempfile::tempdir().unwrap();
+        let server = LockpickServer::new(Workspace::new(dir.path(), Lang::En).unwrap());
+        let (server_io, client_io) = tokio::io::duplex(1 << 20);
+        tokio::spawn(async move {
+            let running = server.serve(server_io).await.unwrap();
+            let _ = running.waiting().await;
+        });
+        let client = Client.serve(client_io).await.unwrap();
+        let call = |tool: &'static str, args: Value| {
+            let params =
+                CallToolRequestParams::new(tool).with_arguments(args.as_object().unwrap().clone());
+            client.call_tool(params)
+        };
+
+        for tool in ["test_panic", "test_panic_locked", "test_panic"] {
+            let err = match call(tool, json!({})).await {
+                Err(rmcp::ServiceError::McpError(e)) => e,
+                other => panic!("{tool}: expected an MCP error, got {other:?}"),
+            };
+            assert_eq!(err.code, ErrorCode::INTERNAL_ERROR);
+            assert_eq!(err.code.0, -32603);
+            assert!(err.message.starts_with("LP-E099 "), "{}", err.message);
+            assert!(err.message.contains(tool), "{}", err.message);
+            // The panic's text (it can quote project data) is not sent.
+            assert!(!err.message.contains("sk_live"), "{}", err.message);
+            let data = err.data.unwrap();
+            assert!(!data.to_string().contains("sk_live"));
+            assert_eq!(data["code"], "LP-E099");
+        }
+
+        // The next calls work, also those that use the previews' lock the
+        // panic left poisoned.
+        let r = call("explain", json!({ "rule_id": "LP-SUPA-001" }))
+            .await
+            .unwrap();
+        assert_ne!(r.is_error, Some(true), "{r:?}");
+        let r = call("fix_apply", json!({ "token": "nope", "confirm": true }))
+            .await
+            .unwrap();
+        assert_eq!(r.is_error, Some(true));
+        let text = r.structured_content.unwrap().to_string();
+        assert!(text.contains("unknown token"), "{text}");
     }
 }

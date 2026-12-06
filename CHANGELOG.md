@@ -7,6 +7,15 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`lockpick mcp` survives a bug in a tool.** A panic in one tool call now
+  answers that call with the JSON-RPC internal error (-32603, `LP-E099`,
+  without the panic's text, which can quote project data) and the next call
+  works; before, it ended the server and the agent's session. The release
+  build unwinds on panic again; every target stays under the 15 MB budget,
+  now checked on all six in the release workflow.
+
 ## [0.2.0] - 2026-12-06
 
 The first feature release since the launch. The CLI gains a new terminal

@@ -135,6 +135,19 @@ jobs:
           else
             sh packaging/build-cli.sh "$TARGET"
           fi
+      # The same 15 MB budget as reproducible.yml, on every target (F6: the
+      # release profile unwinds on panic, which costs size).
+      - name: Size (budget 15 MB)
+        shell: bash
+        run: |
+          bin="target/$TARGET/release/lockpick"
+          [[ "$TARGET" == *windows* ]] && bin="$bin.exe"
+          size="$(wc -c < "$bin")"
+          echo "lockpick ($TARGET): $size bytes" | tee -a "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt 15000000 ]; then
+            echo "::error::the CLI for $TARGET is $size bytes, over the 15 MB budget"
+            exit 1
+          fi
       - name: Smoke test
         if: matrix.run
         shell: bash
