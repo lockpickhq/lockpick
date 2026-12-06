@@ -118,6 +118,28 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                 fix: rule.map(|r| text(&r.fix)).unwrap_or_default(),
                 autofix: rule.and_then(|r| r.autofix.clone()),
                 references: rule.map(|r| r.references.clone()).unwrap_or_default(),
+                path: crate::attack_path::get(f)
+                    .into_iter()
+                    .map(|s| {
+                        let here = s.file.as_deref().zip(s.line);
+                        schema::PathStep {
+                            kind: match s.kind {
+                                crate::attack_path::StepKind::Entry => schema::StepKind::Entry,
+                                crate::attack_path::StepKind::Weakness => {
+                                    schema::StepKind::Weakness
+                                }
+                                crate::attack_path::StepKind::Impact => schema::StepKind::Impact,
+                            },
+                            title: text(&s.text),
+                            // Only the finding's own step is linked: another
+                            // finding on the same line may be unrelated.
+                            finding: (here == Some((f.file.as_str(), f.line)))
+                                .then(|| f.fingerprint.clone()),
+                            file: s.file,
+                            line: s.line.map(|l| l as u64),
+                        }
+                    })
+                    .collect(),
             }
         })
         .collect();
@@ -339,13 +361,27 @@ mod tests {
         out
     }
 
+    /// Writes a compatibility fixture of the schema crate, only when it does
+    /// not exist yet: a fixture is frozen once added (old reports must keep
+    /// reading as they were).
+    fn bless(name: &str, r: &schema::Report) {
+        if std::env::var_os("LOCKPICK_BLESS").is_none() {
+            return;
+        }
+        let path = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../report-schema/tests/fixtures")
+            .join(format!("{name}.json"));
+        if !path.exists() {
+            let text = serde_json::to_string_pretty(r).unwrap() + "\n";
+            std::fs::write(path, text).unwrap();
+        }
+    }
+
     /// `LOCKPICK_BLESS=1 cargo test -p lockpick-engine output::` writes the
-    /// compatibility fixtures of the schema crate from the example apps.
-    /// They are never rewritten after a release: old reports must keep reading.
+    /// compatibility fixtures of the schema crate that are missing, from the
+    /// example apps.
     #[test]
     fn report_v1_is_consistent_and_deterministic() {
-        let fixtures =
-            Path::new(env!("CARGO_MANIFEST_DIR")).join("../report-schema/tests/fixtures");
         for (name, lang) in [
             ("next-supabase-vulnerable", Lang::Pt),
             ("vite-firebase-vulnerable", Lang::En),
@@ -365,10 +401,7 @@ mod tests {
                 assert_eq!(f.fingerprint.len(), 32);
                 assert!(!f.explain.is_empty() && !f.title.is_empty());
             }
-            if std::env::var_os("LOCKPICK_BLESS").is_some() {
-                let text = serde_json::to_string_pretty(&a).unwrap() + "\n";
-                std::fs::write(fixtures.join(format!("{name}.json")), text).unwrap();
-            }
+            bless(name, &a);
         }
         let vuln = report_of(&example("next-supabase-vulnerable"), Lang::En);
         assert!(vuln.summary.by_severity.critical > 0);
@@ -388,12 +421,71 @@ mod tests {
         assert_eq!(r.score, None);
         let v = serde_json::to_value(&r).unwrap();
         assert!(v["score"].is_null());
-        if std::env::var_os("LOCKPICK_BLESS").is_some() {
-            let fixtures =
-                Path::new(env!("CARGO_MANIFEST_DIR")).join("../report-schema/tests/fixtures");
-            let text = serde_json::to_string_pretty(&r).unwrap() + "\n";
-            std::fs::write(fixtures.join("empty-folder.json"), text).unwrap();
+        bless("empty-folder", &r);
+    }
+
+    /// MT3: the rules that link findings fill `path`. The vulnerable example
+    /// reads its anon key from a `NEXT_PUBLIC_` variable in `lib/supabase.ts`
+    /// (bundled into the browser), so every path starts there.
+    #[test]
+    fn linked_findings_carry_the_attack_path() {
+        let r = report_of(&example("next-supabase-vulnerable"), Lang::En);
+        r.check().unwrap();
+        let rls = r
+            .findings
+            .iter()
+            .find(|f| f.rule_id == "LP-SUPA-001")
+            .unwrap();
+        let kinds: Vec<schema::StepKind> = rls.path.iter().map(|s| s.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                schema::StepKind::Entry,
+                schema::StepKind::Weakness,
+                schema::StepKind::Impact
+            ]
+        );
+        let entry = &rls.path[0];
+        assert_eq!(
+            (entry.file.as_deref(), entry.line),
+            (Some("lib/supabase.ts"), Some(5))
+        );
+        assert_eq!(entry.finding, None);
+        let hole = &rls.path[1];
+        assert_eq!(hole.file.as_deref(), Some(rls.file.as_str()));
+        assert_eq!(hole.line, Some(rls.line));
+        assert_eq!(hole.finding.as_deref(), Some(rls.fingerprint.as_str()));
+        assert!(hole.title.contains("public.orders"), "{}", hole.title);
+        assert!(rls.path[2].title.contains("/rest/v1/orders"));
+        for rule in ["LP-SUPA-002", "LP-SUPA-004"] {
+            let linked: Vec<_> = r.findings.iter().filter(|f| f.rule_id == rule).collect();
+            assert!(!linked.is_empty(), "{rule}");
+            for f in linked {
+                assert_eq!(f.path.len(), 3, "{rule}");
+                assert_eq!(f.path[1].finding.as_deref(), Some(f.fingerprint.as_str()));
+            }
         }
+        // Rules that do not link findings leave it out of the JSON.
+        let v = serde_json::to_value(&r).unwrap();
+        let stripe = v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|f| f["rule_id"] == "LP-STRIPE-001")
+            .unwrap();
+        assert!(stripe.get("path").is_none());
+        // The texts follow the report language; the steps are the same.
+        let pt = report_of(&example("next-supabase-vulnerable"), Lang::Pt);
+        let rls_pt = pt
+            .findings
+            .iter()
+            .find(|f| f.rule_id == "LP-SUPA-001")
+            .unwrap();
+        assert!(rls_pt.path[1]
+            .title
+            .contains("Row Level Security desligado"));
+        assert_eq!(rls_pt.path[0].line, entry.line);
+        bless("attack-path", &r);
     }
 
     #[test]
