@@ -2,6 +2,7 @@
   import { api } from "../lib/api";
   import { fmtDate } from "../lib/i18n";
   import { app, t, fail, startScan, openProject, refreshProjects, openExample } from "../lib/state.svelte";
+  import { forgetWatch, watch } from "../lib/watch.svelte";
   import type { ProjectEntry } from "../lib/types";
   import { keyLabel } from "../lib/commands";
   import { Icon } from "./icons";
@@ -33,6 +34,7 @@
   async function forget(p: ProjectEntry) {
     try {
       await api.forget(p.id);
+      forgetWatch(p.id);
       if (app.folder?.project_id === p.id) {
         app.folder = null;
         app.report = null;
@@ -81,11 +83,16 @@
       <h2 class="eyebrow">{t("home.recent")}</h2>
       <ul class="recent">
         {#each app.projects.slice(0, 6) as p (p.id)}
+          {@const w = watch.states[p.id]}
           <li>
             <button class="r-main" onclick={() => openProject(p)} title={t("home.open")}>
               <span class="r-grade grade-{p.last_grade.replace('+', 'p')}">{p.last_grade}</span>
               <span class="r-txt">
-                <span class="r-name">{p.name}</span>
+                <span class="r-name">
+                  {p.name}
+                  {#if w}<span class="r-watch" title={t("watch.on")}><Icon name="eye" label={t("watch.on")} /></span>{/if}
+                  {#if w?.alert_total}<span class="r-alert">{t("watch.badge", { n: w.alert_total })}</span>{/if}
+                </span>
                 <span class="r-path">{p.path}</span>
               </span>
               <span class="r-meta">
@@ -145,7 +152,9 @@
   .r-main:hover { background: var(--bg-1); }
   .r-grade { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid currentColor; font: 500 14px/1 var(--mono); flex: none; }
   .r-txt { display: flex; flex-direction: column; min-width: 0; gap: 3px; flex: 1; }
-  .r-name { font: 500 13.5px/1.2 var(--mono); }
+  .r-name { font: 500 13.5px/1.2 var(--mono); display: inline-flex; align-items: center; gap: 8px; }
+  .r-watch { display: inline-flex; color: var(--ok); }
+  .r-alert { font: 400 var(--text-2xs) / 1 var(--mono); color: var(--sev-high); border: 1px solid color-mix(in srgb, var(--sev-high) 45%, transparent); padding: 3px 5px; }
   .r-path { font: 400 11.5px/1.2 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .r-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 3px; font: 400 11.5px/1.2 var(--mono); color: var(--fg-3); flex: none; }
   .r-act { display: flex; gap: 6px; padding: 0 8px; }

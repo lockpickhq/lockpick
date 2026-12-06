@@ -372,12 +372,27 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick ui` (or `scan -i`) without a terminal to draw on.
+    pub fn ui_needs_terminal() -> Self {
+        Self::new(
+            "LP-E018",
+            L::new(
+                "The interactive view needs a terminal, and this is not one.",
+                "A tela interativa precisa de um terminal, e isto não é um.",
+            ),
+        )
+        .hint(L::new(
+            "Use lockpick scan for the report and lockpick fix --patch to fix patch by patch.",
+            "Use lockpick scan para o laudo e lockpick fix --patch para corrigir patch a patch.",
+        ))
+    }
+
     /// `lockpick db update` did not install the advisory base: the download
     /// failed, its signature did not verify, or it is older than the one
     /// installed. The installed base is unchanged.
     pub fn db_update_failed(detail: String) -> Self {
         Self::new(
-            "LP-E018",
+            "LP-E019",
             L::new(
                 "The advisory base was not installed: it could not be downloaded, its signature did not check out, or it is older than the one you have. Scans keep using the current base.",
                 "A base de alertas não foi instalada: não deu para baixar, a assinatura não conferiu ou ela é mais velha que a sua. As varreduras continuam com a base atual.",
@@ -513,7 +528,8 @@ mod tests {
         ("LP-E015", "invalid-config"),
         ("LP-E016", "baseline-unavailable"),
         ("LP-E017", "update-failed"),
-        ("LP-E018", "db-update-failed"),
+        ("LP-E018", "ui-needs-terminal"),
+        ("LP-E019", "db-update-failed"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -562,6 +578,7 @@ mod tests {
             CliError::invalid_config(p, 1, 1, String::new(), None),
             CliError::baseline("x", String::new()),
             CliError::update_failed(String::new()),
+            CliError::ui_needs_terminal(),
             CliError::db_update_failed(String::new()),
             CliError::unexpected(String::new()),
         ];

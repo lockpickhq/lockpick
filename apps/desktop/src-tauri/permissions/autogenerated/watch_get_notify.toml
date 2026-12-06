@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-watch-get-notify"
+description = "Enables the watch_get_notify command without any pre-configured scope."
+commands.allow = ["watch_get_notify"]
+
+[[permission]]
+identifier = "deny-watch-get-notify"
+description = "Denies the watch_get_notify command without any pre-configured scope."
+commands.deny = ["watch_get_notify"]

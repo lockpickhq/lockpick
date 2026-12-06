@@ -301,6 +301,25 @@ export function afterUndo(report: Report, backupId: string) {
   keepPlace(report);
 }
 
+/**
+ * A re-scan by the folder watch (D19). It replaces the report on screen only when that
+ * is the latest scan of the same project, so the "new" marks and deltas compare with
+ * what the user was just looking at. A saved scan or a scan in progress stays put.
+ */
+export function liveReport(report: Report) {
+  if (!app.report || app.report.project_id !== report.project_id || app.historic || scanning()) return;
+  if (report.scanned_at <= app.report.scanned_at) return;
+  app.baseline = app.report;
+  app.report = report;
+  app.fixInfo = null;
+  const still = new Set(report.findings.map((f) => f.fingerprint));
+  app.resolved = app.resolved.filter((r) => !still.has(r.finding.fingerprint));
+  if (!app.selected || !report.findings.some((f) => f.rule_id === app.selected)) {
+    app.selected = report.findings[0]?.rule_id ?? null;
+  }
+  keepPlace(report);
+}
+
 export async function openProject(p: ProjectEntry) {
   try {
     const loaded = await api.load(p.id, p.last_scan_id);

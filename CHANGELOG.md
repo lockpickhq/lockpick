@@ -13,7 +13,7 @@ change rule ids, output formats or flags; every such change is listed here.
   the full npm and PyPI base, published daily by the osv-db workflow, and
   installs it only if its minisign signature checks out against the key
   built into the binary and it is newer than what is installed; anything
-  else is refused and the current base stays (`LP-E018`). `lockpick db
+  else is refused and the current base stays (`LP-E019`). `lockpick db
   status` shows which base scans use. The binary carries a base of the
   2,000 most used packages (about 500 KB), so a fresh install already knows
   their advisories. Every scan re-verifies the installed base and ignores
@@ -24,6 +24,14 @@ change rule ids, output formats or flags; every such change is listed here.
   week old.
 - **PyPI dependencies.** `poetry.lock`, `uv.lock`, `pdm.lock`,
   `Pipfile.lock` and `requirements*.txt` are checked against the base too.
+- `lockpick ui [PATH]` (also `lockpick scan -i`): the findings in the
+  terminal, in three panels (list, detail, fix diff), keyboard only with vim
+  and lazygit style keys. `f` previews a fix and proves it with a re-scan,
+  `y` writes it with a backup, scans again and moves to the next finding, `u`
+  undoes it. Severity is always a word, the focus shows without color
+  (`--no-color`, `NO_COLOR`), the status line announces every action and the
+  cursor follows the selection for screen readers. `Ctrl-C` leaves the
+  terminal as it was. Outside a terminal it stops with `LP-E018`.
 
 ## [0.1.2] - 2026-11-29
 
