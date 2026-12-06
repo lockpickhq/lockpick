@@ -14,7 +14,7 @@ repository = "https://github.com/lockpickhq/lockpick"
 rust-version = "1.82"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true
 # Unwinding (F6), although abort saves about 1.4 MB: `lockpick mcp` is a
