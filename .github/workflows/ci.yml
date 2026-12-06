@@ -136,8 +136,11 @@ jobs:
           cache-dependency-path: apps/site/package-lock.json
       - run: npm ci
       - run: npm run build
-      - name: CSP covers every inline script
-        run: grep -q "script-src 'self' 'sha256-" dist/_headers
+      # Strict CSP (no 'unsafe-inline'), HSTS, frame-ancestors 'none' and the
+      # other headers; every page works under them; every internal link and
+      # #anchor resolves. test-worker.mjs checks the served headers too.
+      - name: Security headers, CSP and links (dist/)
+        run: node scripts/test-static.mjs
       - name: Worker types
         run: npm run typecheck:worker
       - name: Worker API end to end (wrangler dev, local D1)

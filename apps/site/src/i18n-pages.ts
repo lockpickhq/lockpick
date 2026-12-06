@@ -126,7 +126,7 @@ const en = {
     description: "What Lockpick collects, why, and how to have it deleted.",
     eyebrow: "Privacy",
     h1: "Privacy",
-    updated: "Last updated: November 28, 2026",
+    updated: "Last updated: December 6, 2026",
   },
 };
 
@@ -257,7 +257,7 @@ const pt: Pages = {
     description: "O que o Lockpick coleta, para quê, e como pedir para apagar.",
     eyebrow: "Privacidade",
     h1: "Privacidade",
-    updated: "Última atualização: 28 de novembro de 2026",
+    updated: "Última atualização: 6 de dezembro de 2026",
   },
 };
 
