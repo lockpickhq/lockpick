@@ -23,6 +23,8 @@ pub enum Code {
     PendingTx,
     NoAutofix,
     NetworkOff,
+    /// The feature is on, but the connection failed.
+    Offline,
     Other,
 }
 

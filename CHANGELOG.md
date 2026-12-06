@@ -7,6 +7,18 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop: "Update base".** Settings shows the advisory base the scans
+  use ("Base of DD/MM, N advisories"), warns when it is more than 7 days
+  old, and updates it with one click. It goes through a new switch under
+  Privacy and network ("advisory base", off until you turn it on, only to
+  GitHub's release hosts) and installs through the same function as
+  `lockpick db update`: minisign signature checked against the built-in key,
+  a base older than the installed or the built-in one refused, nothing
+  written unless every check passes. The app and the CLI share the
+  installed base, and desktop scans now use it.
+
 ## [0.2.0] - 2026-12-06
 
 The first feature release since the launch. The CLI gains a new terminal

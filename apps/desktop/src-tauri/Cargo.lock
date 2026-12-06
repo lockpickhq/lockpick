@@ -3361,6 +3361,7 @@ dependencies = [
  "notify",
  "proptest",
  "reqwest",
+ "rustls",
  "serde",
  "serde_json",
  "tauri",
