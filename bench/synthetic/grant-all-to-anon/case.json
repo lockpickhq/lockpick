@@ -15,7 +15,7 @@
       "note": "settings has no RLS and anon has every privilege."
     },
     {
-      "gap": "grant-to-anon",
+      "rule": "LP-SUPA-009",
       "file": "supabase/migrations/20240101000000_init.sql",
       "verdict": "tp",
       "note": "The explicit GRANT ALL ... TO anon deserves its own finding even once RLS is enabled."

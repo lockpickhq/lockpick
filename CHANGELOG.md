@@ -7,6 +7,22 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **Policies that only ask for a login** (`LP-SUPA-008`): a policy that lets
+  every logged-in account through (`to authenticated using (true)`,
+  `auth.role() = 'authenticated'`, `auth.uid() is not null`) on a table with
+  an owner column. Anyone who signs up reads (high) or changes (critical)
+  every customer's rows.
+- **Write grants to anonymous visitors** (`LP-SUPA-009`): `GRANT ALL` /
+  `INSERT` / `UPDATE` / `DELETE` to `anon` or `PUBLIC` on a table or a whole
+  schema, unless revoked later.
+
+### Fixed
+
+- A `GRANT ... TO anon` after a `REVOKE ... FROM anon` re-opens the table:
+  `LP-SUPA-001` no longer stays silent on it.
+
 ## [0.2.0] - 2026-12-06
 
 The first feature release since the launch. The CLI gains a new terminal

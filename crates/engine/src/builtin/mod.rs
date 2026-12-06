@@ -26,6 +26,8 @@ pub fn run(name: &str, rule: &CompiledRule, ctx: &Ctx) -> Vec<Finding> {
         "supabase-rls" => supabase::missing_rls(rule, ctx.project),
         "supabase-permissive-policy" => supabase::permissive_policies(rule, ctx.project),
         "supabase-insecure-view" => supabase::insecure_views(rule, ctx.project),
+        "supabase-any-user-policy" => supabase::any_user_policies(rule, ctx.project),
+        "supabase-anon-grant" => supabase::anon_grants(rule, ctx.project),
         "env-committed" => env::committed_env(rule, ctx.project),
         "public-dotfiles" => config::public_dotfiles(rule, ctx.project),
         "security-headers" => config::security_headers(rule, ctx.project),

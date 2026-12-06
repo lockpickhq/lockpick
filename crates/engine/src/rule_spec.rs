@@ -309,6 +309,8 @@ pub const BUILTINS: &[&str] = &[
     "supabase-rls",
     "supabase-permissive-policy",
     "supabase-insecure-view",
+    "supabase-any-user-policy",
+    "supabase-anon-grant",
     "env-committed",
     "public-dotfiles",
     "security-headers",

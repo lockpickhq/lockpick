@@ -1,10 +1,10 @@
 {
-  "engine": "0.1.2",
+  "engine": "0.2.0",
   "overall": {
-    "tp": 62,
+    "tp": 64,
     "fp": 4,
     "fn": 0,
-    "precision": 93.94,
+    "precision": 94.12,
     "recall": 100.0
   },
   "rules": {
@@ -196,22 +196,34 @@
       "fn": 0,
       "precision": 100.0,
       "recall": 100.0
+    },
+    "LP-SUPA-008": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
+    },
+    "LP-SUPA-009": {
+      "tp": 1,
+      "fp": 0,
+      "fn": 0,
+      "precision": 100.0,
+      "recall": 100.0
     }
   },
   "gaps": {
-    "grant-to-anon": 1,
-    "payment-webhook-unsigned": 2,
-    "policy-any-authenticated": 1
+    "payment-webhook-unsigned": 2
   },
   "suites": {
     "synthetic": {
       "cases": 46,
       "reviewed": 0,
       "overall": {
-        "tp": 62,
+        "tp": 64,
         "fp": 4,
         "fn": 0,
-        "precision": 93.94,
+        "precision": 94.12,
         "recall": 100.0
       }
     }
@@ -356,10 +368,10 @@
       "stack": [
         "supabase"
       ],
-      "tp": 2,
+      "tp": 3,
       "fp": 0,
       "fn": 0,
-      "gaps": 1
+      "gaps": 0
     },
     {
       "id": "jwt-secret-literal",
@@ -502,10 +514,10 @@
         "lovable",
         "supabase"
       ],
-      "tp": 1,
+      "tp": 2,
       "fp": 0,
       "fn": 0,
-      "gaps": 1
+      "gaps": 0
     },
     {
       "id": "policy-dropped-later",
