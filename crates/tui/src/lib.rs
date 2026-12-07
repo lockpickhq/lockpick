@@ -103,3 +103,44 @@ pub(crate) fn t(lang: Lang, en: &str, pt: &str) -> String {
         Lang::Pt => pt.to_string(),
     }
 }
+
+/// A key pressed at a menu (`lockpick` with no command).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum MenuKey {
+    Char(char),
+    Enter,
+    /// Esc or Ctrl-C.
+    Quit,
+}
+
+/// Waits for one key press without echo or Enter, then puts the terminal
+/// back. Nothing is drawn: the screen stays plain text for screen readers.
+pub fn read_menu_key() -> Result<MenuKey> {
+    use ratatui::crossterm::event::{KeyCode, KeyModifiers};
+    use ratatui::crossterm::terminal;
+    terminal::enable_raw_mode()?;
+    let key = loop {
+        let ev = event::read();
+        let Ok(Event::Key(k)) = ev else {
+            if let Err(e) = ev {
+                let _ = terminal::disable_raw_mode();
+                return Err(e.into());
+            }
+            continue;
+        };
+        if k.kind == KeyEventKind::Release {
+            continue;
+        }
+        match k.code {
+            KeyCode::Char('c') if k.modifiers.contains(KeyModifiers::CONTROL) => {
+                break MenuKey::Quit
+            }
+            KeyCode::Char(c) => break MenuKey::Char(c),
+            KeyCode::Enter => break MenuKey::Enter,
+            KeyCode::Esc => break MenuKey::Quit,
+            _ => continue,
+        }
+    };
+    terminal::disable_raw_mode()?;
+    Ok(key)
+}
