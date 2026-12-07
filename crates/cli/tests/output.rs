@@ -285,3 +285,28 @@ fn second_scan_shows_what_moved() {
     let second = text(&scan());
     assert!(second.contains('▲'), "{second}");
 }
+
+/// CL2: the steps are for a person at a terminal. Piped, in CI or with
+/// --json, stderr carries no step line and nothing that rewrites itself.
+#[test]
+fn no_steps_when_stderr_is_not_a_terminal() {
+    let examples = here().join("../../examples");
+    for args in [
+        &["scan", "next-supabase-vulnerable", "--fail-on", "none"][..],
+        &[
+            "scan",
+            "next-supabase-vulnerable",
+            "--json",
+            "--fail-on",
+            "none",
+        ][..],
+    ] {
+        let o = run(args, true, &examples);
+        assert!(o.status.success(), "{args:?}");
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(
+            !err.contains('\r') && !err.contains('✓'),
+            "{args:?}: {err:?}"
+        );
+    }
+}
