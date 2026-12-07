@@ -1,0 +1,19 @@
+
+  [1m▚ lockpick[0m [38;5;245m0.2.0 · novo na 0.3 · nada sai desta máquina[0m
+
+  [38;5;105m•[0m Tela inicial: `lockpick` sozinho mostra as pastas recentes e uma tecla para cada próximo
+    passo.
+    [38;5;105mlockpick[0m
+  [38;5;105m•[0m Corrigir tudo: todas as correções verificadas num comando, revisadas arquivo por arquivo,
+    com a nota prevista.
+    [38;5;105mlockpick fix --all[0m
+  [38;5;105m•[0m Caminho do invasor: como alguém de fora chega aos seus dados, passo a passo, e onde quebrar.
+    [38;5;105mlockpick ui[0m
+  [38;5;105m•[0m Etapas e cartões de nota: o que roda, quanto leva, e cada categoria com o pior problema por
+    escrito.
+    [38;5;105mlockpick scan[0m
+  [38;5;105m•[0m Explicar uma regra: o que é, o ataque, a correção e a página da regra.
+    [38;5;105mlockpick explain LP-SUPA-001[0m
+
+  [38;5;245mTudo: https://getlockpick.com/changelog[0m
+
