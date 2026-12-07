@@ -1,0 +1,11 @@
+
+  [1m▚ LOCKPICK 0.3.0[0m                                           [38;5;245mbase OSV de 05/12[0m
+    [38;5;245mscanner de segurança para apps feitos com IA[0m
+    [38;5;245m~/code/meu-saas[0m
+
+  [38;5;245mRECENTES[0m
+     Nenhuma varredura ainda. Aperte s para varrer esta pasta.
+
+   [1m[38;5;105ms[0m  varrer esta pasta    [1m[38;5;105mf[0m  corrigir             [1m[38;5;105mu[0m  interface
+   [1m[38;5;105mw[0m  vigiar esta pasta    [1m[38;5;105m?[0m  ajuda                [1m[38;5;105mq[0m  sair
+  [38;5;245m────────────────────────────────────────────────────────────────────────────[0m

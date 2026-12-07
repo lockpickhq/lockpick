@@ -2,11 +2,15 @@
   [1m▚ lockpick[0m [38;5;245m0.2.0 · local scan · nothing leaves this machine[0m
   [38;5;245mChecked   [0m[38;5;245m14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 0 ms[0m
 
-  [1m[7m[38;5;208m D [0m  [1m44/100 · 9 problems in 13 places[0m
+  [1m[7m[38;5;208m D [0m  [1mGRADE D · 44 of 100[0m
+       9 problems in 13 places
 
-  Data             [38;5;203m██░░░░░░░░[0m [38;5;203m 21[0m           Secrets          [38;5;203m██░░░░░░░░[0m [38;5;203m 19[0m
-  Routes and auth  [38;5;77m██████████[0m [38;5;77m100[0m           Payments         [38;5;77m██████████[0m [38;5;77m100[0m
-  Dependencies     [38;5;208m█████░░░░░[0m [38;5;208m 49[0m           Config           [38;5;116m█████████░[0m [38;5;116m 86[0m
+  Secrets          [38;5;203m██░░░░░░░░[0m  [38;5;203m 19[0m  [38;5;203m■ critical [0m[38;5;245mSecret stored in a public (browser) environment…[0m
+  Data             [38;5;203m██░░░░░░░░[0m  [38;5;203m 21[0m  [38;5;203m■ critical [0m[38;5;245mFirebase Realtime Database open to everyone[0m
+  Dependencies     [38;5;208m█████░░░░░[0m  [38;5;208m 49[0m  [38;5;208m◆ high     [0m[38;5;245mDependency with a known vulnerability[0m
+  Config           [38;5;116m█████████░[0m  [38;5;116m 86[0m  [38;5;248m● low      [0m[38;5;245mSource maps published in production[0m
+  Routes and auth  [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Payments         [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
 
   [1m[38;5;203m■ CRITICAL  [0m[1mFirestore security rules open to everyone[0m
               [38;5;245mLP-FB-001[0m[38;5;245m · [0m[38;5;116mfirestore.rules:5[0m

@@ -1,13 +1,13 @@
 
-  [1m▚ lockpick[0m [2m0.1.0 · varredura local · nada sai desta máquina[0m
+  [1m▚ lockpick[0m [2m0.2.0 · varredura local · nada sai desta máquina[0m
+  [2mConferi   [0m[2m15 arquivos · 1 arquivo SQL (2 tabelas) · 7 pacotes · 27 regras · 80 ms[0m
+  [2mBase      [0m[2malertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)[0m
 
-  [32m✓[0m Li seus arquivos                [2m15 arquivos[0m
-  [32m✓[0m Conferi seu banco de dados      [2m1 arquivo SQL · 2 tabelas[0m
-  [32m✓[0m Procurei chaves e segredos      [2m6 regras[0m
-  [32m✓[0m Conferi as dependências         [2m7 pacotes[0m
-  [32m✓[0m Conferi código e configuração   [2m18 regras · 50 ms[0m
+  [1m[7m[32m A+ [0m  [1m100/100 · nenhuma brecha encontrada pelas 27 regras[0m
 
-  [1m[7m[32m A+ [0m  [1m100/100 · nenhuma brecha encontrada pelas 24 regras[0m
+  Dados            [32m██████████[0m [32m100[0m           Segredos         [32m██████████[0m [32m100[0m
+  Rotas e auth     [32m██████████[0m [32m100[0m           Pagamentos       [32m██████████[0m [32m100[0m
+  Dependências     [32m██████████[0m [32m100[0m           Configuração     [32m██████████[0m [32m100[0m
 
   [2mO Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.[0m
   [2mPróximo   [0m[38;5;179mlockpick scan examples/next-supabase-safe --sarif -o lockpick.sarif   # rode na CI[0m

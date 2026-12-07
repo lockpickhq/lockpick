@@ -2,11 +2,15 @@
   ▚ lockpick 0.2.0 · local scan · nothing leaves this machine
   Checked   15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms
 
-   F   28/100 · 16 problems in 21 places
+   F   GRADE F · 28 of 100
+       16 problems in 21 places
 
-  Data             ██░░░░░░░░  20           Secrets          ██░░░░░░░░  16
-  Routes and auth  █████░░░░░  46           Payments         ████░░░░░░  40
-  Dependencies     ███░░░░░░░  31           Config           ████░░░░░░  38
+  Secrets          ██░░░░░░░░   16  ■ critical Secret stored in a public (browser) environment…
+  Data             ██░░░░░░░░   20  ■ critical Browser code uses the Supabase service_role / ad…
+  Dependencies     ███░░░░░░░   31  ■ critical Dependency with a known vulnerability
+  Config           ████░░░░░░   38  ■ critical .env or .git published with the website
+  Payments         ████░░░░░░   40  ■ critical Stripe webhook does not verify the signature
+  Routes and auth  █████░░░░░   46  ◆ high     Server Action writes data without validating inp…
 
   ■ CRITICAL  .env or .git published with the website: `public/.env.production` is published
               with your site.

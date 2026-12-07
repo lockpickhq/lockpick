@@ -54,7 +54,8 @@ Nada no terminal do site é escrito à mão:
 
 - `src/data/cli/rules.{en,pt}.json`: saída de `lockpick rules --json`.
 - `src/data/rules.json`: título, explicação, correção, gravidade e categoria de cada regra, copiados de `crates/engine/rules/*.yaml` por `npm run capture-rules`. A seção "O que ele encontra" é gerada a partir daqui.
-- `src/data/examples/`: os arquivos vulneráveis reais de `examples/` e trechos reais das regras de `crates/engine/rules/`.
+- A landing (`src/components/Landing.astro`, texto em `src/i18n-landing.ts`) segue o protótipo aprovado `design/v0.3/site/landing.html` e usa os tokens v2 de `packages/tokens` (`@lockpick/tokens`). O caminho do invasor é o do app `examples/next-supabase-vulnerable` (arquivo, linha e o patch que o `lockpick fix` grava, cortado da gravação); a nota antes e depois vem da gravação do `scan` e do `fix`; os números (regras, recall, precisão, apps do benchmark) são lidos de `crates/engine/rules/` e `bench/baseline.json` no build (`src/lib/facts.ts`). O que só chega na 0.3 leva a etiqueta "na 0.3" até a gravação da CLI ser da 0.3.
+- `public/landing/`: a imagem do desktop é a captura do protótipo aprovado (dito na legenda) até existir a gravação do app 0.3 real; troque os quatro `.webp` (pt/en × escuro/claro, 1280×800).
 
 A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contagens e nomes de colunas.
 

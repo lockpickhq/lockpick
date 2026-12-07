@@ -173,3 +173,91 @@ fn undo_refuses_when_a_fixed_file_was_edited() {
         "EDITED=1\n"
     );
 }
+
+/// `lockpick fix --all` run from inside the project, with color off.
+fn fix_all(dir: &Path, args: &[&str], stdin: &str, lang: &str) -> Output {
+    let mut child = Command::new(env!("CARGO_BIN_EXE_lockpick"))
+        .args(["fix", ".", "--all"])
+        .args(args)
+        .current_dir(dir)
+        .env("NO_COLOR", "1")
+        .env("LOCKPICK_NO_HISTORY", "1")
+        .env("LOCKPICK_LANG", lang)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .expect("run lockpick");
+    child
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(stdin.as_bytes())
+        .unwrap();
+    child.wait_with_output().unwrap()
+}
+
+fn score(dir: &Path) -> (String, u64) {
+    let o = Command::new(env!("CARGO_BIN_EXE_lockpick"))
+        .args(["scan", ".", "--json", "--fail-on", "none"])
+        .current_dir(dir)
+        .env("LOCKPICK_NO_HISTORY", "1")
+        .output()
+        .unwrap();
+    let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+    (
+        v["score"]["grade"].as_str().unwrap().to_string(),
+        v["score"]["overall"].as_u64().unwrap(),
+    )
+}
+
+/// CL6: the dry run shows the grade it leads to and writes nothing; the
+/// grade predicted is the grade the project gets once `--yes` writes it.
+#[test]
+fn fix_all_predicts_the_grade_it_writes() {
+    let tmp = project();
+    let (g0, s0) = score(tmp.path());
+    let files = snapshot(tmp.path());
+    let o = fix_all(tmp.path(), &["--dry-run"], "", "en");
+    let text = out(&o);
+    assert!(o.status.success(), "{text}");
+    assert_eq!(snapshot(tmp.path()), files, "a dry run writes nothing");
+    let line = text
+        .lines()
+        .find(|l| l.trim_start().starts_with("Grade"))
+        .unwrap_or_else(|| panic!("{text}"))
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ");
+    assert!(line.starts_with(&format!("Grade {g0} {s0} → ")), "{line}");
+    assert!(text.contains("lockpick fix . --all"), "{text}");
+
+    let o = fix_all(tmp.path(), &["--yes"], "", "en");
+    assert!(o.status.success(), "{}", out(&o));
+    let (g1, s1) = score(tmp.path());
+    assert!(
+        line.contains(&format!("→ {g1} {s1} ")),
+        "{line} vs {g1} {s1}"
+    );
+    assert!(s1 > s0, "{s0} -> {s1}");
+}
+
+/// CL6: without a terminal, `--all` asks for --yes (or --patch) instead of
+/// writing; with --patch, `a` takes every file, `q` writes nothing.
+#[test]
+fn fix_all_needs_a_confirmation() {
+    let tmp = project();
+    let files = snapshot(tmp.path());
+    let o = fix_all(tmp.path(), &[], "", "pt");
+    assert_eq!(o.status.code(), Some(2), "{}", out(&o));
+    assert_eq!(snapshot(tmp.path()), files);
+    assert!(out(&o).contains("Nota"), "{}", out(&o));
+
+    let o = fix_all(tmp.path(), &["--patch"], "q\n", "en");
+    assert!(o.status.success(), "{}", out(&o));
+    assert_eq!(snapshot(tmp.path()), files);
+
+    let o = fix_all(tmp.path(), &["--patch"], "a\n", "en");
+    assert!(o.status.success(), "{}", out(&o));
+    assert_ne!(snapshot(tmp.path()), files);
+}

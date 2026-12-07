@@ -429,7 +429,7 @@ fn skipped_dirs_are_skipped_by_the_engine() {
         write(root, &format!("{d}/x.js"), "export const b = 2;\n");
     }
     write(root, ".next/cache/x.js", "export const c = 3;\n");
-    let r = lockpick_engine::scan(root, &ScanOptions::default()).unwrap();
+    let r = lockpick_engine::scan(root, &lockpick_engine::ScanOptions::default()).unwrap();
     assert_eq!(r.files_scanned, 1, "the engine read a skipped folder");
 }
 

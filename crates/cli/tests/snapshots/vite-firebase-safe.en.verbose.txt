@@ -2,11 +2,15 @@
   ▚ lockpick 0.2.0 · local scan · nothing leaves this machine
   Checked   13 files · 0 SQL files (0 tables) · 3 packages · 27 rules · 0 ms
 
-   A+   100/100 · no way in found by 27 rules
+   A+   GRADE A+ · 100 of 100
+       no way in found by 27 rules
 
-  Data             ██████████ 100           Secrets          ██████████ 100
-  Routes and auth  ██████████ 100           Payments         ██████████ 100
-  Dependencies     ██████████ 100           Config           ██████████ 100
+  Data             ██████████  100  ✓ nothing found
+  Secrets          ██████████  100  ✓ nothing found
+  Routes and auth  ██████████  100  ✓ nothing found
+  Payments         ██████████  100  ✓ nothing found
+  Dependencies     ██████████  100  ✓ nothing found
+  Config           ██████████  100  ✓ nothing found
 
   Lockpick is an automated check of common holes. It does not prove that an app is secure.
   Next      lockpick scan . --sarif -o lockpick.sarif   # run it in CI

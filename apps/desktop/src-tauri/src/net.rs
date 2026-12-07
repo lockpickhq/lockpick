@@ -20,6 +20,8 @@ use tokio::sync::Notify;
 #[serde(rename_all = "kebab-case")]
 pub enum FeatureId {
     Updates,
+    /// The "Update base" button (F7): the signed advisory base.
+    AdvisoryDb,
 }
 
 /// Where the update check and download go: the release file on GitHub and
@@ -30,18 +32,29 @@ pub const UPDATE_HOSTS: &[&str] = &[
     "release-assets.githubusercontent.com",
 ];
 
+/// Where "Update base" goes: the `osv-db` release on GitHub
+/// (`lockpick_engine::osvdb::DB_URL`) and the hosts GitHub redirects
+/// release downloads to.
+pub const ADVISORY_DB_HOSTS: &[&str] = &[
+    "github.com",
+    "objects.githubusercontent.com",
+    "release-assets.githubusercontent.com",
+];
+
 impl FeatureId {
-    pub const ALL: &'static [FeatureId] = &[FeatureId::Updates];
+    pub const ALL: &'static [FeatureId] = &[FeatureId::Updates, FeatureId::AdvisoryDb];
 
     pub fn key(self) -> &'static str {
         match self {
             FeatureId::Updates => "updates",
+            FeatureId::AdvisoryDb => "advisory-db",
         }
     }
 
     pub fn hosts(self) -> &'static [&'static str] {
         match self {
             FeatureId::Updates => UPDATE_HOSTS,
+            FeatureId::AdvisoryDb => ADVISORY_DB_HOSTS,
         }
     }
 
@@ -51,6 +64,10 @@ impl FeatureId {
                 "Check for a new version of Lockpick once a day and install it when you ask.",
                 "Procurar uma versão nova do Lockpick uma vez por dia e instalar quando você pedir.",
             ),
+            FeatureId::AdvisoryDb => L::new(
+                "Download the newest advisory base (known vulnerable packages) when you click Update base. Never on its own.",
+                "Baixar a base de alertas mais nova (pacotes com falha conhecida) quando você clicar em Atualizar base. Nunca sozinho.",
+            ),
         }
     }
 
@@ -59,6 +76,10 @@ impl FeatureId {
             FeatureId::Updates => L::new(
                 "A plain request for a fixed file (latest.json) and, if you install, the download. No version, system, id or anything about your projects; GitHub sees your IP address, as with any download.",
                 "Um pedido simples de um arquivo fixo (latest.json) e, se você instalar, o download. Sem versão, sistema, id ou nada dos seus projetos; o GitHub vê seu endereço IP, como em qualquer download.",
+            ),
+            FeatureId::AdvisoryDb => L::new(
+                "Plain requests for two fixed files (the base, about 10 MB, and its signature). No version, system, id or anything about your projects; GitHub sees your IP address, as with any download.",
+                "Pedidos simples de dois arquivos fixos (a base, cerca de 10 MB, e a assinatura). Sem versão, sistema, id ou nada dos seus projetos; o GitHub vê seu endereço IP, como em qualquer download.",
             ),
         }
     }
@@ -188,6 +209,20 @@ mod tests {
     use super::*;
 
     #[test]
+    fn advisory_base_url_is_on_its_hosts() {
+        let url: Url = lockpick_engine::osvdb::DB_URL.parse().unwrap();
+        assert!(allowed(FeatureId::AdvisoryDb, &url));
+        let sig: Url = format!("{}.minisig", lockpick_engine::osvdb::DB_URL)
+            .parse()
+            .unwrap();
+        assert!(allowed(FeatureId::AdvisoryDb, &sig));
+        assert!(!allowed(
+            FeatureId::AdvisoryDb,
+            &"https://evil.example/lockpick-osv.lpdb".parse().unwrap()
+        ));
+    }
+
+    #[test]
     fn only_listed_https_hosts() {
         let ok = |u: &str| allowed(FeatureId::Updates, &u.parse().unwrap());
         assert!(ok(
@@ -207,13 +242,20 @@ mod tests {
     fn features_start_off_and_follow_the_user() {
         let dir = tempfile::tempdir().unwrap();
         let net = Net::new(Arc::new(Store::new(dir.path().to_path_buf())));
-        let f = &net.list()[0];
-        assert!(!f.enabled && !f.asked);
+        for f in net.list() {
+            assert!(!f.enabled && !f.asked, "{:?}", f.id);
+        }
         assert!(!net.enabled(FeatureId::Updates));
+        assert!(!net.enabled(FeatureId::AdvisoryDb));
         net.set(FeatureId::Updates, true).unwrap();
         assert!(net.enabled(FeatureId::Updates));
+        // Each switch is its own.
+        assert!(!net.enabled(FeatureId::AdvisoryDb));
         let f = &net.set(FeatureId::Updates, false).unwrap()[0];
         assert!(!f.enabled && f.asked);
+        let l = net.set(FeatureId::AdvisoryDb, true).unwrap();
+        assert!(l[1].id == FeatureId::AdvisoryDb && l[1].enabled && l[1].asked);
+        assert!(l[1].channel.is_none());
     }
 
     #[test]

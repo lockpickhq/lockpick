@@ -223,7 +223,7 @@ export interface Loaded {
 }
 
 /** docs/adr/0002 3.5: something the app can connect for, and where. */
-export type NetFeatureId = "updates";
+export type NetFeatureId = "updates" | "advisory-db";
 export interface NetFeature {
   id: NetFeatureId;
   enabled: boolean;
@@ -242,6 +242,25 @@ export interface UpdateInfo {
   date: string | null;
   notes: string | null;
   channel: UpdateChannel;
+}
+
+/** docs/adr/0002 3.6.1: the advisory base the scans use (F7). */
+export interface DbStatus {
+  source: "bundled" | "downloaded";
+  generated: number;
+  /** YYYY-MM-DD (UTC). */
+  date: string;
+  advisories: number;
+  age_days: number;
+  /** Older than 7 days. */
+  stale: boolean;
+  /** An installed base that does not verify: not used. */
+  broken: boolean;
+}
+export interface DbUpdate {
+  /** False: the published base is the one installed. */
+  installed: boolean;
+  status: DbStatus;
 }
 
 export interface AppInfo {
@@ -268,6 +287,7 @@ export type ErrorCode =
   | "pending-tx"
   | "no-autofix"
   | "network-off"
+  | "offline"
   | "keychain"
   | "other";
 

@@ -689,6 +689,60 @@ pub fn load_installed(dir: &Path, public_key: &str) -> Result<Option<Snapshot>> 
         .map(Some)
 }
 
+/// What [`install`] did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Outcome {
+    Installed {
+        generated: u64,
+        advisories: usize,
+        previous: Option<u64>,
+    },
+    /// The offered base is the one installed.
+    UpToDate { generated: u64 },
+}
+
+/// Verifies `bytes` with `minisig` and installs it in `dir`, unless it is
+/// not newer than what is there (or than the built-in base): an old base
+/// offered again is a replay. Nothing is written unless every check passes.
+/// `lockpick db update` and the desktop app's "Update base" both call this.
+pub fn install(dir: &Path, public_key: &str, bytes: &[u8], minisig: &str) -> Result<Outcome> {
+    let snap = verify(bytes, minisig, public_key)?;
+    if snap.kind != Kind::Full {
+        bail!("this is the {} base, not the full one", snap.kind.name());
+    }
+    // A broken or missing install is replaced by any valid base.
+    let previous = match load_installed(dir, public_key) {
+        Ok(Some(s)) => Some(s.generated),
+        Ok(None) | Err(_) => None,
+    };
+    if let Some(p) = previous {
+        if snap.generated == p {
+            return Ok(Outcome::UpToDate { generated: p });
+        }
+        if snap.generated < p {
+            bail!(
+                "the offered base ({}) is older than the installed one ({}); refusing to go back",
+                date(snap.generated),
+                date(p)
+            );
+        }
+    }
+    let builtin = embedded().generated;
+    if snap.generated < builtin {
+        bail!(
+            "the offered base ({}) is older than the one built into this lockpick ({})",
+            date(snap.generated),
+            date(builtin)
+        );
+    }
+    store(dir, bytes, minisig)?;
+    Ok(Outcome::Installed {
+        generated: snap.generated,
+        advisories: snap.advisories.len(),
+        previous,
+    })
+}
+
 // ---------------------------------------------------------------- the base
 
 /// The top-packages snapshot built into the binary.
@@ -1060,5 +1114,96 @@ mod tests {
         let pk = minisign_verify::PublicKey::from_base64(DB_PUBLIC_KEY).unwrap();
         drop(pk);
         assert!(DB_PUBLIC_KEY.starts_with("RWTS5HlR6ekt"));
+    }
+
+    fn base(generated: u64, kind: Kind) -> Snapshot {
+        Snapshot {
+            generated,
+            kind,
+            advisories: from_osv_json(
+                r#"{"id":"GHSA-x","affected":[{"package":{"ecosystem":"npm","name":"left-pad"},"ranges":[{"type":"SEMVER","events":[{"introduced":"0"},{"fixed":"1.3.0"}]}]}]}"#,
+            ),
+        }
+    }
+
+    fn signed(s: &Snapshot, sign: &impl Fn(&[u8], &str) -> String) -> (Vec<u8>, String) {
+        let f = s.to_file(zstd);
+        let sig = sign(&f, &s.trusted_comment());
+        (f, sig)
+    }
+
+    fn installed_date(dir: &Path, pk: &str) -> Option<u64> {
+        load_installed(dir, pk).ok().flatten().map(|s| s.generated)
+    }
+
+    #[test]
+    fn installs_a_newer_signed_base_and_refuses_the_rest() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path();
+        let (pk, sign) = keypair();
+        let t0 = embedded().generated + 86_400;
+
+        let (f1, s1) = signed(&base(t0, Kind::Full), &sign);
+        assert!(matches!(
+            install(dir, &pk, &f1, &s1).unwrap(),
+            Outcome::Installed { previous: None, .. }
+        ));
+        assert_eq!(installed_date(dir, &pk), Some(t0));
+        assert_eq!(
+            install(dir, &pk, &f1, &s1).unwrap(),
+            Outcome::UpToDate { generated: t0 }
+        );
+
+        // A bad signature: refused, the installed base stays.
+        let (f2, _) = signed(&base(t0 + 86_400, Kind::Full), &sign);
+        assert!(install(dir, &pk, &f2, &s1).is_err());
+        // Signed with another key (as anyone but the release machine would).
+        let (_, other) = keypair();
+        let (f3, s3) = signed(&base(t0 + 86_400, Kind::Full), &other);
+        assert!(install(dir, &pk, &f3, &s3).is_err());
+        // Signed, but older than the installed one (a replay).
+        let (f4, s4) = signed(&base(t0 - 3600, Kind::Full), &sign);
+        let e = install(dir, &pk, &f4, &s4).unwrap_err().to_string();
+        assert!(e.contains("older"), "{e}");
+        // Signed, but the top base, not the full one.
+        let (f5, s5) = signed(&base(t0 + 86_400, Kind::Top), &sign);
+        assert!(install(dir, &pk, &f5, &s5).is_err());
+        assert_eq!(installed_date(dir, &pk), Some(t0));
+
+        // Signed and newer: replaces it.
+        let (f6, s6) = signed(&base(t0 + 86_400, Kind::Full), &sign);
+        assert_eq!(
+            install(dir, &pk, &f6, &s6).unwrap(),
+            Outcome::Installed {
+                generated: t0 + 86_400,
+                advisories: 1,
+                previous: Some(t0)
+            }
+        );
+    }
+
+    #[test]
+    fn older_than_the_built_in_base_is_refused() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (pk, sign) = keypair();
+        let (f, s) = signed(&base(embedded().generated - 86_400, Kind::Full), &sign);
+        assert!(install(tmp.path(), &pk, &f, &s).is_err());
+        assert!(load_installed(tmp.path(), &pk).unwrap().is_none());
+    }
+
+    #[test]
+    fn a_tampered_install_is_replaced_by_any_valid_base() {
+        let tmp = tempfile::tempdir().unwrap();
+        let (pk, sign) = keypair();
+        let (f, s) = signed(&base(embedded().generated + 1, Kind::Full), &sign);
+        install(tmp.path(), &pk, &f, &s).unwrap();
+        let p = store_path(tmp.path());
+        let mut b = std::fs::read(&p).unwrap();
+        let n = b.len() - 1;
+        b[n] ^= 1;
+        std::fs::write(&p, b).unwrap();
+        assert!(load_installed(tmp.path(), &pk).is_err());
+        let (f2, s2) = signed(&base(embedded().generated + 2, Kind::Full), &sign);
+        assert!(install(tmp.path(), &pk, &f2, &s2).is_ok());
     }
 }

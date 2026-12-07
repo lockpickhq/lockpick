@@ -38,6 +38,8 @@ const COMMANDS: &[&str] = &[
     "update_check",
     "update_install",
     "update_set_channel",
+    "db_status",
+    "db_update",
     "export_report",
     "print_report",
     "app_info",
