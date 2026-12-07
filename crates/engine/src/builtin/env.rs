@@ -111,6 +111,9 @@ const PAID_APIS: &[&str] = &[
     "ELEVENLABS",
     "HUGGINGFACE",
     "HF",
+    "GENAI",
+    "TOGETHER",
+    "FIREWORKS",
     "RESEND",
     "SENDGRID",
     "TWILIO",
@@ -244,6 +247,128 @@ fn env_value(raw: &str) -> &str {
 /// file overrides it, so `VITE_ENABLE_PRIVATE_GATE=false` is a flag, not a
 /// leaked key, and `VITE_X=sk_live_...` is a key whatever it is called.
 pub fn public_env_secrets(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    // AI keys are LP-AI-002, with what they cost.
+    public_env_hits(project)
+        .into_iter()
+        .filter(|(_, _, var)| ai_provider(var).is_none())
+        .map(|(f, at, var)| public_env_finding(rule, f, at, &var))
+        .collect()
+}
+
+fn public_env_finding(rule: &CompiledRule, f: &SourceFile, at: usize, var: &str) -> Finding {
+    let mut finding = new_finding(rule, f, at, None);
+    finding.message = Some(L::new(
+        format!("{var} is inlined into the JavaScript sent to every browser."),
+        format!("{var} é embutida no JavaScript enviado a todo navegador."),
+    ));
+    finding.meta.insert("var".into(), var.to_string());
+    finding
+}
+
+/// AI APIs billed per use, by the word that names them in a variable, with
+/// the name shown in reports. `true`: billed per token (a language model).
+const AI_APIS: &[(&str, &str, bool)] = &[
+    ("OPENAI", "OpenAI", true),
+    ("ANTHROPIC", "Anthropic", true),
+    ("CLAUDE", "Anthropic", true),
+    ("GEMINI", "Google Gemini", true),
+    ("GENAI", "Google Gemini", true),
+    ("GROQ", "Groq", true),
+    ("MISTRAL", "Mistral", true),
+    ("DEEPSEEK", "DeepSeek", true),
+    ("OPENROUTER", "OpenRouter", true),
+    ("PERPLEXITY", "Perplexity", true),
+    ("XAI", "xAI", true),
+    ("COHERE", "Cohere", true),
+    ("TOGETHER", "Together AI", true),
+    ("FIREWORKS", "Fireworks AI", true),
+    ("REPLICATE", "Replicate", false),
+    ("ELEVENLABS", "ElevenLabs", false),
+    ("HUGGINGFACE", "Hugging Face", false),
+    ("HF", "Hugging Face", false),
+];
+
+/// The AI provider a browser-prefixed variable is a key of, if any.
+pub fn ai_provider(var: &str) -> Option<(&'static str, bool)> {
+    let rest = BROWSER_PREFIXES.iter().find_map(|p| var.strip_prefix(p))?;
+    rest.split('_')
+        .find_map(|t| AI_APIS.iter().find(|(w, _, _)| *w == t))
+        .map(|(_, name, tokens)| (*name, *tokens))
+}
+
+/// The assumption behind the cost line of LP-AI-002: a script sending 60
+/// requests a minute, 4,000 output tokens each, to a model priced US$ 10
+/// per million output tokens (a mid-range model at list price).
+const ABUSE_USD_PER_HOUR: u32 = 60 * 60 * 4_000 * 10 / 1_000_000;
+
+/// LP-AI-002: an AI key the bundler puts in the browser, with an estimate
+/// of what an abuser can spend with it; and `dangerouslyAllowBrowser: true`.
+pub fn ai_keys_in_browser(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let mut out = Vec::new();
+    for (f, at, var) in public_env_hits(project) {
+        let Some((provider, tokens)) = ai_provider(&var) else {
+            continue;
+        };
+        let mut finding = new_finding(rule, f, at, None);
+        finding.message = Some(L::new(
+            format!("{var} ({provider}) is inlined into the JavaScript sent to every browser."),
+            format!("{var} ({provider}) é embutida no JavaScript enviado a todo navegador."),
+        ));
+        finding.evidence = Some(cost(provider, tokens));
+        finding.meta.insert("var".into(), var.clone());
+        finding.meta.insert("provider".into(), provider.to_string());
+        if tokens {
+            finding.meta.insert(
+                "cost_usd_per_day".into(),
+                (ABUSE_USD_PER_HOUR * 24).to_string(),
+            );
+        }
+        out.push(finding);
+    }
+    static ALLOW: OnceLock<Regex> = OnceLock::new();
+    let allow =
+        ALLOW.get_or_init(|| Regex::new(r"\bdangerouslyAllowBrowser\s*:\s*true\b").unwrap());
+    for f in project
+        .files
+        .iter()
+        .filter(|f| f.kind == FileKind::Code && !f.in_bundle)
+    {
+        for m in allow.find_iter(&f.content) {
+            let mut finding = new_finding(rule, f, m.start(), None);
+            finding.message = Some(L::new(
+                "The AI SDK is told to run in the browser (`dangerouslyAllowBrowser: true`), so its key goes there too.",
+                "O SDK de IA foi liberado para rodar no navegador (`dangerouslyAllowBrowser: true`), então a chave dele vai junto.",
+            ));
+            finding.evidence = Some(cost("OpenAI", true));
+            finding.meta.insert(
+                "cost_usd_per_day".into(),
+                (ABUSE_USD_PER_HOUR * 24).to_string(),
+            );
+            out.push(finding);
+        }
+    }
+    out
+}
+
+/// What a copied key can cost, with the assumption spelled out.
+fn cost(provider: &str, tokens: bool) -> L {
+    if !tokens {
+        return L::new(
+            format!("Anyone can copy the key from the page and call {provider} on your account as fast as it allows; every call is billed to you."),
+            format!("Qualquer pessoa copia a chave da página e chama a {provider} na sua conta o mais rápido que ela permitir; cada chamada é cobrada de você."),
+        );
+    }
+    let hour = ABUSE_USD_PER_HOUR;
+    let day = hour * 24;
+    L::new(
+        format!("Anyone can copy the key from the page and use {provider} on your account. A script sending 60 requests a minute, 4,000 tokens each, to a model priced US$ 10 per million output tokens spends about US$ {hour} an hour, US$ {day} a day, until your spending limit (if you set one) stops it."),
+        format!("Qualquer pessoa copia a chave da página e usa a {provider} na sua conta. Um script mandando 60 requisições por minuto, 4.000 tokens cada, para um modelo de US$ 10 por milhão de tokens de saída gasta cerca de US$ {hour} por hora, US$ {day} por dia, até o seu limite de gastos (se houver) parar."),
+    )
+}
+
+/// Every place a browser-prefixed variable holding a secret is defined or
+/// read: (file, byte offset, variable).
+fn public_env_hits(project: &Project) -> Vec<(&SourceFile, usize, String)> {
     static RES: OnceLock<(Regex, Regex)> = OnceLock::new();
     let (def_re, name_re) = RES.get_or_init(|| {
         (
@@ -297,18 +422,10 @@ pub fn public_env_secrets(rule: &CompiledRule, project: &Project) -> Vec<Finding
     };
 
     let mut out = Vec::new();
-    let mut push = |f: &SourceFile, at: usize, var: &str| {
-        let mut finding = new_finding(rule, f, at, None);
-        finding.message = Some(L::new(
-            format!("{var} is inlined into the JavaScript sent to every browser."),
-            format!("{var} é embutida no JavaScript enviado a todo navegador."),
-        ));
-        finding.meta.insert("var".into(), var.to_string());
-        out.push(finding);
-    };
+    let mut push = |f, at, var: &str| out.push((f, at, var.to_string()));
     for (f, at, name, value, known) in &defs {
         if *known || (*value != EnvValue::NotSecret && secret_like_public_name(name)) {
-            push(f, *at, name);
+            push(*f, *at, name);
         }
     }
     let code = project.files.iter().filter(|f| {

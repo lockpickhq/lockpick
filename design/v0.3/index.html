@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick v0.3 · Protótipos</title>
+<meta name="lp-index" content="index.html">
+<link rel="stylesheet" href="../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="assets/base.css">
+<script src="assets/icons.js"></script>
+<script src="assets/proto.js"></script>
+<style>
+  .wrap { max-width: 1200px; margin: 0 auto; padding: var(--space-7) var(--grid-margin) var(--space-9); }
+  .intro { color: var(--fg-2); max-width: 72ch; margin: var(--space-3) 0 var(--space-6); }
+  h2 { margin: var(--space-7) 0 var(--space-3); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-4); }
+  .card { border: 1px solid var(--line); background: var(--bg-1); display: grid; }
+  .card:hover { border-color: var(--key); }
+  .card img { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; object-position: top left; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+  .card div { padding: var(--space-3) var(--space-4); display: grid; gap: 4px; }
+  .card b { font: var(--weight-medium) var(--type-body) / 1.3 var(--font-mono); }
+  .card span { color: var(--fg-2); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="label">DZ1 · design/v0.3</div>
+  <h1 class="display" style="margin-top:var(--space-2)"><span lang="pt-BR">Protótipos da v0.3</span><span lang="en">v0.3 prototypes</span></h1>
+  <p class="intro"><span lang="pt-BR">HTML estático, navegável: clique nas telas e nos botões. A barra no canto troca idioma e tema. Nada aqui é código de produto; é o que o dono aprova antes de DK1, CL1 e SW1 começarem.</span><span lang="en">Static, clickable HTML: click through the screens and buttons. The bar in the corner switches language and theme. None of this is product code; it is what the owner approves before DK1, CL1 and SW1 start.</span></p>
+  <div id="groups"></div>
+</div>
+<script>
+  (function () {
+    const q = new URLSearchParams(location.search);
+    const lang = q.get("lang") === "en" ? "en" : "pt";
+    const theme = q.get("theme") === "light" ? "light" : "dark";
+    const S = (pt, en) => (lang === "en" ? en : pt);
+    const groups = [
+      [S("Sistema", "System"), [["system.html", "system-tokens", S("Sistema visual v2", "Visual system v2"), S("Paleta, tipo, grade, gravidade, ANSI, ícones, referências", "Palette, type, grid, severity, ANSI, icons, references")]]],
+      ["Desktop", [
+        ["desktop/whats-new.html", "desktop-1-whats-new", S("O que há de novo", "What's new"), S("1ª abertura depois de atualizar", "First launch after an update")],
+        ["desktop/home.html", "desktop-2-home", S("Início", "Home"), S("Escolher pasta ou conectar GitHub", "Choose a folder or connect GitHub")],
+        ["desktop/github-connect.html", "desktop-3-github-connect", S("Conectar GitHub", "Connect GitHub"), S("Device flow com código de 8 letras", "Device flow with an 8-letter code")],
+        ["desktop/github.html", "desktop-4-github-repos", S("Repositórios", "Repositories"), S("Lista com busca, varrer em 1 clique", "Searchable list, scan in one click")],
+        ["desktop/project.html", "desktop-5-project", S("Painel do projeto", "Project overview"), S("Nota, 3 coisas para fazer agora, caminho", "Grade, 3 things to do now, path")],
+        ["desktop/attack-path.html", "desktop-6-attack-path", S("Caminho do invasor", "Attack path"), S("Do primeiro passo ao estrago, e onde quebrar", "From the first step to the damage, and where to break it")],
+        ["desktop/fix-all.html", "desktop-7-fix-all", S("Corrigir tudo", "Fix all"), S("Revisão por arquivo e por bloco", "Review by file and by hunk")],
+      ]],
+      ["CLI", [
+        ["cli/home.html", "cli-1-home", "lockpick", S("Tela inicial", "Start screen")],
+        ["cli/scan.html", "cli-2-scan", "lockpick scan", S("Etapas, nota, 3 coisas, caminho", "Steps, grade, 3 things, path")],
+      ]],
+      ["Site", [["site/landing.html", "site-1-landing", S("Landing", "Landing"), S("Nova página inicial (1440 e 390 px)", "New home page (1440 and 390 px)")]]],
+    ];
+    const qs = `?lang=${lang}&theme=${theme}`;
+    document.getElementById("groups").innerHTML = groups.map(([g, items]) => `
+      <h2 class="label">${g}</h2>
+      <div class="grid">${items.map(([href, shot, t, d]) => `
+        <a class="card" href="${href}${qs}"><img src="shots/${shot}.${lang}.${theme}.png" alt="" loading="lazy"><div><b>${t}</b><span>${d}</span></div></a>`).join("")}
+      </div>`).join("");
+  })();
+</script>
+</body>
+</html>

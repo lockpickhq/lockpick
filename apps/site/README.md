@@ -1,6 +1,6 @@
 # getlockpick.com
 
-Site do Lockpick: landing em inglês (`/`) e português (`/pt/`), página de download (`/download`, `/pt/download`), lista de espera (`/waitlist`, `/pt/lista`), contato Enterprise (`/contact`, `/pt/contato`), privacidade (`/privacy`, `/privacidade`) e a página de marca (`/logos.html`). Astro estático, sem framework no cliente (scripts pequenos para abas, copiar, tema, o "replay" do terminal, os formulários e a detecção do sistema no download; as páginas funcionam sem JS, só os formulários pedem JS).
+Site do Lockpick: landing em inglês (`/`) e português (`/pt/`), página de download (`/download`, `/pt/download`), lista de espera (`/waitlist`, `/pt/lista`), contato Enterprise (`/contact`, `/pt/contato`), privacidade (`/privacy`, `/privacidade`), termos (`/terms`, `/termos`), reembolso (`/refunds`, `/reembolso`) e a página de marca (`/logos.html`). Astro estático, sem framework no cliente (scripts pequenos para abas, copiar, tema, o "replay" do terminal, os formulários e a detecção do sistema no download; as páginas funcionam sem JS, só os formulários pedem JS).
 
 Os formulários postam para um Cloudflare Worker (`worker/`) que grava num banco D1. Ver [docs/CLOUDFLARE.md](../../docs/CLOUDFLARE.md).
 
@@ -33,7 +33,8 @@ O que configurar na Cloudflare (banco D1, Turnstile, secrets `TURNSTILE_SECRET` 
 - `worker/`: `forms.ts` (lista de espera e contato: validação, honeypot, limite por IP, Turnstile, gravação), `admin.ts` (`/api/admin/waitlist.csv`, protegido pelo `ADMIN_TOKEN`), `releases.ts` (versão e SHA-256 da última release para a página de download), `notify.ts` (ponto para plugar o e-mail de confirmação).
 - `migrations/`: o esquema do D1 (o Worker também o aplica sozinho, `worker/schema.ts`).
 
-- `public/_headers`: cabeçalhos de segurança (CSP, HSTS, etc.) e `text/plain` para os instaladores. `scripts/postbuild.mjs` coloca na CSP o hash de cada `<script>` inline, sem `'unsafe-inline'`.
+- `public/_headers`: cabeçalhos de segurança (CSP, HSTS com preload, `frame-ancestors 'none'`, etc.) e `text/plain` para os instaladores. `scripts/postbuild.mjs` coloca na CSP o hash de cada `<script>` e `<style>` inline e troca os atributos `style=""` (o Shiki gera um por token) por classes num CSS gerado: a CSP não tem `'unsafe-inline'` nem para script nem para estilo. `node scripts/test-static.mjs` (CI) confere os cabeçalhos, que cada página funciona sob a CSP e que todo link interno e toda âncora existem; `scripts/test-worker.mjs` confere os cabeçalhos servidos pelo Worker.
+- Páginas legais: `/terms` e `/termos`, `/refunds` e `/reembolso` (texto em `src/legal.ts`), `/privacy` e `/privacidade`. **Quem vende** (razão social, CNPJ, endereço) fica em `src/company.ts`, preenchido só pelo dono; enquanto um campo estiver vazio a linha não aparece e o build avisa.
 - `public/_redirects`: `/dl/...` aponta para os binários publicados (ver [docs/RELEASING.md](../../docs/RELEASING.md)) e alguns atalhos.
 - `public/install` e `public/install.ps1`: os instaladores servidos em `getlockpick.com/install` e `/install.ps1`, testados em `packaging/test/`.
 - `src/pages/404.astro`: página de erro (`not_found_handling: "404-page"` no `wrangler.jsonc`).

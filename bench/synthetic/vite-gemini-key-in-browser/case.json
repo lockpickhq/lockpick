@@ -11,14 +11,14 @@
   ],
   "labels": [
     {
-      "rule": "LP-SEC-009",
+      "rule": "LP-AI-002",
       "file": ".env",
       "verdict": "tp",
       "note": "Anyone can copy the key from the bundle and run up the AI bill.",
       "line": 2
     },
     {
-      "rule": "LP-SEC-009",
+      "rule": "LP-AI-002",
       "file": "src/lib/gemini.ts",
       "verdict": "tp",
       "note": "Same key read in browser code.",

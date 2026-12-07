@@ -8,8 +8,20 @@ tokens.json         the source: edit this
 scripts/build.mjs   writes dist/ (no dependencies)
 dist/tokens.css     custom properties, both themes, reduced motion
 dist/tokens.js      the same values for scripts (+ tokens.d.ts)
-test/               AA contrast, square corners, motion limits, dist/ in sync
+tokens-v2.json      the v0.3 system (DZ1): dist/v2.css, v2.js, v2.d.ts, ansi.json
+test/               AA contrast, square corners, motion limits, ANSI, dist/ in sync
 ```
+
+## v2 (v0.3)
+
+`tokens-v2.json` is the visual system approved through `design/v0.3/` (prototypes and
+captures). It sits next to v1 on purpose: nothing imports it yet, so the live site and the
+desktop app do not change until each screen moves over (DK1, CL4, SW1). It adds one brand
+color (`--key`, only for the next action), three type sizes (`--type-body`, `--type-title`,
+`--type-display`, plus `--type-label`), the layout grid (`--grid-*`), the notch
+(`--radius-notch`) and the CLI palette: `dist/ansi.json` maps each role to an xterm-256
+index for dark and light terminals, a basic-16 fallback and the severity glyphs; the tests
+recompute what each index renders as and check AA on both terminal backgrounds.
 
 ```sh
 cd packages/tokens

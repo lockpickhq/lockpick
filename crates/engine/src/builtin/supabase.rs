@@ -6,6 +6,7 @@
 //! the `public` schema, which is the schema Supabase exposes through its
 //! REST API to anyone holding the (public) anon key.
 
+use crate::attack_path::{self, Step, StepKind};
 use crate::i18n::L;
 use crate::model::{Finding, Severity};
 use crate::project::{FileKind, Project, SourceFile};
@@ -371,8 +372,9 @@ pub fn replay(project: &Project) -> Schema<'_> {
     s
 }
 
-/// Where the app ships its anon key, and the project URL, for the proof.
-fn anon_exposure(project: &Project) -> (Option<String>, Option<String>) {
+/// Where the app ships its anon key (file, line), and the project URL, for
+/// the proof.
+fn anon_exposure(project: &Project) -> (Option<String>, Option<(String, usize)>) {
     let url = project
         .files
         .iter()
@@ -381,7 +383,7 @@ fn anon_exposure(project: &Project) -> (Option<String>, Option<String>) {
         r"(?:NEXT_PUBLIC_|VITE_|REACT_APP_|EXPO_PUBLIC_)SUPABASE_(?:ANON|PUBLISHABLE)_KEY",
     )
     .unwrap();
-    let at = |f: &SourceFile, byte: usize| format!("{}:{}", f.rel, f.position(byte).0);
+    let at = |f: &SourceFile, byte: usize| (f.rel.clone(), f.position(byte).0);
     let code = |f: &&SourceFile| f.kind == FileKind::Code && !f.in_bundle;
     // 1) Code reading a public anon-key variable (bundled into the browser).
     let loc = project
@@ -410,6 +412,28 @@ fn anon_exposure(project: &Project) -> (Option<String>, Option<String>) {
     (url, loc)
 }
 
+/// First step of a path that starts with the anon key: where the app ships
+/// it, or the fact that every Supabase frontend has it.
+fn anon_key_step(loc: &Option<(String, usize)>) -> Step {
+    match loc {
+        Some((file, line)) => Step::new(
+            StepKind::Entry,
+            L::new(
+                "Copies the Supabase anon key your app ships to every visitor's browser",
+                "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante",
+            ),
+        )
+        .at(file, *line),
+        None => Step::new(
+            StepKind::Entry,
+            L::new(
+                "Copies the Supabase anon key from your frontend (it is public by design)",
+                "Copia a chave anon do Supabase do seu frontend (ela é pública por natureza)",
+            ),
+        ),
+    }
+}
+
 fn is_exposed_schema(schema: &str) -> bool {
     schema == "public"
 }
@@ -429,7 +453,7 @@ pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
             format!("A tabela `{sch}.{name}` está com o Row Level Security desligado."),
         ));
         let curl = format!("curl '{url}/rest/v1/{name}?select=*' -H \"apikey: <anon key>\"");
-        f.evidence = Some(match &loc {
+        f.evidence = Some(match loc.as_ref().map(|(file, line)| format!("{file}:{line}")) {
             Some(l) => L::new(
                 format!("Your app ships the Supabase anon key to browsers ({l}). Anyone who copies it can read and change every row:\n{curl}"),
                 format!("Seu app envia a chave anon do Supabase ao navegador ({l}). Quem copiá-la pode ler e alterar todas as linhas:\n{curl}"),
@@ -446,6 +470,30 @@ pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
                 e.pt.push_str(&format!("\nColunas expostas: {cols}"));
             }
         }
+        let (file, line) = (f.file.clone(), f.line);
+        attack_path::set(
+            &mut f,
+            &[
+                anon_key_step(&loc),
+                Step::new(
+                    StepKind::Weakness,
+                    L::new(
+                        format!("Table `{sch}.{name}` has Row Level Security off"),
+                        format!("A tabela `{sch}.{name}` está com o Row Level Security desligado"),
+                    ),
+                )
+                .at(&file, line),
+                Step::new(
+                    StepKind::Impact,
+                    L::new(
+                        format!(
+                            "Reads and changes every row of `{name}` through {url}/rest/v1/{name}"
+                        ),
+                        format!("Lê e altera todas as linhas de `{name}` por {url}/rest/v1/{name}"),
+                    ),
+                ),
+            ],
+        );
         f.meta.insert("schema".into(), sch.clone());
         f.meta.insert("table".into(), name.clone());
         if let Some(o) = &t.owner {
@@ -465,6 +513,7 @@ pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
 
 pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
     let schema = replay(project);
+    let (_, loc) = anon_exposure(project);
     let mut out = Vec::new();
     for ((table, name), p) in &schema.policies {
         if p.restrictive || !is_exposed_schema(&table.0) {
@@ -519,6 +568,51 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
                 "Só é aceitável se a tabela guarda dados públicos (ex.: catálogo de produtos). Caso contrário, restrinja ao dono da linha.",
             ));
         }
+        let entry = if only_logged_in {
+            Step::new(
+                StepKind::Entry,
+                L::new(
+                    "Signs up for an account in your app",
+                    "Cria uma conta no seu app",
+                ),
+            )
+        } else {
+            anon_key_step(&loc)
+        };
+        let (file, line) = (f.file.clone(), f.line);
+        attack_path::set(
+            &mut f,
+            &[
+                entry,
+                Step::new(
+                    StepKind::Weakness,
+                    L::new(
+                        format!(
+                            "Policy \"{name}\" on `{}` allows every row ({} using true)",
+                            table.1, p.cmd
+                        ),
+                        format!(
+                            "A policy \"{name}\" em `{}` libera todas as linhas ({} using true)",
+                            table.1, p.cmd
+                        ),
+                    ),
+                )
+                .at(&file, line),
+                Step::new(
+                    StepKind::Impact,
+                    L::new(
+                        format!(
+                            "Can {} every row of `{}`, not only their own",
+                            action.en, table.1
+                        ),
+                        format!(
+                            "Consegue {} todas as linhas de `{}`, não só as próprias",
+                            action.pt, table.1
+                        ),
+                    ),
+                ),
+            ],
+        );
         f.meta.insert("table".into(), table.1.clone());
         f.meta.insert("policy".into(), name.clone());
         out.push(f);
@@ -528,6 +622,7 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
 
 pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
     let schema = replay(project);
+    let (_, loc) = anon_exposure(project);
     let mut out = Vec::new();
     for ((sch, name), v) in &schema.views {
         if v.secure || v.anon_revoked || !is_exposed_schema(sch) {
@@ -549,6 +644,28 @@ pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
                 format!("A view `{sch}.{name}` roda com os direitos do dono e ignora o RLS das tabelas que lê."),
             )
         });
+        let (file, line) = (f.file.clone(), f.line);
+        attack_path::set(
+            &mut f,
+            &[
+                anon_key_step(&loc),
+                Step::new(
+                    StepKind::Weakness,
+                    L::new(
+                        format!("View `{sch}.{name}` skips the RLS of the tables it reads"),
+                        format!("A view `{sch}.{name}` pula o RLS das tabelas que lê"),
+                    ),
+                )
+                .at(&file, line),
+                Step::new(
+                    StepKind::Impact,
+                    L::new(
+                        format!("Reads every row `{name}` returns, from every user"),
+                        format!("Lê todas as linhas que `{name}` devolve, de todos os usuários"),
+                    ),
+                ),
+            ],
+        );
         f.meta.insert("view".into(), name.clone());
         out.push(f);
     }

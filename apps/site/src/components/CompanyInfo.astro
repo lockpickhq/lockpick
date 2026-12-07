@@ -1,0 +1,23 @@
+---
+// The seller's identification (src/company.ts). Lines the owner has not filled
+// in yet are left out; the build warns about them.
+import { COMPANY, companyMissing } from "../company";
+import { CONTACT, type Lang } from "../i18n";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+if (companyMissing.length) console.warn(`[company] not filled in src/company.ts: ${companyMissing.join(", ")}`);
+const l = lang === "pt"
+  ? { h: "Quem vende o Lockpick", name: "Razão social", cnpj: "CNPJ", address: "Endereço", email: "E-mail" }
+  : { h: "Who sells Lockpick", name: "Company", cnpj: "CNPJ (Brazilian company number)", address: "Address", email: "Email" };
+const rows = [
+  [l.name, COMPANY.legalName],
+  [l.cnpj, COMPANY.cnpj],
+  [l.address, COMPANY.address],
+].filter(([, v]) => v.trim());
+---
+<h2>{l.h}</h2>
+<dl class="company">
+  {rows.map(([k, v]) => <><dt>{k}</dt><dd>{v}</dd></>)}
+  <dt>{l.email}</dt><dd><a href={`mailto:${CONTACT}`}>{CONTACT}</a></dd>
+</dl>

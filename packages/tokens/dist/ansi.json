@@ -1,0 +1,111 @@
+{
+  "$generated": "from packages/tokens/tokens-v2.json by scripts/build.mjs; do not edit",
+  "bg-dark": "#0e0e0e",
+  "bg-light": "#ffffff",
+  "roles": {
+    "fg": {
+      "dark": 252,
+      "light": 235,
+      "basic": 7,
+      "hex-dark": "#d0d0d0",
+      "hex-light": "#262626"
+    },
+    "dim": {
+      "dark": 245,
+      "light": 241,
+      "basic": 8,
+      "hex-dark": "#8a8a8a",
+      "hex-light": "#626262"
+    },
+    "key": {
+      "dark": 105,
+      "light": 62,
+      "basic": 12,
+      "hex-dark": "#8787ff",
+      "hex-light": "#5f5fd7"
+    },
+    "critical": {
+      "dark": 203,
+      "light": 160,
+      "basic": 9,
+      "hex-dark": "#ff5f5f",
+      "hex-light": "#d70000"
+    },
+    "high": {
+      "dark": 208,
+      "light": 130,
+      "basic": 3,
+      "hex-dark": "#ff8700",
+      "hex-light": "#af5f00"
+    },
+    "medium": {
+      "dark": 179,
+      "light": 94,
+      "basic": 11,
+      "hex-dark": "#d7af5f",
+      "hex-light": "#875f00"
+    },
+    "low": {
+      "dark": 248,
+      "light": 242,
+      "basic": 7,
+      "hex-dark": "#a8a8a8",
+      "hex-light": "#6c6c6c"
+    },
+    "info": {
+      "dark": 116,
+      "light": 24,
+      "basic": 14,
+      "hex-dark": "#87d7d7",
+      "hex-light": "#005f87"
+    },
+    "ok": {
+      "dark": 77,
+      "light": 28,
+      "basic": 10,
+      "hex-dark": "#5fd75f",
+      "hex-light": "#008700"
+    },
+    "del": {
+      "dark": 203,
+      "light": 160,
+      "basic": 9,
+      "hex-dark": "#ff5f5f",
+      "hex-light": "#d70000"
+    }
+  },
+  "glyphs": {
+    "critical": {
+      "utf8": "■",
+      "ascii": "#"
+    },
+    "high": {
+      "utf8": "◆",
+      "ascii": "*"
+    },
+    "medium": {
+      "utf8": "▲",
+      "ascii": "^"
+    },
+    "low": {
+      "utf8": "●",
+      "ascii": "o"
+    },
+    "info": {
+      "utf8": "○",
+      "ascii": "."
+    },
+    "ok": {
+      "utf8": "✓",
+      "ascii": "+"
+    },
+    "bar-full": {
+      "utf8": "█",
+      "ascii": "#"
+    },
+    "bar-empty": {
+      "utf8": "░",
+      "ascii": "-"
+    }
+  }
+}

@@ -2,15 +2,17 @@
 # https://developers.cloudflare.com/workers/static-assets/headers/). The /api/* responses of
 # the Worker set their own headers (worker/util.ts).
 # challenges.cloudflare.com is Cloudflare Turnstile, the anti-spam check of the forms.
-# scripts/postbuild.mjs replaces 'inline-script-hashes' with the SHA-256 of every
-# inline <script> in dist/, so the CSP needs no 'unsafe-inline' for scripts.
+# scripts/postbuild.mjs replaces 'inline-script-hashes' and 'inline-style-hashes' with the
+# SHA-256 of every inline <script> and <style> in dist/, and moves style="" attributes to a
+# stylesheet, so the CSP needs no 'unsafe-inline' at all. scripts/test-static.mjs (CI) checks
+# these headers and the built pages against them.
 /*
-  Content-Security-Policy: default-src 'self'; script-src 'self' 'inline-script-hashes' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
-  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'inline-script-hashes' https://challenges.cloudflare.com; style-src 'self' 'inline-style-hashes'; img-src 'self' data:; font-src 'self' data:; connect-src 'self'; frame-src https://challenges.cloudflare.com; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
-  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=(), interest-cohort=()
+  Permissions-Policy: accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()
   Cross-Origin-Opener-Policy: same-origin
   Cross-Origin-Resource-Policy: same-origin
 
@@ -28,4 +30,11 @@
   Cache-Control: public, max-age=31536000, immutable
 
 /og-*.png
+  Cross-Origin-Resource-Policy: cross-origin
+
+# The JSON Schema of the report (crates/report-schema, ADR 0001): editors and
+# validators fetch it from any origin. A copy, kept equal by a test of that crate.
+/schema/*
+  Cache-Control: public, max-age=3600
+  Access-Control-Allow-Origin: *
   Cross-Origin-Resource-Policy: cross-origin

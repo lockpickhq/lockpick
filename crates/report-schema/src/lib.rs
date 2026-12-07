@@ -315,6 +315,48 @@ pub struct Finding {
     pub autofix: Option<String>,
     #[serde(default)]
     pub references: Vec<String>,
+    /// The attacker's path to this finding, step by step: where they start
+    /// (a key shipped to the browser), what lets them through (a table
+    /// without RLS) and what they get (every row). Empty when the rule does
+    /// not link findings. Added in 0.3; older reports have no `path`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub path: Vec<PathStep>,
+}
+
+/// One step of [`Finding::path`].
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct PathStep {
+    pub kind: StepKind,
+    /// What happens at this step, in the report's language.
+    pub title: String,
+    /// Where it happens: relative path with `/` separators, when the step
+    /// is in a file.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub file: Option<String>,
+    /// 1-based, with `file`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub line: Option<u64>,
+    /// Fingerprint of the finding of this report that this step is, when
+    /// there is one (it can be the finding itself).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub finding: Option<String>,
+}
+
+/// The role of a [`PathStep`], in path order.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum StepKind {
+    /// Where the attacker starts: something they can get without help (a
+    /// key in the browser bundle, an open sign-up).
+    Entry,
+    /// What lets them through: the hole itself.
+    Weakness,
+    /// What they end up with: data read, changed or deleted.
+    Impact,
+    #[serde(other)]
+    Other,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -386,6 +428,20 @@ impl Report {
                 ));
             }
         }
+        for f in &self.findings {
+            if f.path.iter().any(|s| s.line == Some(0)) {
+                return Err(format!(
+                    "finding {} has a path step on line 0",
+                    f.fingerprint
+                ));
+            }
+            if f.path.iter().any(|s| s.line.is_some() && s.file.is_none()) {
+                return Err(format!(
+                    "finding {} has a path step with a line but no file",
+                    f.fingerprint
+                ));
+            }
+        }
         match (&self.status, &self.score) {
             (Status::Empty, Some(_)) => return Err("an empty folder has no score".into()),
             (Status::Ok, None) => return Err("a scanned project needs a score".into()),
@@ -431,12 +487,32 @@ mod tests {
         assert_eq!(v["$schema"], "https://json-schema.org/draft/2020-12/schema");
     }
 
+    /// The site serves a copy at [`SCHEMA_URL`]; it must be this one.
+    #[test]
+    fn the_site_publishes_this_schema() {
+        let site = concat!(
+            env!("CARGO_MANIFEST_DIR"),
+            "/../../apps/site/public/schema/report.v1.json"
+        );
+        let Ok(text) = std::fs::read_to_string(site) else {
+            // Built from the crates.io package: no site next to it.
+            return;
+        };
+        assert_eq!(
+            text.replace("\r\n", "\n"),
+            JSON_SCHEMA.replace("\r\n", "\n"),
+            "apps/site/public/schema/report.v1.json is out of date: copy schema/report.v1.json"
+        );
+    }
+
     #[test]
     fn unknown_fields_and_values_are_read() {
         let c: Category = serde_json::from_str("\"quantum\"").unwrap();
         assert_eq!(c, Category::Other);
         let r: SkipReason = serde_json::from_str("\"cosmic-ray\"").unwrap();
         assert_eq!(r, SkipReason::Other);
+        let k: StepKind = serde_json::from_str("\"pivot\"").unwrap();
+        assert_eq!(k, StepKind::Other);
         let t: Tool =
             serde_json::from_str(r#"{"name":"lockpick","version":"9","rules":"x","new":1}"#)
                 .unwrap();
