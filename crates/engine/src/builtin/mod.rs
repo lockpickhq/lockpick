@@ -31,6 +31,7 @@ pub fn run(name: &str, rule: &CompiledRule, ctx: &Ctx) -> Vec<Finding> {
         "security-headers" => config::security_headers(rule, ctx.project),
         "osv-dependencies" => deps::vulnerable_dependencies(rule, ctx),
         "public-env-secret" => env::public_env_secrets(rule, ctx.project),
+        "ai-key-in-browser" => env::ai_keys_in_browser(rule, ctx.project),
         "supabase-edge-admin" => edge::admin_without_caller_check(rule, ctx.project),
         "supabase-verify-jwt-off" => edge::verify_jwt_off(rule, ctx.project),
         "postgres-definer-search-path" => supabase::definer_without_search_path(rule, ctx.project),

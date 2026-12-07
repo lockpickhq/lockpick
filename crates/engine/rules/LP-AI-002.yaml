@@ -1,0 +1,122 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-AI-002
+name: ai-key-in-browser
+severity: critical
+category: ai-cost
+stack: [nextjs, vite, expo, nuxt, react]
+cwe: [CWE-200, CWE-798]
+owasp: [A05:2021, API4:2023]
+lgpd: false
+title:
+  en: AI key shipped to the browser (anyone can spend on your account)
+  pt: Chave de IA enviada ao navegador (qualquer um gasta na sua conta)
+explain:
+  plain:
+    en: >
+      The key that pays for your AI features (OpenAI, Anthropic, Gemini...)
+      goes inside your website. Anyone can copy it and use the AI as much as
+      they want, and the bill comes to you.
+    pt: >
+      A chave que paga as funções de IA do seu app (OpenAI, Anthropic,
+      Gemini...) vai dentro do seu site. Qualquer pessoa copia e usa a IA o
+      quanto quiser, e a conta chega para você.
+  dev:
+    en: >
+      A variable with a browser prefix (`NEXT_PUBLIC_`, `VITE_`, ...) holds an
+      AI provider's key, or the SDK is told `dangerouslyAllowBrowser: true`.
+      The bundler inlines it into the JavaScript every visitor downloads. Call
+      the provider from a server route that checks the user and limits usage,
+      and keep the key in a variable without the prefix.
+    pt: >
+      Uma variável com prefixo de navegador (`NEXT_PUBLIC_`, `VITE_`, ...)
+      guarda a chave de um provedor de IA, ou o SDK recebe
+      `dangerouslyAllowBrowser: true`. O bundler embute isso no JavaScript que
+      todo visitante baixa. Chame o provedor de uma rota de servidor que confira
+      o usuário e limite o uso, e guarde a chave numa variável sem o prefixo.
+  audit:
+    en: >
+      Exposure of a billable credential (CWE-200, CWE-798) and unrestricted
+      resource consumption (API4:2023). Reported for browser-prefixed
+      variables whose name names an AI provider and a key or token (same
+      checks as LP-SEC-009: a real `.env` value that is a flag or a URL clears
+      it), and for `dangerouslyAllowBrowser: true`. The cost line is an
+      estimate with its assumption spelled out (60 requests a minute, 4,000
+      output tokens each, US$ 10 per million output tokens); real prices and
+      the provider's rate limits change it. Keys typed as literals are LP-SEC-004
+      and LP-SEC-005.
+    pt: >
+      Exposição de credencial cobrada por uso (CWE-200, CWE-798) e consumo de
+      recursos sem limite (API4:2023). Apontada para variáveis com prefixo de
+      navegador cujo nome cita um provedor de IA e uma chave ou token (as mesmas
+      checagens do LP-SEC-009: um valor real no `.env` que é flag ou URL libera
+      o nome), e para `dangerouslyAllowBrowser: true`. A linha de custo é uma
+      estimativa com a premissa escrita (60 requisições por minuto, 4.000
+      tokens de saída cada, US$ 10 por milhão de tokens de saída); preços reais
+      e limites do provedor mudam o valor. Chaves escritas como texto no código
+      são LP-SEC-004 e LP-SEC-005.
+attack:
+  en: "Opens your site, copies the key from the JavaScript and runs a script against the provider's API on your account until your card or your spending limit gives out."
+  pt: "Abre o seu site, copia a chave do JavaScript e roda um script na API do provedor na sua conta até o cartão ou o limite de gastos acabar."
+fix:
+  en: >
+    Rotate the key in the provider's dashboard (it is already public). Rename
+    the variable without the browser prefix, move the call to a server route
+    that checks the user and has a rate limit, and set a monthly spending
+    limit at the provider.
+  pt: >
+    Troque a chave no painel do provedor (ela já está pública). Renomeie a
+    variável sem o prefixo de navegador, leve a chamada para uma rota de
+    servidor que confira o usuário e tenha limite de taxa, e defina um limite
+    mensal de gastos no provedor.
+references:
+  - https://platform.openai.com/docs/guides/production-best-practices
+  - https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+autofix: public-env-rename
+detect:
+  - kind: builtin
+    name: ai-key-in-browser
+tests:
+  positive:
+    - name: Vite
+      files:
+        src/lib/ai.ts: |
+          const key = import.meta.env.VITE_OPENAI_API_KEY;
+    - name: Next.js env file
+      files:
+        .env.local: |
+          NEXT_PUBLIC_ANTHROPIC_API_KEY=sk-ant-{{FILL:40}}
+    - name: Gemini in Expo
+      files:
+        app/chat.tsx: |
+          const genAI = new GoogleGenerativeAI(process.env.EXPO_PUBLIC_GEMINI_API_KEY!);
+    - name: SDK allowed in the browser
+      files:
+        src/openai.ts: |
+          import OpenAI from "openai";
+          export const openai = new OpenAI({ apiKey: key, dangerouslyAllowBrowser: true });
+    - name: Groq key in a Vite env file
+      files:
+        .env: |
+          VITE_GROQ_API_KEY=gsk_{{FILL:52}}
+  negative:
+    - name: server-only variable
+      files:
+        app/api/chat/route.ts: |
+          const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+    - name: a model name is not a key
+      files:
+        src/lib/ai.ts: |
+          const model = import.meta.env.VITE_OPENAI_MODEL ?? "gpt-4o-mini";
+    - name: a feature flag
+      files:
+        .env: |
+          VITE_ENABLE_GEMINI_KEY_PROMPT=false
+    - name: dangerouslyAllowBrowser false
+      files:
+        src/openai.ts: |
+          export const openai = new OpenAI({ apiKey: key, dangerouslyAllowBrowser: false });
+    - name: a non-AI paid API stays LP-SEC-009
+      files:
+        src/mail.ts: |
+          const key = import.meta.env.VITE_RESEND_API_KEY;

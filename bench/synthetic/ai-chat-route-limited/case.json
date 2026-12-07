@@ -1,0 +1,10 @@
+{
+  "id": "ai-chat-route-limited",
+  "title": "Chat route with login and a per-user rate limit",
+  "stack": [
+    "nextjs",
+    "ai"
+  ],
+  "reviewers": [],
+  "labels": []
+}
