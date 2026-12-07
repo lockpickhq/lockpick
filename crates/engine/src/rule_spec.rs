@@ -314,6 +314,7 @@ pub const BUILTINS: &[&str] = &[
     "security-headers",
     "osv-dependencies",
     "public-env-secret",
+    "ai-key-in-browser",
     "supabase-edge-admin",
     "supabase-verify-jwt-off",
     "postgres-definer-search-path",

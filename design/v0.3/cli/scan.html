@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick · CLI, lockpick scan</title>
+<meta name="lp-index" content="../index.html">
+<link rel="stylesheet" href="../../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/cli.css">
+<script src="../assets/icons.js"></script>
+<script src="../assets/proto.js"></script>
+</head>
+<body>
+<div class="stack">
+<div class="term" role="img" aria-label="lockpick scan">
+  <div class="term-bar"><span>~/code/meu-saas</span><span>·</span><span>lockpick scan</span><span class="dots"><i></i><i></i><i></i></span></div>
+<pre lang="pt-BR"><span class="dim">~/code/meu-saas $</span> lockpick scan
+  <span class="ok">✓</span> arquivos       1.284          <span class="dim">0,4 s</span>
+  <span class="ok">✓</span> regras         212            <span class="dim">1,1 s</span>
+  <span class="ok">✓</span> migrations     38             <span class="dim">0,2 s</span>
+  <span class="ok">✓</span> dependências   611 pacotes    <span class="dim">0,3 s</span>
+
+  <span class="inv-med"> C </span> <b>NOTA C · 58 de 100</b>          <span class="ok">▲ 12</span> <span class="dim">desde a varredura de 05/11</span>
+      Quem tiver a URL lê todos os pedidos sem entrar.
+      Corrigir os 3 itens abaixo leva a <b>B 79</b>.
+
+  Pagamento     <span class="b10"><i class="crit" style="width:3.5ch"></i></span>  35  <span class="crit">■ crítico</span>  <span class="dim">webhook da Stripe sem assinatura</span>
+  Dados         <span class="b10"><i class="crit" style="width:4ch"></i></span>  42  <span class="crit">■ crítico</span>  <span class="dim">tabela orders sem RLS</span>
+  Auth          <span class="b10"><i class="" style="width:6ch"></i></span>  61  <span class="high">◆ alto</span>
+  Segredos      <span class="b10"><i class="" style="width:6ch"></i></span>  64  <span class="high">◆ alto</span>
+  Dependências  <span class="b10"><i class="" style="width:7ch"></i></span>  74  <span class="med">▲ médio</span>
+  Config        <span class="b10"><i class="" style="width:8ch"></i></span>  81  <span class="low">● baixo</span>
+
+  <b>3 COISAS PARA FAZER AGORA</b>
+  1  <span class="crit">■ CRÍTICO</span>  Qualquer pessoa lê a tabela orders
+                <span class="dim">supabase/migrations/0007_orders.sql:12 · LP-SUPA-001</span>
+  2  <span class="crit">■ CRÍTICO</span>  Qualquer um marca um pedido como pago
+                <span class="dim">app/api/webhooks/stripe/route.ts:14 · LP-STRIPE-001</span>
+  3  <span class="high">◆ ALTO</span>     A chave da OpenAI vai para o navegador
+                <span class="dim">lib/ai.ts:3 · LP-SEC-004 · girar a chave é com você</span>
+
+  <b>CAMINHO DO INVASOR</b> <span class="dim">· crítico 1 de 3</span>
+  chave anon no bundle → API REST → <span class="crit">orders sem RLS</span> → <span class="crit">lê todos os pedidos</span>
+                                    <span class="key">└ quebre aqui: lockpick fix LP-SUPA-001</span>
+
+  <span class="dim">24 achados: 3 críticos · 5 altos · 9 médios · 7 baixos · 1,9 s · sem rede</span>
+
+  <span class="key">→</span> <b>lockpick fix --all</b>     corrige 7 de 9, prevê <b>B 79</b>
+  <span class="key">→</span> lockpick ui            abre os 24 na interface do terminal
+  <span class="key">→</span> lockpick report        laudo em HTML para mandar a alguém
+</pre>
+<pre lang="en"><span class="dim">~/code/meu-saas $</span> lockpick scan
+  <span class="ok">✓</span> files          1,284          <span class="dim">0.4 s</span>
+  <span class="ok">✓</span> rules          212            <span class="dim">1.1 s</span>
+  <span class="ok">✓</span> migrations     38             <span class="dim">0.2 s</span>
+  <span class="ok">✓</span> dependencies   611 packages   <span class="dim">0.3 s</span>
+
+  <span class="inv-med"> C </span> <b>GRADE C · 58 of 100</b>         <span class="ok">▲ 12</span> <span class="dim">since the scan of Nov 05</span>
+      Anyone with the URL reads every order without signing in.
+      Fixing the 3 items below takes it to <b>B 79</b>.
+
+  Payments      <span class="b10"><i class="crit" style="width:3.5ch"></i></span>  35  <span class="crit">■ critical</span>  <span class="dim">Stripe webhook without signature</span>
+  Data          <span class="b10"><i class="crit" style="width:4ch"></i></span>  42  <span class="crit">■ critical</span>  <span class="dim">orders table without RLS</span>
+  Auth          <span class="b10"><i class="" style="width:6ch"></i></span>  61  <span class="high">◆ high</span>
+  Secrets       <span class="b10"><i class="" style="width:6ch"></i></span>  64  <span class="high">◆ high</span>
+  Dependencies  <span class="b10"><i class="" style="width:7ch"></i></span>  74  <span class="med">▲ medium</span>
+  Config        <span class="b10"><i class="" style="width:8ch"></i></span>  81  <span class="low">● low</span>
+
+  <b>3 THINGS TO DO NOW</b>
+  1  <span class="crit">■ CRITICAL</span>  Anyone can read the orders table
+                 <span class="dim">supabase/migrations/0007_orders.sql:12 · LP-SUPA-001</span>
+  2  <span class="crit">■ CRITICAL</span>  Anyone can mark an order as paid
+                 <span class="dim">app/api/webhooks/stripe/route.ts:14 · LP-STRIPE-001</span>
+  3  <span class="high">◆ HIGH</span>      The OpenAI key ships to the browser
+                 <span class="dim">lib/ai.ts:3 · LP-SEC-004 · rotating the key is yours</span>
+
+  <b>ATTACK PATH</b> <span class="dim">· critical 1 of 3</span>
+  anon key in bundle → REST API → <span class="crit">orders without RLS</span> → <span class="crit">reads every order</span>
+                                  <span class="key">└ break it here: lockpick fix LP-SUPA-001</span>
+
+  <span class="dim">24 findings: 3 critical · 5 high · 9 medium · 7 low · 1.9 s · no network</span>
+
+  <span class="key">→</span> <b>lockpick fix --all</b>     fixes 7 of 9, predicts <b>B 79</b>
+  <span class="key">→</span> lockpick ui            opens all 24 in the terminal UI
+  <span class="key">→</span> lockpick report        HTML report to send to someone
+</pre>
+</div>
+<p class="caption"><span lang="pt-BR">As etapas se reescrevem numa linha enquanto rodam e ficam assim no fim; em CI não há animação. A barra tem 10 blocos (1 bloco = 10 pontos) e a cor nunca vem sozinha: a palavra da gravidade e o símbolo (■ ◆ ▲ ● ○) aparecem também com NO_COLOR.</span><span lang="en">Steps rewrite one line while they run and stay like this at the end; in CI there is no animation. The bar has 10 blocks (1 block = 10 points) and color never comes alone: the severity word and its shape (■ ◆ ▲ ● ○) also print with NO_COLOR.</span></p>
+</div>
+</body>
+</html>

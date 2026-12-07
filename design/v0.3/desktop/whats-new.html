@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick · O que há de novo</title>
+<meta name="lp-index" content="../index.html">
+<link rel="stylesheet" href="../../../packages/tokens/dist/v2.css">
+<link rel="stylesheet" href="../assets/base.css">
+<link rel="stylesheet" href="../assets/desktop.css">
+<script src="../assets/icons.js"></script>
+<script src="../assets/frame.js"></script>
+<script src="../assets/proto.js"></script>
+<style>
+  .ghost { padding: var(--space-6) var(--grid-margin); display: grid; gap: var(--space-4); opacity: 0.5; }
+  .ghost i { display: block; height: 14px; background: var(--bg-3); }
+  .dialog { width: 920px; }
+  .dlg-head { display: flex; justify-content: space-between; align-items: flex-start; padding: var(--space-6) var(--space-6) var(--space-5); }
+  .dlg-head p { color: var(--fg-2); margin-top: var(--space-2); max-width: 62ch; }
+  .x { display: grid; place-items: center; width: 32px; height: 32px; color: var(--fg-3); border: 1px solid var(--line); }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .card { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
+  .card + .card { border-left: 1px solid var(--line); }
+  .card b { font: var(--weight-medium) var(--type-body) / 1.3 var(--font-mono); }
+  .card p { color: var(--fg-2); }
+  .card .n { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); letter-spacing: var(--tracking-label); }
+
+  /* the three pictures are drawn with the same parts as the real screens */
+  .pic { height: 132px; border: 1px solid var(--line); background: var(--bg); position: relative; overflow: hidden; }
+  .pic.panel-pic { display: grid; grid-template-columns: 44px 1fr; }
+  .pic.panel-pic .sb { background: var(--bg-1); border-right: 1px solid var(--line); padding: 8px 6px; display: grid; gap: 6px; align-content: start; }
+  .pic.panel-pic .sb i { height: 4px; background: var(--bg-3); }
+  .pic.panel-pic .sb i.on { background: var(--key); width: 70%; }
+  .pic.panel-pic .ct { padding: 12px; display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-content: start; }
+  .pic.panel-pic .grade { width: 40px; height: 40px; font: var(--weight-medium) var(--type-title) / 1 var(--font-mono); }
+  .pic .lines { display: grid; gap: 6px; align-content: start; padding-top: 2px; }
+  .pic .lines i { height: 5px; background: var(--bg-3); }
+  .pic .todo3 { grid-column: 1 / -1; display: grid; gap: 5px; }
+  .pic .todo3 div { display: grid; grid-template-columns: 8px 1fr 22px; gap: 6px; align-items: center; height: 14px; border: 1px solid var(--line); padding: 0 4px; }
+  .pic .todo3 div::before { content: ""; width: 6px; height: 6px; background: var(--sev-critical); }
+  .pic .todo3 div:last-child::before { background: var(--sev-high); transform: rotate(45deg) scale(.85); }
+  .pic .todo3 i { height: 3px; background: var(--bg-3); }
+  .pic .todo3 b { height: 3px; background: var(--key); }
+  .pic.route-pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .pic.route-pic rect { fill: var(--bg-1); stroke: var(--line-2); stroke-width: 1.5; }
+  .pic.route-pic rect.bad { stroke: var(--sev-critical); fill: color-mix(in srgb, var(--sev-critical) 10%, var(--bg-1)); }
+  .pic.route-pic path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; }
+  .pic.route-pic path.hot { stroke: var(--sev-critical); }
+  .pic.route-pic rect.cut { fill: none; stroke: var(--key); stroke-width: 1.5; }
+  .pic.diff-pic { padding: 10px 0; font: 10px / 1.6 var(--font-mono); }
+  .pic.diff-pic div { padding: 0 10px; white-space: pre; color: var(--fg-3); }
+  .pic.diff-pic .a { background: var(--add-bg); color: var(--add); }
+  .pic.diff-pic .d { background: var(--del-bg); color: var(--del); }
+  .pic.diff-pic .pr { position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px; background: var(--key); color: var(--key-ink); font: var(--weight-medium) 10px / 1 var(--font-mono); }
+  .pic.diff-pic .pr svg { width: 12px; height: 12px; }
+
+  .dlg-foot { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
+  .dlg-foot a.more { color: var(--fg-2); display: inline-flex; gap: 6px; align-items: center; font-family: var(--font-mono); }
+  .dlg-foot .faint { font: var(--type-label) / 1 var(--font-mono); }
+  .dlg-foot .btn-key { margin-left: auto; }
+</style>
+</head>
+<body data-nav="panel" data-project="on">
+<main class="main">
+  <div class="ghost" aria-hidden="true"><i style="width:18%"></i><i style="width:32%;height:22px"></i><i style="width:100%;height:220px"></i><i style="width:64%;height:180px"></i></div>
+</main>
+<div class="scrim">
+  <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="wn-title">
+    <div class="dlg-head">
+      <div>
+        <div class="label"><span lang="pt-BR">Novo na 0.3</span><span lang="en">New in 0.3</span></div>
+        <h1 class="title" id="wn-title" style="margin-top:6px"><span lang="pt-BR">Agora o Lockpick mostra o caminho e corrige com você.</span><span lang="en">Lockpick now shows you the way in, and fixes it with you.</span></h1>
+        <p><span lang="pt-BR">A sua base e os seus laudos continuam aqui, do mesmo jeito. Mudou a forma de ver e de agir.</span><span lang="en">Your projects and reports are all still here, unchanged. What changed is how you see them and act on them.</span></p>
+      </div>
+      <a class="x" href="project.html" aria-label="Fechar"><svg data-i="close"></svg></a>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <div class="pic panel-pic" aria-hidden="true">
+          <div class="sb"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+          <div class="ct"><span class="grade grade-c">C</span><div class="lines"><i style="width:60%"></i><i style="width:90%"></i><i style="width:40%"></i></div>
+            <div class="todo3"><div><i></i><b></b></div><div><i></i><b></b></div><div><i></i><b></b></div></div></div>
+        </div>
+        <span class="n">01</span>
+        <b><span lang="pt-BR">Painel do projeto</span><span lang="en">Project overview</span></b>
+        <p><span lang="pt-BR">A nota, o que mudou e as 3 coisas que mais sobem a nota, na primeira tela.</span><span lang="en">The grade, what changed and the 3 things that raise it most, on the first screen.</span></p>
+      </article>
+      <article class="card">
+        <div class="pic route-pic" aria-hidden="true">
+          <svg viewBox="0 0 260 132" preserveAspectRatio="xMidYMid meet">
+            <rect x="14" y="48" width="44" height="36"/><rect x="78" y="48" width="44" height="36"/><rect class="bad" x="142" y="48" width="44" height="36"/><rect x="206" y="48" width="44" height="36" stroke-dasharray="3 3"/>
+            <path d="M58 66 H64 V60 H72 V66 H78"/><path class="hot" d="M122 66 H128 V60 H136 V66 H142"/><path class="hot" d="M186 66 H192 V60 H200 V66 H206"/>
+            <rect class="cut" x="137" y="43" width="54" height="46" fill="none" stroke-dasharray="4 3"/>
+          </svg>
+        </div>
+        <span class="n">02</span>
+        <b><span lang="pt-BR">Caminho do invasor</span><span lang="en">Attack path</span></b>
+        <p><span lang="pt-BR">Do primeiro passo ao estrago, e o ponto onde uma correção quebra o caminho inteiro.</span><span lang="en">From the first step to the damage, and the one spot where a fix breaks the whole path.</span></p>
+      </article>
+      <article class="card">
+        <div class="pic diff-pic" aria-hidden="true">
+<div>  export async function POST(req) {</div>
+<div class="d">-   const event = await req.json();</div>
+<div class="a">+   const body = await req.text();</div>
+<div class="a">+   const sig = req.headers.get(…);</div>
+<div class="a">+   event = constructEvent(body, sig, …);</div>
+<div>    if (event.type === …) {</div>
+          <span class="pr"><svg data-i="pr"></svg>PR #42</span>
+        </div>
+        <span class="n">03</span>
+        <b><span lang="pt-BR">Corrigir tudo e GitHub</span><span lang="en">Fix all, and GitHub</span></b>
+        <p><span lang="pt-BR">Revise arquivo por arquivo, aplique de uma vez ou abra como pull request no repositório.</span><span lang="en">Review file by file, apply in one go, or open it as a pull request on the repository.</span></p>
+      </article>
+    </div>
+    <div class="dlg-foot">
+      <a class="more" href="#"><span lang="pt-BR">Notas completas da 0.3</span><span lang="en">Full 0.3 notes</span><svg data-i="arrow"></svg></a>
+      <span class="faint"><span lang="pt-BR">no terminal:</span><span lang="en">in a terminal:</span> lockpick news</span>
+      <a class="btn btn-key btn-lg" href="project.html"><span lang="pt-BR">Ver o meu projeto</span><span lang="en">See my project</span><span class="k">↵</span></a>
+    </div>
+  </section>
+</div>
+</body>
+</html>

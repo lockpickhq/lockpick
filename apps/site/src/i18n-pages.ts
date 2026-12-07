@@ -88,7 +88,7 @@ const en = {
   },
   waitlist: {
     title: "Join the waitlist · Lockpick Pro and Team",
-    description: "Get one email when Lockpick Pro and Team open: scans on every deploy, tests against your live site and fixes opened as pull requests.",
+    description: "Get one email when Lockpick Pro and Team open: scans on every deploy, fixes opened as pull requests and a public trust page.",
     eyebrow: "Waitlist",
     h1: "Pro and Team open after launch",
     lead: "Leave your email and we'll write once, when the plan you picked opens. No newsletter, no sharing.",
@@ -126,7 +126,7 @@ const en = {
     description: "What Lockpick collects, why, and how to have it deleted.",
     eyebrow: "Privacy",
     h1: "Privacy",
-    updated: "Last updated: November 28, 2026",
+    updated: "Last updated: December 6, 2026",
   },
 };
 
@@ -219,7 +219,7 @@ const pt: Pages = {
   },
   waitlist: {
     title: "Entrar na lista · Lockpick Pro e Team",
-    description: "Receba um e-mail quando o Lockpick Pro e o Team abrirem: varredura a cada deploy, testes no site no ar e correções em pull request.",
+    description: "Receba um e-mail quando o Lockpick Pro e o Team abrirem: varredura a cada deploy, correções em pull request e página pública de confiança.",
     eyebrow: "Lista de espera",
     h1: "O Pro e o Team abrem depois do lançamento",
     lead: "Deixe o seu e-mail e escrevemos uma vez só, quando o plano que você escolheu abrir. Sem newsletter, sem repassar para ninguém.",
@@ -257,7 +257,7 @@ const pt: Pages = {
     description: "O que o Lockpick coleta, para quê, e como pedir para apagar.",
     eyebrow: "Privacidade",
     h1: "Privacidade",
-    updated: "Última atualização: 28 de novembro de 2026",
+    updated: "Última atualização: 6 de dezembro de 2026",
   },
 };
 

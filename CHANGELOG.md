@@ -7,17 +7,23 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
-### Fixed
+### Added
 
-- **`lockpick mcp` survives a bug in a tool.** A panic in one tool call now
-  answers that call with the JSON-RPC internal error (-32603, `LP-E099`,
-  without the panic's text, which can quote project data) and the next call
-  works; before, it ended the server and the agent's session. The release
-  build unwinds on panic again, which costs size: fat LTO and size-optimized
-  per-call crates win part of it back. The release workflow now checks the
-  size of all six targets (it checked only Linux): 15 MB, and 15.5 MB for
-  x86_64 macOS and Windows (15.2 MB and 15.1 MB now; x86_64 macOS was
-  already 15.3 MB in 0.2.0).
+- **AI routes anyone can loop** (`LP-AI-001`): a server route that calls an
+  AI model (OpenAI, Anthropic, Gemini, the AI SDK, ...) with no login check
+  and no rate limit, quota or credits (high), or with a login check but no
+  limit (medium).
+- **AI keys in the browser, with what they can cost** (`LP-AI-002`): AI
+  provider keys in `NEXT_PUBLIC_` / `VITE_` / ... variables, and
+  `dangerouslyAllowBrowser: true`. The finding estimates the bill an abuser
+  can run up, with the assumption written out, and has the same automatic
+  fix as `LP-SEC-009` (rename the variable).
+
+### Changed
+
+- AI keys in browser variables moved from `LP-SEC-009` (category secrets)
+  to `LP-AI-002` (category ai-cost). Ignore entries for `LP-SEC-009` on them
+  need the new id.
 
 ## [0.2.0] - 2026-12-06
 

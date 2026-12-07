@@ -32,6 +32,8 @@ const at = (id: string) => (home ? `#${id}` : `${paths.home[lang]}#${id}`);
         <h2>{t.footer.company}</h2>
         <a href={paths.contact[lang]}>{t.footer.contact}</a>
         <a href={paths.privacy[lang]}>{t.footer.privacy}</a>
+        <a href={paths.terms[lang]}>{t.footer.terms}</a>
+        <a href={paths.refund[lang]}>{t.footer.refund}</a>
         <a href="/logos.html">{t.footer.brand}</a>
         <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"}>{t.nav.otherLabel}</a>
       </div>
