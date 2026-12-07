@@ -103,5 +103,21 @@ for (const [f, page] of html) {
   }
 }
 
+// ---- 4. security.txt (RFC 9116) ------------------------------------------
+{
+  const txt = fs.readFileSync(path.join(dist, ".well-known", "security.txt"), "utf8");
+  const field = (k) => [...txt.matchAll(new RegExp(`^${k}:\\s*(.+)$`, "gmi"))].map((m) => m[1].trim());
+  check("security.txt: has a Contact", field("Contact").length > 0 && field("Contact").every((c) => /^(https:|mailto:)/.test(c)), field("Contact"));
+  const days = (Date.parse(field("Expires")[0] ?? "") - Date.now()) / 864e5;
+  check("security.txt: Expires under a year away and more than 30 days away (renew it)", days > 30 && days < 366, field("Expires")[0]);
+  check("security.txt: Canonical is the served URL", field("Canonical")[0] === "https://getlockpick.com/.well-known/security.txt");
+  for (const k of ["Policy", "Acknowledgments"]) {
+    const u = field(k)[0] ?? "";
+    const [p, frag] = u.replace("https://getlockpick.com", "").split("#");
+    const target = resolve(p);
+    check(`security.txt: ${k} points at a page of this site`, u.startsWith("https://getlockpick.com/") && Boolean(target) && (!frag || ids.get(target)?.has(frag)), u);
+  }
+}
+
 console.log(`static: ${pages.length} pages, ${links} internal links; ${passed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

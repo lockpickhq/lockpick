@@ -1,0 +1,77 @@
+---
+// /security and /pt/seguranca: how to report, what each release ships to be
+// verified (signature, provenance, SBOM), the hall of fame and the full policy,
+// which is SECURITY.md from the repository (English half or Portuguese half).
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import Icon from "./Icon.astro";
+import { dict, paths, GITHUB, type Lang } from "../i18n";
+import { repoHtml, splitH1 } from "../lib/markdown";
+import hall from "../data/hall-of-fame.json";
+import * as policy from "../../../../SECURITY.md";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const other = paths.security[lang === "pt" ? "en" : "pt"];
+const [enPolicy, ptPolicy] = splitH1(repoHtml(await policy.compiledContent()));
+// The English half starts with the intro and "Português abaixo"; drop that line.
+const body = lang === "pt" ? ptPolicy : enPolicy.replace(/<p><em>Português abaixo\.<\/em><\/p>/, "");
+const people = hall as { name: string; url?: string; what: string; date: string }[];
+const report = `${GITHUB}/security/advisories/new`;
+const c = lang === "pt"
+  ? {
+      title: "Segurança · Lockpick", description: "Como reportar uma falha no Lockpick, como conferir o que você instala (assinatura, proveniência, SBOM) e a política de divulgação.",
+      eyebrow: "Segurança", h1: "Segurança do Lockpick",
+      lead: "Vendemos segurança, então seguimos o padrão que pedimos aos outros. Achou uma falha? Conte para a gente em particular primeiro.",
+      cards: [
+        { icon: "warning", h: "Reportar uma falha", p: "Pelo GitHub, em particular (Private Vulnerability Reporting). Respondemos em até 2 dias úteis.", a: "Reportar no GitHub", href: report },
+        { icon: "verified", h: "Conferir o que você instala", p: "Cada versão sai com SHA256SUMS assinado (Sigstore), proveniência SLSA e SBOM CycloneDX.", a: "Como conferir", href: "#como-conferir-o-que-você-instala" },
+        { icon: "file", h: "security.txt", p: "Contatos e política no formato RFC 9116, em /.well-known/security.txt.", a: "Abrir security.txt", href: "/.well-known/security.txt" },
+      ],
+      hallH: "Hall da fama", hallEmpty: "Ainda ninguém. Reporte uma falha seguindo a política abaixo e, se quiser, o seu nome entra aqui.",
+      policyH: "Política de divulgação responsável",
+    }
+  : {
+      title: "Security · Lockpick", description: "How to report a vulnerability in Lockpick, how to verify what you install (signature, provenance, SBOM) and the disclosure policy.",
+      eyebrow: "Security", h1: "Lockpick security",
+      lead: "We sell security, so we hold ourselves to the standard we ask of others. Found a hole? Tell us privately first.",
+      cards: [
+        { icon: "warning", h: "Report a vulnerability", p: "Privately on GitHub (Private Vulnerability Reporting). We reply within 2 business days.", a: "Report on GitHub", href: report },
+        { icon: "verified", h: "Verify what you install", p: "Every release ships a signed SHA256SUMS (Sigstore), SLSA provenance and CycloneDX SBOMs.", a: "How to verify", href: "#verifying-what-you-install" },
+        { icon: "file", h: "security.txt", p: "Contacts and policy in the RFC 9116 format, at /.well-known/security.txt.", a: "Open security.txt", href: "/.well-known/security.txt" },
+      ],
+      hallH: "Hall of fame", hallEmpty: "Nobody yet. Report a vulnerability following the policy below and, if you wish, your name goes here.",
+      policyH: "Responsible disclosure policy",
+    };
+---
+<Base lang={lang} title={c.title} description={c.description} alt={paths.security}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub prose-page sec-page">
+    <p class="eyebrow">{c.eyebrow}</p>
+    <h1>{c.h1}</h1>
+    <p class="lead">{c.lead}</p>
+    <div class="cards">
+      {c.cards.map((k) => (
+        <div class="card">
+          <h2><Icon name={k.icon as "warning"} />{k.h}</h2>
+          <p>{k.p}</p>
+          <a href={k.href}>{k.a} →</a>
+        </div>
+      ))}
+    </div>
+    <section id="hall-of-fame" class="hall">
+      <h2>{c.hallH}</h2>
+      {people.length
+        ? <ul>{people.map((p) => <li>{p.url ? <a href={p.url}>{p.name}</a> : p.name} · {p.what} · <time>{p.date}</time></li>)}</ul>
+        : <p>{c.hallEmpty}</p>}
+    </section>
+    <section class="policy">
+      <h2 class="policy-h">{c.policyH}</h2>
+      <div class="md" set:html={body} />
+    </section>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>

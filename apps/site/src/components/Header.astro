@@ -16,6 +16,7 @@ const items: [string, string][] = [
   [at("how"), t.nav.how],
   [DOCS, t.nav.docs],
   [at("pricing"), t.nav.pricing],
+  [paths.changelog[lang], "Changelog"],
   [paths.download[lang], t.nav.download],
 ];
 const current = (href: string) => (href === here || (href !== "/" && href !== "/pt/" && here.startsWith(`${href}/`)) ? "page" : undefined);

@@ -1,0 +1,9 @@
+# Lockpick security contact (RFC 9116). Policy: https://getlockpick.com/security
+# The preferred channel is GitHub Private Vulnerability Reporting.
+Contact: https://github.com/lockpickhq/lockpick/security/advisories/new
+Contact: mailto:hello@getlockpick.com
+Expires: 2027-12-01T00:00:00.000Z
+Preferred-Languages: en, pt
+Canonical: https://getlockpick.com/.well-known/security.txt
+Policy: https://getlockpick.com/security
+Acknowledgments: https://getlockpick.com/security#hall-of-fame
