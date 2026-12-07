@@ -5,7 +5,7 @@
   import { Icon } from "./icons";
   import Logo from "./Logo.svelte";
   import { api, asError } from "../lib/api";
-  import type { NetFeature, UpdateChannel } from "../lib/types";
+  import type { DbStatus, NetFeature, UpdateChannel } from "../lib/types";
   import { watch, setWatchNotify } from "../lib/watch.svelte";
 
   const langs: { id: Lang; label: string }[] = [
@@ -57,6 +57,32 @@
       checked = asError(e)[app.lang];
     } finally {
       checking = false;
+    }
+  }
+  // The advisory base (F7): Rust downloads, checks the signature and installs.
+  let db = $state<DbStatus | null>(null);
+  let updatingDb = $state(false);
+  let dbMsg = $state("");
+  const dbOn = $derived(net.find((f) => f.id === "advisory-db")?.enabled ?? false);
+  api.dbStatus().then(
+    (s) => (db = s),
+    () => {},
+  );
+  /** DD/MM in Portuguese, MM/DD in English. */
+  function shortDate(iso: string): string {
+    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(app.lang === "pt" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
+  }
+  async function updateDb() {
+    updatingDb = true;
+    dbMsg = t("set.dbUpdating");
+    try {
+      const u = await api.dbUpdate();
+      db = u.status;
+      dbMsg = u.installed ? t("set.dbInstalled", { d: shortDate(u.status.date) }) : t("set.dbCurrent");
+    } catch (e) {
+      dbMsg = asError(e)[app.lang];
+    } finally {
+      updatingDb = false;
     }
   }
   const onOff = $derived([
@@ -131,6 +157,23 @@
   </section>
 
   <section>
+    <h2>{t("set.db")}</h2>
+    {#if db}
+      <div class="feature">
+        <div class="row center">
+          <p class="mono">{t("set.dbLine", { d: shortDate(db.date), n: db.advisories.toLocaleString(app.lang === "pt" ? "pt-BR" : "en-US") })}</p>
+          <button class="btn ghost" disabled={updatingDb} aria-busy={updatingDb} onclick={updateDb}><Icon name="rescan" />{t("set.dbUpdate")}</button>
+        </div>
+        <p class="hint">{db.source === "downloaded" ? t("set.dbDownloaded") : t("set.dbBundled")}</p>
+        {#if db.stale}<p class="hint warn">{t("set.dbStale", { n: db.age_days })}</p>{/if}
+        {#if db.broken}<p class="hint warn">{t("set.dbBroken")}</p>{/if}
+        {#if !dbOn}<p class="hint">{t("set.dbOff")}</p>{/if}
+      </div>
+    {/if}
+    <p class="hint" role="status">{dbMsg}</p>
+  </section>
+
+  <section>
     <h2>{t("set.net")}</h2>
     <p class="hint top">{t("set.netHint")}</p>
     {#each net as f (f.id)}
@@ -183,6 +226,8 @@
   .feature .hint { margin-top: 0; max-width: 64ch; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .row kbd { margin-left: 2px; }
+  .row.center { align-items: center; gap: 16px; }
+  .hint.warn { color: var(--sev-medium); }
   .about { display: flex; flex-direction: column; gap: 10px; }
   .about :global(svg:not(.icon)) { margin-bottom: 8px; }
   .mono { font-size: var(--text-md); }

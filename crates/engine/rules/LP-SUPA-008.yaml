@@ -1,0 +1,138 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-SUPA-008
+name: supabase-any-user-policy
+severity: high
+category: data
+stack: [supabase, postgres]
+cwe: [CWE-639, CWE-863]
+owasp: [A01:2021, API1:2023]
+lgpd: true
+title:
+  en: Supabase policy lets any logged-in user see other users' rows
+  pt: Policy do Supabase deixa qualquer usuário logado ver as linhas dos outros
+explain:
+  plain:
+    en: >
+      Your database checks that someone is logged in, but not that the data
+      is theirs. Anyone can create a free account in your app and then read
+      (or change) what every other customer saved.
+    pt: >
+      Seu banco confere se a pessoa está logada, mas não se o dado é dela.
+      Qualquer um cria uma conta grátis no seu app e passa a ler (ou alterar)
+      o que todos os outros clientes salvaram.
+  dev:
+    en: >
+      The table has an owner column (`user_id`, `owner_id`, ...), but this
+      policy's condition is `true` for the `authenticated` role, or only asks
+      for a session (`auth.role() = 'authenticated'`, `auth.uid() is not
+      null`). Signing up is open, so "logged in" is not a permission. Compare
+      the owner column with `(select auth.uid())`.
+    pt: >
+      A tabela tem coluna de dono (`user_id`, `owner_id`, ...), mas a condição
+      desta policy é `true` para o papel `authenticated`, ou só pede uma sessão
+      (`auth.role() = 'authenticated'`, `auth.uid() is not null`). O cadastro
+      é aberto, então "estar logado" não é permissão. Compare a coluna de dono
+      com `(select auth.uid())`.
+  audit:
+    en: >
+      Authorization bypass through user-controlled key (CWE-639) / incorrect
+      authorization (CWE-863): a permissive RLS policy on a `public` table with
+      an owner column whose deciding clause (`using` for select/delete, `with
+      check` for insert, either for update/all) is satisfied by every
+      authenticated session. Severity: high for reads, critical for update,
+      delete and `all`, medium for insert. Reads of a profile-like table (owner
+      is its `id`) are left to LP-SUPA-002 (public profiles are often
+      deliberate). Lockpick does not know whether sign-up is actually open, nor
+      tenant columns it does not recognize.
+    pt: >
+      Bypass de autorização por chave controlada pelo usuário (CWE-639) /
+      autorização incorreta (CWE-863): uma policy de RLS permissiva numa tabela
+      `public` com coluna de dono cuja cláusula decisiva (`using` em
+      select/delete, `with check` em insert, qualquer uma em update/all) é
+      satisfeita por toda sessão autenticada. Gravidade: alta em leitura,
+      crítica em update, delete e `all`, média em insert. Leitura de tabela do
+      tipo perfil (dono é o próprio `id`) fica com o LP-SUPA-002 (perfis
+      públicos costumam ser de propósito). O Lockpick não sabe se o cadastro é
+      mesmo aberto, nem reconhece colunas de tenant fora da lista.
+attack:
+  en: "Creates a free account, then queries the table through the REST API with the public anon key and their own session: every customer's rows come back."
+  pt: "Cria uma conta grátis e consulta a tabela pela API REST com a chave anon pública e a própria sessão: voltam as linhas de todos os clientes."
+fix:
+  en: >
+    Scope the policy to the owner: `using ((select auth.uid()) = user_id)`
+    (and the same in `with check` for writes). For shared data, check
+    membership: `using (team_id in (select team_id from members where
+    user_id = (select auth.uid())))`.
+  pt: >
+    Restrinja a policy ao dono: `using ((select auth.uid()) = user_id)` (e o
+    mesmo no `with check` em escrita). Para dados compartilhados, confira a
+    participação: `using (team_id in (select team_id from members where
+    user_id = (select auth.uid())))`.
+references:
+  - https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+  - https://supabase.com/docs/guides/database/postgres/row-level-security#authenticated-and-unauthenticated-roles
+detect:
+  - kind: builtin
+    name: supabase-any-user-policy
+tests:
+  positive:
+    - name: to authenticated using (true) on a table with user_id
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (id bigint primary key, user_id uuid not null, total int);
+          alter table public.orders enable row level security;
+          create policy "logged in read" on public.orders for select to authenticated using (true);
+    - name: auth.role() = 'authenticated' on a table with an owner column
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.documents (id uuid primary key, owner uuid, content text);
+          alter table public.documents enable row level security;
+          create policy "logged in users" on public.documents for select using (auth.role() = 'authenticated');
+    - name: any session can update
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.notes (id bigint primary key, author_id uuid, body text);
+          alter table public.notes enable row level security;
+          create policy "edit" on public.notes for update to authenticated
+            using ((select auth.uid()) is not null);
+    - name: profile writes open to every account
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.profiles (id uuid primary key references auth.users, name text);
+          alter table public.profiles enable row level security;
+          create policy "update" on public.profiles for update to authenticated using (true) with check (true);
+  negative:
+    - name: owner only
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (id bigint primary key, user_id uuid not null, total int);
+          alter table public.orders enable row level security;
+          create policy "own" on public.orders for select to authenticated
+            using ((select auth.uid()) = user_id);
+    - name: table without an owner column (a catalog)
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.products (id bigint primary key, name text, price int);
+          alter table public.products enable row level security;
+          create policy "catalog" on public.products for select to authenticated using (true);
+    - name: public profile directory (reads only)
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.profiles (id uuid primary key references auth.users, name text);
+          alter table public.profiles enable row level security;
+          create policy "read" on public.profiles for select to authenticated using (true);
+    - name: policy dropped later
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (id bigint primary key, user_id uuid, total int);
+          alter table public.orders enable row level security;
+          create policy "all" on public.orders for select to authenticated using (true);
+        supabase/migrations/20240201000000_fix.sql: |
+          drop policy "all" on public.orders;
+    - name: restrictive policy
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.orders (id bigint primary key, user_id uuid, total int);
+          alter table public.orders enable row level security;
+          create policy "must log in" on public.orders as restrictive for all to authenticated using (auth.uid() is not null);

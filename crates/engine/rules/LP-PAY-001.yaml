@@ -1,0 +1,317 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-PAY-001
+name: payment-webhook-unverified
+severity: critical
+category: payments
+stack: [any]
+cwe: [CWE-345, CWE-347]
+owasp: [A08:2021]
+lgpd: false
+title:
+  en: Payment webhook does not check that the payment provider sent it
+  pt: Webhook de pagamento não confere se foi o provedor que enviou
+explain:
+  plain:
+    en: >
+      The address your payment provider calls to say "this order was paid"
+      believes anyone who calls it. A stranger can send a fake "paid" message
+      and get your product for free.
+    pt: >
+      O endereço que o seu provedor de pagamento chama para avisar "este
+      pedido foi pago" acredita em qualquer um que o chame. Um estranho manda
+      um "pago" falso e leva o seu produto de graça.
+  dev:
+    en: >
+      The handler reads the event (Mercado Pago, Asaas, Efí, PagSeguro /
+      PagBank, Paddle or Lemon Squeezy) from the request body and acts on it,
+      but never checks where it came from: no signature (`x-signature`,
+      `paddle-signature`, `x-authenticity-token`), no shared token
+      (`asaas-access-token`), no mTLS or `hmac` (Efí), and no fetch of the
+      payment from the provider's API by id. Verify the provider's signature
+      over the raw body, or trust only the id and read the status from the API.
+    pt: >
+      O handler lê o evento (Mercado Pago, Asaas, Efí, PagSeguro / PagBank,
+      Paddle ou Lemon Squeezy) do corpo da requisição e age sobre ele, mas
+      nunca confere de onde veio: sem assinatura (`x-signature`,
+      `paddle-signature`, `x-authenticity-token`), sem token compartilhado
+      (`asaas-access-token`), sem mTLS ou `hmac` (Efí) e sem buscar o
+      pagamento na API do provedor pelo id. Confira a assinatura do provedor
+      sobre o corpo cru, ou confie só no id e leia o status na API.
+  audit:
+    en: >
+      Insufficient verification of data authenticity (CWE-345): a server
+      route (App Router, Pages API, Express/Hono, Edge or Cloud Function) in a
+      file that names one of the providers and reads its event fields, with no
+      sign in the same file of the provider's signature header, an HMAC, a
+      shared webhook token, mTLS, or a re-fetch of the payment by id. Files
+      that check a logged-in user are skipped (a provider has no session).
+      Verification done in another module (middleware, a helper) is not seen
+      and reads as a false positive; Stripe has its own rule (LP-STRIPE-001).
+    pt: >
+      Verificação insuficiente da autenticidade dos dados (CWE-345): uma rota
+      de servidor (App Router, Pages API, Express/Hono, Edge ou Cloud Function)
+      num arquivo que cita um dos provedores e lê campos do evento dele, sem
+      sinal no mesmo arquivo do cabeçalho de assinatura do provedor, de HMAC,
+      de token compartilhado, de mTLS ou de nova busca do pagamento pelo id.
+      Arquivos que conferem um usuário logado são ignorados (provedor não tem
+      sessão). Verificação feita em outro módulo (middleware, helper) não é
+      vista e vira falso positivo; a Stripe tem regra própria (LP-STRIPE-001).
+attack:
+  en: "POSTs a forged \"payment approved\" event for their own order to the webhook URL; the app marks it paid and delivers."
+  pt: "Faz um POST de um evento \"pagamento aprovado\" forjado para o próprio pedido na URL do webhook; o app marca como pago e entrega."
+fix:
+  en: >
+    Mercado Pago: check `x-signature` (HMAC-SHA256 of `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`
+    with your secret), or fetch the payment with `new Payment(client).get({ id })`.
+    Asaas: compare the `asaas-access-token` header with your webhook token.
+    Efí: keep mTLS on, or the `hmac` query parameter, and read the charge with `pixDetail`.
+    PagBank: check `x-authenticity-token`, or fetch by `notificationCode`.
+    Paddle: `paddle.webhooks.unmarshal(rawBody, secret, signature)`.
+    Lemon Squeezy: HMAC-SHA256 of the raw body against `x-signature`, with `timingSafeEqual`.
+  pt: >
+    Mercado Pago: confira o `x-signature` (HMAC-SHA256 de `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`
+    com o seu segredo), ou busque o pagamento com `new Payment(client).get({ id })`.
+    Asaas: compare o cabeçalho `asaas-access-token` com o token do seu webhook.
+    Efí: mantenha o mTLS, ou o parâmetro `hmac`, e leia a cobrança com `pixDetail`.
+    PagBank: confira o `x-authenticity-token`, ou busque pelo `notificationCode`.
+    Paddle: `paddle.webhooks.unmarshal(rawBody, secret, signature)`.
+    Lemon Squeezy: HMAC-SHA256 do corpo cru contra o `x-signature`, com `timingSafeEqual`.
+references:
+  - https://www.mercadopago.com.br/developers/en/docs/your-integrations/notifications/webhooks
+  - https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook
+  - https://dev.efipay.com.br/en/docs/api-pix/webhooks
+  - https://developer.pagbank.com.br/docs/webhooks
+  - https://developer.paddle.com/webhooks/signature-verification
+  - https://docs.lemonsqueezy.com/help/webhooks/signing-requests
+detect:
+  # Mercado Pago
+  - kind: regex
+    files: &routes
+      - '**/app/**/route.{js,ts,mjs}'
+      - '**/pages/api/**/*.{js,ts}'
+      - '**/api/**/*.{js,ts,mjs}'
+      - '**/functions/**/*.{js,ts}'
+      - '**/server/**/*.{js,ts}'
+      - '**/routes/**/*.{js,ts}'
+    file_must_match:
+      - '(?i)mercado.?pago|api\.mercadopago\.com|["'']payment\.(?:created|updated)["'']|\bmerchant_order\b'
+      - '\b(?:action|type|topic)\s*[!=]==?|\.data\??\.id\b|["'']data\.id["'']'
+    file_must_not_match:
+      - '(?i)x-signature|createHmac|crypto\.subtle\.(?:sign|verify)|timingSafeEqual|\bnew\s+Payment\s*\(|payment\.get\s*\(|/v1/payments/|merchant_orders/|WEBHOOK_SECRET|WEBHOOK_TOKEN'
+      - &user_check '(?i)auth\.getUser\(|getServerSession\(|\bcurrentUser\(|requireUser|requireAuth|withAuth\('
+    pattern: &handler 'export\s+(?:async\s+function\s+POST|const\s+POST|default)|\bDeno\.serve\(|\bserve\(|\b(?:app|router)\.post\(|onRequest\('
+    once_per_file: true
+    message:
+      en: "Mercado Pago: neither `x-signature` nor a fetch of the payment by id."
+      pt: "Mercado Pago: nem `x-signature` nem busca do pagamento pelo id."
+  # Asaas
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - '(?i)\basaas\b|["'']PAYMENT_(?:RECEIVED|CONFIRMED|OVERDUE|REFUNDED|CREATED|DELETED)["'']'
+      - '\bevent\b'
+    file_must_not_match:
+      - '(?i)asaas-access-token|createHmac|timingSafeEqual|/v3/payments/\$\{|WEBHOOK_SECRET|WEBHOOK_TOKEN'
+      - *user_check
+    pattern: *handler
+    once_per_file: true
+    message:
+      en: "Asaas: the `asaas-access-token` header is never compared."
+      pt: "Asaas: o cabeçalho `asaas-access-token` nunca é comparado."
+  # Efí (Gerencianet)
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - '(?i)\bef[ií]\b|\befipay\b|gerencianet|sdk-(?:node|typescript)-apis-efi|gn-api-sdk'
+      - '\.pix\b|\btxid\b|\bendToEndId\b'
+    file_must_not_match:
+      - '(?i)\bhmac\b|requestCert|ssl[_-]client[_-]verify|x-ssl-client|clientCert|pixDetail|detailCharge|/v2/pix/\$\{|/v2/cob/\$\{|WEBHOOK_SECRET|WEBHOOK_TOKEN'
+      - *user_check
+    pattern: *handler
+    once_per_file: true
+    message:
+      en: "Efí: no mTLS, no `hmac` parameter and no fetch of the Pix by id."
+      pt: "Efí: sem mTLS, sem parâmetro `hmac` e sem busca do Pix pelo id."
+  # PagSeguro / PagBank
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - '(?i)pag.?seguro|pagbank|\bnotificationCode\b'
+      - '(?i)\bnotificationCode\b|\.charges\b|["'']PAID["'']|\bstatus\s*[!=]==?'
+    file_must_not_match:
+      - '(?i)x-authenticity-token|createHmac|timingSafeEqual|transactions/notifications|/orders/\$\{|/charges/\$\{|WEBHOOK_SECRET|WEBHOOK_TOKEN'
+      - *user_check
+    pattern: *handler
+    once_per_file: true
+    message:
+      en: "PagBank: neither `x-authenticity-token` nor a fetch by `notificationCode`."
+      pt: "PagBank: nem `x-authenticity-token` nem busca pelo `notificationCode`."
+  # Paddle
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - '(?i)@paddle/|\bpaddle\b'
+      - '["'']transaction\.(?:completed|paid|billed)["'']|["'']subscription\.(?:created|activated|updated|canceled)["'']|\bevent_?type\b|\balert_name\b'
+    file_must_not_match:
+      - '(?i)paddle-signature|\.unmarshal\(|isSignatureValid|p_signature|createHmac|timingSafeEqual|WEBHOOK_SECRET'
+      - *user_check
+    pattern: *handler
+    once_per_file: true
+    message:
+      en: "Paddle: the `paddle-signature` header is never verified."
+      pt: "Paddle: o cabeçalho `paddle-signature` nunca é verificado."
+  # Lemon Squeezy
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - '(?i)lemon.?squeezy|@lemonsqueezy/|\bmeta\.event_name\b'
+      - '\bevent_name\b|["'']order_created["'']|["'']subscription_(?:created|updated|cancelled|expired|payment_success)["'']'
+    file_must_not_match:
+      - '(?i)x-signature|createHmac|crypto\.subtle\.(?:sign|verify)|timingSafeEqual|WEBHOOK_SECRET'
+      - *user_check
+    pattern: *handler
+    once_per_file: true
+    message:
+      en: "Lemon Squeezy: the `x-signature` HMAC is never checked."
+      pt: "Lemon Squeezy: o HMAC do `x-signature` nunca é conferido."
+tests:
+  positive:
+    - name: Mercado Pago, App Router, trusts body.action
+      files:
+        app/api/webhooks/mercadopago/route.ts: |
+          export async function POST(req: Request) {
+            const body = await req.json();
+            if (body.action === "payment.updated" && body.data?.status === "approved") {
+              await admin.from("orders").update({ status: "paid" }).eq("payment_id", body.data.id);
+            }
+            return new Response(null, { status: 200 });
+          }
+    - name: Asaas, Express
+      files:
+        server/routes/asaas.ts: |
+          router.post("/webhooks/asaas", async (req, res) => {
+            const { event, payment } = req.body;
+            if (event === "PAYMENT_RECEIVED") await markPaid(payment.externalReference);
+            res.sendStatus(200);
+          });
+    - name: Efí Pix, Edge Function
+      files:
+        supabase/functions/efi-webhook/index.ts: |
+          // Efí (Gerencianet) Pix notifications
+          Deno.serve(async (req) => {
+            const { pix } = await req.json();
+            for (const p of pix) await admin.from("orders").update({ paid: true }).eq("txid", p.txid);
+            return new Response("ok");
+          });
+    - name: PagBank charges
+      files:
+        app/api/pagbank/route.ts: |
+          // PagBank order notifications
+          export async function POST(req: Request) {
+            const order = await req.json();
+            if (order.charges[0].status === "PAID") await fulfil(order.reference_id);
+            return Response.json({ ok: true });
+          }
+    - name: Paddle Billing
+      files:
+        app/api/paddle/webhook/route.ts: |
+          import { Paddle } from "@paddle/paddle-node-sdk";
+          export async function POST(req: Request) {
+            const event = await req.json();
+            if (event.event_type === "transaction.completed") await grantPro(event.data.custom_data.userId);
+            return Response.json({ ok: true });
+          }
+    - name: Lemon Squeezy, Pages API
+      files:
+        pages/api/lemonsqueezy.ts: |
+          export default async function handler(req, res) {
+            const { meta, data } = req.body;
+            if (meta.event_name === "order_created") await unlock(meta.custom_data.user_id);
+            res.status(200).end();
+          }
+  negative:
+    - name: Mercado Pago, signature checked
+      files:
+        app/api/webhooks/mercadopago/route.ts: |
+          import crypto from "node:crypto";
+          export async function POST(req: Request) {
+            const [ts, v1] = parse(req.headers.get("x-signature")!);
+            const url = new URL(req.url);
+            const manifest = `id:${url.searchParams.get("data.id")};request-id:${req.headers.get("x-request-id")};ts:${ts};`;
+            const mac = crypto.createHmac("sha256", process.env.MP_WEBHOOK_SECRET!).update(manifest).digest("hex");
+            if (mac !== v1) return new Response(null, { status: 401 });
+            const body = await req.json();
+            if (body.action === "payment.updated") await sync(body.data.id);
+            return new Response(null, { status: 200 });
+          }
+    - name: Mercado Pago, payment fetched from the API
+      files:
+        app/api/webhooks/mercadopago/route.ts: |
+          import { MercadoPagoConfig, Payment } from "mercadopago";
+          const client = new MercadoPagoConfig({ accessToken: process.env.MP_ACCESS_TOKEN! });
+          export async function POST(req: Request) {
+            const body = await req.json();
+            if (body.type === "payment") {
+              const p = await new Payment(client).get({ id: body.data.id });
+              if (p.status === "approved") await markPaid(p.external_reference);
+            }
+            return new Response(null, { status: 200 });
+          }
+    - name: Asaas token compared
+      files:
+        server/routes/asaas.ts: |
+          router.post("/webhooks/asaas", async (req, res) => {
+            if (req.headers["asaas-access-token"] !== process.env.ASAAS_TOKEN) return res.sendStatus(401);
+            const { event, payment } = req.body;
+            if (event === "PAYMENT_RECEIVED") await markPaid(payment.externalReference);
+            res.sendStatus(200);
+          });
+    - name: Paddle SDK unmarshal
+      files:
+        app/api/paddle/webhook/route.ts: |
+          import { Paddle } from "@paddle/paddle-node-sdk";
+          const paddle = new Paddle(process.env.PADDLE_API_KEY!);
+          export async function POST(req: Request) {
+            const event = await paddle.webhooks.unmarshal(await req.text(), process.env.PADDLE_SECRET!, req.headers.get("paddle-signature")!);
+            if (event.eventType === "transaction.completed") await grantPro(event.data.customData.userId);
+            return Response.json({ ok: true });
+          }
+    - name: Lemon Squeezy HMAC
+      files:
+        pages/api/lemonsqueezy.ts: |
+          import crypto from "crypto";
+          export default async function handler(req, res) {
+            const digest = crypto.createHmac("sha256", process.env.LS_SECRET).update(req.rawBody).digest("hex");
+            if (!crypto.timingSafeEqual(Buffer.from(digest), Buffer.from(req.headers["x-signature"]))) return res.status(401).end();
+            if (req.body.meta.event_name === "order_created") await unlock(req.body.meta.custom_data.user_id);
+            res.status(200).end();
+          }
+    - name: creating a Mercado Pago preference is not a webhook
+      files:
+        app/api/checkout/route.ts: |
+          import { MercadoPagoConfig, Preference } from "mercadopago";
+          export async function POST(req: Request) {
+            const pref = await new Preference(client).create({ body: { items: [] } });
+            return Response.json({ id: pref.id });
+          }
+    - name: a logged-in user's route that mentions Asaas
+      files:
+        app/api/billing/route.ts: |
+          export async function POST(req: Request) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("Unauthorized", { status: 401 });
+            const { event } = await req.json();
+            await asaas.createCustomer(user.email, event);
+            return Response.json({ ok: true });
+          }
+    - name: Efí Pix webhook with mTLS hmac
+      files:
+        supabase/functions/efi-webhook/index.ts: |
+          // Efí Pix
+          Deno.serve(async (req) => {
+            if (new URL(req.url).searchParams.get("hmac") !== Deno.env.get("EFI_HMAC")) return new Response("no", { status: 401 });
+            const { pix } = await req.json();
+            for (const p of pix) await confirm(p.txid);
+            return new Response("ok");
+          });

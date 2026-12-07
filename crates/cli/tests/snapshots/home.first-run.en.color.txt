@@ -1,0 +1,11 @@
+
+  [1m▚ LOCKPICK 0.3.0[0m                                          [2mOSV base of Dec 05[0m
+    [2msecurity scanner for apps built with AI[0m
+    [2m~/code/meu-saas[0m
+
+  [2mRECENT[0m
+     No scans yet. Press s to scan this folder.
+
+   [1m[38;5;179ms[0m  scan this folder     [1m[38;5;179mf[0m  fix                  [1m[38;5;179mu[0m  terminal UI
+   [1m[38;5;179mw[0m  watch this folder    [1m[38;5;179m?[0m  help                 [1m[38;5;179mq[0m  quit
+  [2m────────────────────────────────────────────────────────────────────────────[0m
