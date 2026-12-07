@@ -63,6 +63,17 @@ export interface Finding {
   client_exposed: boolean;
   autofix: boolean;
   references: string[];
+  /** The attacker's path to it (DK2, report v1 `path`): the way in, the hole, the damage. Absent before 0.3. */
+  path?: PathStep[];
+}
+
+/** One step of an attacker's path, in order. `finding` is the fingerprint of the finding it is, if any. */
+export interface PathStep {
+  kind: "entry" | "weakness" | "impact" | "other";
+  text: L;
+  file: string | null;
+  line: number | null;
+  finding: string | null;
 }
 
 /** "watch": a re-scan by the folder watch (D19, docs/adr/0002 3.7). */

@@ -77,8 +77,21 @@ struct RuleFile {
     references: Vec<String>,
     #[serde(default)]
     autofix: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    path: Option<RulePath>,
     detect: Vec<Detector>,
     tests: RuleTests,
+}
+
+/// The attacker's path every finding of a rule takes (MT3, DK2), for rules
+/// that do not link findings themselves: the steps before the hole (where
+/// the attacker starts, how they get to it) and after it (what they end up
+/// with). The hole is the finding itself, at its file and line.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct RulePath {
+    pub entry: Vec<L>,
+    pub impact: Vec<L>,
 }
 
 /// The same explanation written for three readers.
@@ -131,6 +144,8 @@ pub struct Rule {
     pub references: Vec<String>,
     /// Name of the automatic fixer that can patch this rule, if any.
     pub autofix: Option<String>,
+    /// The attacker's path of its findings, when the rule declares one.
+    pub path: Option<RulePath>,
     pub detect: Vec<Detector>,
     pub tests: RuleTests,
     format: u32,
@@ -155,6 +170,7 @@ impl From<RuleFile> for Rule {
             fix: r.fix,
             references: r.references,
             autofix: r.autofix,
+            path: r.path,
             detect: r.detect,
             tests: r.tests,
             format: r.format,
@@ -181,6 +197,7 @@ impl From<Rule> for RuleFile {
             fix: r.fix,
             references: r.references,
             autofix: r.autofix,
+            path: r.path,
             detect: r.detect,
             tests: r.tests,
         }
@@ -475,6 +492,20 @@ impl Rule {
             .any(|c| c.files.is_empty())
         {
             return Err(format!("{id}: every test case needs at least one file"));
+        }
+        if let Some(p) = &self.path {
+            if p.entry.is_empty() || p.impact.is_empty() {
+                return Err(format!(
+                    "{id}: `path` needs at least one `entry` and one `impact` step"
+                ));
+            }
+            if p.entry
+                .iter()
+                .chain(&p.impact)
+                .any(|l| l.en.trim().is_empty() || l.pt.trim().is_empty())
+            {
+                return Err(format!("{id}: every `path` step needs both `en` and `pt`"));
+            }
         }
         if let Some(r) = self.references.iter().find(|r| !r.starts_with("https://")) {
             return Err(format!("{id}: reference {r:?} must be an https:// link"));

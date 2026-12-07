@@ -63,6 +63,15 @@ fix:
     `--osv-db <pasta>` com um export do OSV para cobertura completa.
 references:
   - https://osv.dev
+path:
+  entry:
+    - en: "Looks up the version your site runs"
+      pt: "Descobre a versão que o seu site usa"
+    - en: "Downloads the public exploit for that advisory"
+      pt: "Baixa o exploit público daquele alerta"
+  impact:
+    - en: "Points it at your site: what it gets depends on the advisory"
+      pt: "Aponta para o seu site: o que ganha depende do alerta"
 detect:
   - kind: builtin
     name: osv-dependencies

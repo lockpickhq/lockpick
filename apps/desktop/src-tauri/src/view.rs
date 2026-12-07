@@ -2,6 +2,7 @@
 //! What the screens show: an engine report joined with its rules, in both
 //! languages, so switching language never needs a new scan.
 
+use lockpick_engine::attack_path::{self, StepKind};
 use lockpick_engine::model::{ScanStats, Scorecard, Skipped};
 use lockpick_engine::{Confidence, Finding, Report, RuleSet, Severity, SnippetLine, L};
 use serde::{Deserialize, Serialize};
@@ -47,6 +48,21 @@ pub struct FindingView {
     pub client_exposed: bool,
     pub autofix: bool,
     pub references: Vec<String>,
+    /// The attacker's path to it (DK2): the steps the rule attached while
+    /// scanning, or the ones its rule file declares. Empty when it has none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub path: Vec<PathStepView>,
+}
+
+/// One step of [`FindingView::path`], in both languages.
+#[derive(Debug, Serialize)]
+pub struct PathStepView {
+    pub kind: StepKind,
+    pub text: L,
+    pub file: Option<String>,
+    pub line: Option<usize>,
+    /// Fingerprint of the finding this step is (only the finding's own step).
+    pub finding: Option<String>,
 }
 
 #[derive(Debug, Default, Serialize)]
@@ -161,6 +177,21 @@ fn finding(rules: &RuleSet, r: &Report, f: &Finding) -> FindingView {
         client_exposed: f.client_exposed,
         autofix: rule.is_some_and(|r| r.autofix.is_some()),
         references: rule.map(|r| r.references.clone()).unwrap_or_default(),
+        path: attack_path::of(f, rule)
+            .into_iter()
+            .map(|s| {
+                // Only the finding's own step is linked: another finding on
+                // the same line may be unrelated (as in the report's `path`).
+                let own = s.file.as_deref() == Some(f.file.as_str()) && s.line == Some(f.line);
+                PathStepView {
+                    kind: s.kind,
+                    text: s.text,
+                    finding: own.then(|| f.fingerprint.clone()),
+                    file: s.file,
+                    line: s.line,
+                }
+            })
+            .collect(),
     }
 }
 

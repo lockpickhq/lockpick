@@ -24,6 +24,12 @@ machine.
   macOS keeps its traffic lights over it; Linux keeps the system bar) and a
   sidebar with the open project, its screens and, at the foot, the advisory
   base date and which network features are on.
+- **Attack paths** (0.3): for each rule whose findings have one, the
+  attacker's path from the way in to the damage, the step where a fix breaks
+  it (with that fix and the score it leads to) and what the path is built
+  from. The overview shows the worst one. Rules that link findings write
+  the steps while scanning; the others declare them in their rule file
+  (`path:`).
 - **What's new** (0.3): on the first start after an update, the new
   version's 3 cards, once; every version's notes stay under What's new in
   the sidebar. The text is `src/lib/whats-new.json`, built into the app.

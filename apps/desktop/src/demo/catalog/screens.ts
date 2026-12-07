@@ -56,6 +56,11 @@ export const screenSetups: Record<string, Setup> = {
     await overview();
     await until(".spark path");
   } },
+  "screen-paths": { run: async () => {
+    await overview();
+    go("paths");
+    await until(".route .stop.fail");
+  } },
   "screen-switcher": { run: async () => {
     await overview();
     (await until(".switcher")).click();

@@ -73,7 +73,49 @@
           "title": {
             "en": ".env or .git published with the website",
             "pt": ".env ou .git publicado junto com o site"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "A bot requests /.env and /.git/config on every site it finds",
+                "pt": "Um robô pede /.env e /.git/config em todo site que acha"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Your site answers with the file",
+                "pt": "O seu site responde com o arquivo"
+              }
+            },
+            {
+              "file": "public/.env.production",
+              "finding": "e82bb23ce748a0f3",
+              "kind": "weakness",
+              "line": 1,
+              "text": {
+                "en": ".env or .git published with the website",
+                "pt": ".env ou .git publicado junto com o site"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Takes the keys inside it, then the whole source code",
+                "pt": "Leva as chaves que estão nele, depois o código inteiro"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -129,7 +171,49 @@
           "title": {
             "en": "Dependency with a known vulnerability",
             "pt": "Dependência com falha conhecida"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Looks up the version your site runs",
+                "pt": "Descobre a versão que o seu site usa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Downloads the public exploit for that advisory",
+                "pt": "Baixa o exploit público daquele alerta"
+              }
+            },
+            {
+              "file": "package.json",
+              "finding": "5dbf32947b59c430",
+              "kind": "weakness",
+              "line": 10,
+              "text": {
+                "en": "Dependency with a known vulnerability",
+                "pt": "Dependência com falha conhecida"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Points it at your site: what it gets depends on the advisory",
+                "pt": "Aponta para o seu site: o que ganha depende do alerta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -179,7 +263,49 @@
           "title": {
             "en": "Supabase service_role key exposed",
             "pt": "Chave service_role do Supabase exposta"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Finds the service_role key in the repository or in the site's JavaScript",
+                "pt": "Acha a chave service_role no repositório ou no JavaScript do site"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Calls the Supabase API directly with it, skipping your app",
+                "pt": "Chama a API do Supabase direto com ela, sem passar pelo seu app"
+              }
+            },
+            {
+              "file": ".env",
+              "finding": "51e12ab9055be204",
+              "kind": "weakness",
+              "line": 4,
+              "text": {
+                "en": "Supabase service_role key exposed",
+                "pt": "Chave service_role do Supabase exposta"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Reads, changes and deletes every row of every table: RLS does not apply to this key",
+                "pt": "Lê, altera e apaga todas as linhas de todas as tabelas: o RLS não vale para esta chave"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -233,7 +359,49 @@
           "title": {
             "en": "Secret stored in a public (browser) environment variable",
             "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Opens your site and the JavaScript every visitor downloads",
+                "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Searches it for the variable's value and copies the key",
+                "pt": "Procura ali o valor da variável e copia a chave"
+              }
+            },
+            {
+              "file": ".env",
+              "finding": "6fe4e1f730b77b3c",
+              "kind": "weakness",
+              "line": 4,
+              "text": {
+                "en": "Secret stored in a public (browser) environment variable",
+                "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Uses the key as you: everything it is allowed to do, billed to you",
+                "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -287,7 +455,49 @@
           "title": {
             "en": "Secret stored in a public (browser) environment variable",
             "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Opens your site and the JavaScript every visitor downloads",
+                "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Searches it for the variable's value and copies the key",
+                "pt": "Procura ali o valor da variável e copia a chave"
+              }
+            },
+            {
+              "file": "app/api/admin/users/route.ts",
+              "finding": "f10a0bdf1dfdb4d3",
+              "kind": "weakness",
+              "line": 6,
+              "text": {
+                "en": "Secret stored in a public (browser) environment variable",
+                "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Uses the key as you: everything it is allowed to do, billed to you",
+                "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -341,7 +551,49 @@
           "title": {
             "en": "Secret stored in a public (browser) environment variable",
             "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Opens your site and the JavaScript every visitor downloads",
+                "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Searches it for the variable's value and copies the key",
+                "pt": "Procura ali o valor da variável e copia a chave"
+              }
+            },
+            {
+              "file": "app/api/webhooks/stripe/route.ts",
+              "finding": "9b3d071a04463dd5",
+              "kind": "weakness",
+              "line": 9,
+              "text": {
+                "en": "Secret stored in a public (browser) environment variable",
+                "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Uses the key as you: everything it is allowed to do, billed to you",
+                "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -395,7 +647,49 @@
           "title": {
             "en": "Secret stored in a public (browser) environment variable",
             "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Opens your site and the JavaScript every visitor downloads",
+                "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Searches it for the variable's value and copies the key",
+                "pt": "Procura ali o valor da variável e copia a chave"
+              }
+            },
+            {
+              "file": "app/dashboard/page.tsx",
+              "finding": "ca368aa37f10626a",
+              "kind": "weakness",
+              "line": 8,
+              "text": {
+                "en": "Secret stored in a public (browser) environment variable",
+                "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Uses the key as you: everything it is allowed to do, billed to you",
+                "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -452,7 +746,39 @@
           "title": {
             "en": "Supabase table without Row Level Security",
             "pt": "Tabela do Supabase sem Row Level Security (RLS)"
-          }
+          },
+          "path": [
+            {
+              "file": "lib/supabase.ts",
+              "finding": null,
+              "kind": "entry",
+              "line": 5,
+              "text": {
+                "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+                "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+              }
+            },
+            {
+              "file": "supabase/migrations/20240501120000_init.sql",
+              "finding": "37f69fe81f7c075c",
+              "kind": "weakness",
+              "line": 11,
+              "text": {
+                "en": "Table `public.orders` has Row Level Security off",
+                "pt": "A tabela `public.orders` está com o Row Level Security desligado"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Reads and changes every row of `orders` through https://lkpkdemoexample00000.supabase.co/rest/v1/orders",
+                "pt": "Lê e altera todas as linhas de `orders` por https://lkpkdemoexample00000.supabase.co/rest/v1/orders"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -505,7 +831,39 @@
           "title": {
             "en": "Supabase RLS policy that allows everyone (using true)",
             "pt": "Policy de RLS do Supabase que libera geral (using true)"
-          }
+          },
+          "path": [
+            {
+              "file": "lib/supabase.ts",
+              "finding": null,
+              "kind": "entry",
+              "line": 5,
+              "text": {
+                "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+                "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+              }
+            },
+            {
+              "file": "supabase/migrations/20240501120000_init.sql",
+              "finding": "77bd280af3a4e684",
+              "kind": "weakness",
+              "line": 27,
+              "text": {
+                "en": "Policy \"Enable all access\" on `notes` allows every row (all using true)",
+                "pt": "A policy \"Enable all access\" em `notes` libera todas as linhas (all using true)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Can change or delete every row of `notes`, not only their own",
+                "pt": "Consegue alterar ou apagar todas as linhas de `notes`, não só as próprias"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -555,7 +913,49 @@
           "title": {
             "en": "Browser code uses the Supabase service_role / admin API",
             "pt": "Código de navegador usa a service_role / API admin do Supabase"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Opens DevTools on any page of your site",
+                "pt": "Abre o DevTools em qualquer página do seu site"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Takes the service_role key the page loads",
+                "pt": "Pega a chave service_role que a página carrega"
+              }
+            },
+            {
+              "file": "app/dashboard/page.tsx",
+              "finding": "806a144dbbf73546",
+              "kind": "weakness",
+              "line": 8,
+              "text": {
+                "en": "Browser code uses the Supabase service_role / admin API",
+                "pt": "Código de navegador usa a service_role / API admin do Supabase"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Acts as an admin: reads and changes every user's data",
+                "pt": "Age como administrador: lê e altera os dados de todos os usuários"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -718,7 +1118,49 @@
           "title": {
             "en": "Dependency with a known vulnerability",
             "pt": "Dependência com falha conhecida"
-          }
+          },
+          "path": [
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Looks up the version your site runs",
+                "pt": "Descobre a versão que o seu site usa"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "entry",
+              "line": null,
+              "text": {
+                "en": "Downloads the public exploit for that advisory",
+                "pt": "Baixa o exploit público daquele alerta"
+              }
+            },
+            {
+              "file": "package.json",
+              "finding": "b7c59a77de496b42",
+              "kind": "weakness",
+              "line": 15,
+              "text": {
+                "en": "Dependency with a known vulnerability",
+                "pt": "Dependência com falha conhecida"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Points it at your site: what it gets depends on the advisory",
+                "pt": "Aponta para o seu site: o que ganha depende do alerta"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -877,7 +1319,39 @@
           "title": {
             "en": "Supabase view bypasses Row Level Security",
             "pt": "View do Supabase ignora o Row Level Security"
-          }
+          },
+          "path": [
+            {
+              "file": "lib/supabase.ts",
+              "finding": null,
+              "kind": "entry",
+              "line": 5,
+              "text": {
+                "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+                "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+              }
+            },
+            {
+              "file": "supabase/migrations/20240501120000_init.sql",
+              "finding": "5af451e0b11828c1",
+              "kind": "weakness",
+              "line": 30,
+              "text": {
+                "en": "View `public.order_totals` skips the RLS of the tables it reads",
+                "pt": "A view `public.order_totals` pula o RLS das tabelas que lê"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Reads every row `order_totals` returns, from every user",
+                "pt": "Lê todas as linhas que `order_totals` devolve, de todos os usuários"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -983,7 +1457,39 @@
           "title": {
             "en": "Supabase RLS policy that allows everyone (using true)",
             "pt": "Policy de RLS do Supabase que libera geral (using true)"
-          }
+          },
+          "path": [
+            {
+              "file": "lib/supabase.ts",
+              "finding": null,
+              "kind": "entry",
+              "line": 5,
+              "text": {
+                "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+                "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+              }
+            },
+            {
+              "file": "supabase/migrations/20240501120000_init.sql",
+              "finding": "d32d08babde2664c",
+              "kind": "weakness",
+              "line": 8,
+              "text": {
+                "en": "Policy \"Profiles are viewable by everyone\" on `profiles` allows every row (select using true)",
+                "pt": "A policy \"Profiles are viewable by everyone\" em `profiles` libera todas as linhas (select using true)"
+              }
+            },
+            {
+              "file": null,
+              "finding": null,
+              "kind": "impact",
+              "line": null,
+              "text": {
+                "en": "Can read every row of `profiles`, not only their own",
+                "pt": "Consegue ler todas as linhas de `profiles`, não só as próprias"
+              }
+            }
+          ]
         },
         {
           "attack": {
@@ -1413,7 +1919,49 @@
         "title": {
           "en": ".env or .git published with the website",
           "pt": ".env ou .git publicado junto com o site"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "A bot requests /.env and /.git/config on every site it finds",
+              "pt": "Um robô pede /.env e /.git/config em todo site que acha"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Your site answers with the file",
+              "pt": "O seu site responde com o arquivo"
+            }
+          },
+          {
+            "file": "public/.env.production",
+            "finding": "e82bb23ce748a0f3",
+            "kind": "weakness",
+            "line": 1,
+            "text": {
+              "en": ".env or .git published with the website",
+              "pt": ".env ou .git publicado junto com o site"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Takes the keys inside it, then the whole source code",
+              "pt": "Leva as chaves que estão nele, depois o código inteiro"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1469,7 +2017,49 @@
         "title": {
           "en": "Dependency with a known vulnerability",
           "pt": "Dependência com falha conhecida"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Looks up the version your site runs",
+              "pt": "Descobre a versão que o seu site usa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Downloads the public exploit for that advisory",
+              "pt": "Baixa o exploit público daquele alerta"
+            }
+          },
+          {
+            "file": "package.json",
+            "finding": "5dbf32947b59c430",
+            "kind": "weakness",
+            "line": 10,
+            "text": {
+              "en": "Dependency with a known vulnerability",
+              "pt": "Dependência com falha conhecida"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Points it at your site: what it gets depends on the advisory",
+              "pt": "Aponta para o seu site: o que ganha depende do alerta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1519,7 +2109,49 @@
         "title": {
           "en": "Supabase service_role key exposed",
           "pt": "Chave service_role do Supabase exposta"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Finds the service_role key in the repository or in the site's JavaScript",
+              "pt": "Acha a chave service_role no repositório ou no JavaScript do site"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Calls the Supabase API directly with it, skipping your app",
+              "pt": "Chama a API do Supabase direto com ela, sem passar pelo seu app"
+            }
+          },
+          {
+            "file": ".env",
+            "finding": "51e12ab9055be204",
+            "kind": "weakness",
+            "line": 4,
+            "text": {
+              "en": "Supabase service_role key exposed",
+              "pt": "Chave service_role do Supabase exposta"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Reads, changes and deletes every row of every table: RLS does not apply to this key",
+              "pt": "Lê, altera e apaga todas as linhas de todas as tabelas: o RLS não vale para esta chave"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1573,7 +2205,49 @@
         "title": {
           "en": "Secret stored in a public (browser) environment variable",
           "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Opens your site and the JavaScript every visitor downloads",
+              "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Searches it for the variable's value and copies the key",
+              "pt": "Procura ali o valor da variável e copia a chave"
+            }
+          },
+          {
+            "file": ".env",
+            "finding": "6fe4e1f730b77b3c",
+            "kind": "weakness",
+            "line": 4,
+            "text": {
+              "en": "Secret stored in a public (browser) environment variable",
+              "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Uses the key as you: everything it is allowed to do, billed to you",
+              "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1627,7 +2301,49 @@
         "title": {
           "en": "Secret stored in a public (browser) environment variable",
           "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Opens your site and the JavaScript every visitor downloads",
+              "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Searches it for the variable's value and copies the key",
+              "pt": "Procura ali o valor da variável e copia a chave"
+            }
+          },
+          {
+            "file": "app/api/admin/users/route.ts",
+            "finding": "f10a0bdf1dfdb4d3",
+            "kind": "weakness",
+            "line": 6,
+            "text": {
+              "en": "Secret stored in a public (browser) environment variable",
+              "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Uses the key as you: everything it is allowed to do, billed to you",
+              "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1681,7 +2397,49 @@
         "title": {
           "en": "Secret stored in a public (browser) environment variable",
           "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Opens your site and the JavaScript every visitor downloads",
+              "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Searches it for the variable's value and copies the key",
+              "pt": "Procura ali o valor da variável e copia a chave"
+            }
+          },
+          {
+            "file": "app/api/webhooks/stripe/route.ts",
+            "finding": "9b3d071a04463dd5",
+            "kind": "weakness",
+            "line": 6,
+            "text": {
+              "en": "Secret stored in a public (browser) environment variable",
+              "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Uses the key as you: everything it is allowed to do, billed to you",
+              "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1735,7 +2493,49 @@
         "title": {
           "en": "Secret stored in a public (browser) environment variable",
           "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Opens your site and the JavaScript every visitor downloads",
+              "pt": "Abre o seu site e o JavaScript que todo visitante baixa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Searches it for the variable's value and copies the key",
+              "pt": "Procura ali o valor da variável e copia a chave"
+            }
+          },
+          {
+            "file": "app/dashboard/page.tsx",
+            "finding": "ca368aa37f10626a",
+            "kind": "weakness",
+            "line": 8,
+            "text": {
+              "en": "Secret stored in a public (browser) environment variable",
+              "pt": "Segredo guardado numa variável de ambiente pública (do navegador)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Uses the key as you: everything it is allowed to do, billed to you",
+              "pt": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1785,7 +2585,49 @@
         "title": {
           "en": "Stripe webhook does not verify the signature",
           "pt": "Webhook da Stripe não confere a assinatura"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Finds your webhook URL, a public address by design",
+              "pt": "Acha a URL do seu webhook, um endereço público por natureza"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Sends a POST with a made-up checkout.session.completed",
+              "pt": "Manda um POST com um checkout.session.completed inventado"
+            }
+          },
+          {
+            "file": "app/api/webhooks/stripe/route.ts",
+            "finding": "388887a6a5981a7e",
+            "kind": "weakness",
+            "line": 9,
+            "text": {
+              "en": "Stripe webhook does not verify the signature",
+              "pt": "Webhook da Stripe não confere a assinatura"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Gets the order or the subscription without paying",
+              "pt": "Recebe o pedido ou a assinatura sem pagar"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1842,7 +2684,39 @@
         "title": {
           "en": "Supabase table without Row Level Security",
           "pt": "Tabela do Supabase sem Row Level Security (RLS)"
-        }
+        },
+        "path": [
+          {
+            "file": "lib/supabase.ts",
+            "finding": null,
+            "kind": "entry",
+            "line": 5,
+            "text": {
+              "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+              "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+            }
+          },
+          {
+            "file": "supabase/migrations/20240501120000_init.sql",
+            "finding": "37f69fe81f7c075c",
+            "kind": "weakness",
+            "line": 11,
+            "text": {
+              "en": "Table `public.orders` has Row Level Security off",
+              "pt": "A tabela `public.orders` está com o Row Level Security desligado"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Reads and changes every row of `orders` through https://lkpkdemoexample00000.supabase.co/rest/v1/orders",
+              "pt": "Lê e altera todas as linhas de `orders` por https://lkpkdemoexample00000.supabase.co/rest/v1/orders"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1895,7 +2769,39 @@
         "title": {
           "en": "Supabase RLS policy that allows everyone (using true)",
           "pt": "Policy de RLS do Supabase que libera geral (using true)"
-        }
+        },
+        "path": [
+          {
+            "file": "lib/supabase.ts",
+            "finding": null,
+            "kind": "entry",
+            "line": 5,
+            "text": {
+              "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+              "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+            }
+          },
+          {
+            "file": "supabase/migrations/20240501120000_init.sql",
+            "finding": "77bd280af3a4e684",
+            "kind": "weakness",
+            "line": 27,
+            "text": {
+              "en": "Policy \"Enable all access\" on `notes` allows every row (all using true)",
+              "pt": "A policy \"Enable all access\" em `notes` libera todas as linhas (all using true)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Can change or delete every row of `notes`, not only their own",
+              "pt": "Consegue alterar ou apagar todas as linhas de `notes`, não só as próprias"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -1945,7 +2851,49 @@
         "title": {
           "en": "Browser code uses the Supabase service_role / admin API",
           "pt": "Código de navegador usa a service_role / API admin do Supabase"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Opens DevTools on any page of your site",
+              "pt": "Abre o DevTools em qualquer página do seu site"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Takes the service_role key the page loads",
+              "pt": "Pega a chave service_role que a página carrega"
+            }
+          },
+          {
+            "file": "app/dashboard/page.tsx",
+            "finding": "806a144dbbf73546",
+            "kind": "weakness",
+            "line": 8,
+            "text": {
+              "en": "Browser code uses the Supabase service_role / admin API",
+              "pt": "Código de navegador usa a service_role / API admin do Supabase"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Acts as an admin: reads and changes every user's data",
+              "pt": "Age como administrador: lê e altera os dados de todos os usuários"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -2108,7 +3056,49 @@
         "title": {
           "en": "Dependency with a known vulnerability",
           "pt": "Dependência com falha conhecida"
-        }
+        },
+        "path": [
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Looks up the version your site runs",
+              "pt": "Descobre a versão que o seu site usa"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "entry",
+            "line": null,
+            "text": {
+              "en": "Downloads the public exploit for that advisory",
+              "pt": "Baixa o exploit público daquele alerta"
+            }
+          },
+          {
+            "file": "package.json",
+            "finding": "b7c59a77de496b42",
+            "kind": "weakness",
+            "line": 15,
+            "text": {
+              "en": "Dependency with a known vulnerability",
+              "pt": "Dependência com falha conhecida"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Points it at your site: what it gets depends on the advisory",
+              "pt": "Aponta para o seu site: o que ganha depende do alerta"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -2267,7 +3257,39 @@
         "title": {
           "en": "Supabase view bypasses Row Level Security",
           "pt": "View do Supabase ignora o Row Level Security"
-        }
+        },
+        "path": [
+          {
+            "file": "lib/supabase.ts",
+            "finding": null,
+            "kind": "entry",
+            "line": 5,
+            "text": {
+              "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+              "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+            }
+          },
+          {
+            "file": "supabase/migrations/20240501120000_init.sql",
+            "finding": "5af451e0b11828c1",
+            "kind": "weakness",
+            "line": 30,
+            "text": {
+              "en": "View `public.order_totals` skips the RLS of the tables it reads",
+              "pt": "A view `public.order_totals` pula o RLS das tabelas que lê"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Reads every row `order_totals` returns, from every user",
+              "pt": "Lê todas as linhas que `order_totals` devolve, de todos os usuários"
+            }
+          }
+        ]
       },
       {
         "attack": {
@@ -2373,7 +3395,39 @@
         "title": {
           "en": "Supabase RLS policy that allows everyone (using true)",
           "pt": "Policy de RLS do Supabase que libera geral (using true)"
-        }
+        },
+        "path": [
+          {
+            "file": "lib/supabase.ts",
+            "finding": null,
+            "kind": "entry",
+            "line": 5,
+            "text": {
+              "en": "Copies the Supabase anon key your app ships to every visitor's browser",
+              "pt": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+            }
+          },
+          {
+            "file": "supabase/migrations/20240501120000_init.sql",
+            "finding": "d32d08babde2664c",
+            "kind": "weakness",
+            "line": 8,
+            "text": {
+              "en": "Policy \"Profiles are viewable by everyone\" on `profiles` allows every row (select using true)",
+              "pt": "A policy \"Profiles are viewable by everyone\" em `profiles` libera todas as linhas (select using true)"
+            }
+          },
+          {
+            "file": null,
+            "finding": null,
+            "kind": "impact",
+            "line": null,
+            "text": {
+              "en": "Can read every row of `profiles`, not only their own",
+              "pt": "Consegue ler todas as linhas de `profiles`, não só as próprias"
+            }
+          }
+        ]
       },
       {
         "attack": {

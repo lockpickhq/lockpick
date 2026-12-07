@@ -88,6 +88,30 @@ fn next_supabase_vulnerable() {
     }
 }
 
+/// DK2: every critical finding of the example the desktop app ships has an
+/// attacker's path, with the hole at the finding itself.
+#[test]
+fn every_critical_of_the_example_has_a_path() {
+    use lockpick_engine::attack_path::{self, StepKind};
+    let r = scan(&example("next-supabase-vulnerable"), &opts()).unwrap();
+    let rules = lockpick_engine::builtin_rules();
+    let mut seen = 0;
+    for f in r
+        .findings
+        .iter()
+        .filter(|f| f.severity == lockpick_engine::Severity::Critical)
+    {
+        let steps = attack_path::of(f, rules.get(&f.rule_id).map(|c| &c.rule));
+        let at = format!("{} {}:{}", f.rule_id, f.file, f.line);
+        assert!(steps.len() >= 3, "{at}: no path");
+        assert_eq!(steps[0].kind, StepKind::Entry, "{at}");
+        assert_eq!(steps.last().unwrap().kind, StepKind::Impact, "{at}");
+        assert!(steps.iter().any(|s| s.kind == StepKind::Weakness && s.file.as_deref() == Some(f.file.as_str())), "{at}: the hole is not the finding");
+        seen += 1;
+    }
+    assert!(seen >= 5, "only {seen} critical findings");
+}
+
 #[test]
 fn vite_firebase_vulnerable() {
     let r = scan(&example("vite-firebase-vulnerable"), &opts()).unwrap();

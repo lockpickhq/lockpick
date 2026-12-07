@@ -6,11 +6,11 @@ import { noFilters, type Filters } from "./groups";
 import { systemLang, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import type { AppError, AppInfo, Finding, FixResult, FolderInfo, ProjectEntry, Progress, Report } from "./types";
 
-export type Screen = "home" | "scanning" | "overview" | "report" | "history" | "compare" | "settings" | "news";
+export type Screen = "home" | "scanning" | "overview" | "report" | "history" | "compare" | "settings" | "news" | "paths";
 
 /** Screens about the open project: the sidebar's "Project" section and the title bar's path. */
 export function inProject(s: Screen): boolean {
-  return s === "overview" || s === "report" || s === "history" || s === "compare" || s === "scanning";
+  return s === "overview" || s === "paths" || s === "report" || s === "history" || s === "compare" || s === "scanning";
 }
 
 /**
@@ -113,6 +113,8 @@ export const app = $state({
   explain: 0,
   /** Step of the example tour (D1), or null when it is not running. */
   tour: null as null | 0 | 1 | 2,
+  /** The attack path shown (DK2), by its place in the list. */
+  pathAt: 0,
 });
 
 export function t<K extends Key>(key: K, ...vars: ArgsOf<K>): string {
@@ -183,6 +185,7 @@ export async function startScan(folder: FolderInfo) {
   if (!sameProject) {
     app.resolved = [];
     app.filters = noFilters();
+    app.pathAt = 0;
   }
   app.run = {
     folder,
@@ -371,6 +374,6 @@ export function showFinding(ruleId: string, fingerprint: string) {
 /** Navigation that respects a running scan. */
 export function go(s: Screen) {
   if (scanning()) return;
-  if (((s === "report" || s === "overview") && !app.report) || ((s === "history" || s === "compare") && !app.folder)) return;
+  if (((s === "report" || s === "overview" || s === "paths") && !app.report) || ((s === "history" || s === "compare") && !app.folder)) return;
   app.screen = s;
 }
