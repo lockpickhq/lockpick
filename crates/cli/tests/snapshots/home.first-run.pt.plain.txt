@@ -1,0 +1,11 @@
+
+  ▚ LOCKPICK 0.3.0                                           base OSV de 05/12
+    scanner de segurança para apps feitos com IA
+    ~/code/meu-saas
+
+  RECENTES
+     Nenhuma varredura ainda. Aperte s para varrer esta pasta.
+
+   s  varrer esta pasta    f  corrigir             u  interface
+   w  vigiar esta pasta    ?  ajuda                q  sair
+  ────────────────────────────────────────────────────────────────────────────

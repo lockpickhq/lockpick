@@ -1,0 +1,23 @@
+{
+  "id": "asaas-webhook-unverified",
+  "title": "Asaas (Pix/boleto) webhook that trusts the body",
+  "stack": [
+    "nextjs",
+    "payments"
+  ],
+  "reviewers": [],
+  "labels": [
+    {
+      "rule": "LP-PAY-001",
+      "file": "app/api/webhooks/asaas/route.ts",
+      "verdict": "tp",
+      "note": "The asaas-access-token header is never compared: a forged PAYMENT_RECEIVED marks any order paid."
+    },
+    {
+      "rule": "LP-API-001",
+      "file": "app/api/webhooks/asaas/route.ts",
+      "verdict": "tp",
+      "note": "The route writes orders with the service_role client and checks nothing about the caller; for a webhook the check it lacks is the provider token."
+    }
+  ]
+}

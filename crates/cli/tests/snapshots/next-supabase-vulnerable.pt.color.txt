@@ -2,11 +2,15 @@
   [1m▚ lockpick[0m [2m0.2.0 · varredura local · nada sai desta máquina[0m
   [2mConferi   [0m[2m15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 27 regras · 0 ms[0m
 
-  [1m[7m[91m F [0m  [1m28/100 · 16 problemas em 21 lugares[0m
+  [1m[7m[91m F [0m  [1mNOTA F · 28 de 100[0m
+       16 problemas em 21 lugares
 
-  Dados            [91m██░░░░░░░░[0m [91m 20[0m           Segredos         [91m██░░░░░░░░[0m [91m 16[0m
-  Rotas e auth     [38;5;208m█████░░░░░[0m [38;5;208m 46[0m           Pagamentos       [38;5;208m████░░░░░░[0m [38;5;208m 40[0m
-  Dependências     [91m███░░░░░░░[0m [91m 31[0m           Configuração     [91m████░░░░░░[0m [91m 38[0m
+  Segredos         [91m██░░░░░░░░[0m  [91m 16[0m  [91m◆ crítica  [0m[2mSegredo guardado numa variável de ambiente públi…[0m
+  Dados            [91m██░░░░░░░░[0m  [91m 20[0m  [91m◆ crítica  [0m[2mCódigo de navegador usa a service_role / API adm…[0m
+  Dependências     [91m███░░░░░░░[0m  [91m 31[0m  [91m◆ crítica  [0m[2mDependência com falha conhecida[0m
+  Configuração     [91m████░░░░░░[0m  [91m 38[0m  [91m◆ crítica  [0m[2m.env ou .git publicado junto com o site[0m
+  Pagamentos       [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m  [91m◆ crítica  [0m[2mWebhook da Stripe não confere a assinatura[0m
+  Rotas e auth     [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;208m● alta     [0m[2mServer Action grava dados sem validar a entrada[0m
 
   [1m[91m◆ CRÍTICA   [0m[1m.env ou .git publicado junto com o site[0m
               [2mLP-CFG-002[0m[2m · [0m[38;5;110mpublic/.env.production:1[0m

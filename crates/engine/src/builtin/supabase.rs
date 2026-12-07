@@ -112,11 +112,25 @@ pub struct View<'a> {
     pub anon_revoked: bool,
 }
 
+/// An explicit `GRANT` of a write privilege to `anon` (or `public`).
+#[derive(Debug, Clone)]
+pub struct Grant<'a> {
+    pub file: &'a SourceFile,
+    pub start: usize,
+    /// The privileges as written (`all`, `insert, update`, ...).
+    pub privileges: String,
+    /// `None` for `on all tables in schema <schema>`.
+    pub table: Option<(String, String)>,
+    pub schema: String,
+}
+
 #[derive(Default)]
 pub struct Schema<'a> {
     pub tables: BTreeMap<(String, String), Table<'a>>,
     pub policies: BTreeMap<((String, String), String), Policy<'a>>,
     pub views: BTreeMap<(String, String), View<'a>>,
+    /// Write grants to `anon`/`public` still in force, in replay order.
+    pub grants: Vec<Grant<'a>>,
 }
 
 /// Text inside the parenthesis that starts at `open` (balanced).
@@ -188,6 +202,7 @@ fn owner_column(cols: &[String], auth_id: bool) -> Option<String> {
     const OWNERS: &[&str] = &[
         "user_id",
         "owner_id",
+        "owner",
         "author_id",
         "created_by",
         "profile_id",
@@ -224,6 +239,9 @@ pub fn replay(project: &Project) -> Schema<'_> {
         alter_view: Regex,
         drop_view: Regex,
         revoke: Regex,
+        grant_all_tables: Regex,
+        grant: Regex,
+        revoke_all_tables: Regex,
     }
     static RES: OnceLock<Res> = OnceLock::new();
     let r = RES.get_or_init(|| Res {
@@ -237,7 +255,24 @@ pub fn replay(project: &Project) -> Schema<'_> {
         alter_view: re(r"^alter\s+(?:materialized\s+)?view\s+(?:if\s+exists\s+)?IDENT\s+set\s*\(([^)]*)\)"),
         drop_view: re(r"^drop\s+(?:materialized\s+)?view\s+(?:if\s+exists\s+)?(.+?)(?:\s+cascade|\s+restrict)?$"),
         revoke: re(r"^revoke\s+.*?\bon\s+(?:table\s+)?IDENT\s+from\s+(.*)$"),
+        grant_all_tables: re(r"^grant\s+(.+?)\s+on\s+all\s+tables\s+in\s+schema\s+IDENT\s+to\s+(.+)$"),
+        grant: re(r"^grant\s+(.+?)\s+on\s+(?:table\s+)?(.+?)\s+to\s+(.+)$"),
+        revoke_all_tables: re(r"^revoke\s+.*?\bon\s+all\s+tables\s+in\s+schema\s+IDENT\s+from\s+(.*)$"),
     });
+    // Privileges that let the grantee change data. `select` alone is left
+    // out: Supabase grants it to `anon` by default and RLS decides the rows.
+    let writes = Regex::new(r"\b(all|insert|update|delete|truncate)\b").unwrap();
+    // What a `grant ... on <object>` names when it is not a table.
+    let not_table = Regex::new(
+        r"^(schema|function|functions|sequence|sequences|procedure|routine|type|domain|database|language|large|foreign|tablespace|all)\b",
+    )
+    .unwrap();
+    let to_anon = |roles: &str| {
+        roles
+            .trim_end_matches(" with grant option")
+            .split(',')
+            .any(|r| matches!(r.trim().trim_matches('"'), "anon" | "public"))
+    };
     let invoker = Regex::new(r"security_invoker\s*=\s*'?(true|on|1)'?").unwrap();
     let policy_name = Regex::new(r#"(?i)^create\s+policy\s+"([^"]+)""#).unwrap();
     let policy_cmd = Regex::new(r"\bfor\s+(all|select|insert|update|delete)\b").unwrap();
@@ -356,10 +391,49 @@ pub fn replay(project: &Project) -> Schema<'_> {
             for name in c[1].split(',') {
                 s.views.remove(&split_name(name.trim()));
             }
+        } else if let Some(c) = r.grant_all_tables.captures(n) {
+            if writes.is_match(&c[1]) && to_anon(&c[3]) {
+                s.grants.push(Grant {
+                    file: st.file,
+                    start: st.start,
+                    privileges: c[1].to_string(),
+                    table: None,
+                    schema: c[2].trim_matches('"').to_string(),
+                });
+            }
+        } else if let Some(c) = r.grant.captures(n) {
+            if !not_table.is_match(&c[2]) && to_anon(&c[3]) {
+                for name in c[2].split(',') {
+                    let key = split_name(name.trim());
+                    // Any grant to anon undoes an earlier revoke.
+                    if let Some(t) = s.tables.get_mut(&key) {
+                        t.anon_revoked = false;
+                    }
+                    if let Some(v) = s.views.get_mut(&key) {
+                        v.anon_revoked = false;
+                    }
+                    if !writes.is_match(&c[1]) {
+                        continue;
+                    }
+                    s.grants.push(Grant {
+                        file: st.file,
+                        start: st.start,
+                        privileges: c[1].to_string(),
+                        schema: key.0.clone(),
+                        table: Some(key),
+                    });
+                }
+            }
+        } else if let Some(c) = r.revoke_all_tables.captures(n) {
+            if anon_role.is_match(&c[2]) {
+                let schema = c[1].trim_matches('"').to_string();
+                s.grants.retain(|g| g.schema != schema);
+            }
         } else if let Some(c) = r.revoke.captures(n) {
             let key = split_name(&c[1]);
             let from = &c[2];
             if anon_role.is_match(from) {
+                s.grants.retain(|g| g.table.as_ref() != Some(&key));
                 if let Some(t) = s.tables.get_mut(&key) {
                     t.anon_revoked = true;
                 }
@@ -511,12 +585,196 @@ pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
     out
 }
 
+/// A condition that only asks "is someone logged in?": true for every
+/// account (`auth.role() = 'authenticated'`, `auth.uid() is not null`).
+fn is_any_user(expr: &Option<String>) -> bool {
+    expr.as_deref().is_some_and(|e| {
+        let e: String = e
+            .chars()
+            .filter(|c| !c.is_whitespace() && *c != '(' && *c != ')')
+            .collect::<String>()
+            .replace("::text", "")
+            .replace("select", "");
+        matches!(
+            e.as_str(),
+            "auth.role='authenticated'"
+                | "'authenticated'=auth.role"
+                | "auth.uidisnotnull"
+                | "auth.jwtisnotnull"
+                | "auth.jwt->>'role'='authenticated'"
+                | "auth.role<>'anon'"
+                | "auth.role!='anon'"
+        )
+    })
+}
+
+/// The clause of a policy that decides its command: `using` for reads and
+/// deletes, `with check` for inserts, either for updates and `all`.
+fn clause_matches(p: &Policy, test: impl Fn(&Option<String>) -> bool) -> bool {
+    match p.cmd.as_str() {
+        "select" | "delete" => test(&p.using),
+        "insert" => test(&p.check),
+        _ => test(&p.using) || test(&p.check),
+    }
+}
+
+/// LP-SUPA-008: a policy that lets every logged-in account through, on a
+/// table whose rows belong to someone (it has an owner column). Reads of a
+/// profile-like table (owner = its `id`) are left to LP-SUPA-002: a public
+/// profile directory is a common, deliberate choice.
+fn any_user_owner<'s>(schema: &'s Schema, table: &(String, String), p: &Policy) -> Option<&'s str> {
+    if p.restrictive || !is_exposed_schema(&table.0) {
+        return None;
+    }
+    let only_logged_in = !p.roles.is_empty() && p.roles.iter().all(|r| r == "authenticated");
+    let any = clause_matches(p, is_any_user) || (only_logged_in && clause_matches(p, is_true));
+    if !any
+        || p.roles
+            .iter()
+            .all(|r| r == "service_role" || r == "postgres")
+    {
+        return None;
+    }
+    let owner = schema.tables.get(table)?.owner.as_deref()?;
+    if p.cmd == "select" && owner == "id" {
+        return None;
+    }
+    Some(owner)
+}
+
+pub fn any_user_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let schema = replay(project);
+    let mut out = Vec::new();
+    for ((table, name), p) in &schema.policies {
+        let Some(owner) = any_user_owner(&schema, table, p) else {
+            continue;
+        };
+        let (severity, action) = match p.cmd.as_str() {
+            "select" => (Severity::High, L::new("read", "ler")),
+            "insert" => (
+                Severity::Medium,
+                L::new("create rows in the name of", "criar linhas em nome de"),
+            ),
+            _ => (
+                Severity::Critical,
+                L::new("change or delete", "alterar ou apagar"),
+            ),
+        };
+        let t = &table.1;
+        let mut f = new_finding(rule, p.file, p.start, None);
+        f.severity = severity;
+        f.message = Some(L::new(
+            format!("Policy \"{name}\" on `{t}` lets any logged-in user {} every user's rows (it never compares `{owner}` with auth.uid()).", action.en),
+            format!("A policy \"{name}\" em `{t}` deixa qualquer usuário logado {} as linhas de todos os usuários (ela nunca compara `{owner}` com auth.uid()).", action.pt),
+        ));
+        f.evidence = Some(L::new(
+            format!("Anyone can create a free account and then {} other people's rows in `{t}` with the public anon key and their own session.", action.en),
+            format!("Qualquer pessoa cria uma conta grátis e passa a {} as linhas dos outros em `{t}` com a chave anon pública e a própria sessão.", action.pt),
+        ));
+        let (file, line) = (f.file.clone(), f.line);
+        attack_path::set(
+            &mut f,
+            &[
+                Step::new(
+                    StepKind::Entry,
+                    L::new(
+                        "Signs up for an account in your app",
+                        "Cria uma conta no seu app",
+                    ),
+                ),
+                Step::new(
+                    StepKind::Weakness,
+                    L::new(
+                        format!(
+                            "Policy \"{name}\" on `{t}` only asks for a login, not for the owner"
+                        ),
+                        format!("A policy \"{name}\" em `{t}` só pede login, não confere o dono"),
+                    ),
+                )
+                .at(&file, line),
+                Step::new(
+                    StepKind::Impact,
+                    L::new(
+                        format!("Can {} every user's rows of `{t}`", action.en),
+                        format!(
+                            "Consegue {} as linhas de todos os usuários de `{t}`",
+                            action.pt
+                        ),
+                    ),
+                ),
+            ],
+        );
+        f.meta.insert("table".into(), t.clone());
+        f.meta.insert("policy".into(), name.clone());
+        f.meta.insert("owner_column".into(), owner.to_string());
+        out.push(f);
+    }
+    out
+}
+
+/// LP-SUPA-009: explicit write grants to `anon` (or `public`) on exposed tables.
+pub fn anon_grants(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    let schema = replay(project);
+    let mut out = Vec::new();
+    for g in &schema.grants {
+        if !is_exposed_schema(&g.schema) {
+            continue;
+        }
+        let rls_on = g
+            .table
+            .as_ref()
+            .is_some_and(|k| schema.tables.get(k).is_some_and(|t| t.rls));
+        let what = match &g.table {
+            Some((sch, t)) => L::new(
+                format!("table `{sch}.{t}`"),
+                format!("a tabela `{sch}.{t}`"),
+            ),
+            None => L::new(
+                format!("every table in schema `{}`", g.schema),
+                format!("todas as tabelas do schema `{}`", g.schema),
+            ),
+        };
+        let mut f = new_finding(rule, g.file, g.start, None);
+        // With RLS on, the policies still decide which rows; without it (or
+        // for a whole schema) the grant is the whole door.
+        f.severity = if rls_on {
+            Severity::Medium
+        } else {
+            Severity::High
+        };
+        f.message = Some(if rls_on {
+            L::new(
+                format!("`grant {}` to anon on {}: visitors without an account may write there, held back only by RLS policies.", g.privileges, what.en),
+                format!("`grant {}` para anon em {}: visitantes sem conta podem gravar ali, contidos só pelas policies de RLS.", g.privileges, what.pt),
+            )
+        } else {
+            L::new(
+                format!("`grant {}` to anon on {}: visitors without an account may write there, and no RLS holds them back.", g.privileges, what.en),
+                format!("`grant {}` para anon em {}: visitantes sem conta podem gravar ali, e nenhum RLS os segura.", g.privileges, what.pt),
+            )
+        });
+        if let Some((sch, t)) = &g.table {
+            f.meta.insert("schema".into(), sch.clone());
+            f.meta.insert("table".into(), t.clone());
+        } else {
+            f.meta
+                .insert("anchor".into(), format!("all-tables:{}", g.schema));
+        }
+        out.push(f);
+    }
+    out
+}
+
 pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
     let schema = replay(project);
     let (_, loc) = anon_exposure(project);
     let mut out = Vec::new();
     for ((table, name), p) in &schema.policies {
         if p.restrictive || !is_exposed_schema(&table.0) {
+            continue;
+        }
+        // Reported by LP-SUPA-008, with the owner column.
+        if any_user_owner(&schema, table, p).is_some() {
             continue;
         }
         if p.roles

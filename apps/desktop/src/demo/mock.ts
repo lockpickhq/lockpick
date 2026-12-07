@@ -134,6 +134,8 @@ function err(code: string) {
 }
 
 let updates = false;
+let advisoryDb = false;
+const dbStatus = { source: "bundled", generated: 1_764_979_200, date: "2025-12-06", advisories: 1_284, age_days: 365, stale: true, broken: false };
 
 // Folder watch (D19). ?watchalert=1 raises an alert 1.5 s after the switch is turned on.
 let watched: WatchState | null = null;
@@ -166,7 +168,8 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r(undefined);
     case "privacy_list":
     case "privacy_set":
-      if (cmd === "privacy_set") updates = args.enabled === true;
+      if (cmd === "privacy_set" && args.id === "updates") updates = args.enabled === true;
+      if (cmd === "privacy_set" && args.id === "advisory-db") advisoryDb = args.enabled === true;
       return r([
         {
           id: "updates",
@@ -177,7 +180,21 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
           channel: "stable",
           sends: { en: "A plain request for a fixed file (latest.json). Nothing about you or your projects.", pt: "Um pedido simples de um arquivo fixo (latest.json). Nada sobre você ou seus projetos." },
         },
+        {
+          id: "advisory-db",
+          enabled: advisoryDb,
+          asked: true,
+          hosts: ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"],
+          purpose: { en: "Download the newest advisory base (known vulnerable packages) when you click Update base. Never on its own.", pt: "Baixar a base de alertas mais nova (pacotes com falha conhecida) quando você clicar em Atualizar base. Nunca sozinho." },
+          sends: { en: "Plain requests for two fixed files (the base and its signature). Nothing about you or your projects.", pt: "Pedidos simples de dois arquivos fixos (a base e a assinatura). Nada sobre você ou seus projetos." },
+        },
       ]);
+    case "db_status":
+      return r(dbStatus);
+    case "db_update":
+      if (!advisoryDb) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
+      Object.assign(dbStatus, { source: "downloaded", generated: 1_796_515_200, date: "2026-12-06", advisories: 48_310, age_days: 0, stale: false });
+      return r({ installed: true, status: dbStatus });
     case "update_check":
       if (!updates) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
       return r(null);
