@@ -40,8 +40,9 @@ explain:
       Stripe event name (`checkout.session.completed`, `invoice.paid`...); and
       it handles a POST and reads the event type. It is reported when nothing
       in the file calls `constructEvent`/`constructEventAsync` or another
-      signature check. Verification done in a helper from another file is not
-      followed.
+      signature check. Files that check a logged-in user are skipped (Stripe
+      has no session, so the route is the app's own). Verification done in a
+      helper from another file is not followed.
     pt: >
       Falta de verificação de assinatura do webhook (CWE-347). Um arquivo só
       entra na análise com evidência de que é um webhook da Stripe: importa o
@@ -49,8 +50,9 @@ explain:
       evento com um nome de evento da Stripe (`checkout.session.completed`,
       `invoice.paid`...); e trata um POST e lê o tipo do evento. É apontado
       quando nada no arquivo chama `constructEvent`/`constructEventAsync` ou
-      outra checagem de assinatura. Verificação feita num helper de outro
-      arquivo não é seguida.
+      outra checagem de assinatura. Arquivos que conferem um usuário logado
+      são ignorados (a Stripe não tem sessão, então a rota é do próprio app).
+      Verificação feita num helper de outro arquivo não é seguida.
 attack:
   en: "Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free."
   pt: "Envia um POST com um checkout.session.completed falso para a URL do seu webhook e recebe o pedido ou a assinatura de graça."
@@ -84,6 +86,9 @@ detect:
       - '\b[\w.]*\.type\s*[!=]==?|switch\s*\(\s*[\w.]+\.type\s*\)|\bcase\s+["''](?:checkout|customer|invoice|payment_intent|charge)\.'
     file_must_not_match:
       - 'constructEvent(?:Async)?\(|webhooks\.signature|verifyHeader|validateWebhook'
+      # A route that checks the logged-in user is called by the app, not by
+      # Stripe (Stripe has no session): the event names are the app's own.
+      - '(?i)auth\.getUser\(|getServerSession\(|\bcurrentUser\(|requireUser|requireAuth|withAuth\('
     pattern: 'export\s+(?:async\s+function\s+POST|const\s+POST|default)|\bDeno\.serve\(|\bserve\(|\b(?:app|router)\.post\(|onRequest\('
     once_per_file: true
 tests:
@@ -167,4 +172,16 @@ tests:
           export async function POST(req: Request) {
             const session = await stripe.checkout.sessions.create({ mode: "payment", line_items: [] });
             return Response.json({ url: session.url });
+          }
+    - name: the app's own events, in a route that checks the user
+      files:
+        app/api/newsletter/route.ts: |
+          export async function POST(req: Request) {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("Unauthorized", { status: 401 });
+            const event = await req.json();
+            if (event.type === "customer.subscription.created") {
+              await supabase.from("newsletter").insert({ user_id: user.id });
+            }
+            return Response.json({ ok: true });
           }
