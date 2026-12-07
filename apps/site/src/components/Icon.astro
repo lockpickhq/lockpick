@@ -1,0 +1,6 @@
+---
+import { icons, type IconName } from "../icons";
+interface Props { name: IconName; size?: 16 | 20 }
+const { name, size = 16 } = Astro.props;
+---
+<svg class:list={["i", size === 20 && "i-20"]} viewBox="0 0 16 16" width={size} height={size} aria-hidden="true"><path d={icons[name]} /></svg>
