@@ -1,7 +1,7 @@
 [
   {
     "autofix": null,
-    "category": "nextjs",
+    "category": "auth",
     "id": "LP-API-001",
     "name": "api-route-without-auth",
     "severity": "high",
@@ -9,7 +9,7 @@
   },
   {
     "autofix": null,
-    "category": "nextjs",
+    "category": "auth",
     "id": "LP-API-002",
     "name": "server-action-without-validation",
     "severity": "high",
@@ -49,7 +49,7 @@
   },
   {
     "autofix": null,
-    "category": "firebase",
+    "category": "data",
     "id": "LP-FB-001",
     "name": "firestore-rules-open",
     "severity": "critical",
@@ -57,7 +57,7 @@
   },
   {
     "autofix": null,
-    "category": "firebase",
+    "category": "data",
     "id": "LP-FB-002",
     "name": "storage-rules-open",
     "severity": "high",
@@ -65,7 +65,7 @@
   },
   {
     "autofix": null,
-    "category": "firebase",
+    "category": "data",
     "id": "LP-FB-003",
     "name": "realtime-database-rules-open",
     "severity": "critical",
@@ -161,7 +161,7 @@
   },
   {
     "autofix": "enable-rls",
-    "category": "supabase",
+    "category": "data",
     "id": "LP-SUPA-001",
     "name": "supabase-table-without-rls",
     "severity": "critical",
@@ -169,7 +169,7 @@
   },
   {
     "autofix": null,
-    "category": "supabase",
+    "category": "data",
     "id": "LP-SUPA-002",
     "name": "supabase-permissive-policy",
     "severity": "high",
@@ -177,7 +177,7 @@
   },
   {
     "autofix": null,
-    "category": "supabase",
+    "category": "data",
     "id": "LP-SUPA-003",
     "name": "supabase-service-role-in-browser",
     "severity": "critical",
@@ -185,10 +185,34 @@
   },
   {
     "autofix": null,
-    "category": "supabase",
+    "category": "data",
     "id": "LP-SUPA-004",
     "name": "supabase-view-bypasses-rls",
     "severity": "high",
     "title": "Supabase view bypasses Row Level Security"
+  },
+  {
+    "autofix": null,
+    "category": "auth",
+    "id": "LP-SUPA-005",
+    "name": "supabase-edge-function-admin-without-caller-check",
+    "severity": "critical",
+    "title": "Edge Function uses the service_role key without checking who is calling"
+  },
+  {
+    "autofix": null,
+    "category": "auth",
+    "id": "LP-SUPA-006",
+    "name": "supabase-edge-function-verify-jwt-off",
+    "severity": "high",
+    "title": "Edge Function deployed without JWT verification and without its own check"
+  },
+  {
+    "autofix": null,
+    "category": "data",
+    "id": "LP-SUPA-007",
+    "name": "postgres-security-definer-without-search-path",
+    "severity": "medium",
+    "title": "SECURITY DEFINER function does not pin its search_path"
   }
 ]

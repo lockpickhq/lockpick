@@ -1,0 +1,190 @@
+---
+// The landing page, v0.3 (SW1): design/v0.3/site/landing.html, approved by the
+// owner. Nothing invented: the attack path is the real one of the example app
+// in examples/next-supabase-vulnerable (file, line and the patch lockpick fix
+// writes), the terminal is recorded output, the numbers come from facts.ts.
+import "../styles/landing.css";
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import Icon from "./Icon.astro";
+import { dict, paths, type Lang } from "../i18n";
+import { landing } from "../i18n-landing";
+import { facts, has03 } from "../lib/facts";
+import { cliVersion, output } from "../lib/cli";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const l = landing[lang];
+const other = paths.home[lang === "pt" ? "en" : "pt"];
+const fill = (s: string) =>
+  s.replace(/\{(\w+)\}/g, (_, k) => String(k === "version" ? cliVersion : (facts as unknown as Record<string, number>)[k] ?? `{${k}}`));
+const gradeClass = (g: string) => `grade grade-${g.toLowerCase()}`;
+const install = "npm i -g @lockpickhq/cli";
+const hrefs: Record<string, string> = {
+  download: paths.download[lang],
+  "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`,
+  "waitlist-team": `${paths.waitlist[lang]}?plan=team`,
+};
+
+// The patch for `orders`, cut from the recorded `lockpick fix --dry-run`.
+const fixText = output("fix-vulnerable", lang).text;
+const patch = fixText.map((s) => s.trim()).filter((s) => s.startsWith("+") && s.includes("public.orders")).slice(0, 2);
+const policy = fixText.map((s) => s.trim()).find((s) => s.startsWith("+") && s.includes("for select to authenticated"));
+if (patch.length < 2 || !policy) throw new Error("Landing: the recorded fix no longer has the orders patch (src/data/cli)");
+const patchLines = [patch[0], patch[1], policy];
+
+// The first lines of the recorded scan: the banner and the grade.
+const scan = output("scan-vulnerable", lang);
+const pick = [0, scan.text.findIndex((s) => /\d+\/100/.test(s))];
+const scanLines = pick.map((i) => scan.html[i]);
+
+const Tag03 = has03 ? null : l.in03;
+---
+<Base lang={lang} title={l.title} description={l.description}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} home other={other} />
+  <main id="main">
+    <div class="wrap hero">
+      <div>
+        <p class="label">{l.hero.label}</p>
+        <h1>{l.hero.h1a}<em>{l.hero.em}</em>{l.hero.h1b}</h1>
+        <p class="lead">{l.hero.lead}</p>
+        <div class="ctas">
+          <a class="btn btn-key btn-lg" href={paths.download[lang]}><Icon name="export" />{l.hero.cta}</a>
+          <span class="install"><code><span class="dim">$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+        </div>
+        <p class="fine">{l.hero.fine}</p>
+      </div>
+
+      <figure class="route" aria-label={l.path.aria}>
+        <figcaption><Icon name="path" /><span class="route-head">{l.path.head}</span><span class="sev sev-critical">{l.path.sev}</span></figcaption>
+        <ol class="stops">
+          {l.path.stops.map((s, i) => (
+            <li class:list={["stop", i >= 1 && i <= 2 && "hot", i === 2 && "fail", i === 3 && "end"]}>
+              <span class="pin" aria-hidden="true"></span>
+              <div>
+                <b>{s.b}</b>
+                <small>{s.s}</small>
+                {i === 2 && <pre class="patch"><code>{patchLines.map((p) => <span class="a">{p}</span>)}</code></pre>}
+              </div>
+              <code>{s.code}</code>
+            </li>
+          ))}
+        </ol>
+        <div class="route-foot">
+          <span class={`${gradeClass(facts.example.grade)} tile`}>{facts.example.grade}</span><span class="mono">{facts.example.score}</span>
+          <Icon name="arrow" />
+          <span class={`${gradeClass(facts.example.after)} tile`}>{facts.example.after}</span><span class="mono key">{facts.example.afterScore}</span>
+          <span class="faint">{l.path.after}</span>
+        </div>
+      </figure>
+    </div>
+
+    <section id="how" class="sec" aria-labelledby="how-h">
+      <div class="wrap">
+        <p class="label eyebrow"><span class="ix">{l.how.ix}</span>{l.how.label}</p>
+        <h2 class="h" id="how-h">{l.how.h2}</h2>
+        <ol class="verbs">
+          {l.how.verbs.map((v, i) => (
+            <li class="verb">
+              <span class="n">{String(i + 1).padStart(2, "0")}</span>
+              <b>{v.b}</b>
+              <p>{fill(v.p)}</p>
+              {"soon" in v && v.soon && <span class="tag">{v.soon}</span>}
+              {"v03" in v && v.v03 && Tag03 && <span class="tag">{Tag03}</span>}
+            </li>
+          ))}
+        </ol>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="ways-h">
+      <div class="wrap">
+        <p class="label eyebrow"><span class="ix">{l.ways.ix}</span>{l.ways.label}</p>
+        <h2 class="h" id="ways-h">{l.ways.h2}</h2>
+        <figure class="shot">
+          <div class="frame">
+            <img class="on-dark" src={`/landing/desktop-project.${lang}.dark.webp`} alt={l.ways.shotAlt} width="1280" height="800" loading="lazy" decoding="async" />
+            <img class="on-light" src={`/landing/desktop-project.${lang}.light.webp`} alt={l.ways.shotAlt} width="1280" height="800" loading="lazy" decoding="async" />
+          </div>
+          <figcaption class="note">{l.ways.shotNote}</figcaption>
+        </figure>
+        <div class="ways">
+          <div>
+            <b><Icon name="projects" />{l.ways.desktop.b}{Tag03 && <span class="tag">{Tag03}</span>}</b>
+            <p>{l.ways.desktop.p}</p>
+          </div>
+          <div>
+            <b><Icon name="terminal" />{l.ways.cli.b}</b>
+            <p>{l.ways.cli.p}</p>
+            <figure class="mini-fig">
+              <pre class="mini"><code><span class="ln"><span class="D">$</span> lockpick scan examples/next-supabase-vulnerable</span>{scanLines.map((h) => <span class="ln" set:html={h} />)}</code></pre>
+              <figcaption class="note">{fill(l.ways.cliCaption)}</figcaption>
+            </figure>
+          </div>
+          <div>
+            <b><Icon name="command" />{l.ways.agent.b}{Tag03 && <span class="tag">{Tag03}</span>}</b>
+            <p>{l.ways.agent.p}</p>
+            <pre class="mini"><code><span class="ln"><span class="D">- uses:</span> lockpickhq/lockpick-action@v1</span><span class="ln"><span class="D">  with:</span></span><span class="ln">    fail-on: <span class="r">critical</span></span><span class="ln"> </span><span class="ln"><span class="D">$</span> claude mcp add lockpick -- lockpick mcp</span></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="sec" aria-labelledby="proof-h">
+      <div class="wrap">
+        <p class="label eyebrow"><span class="ix">{l.proof.ix}</span>{l.proof.label}</p>
+        <h2 class="h" id="proof-h">{l.proof.h2}</h2>
+        <ul class="proof">
+          {l.proof.items.map((it) => <li><span class="num">{fill(it.n)}</span><p>{fill(it.p)}</p></li>)}
+        </ul>
+        <p class="source">{fill(l.proof.source)}</p>
+        <table class="vs">
+          <thead><tr>{l.proof.vsHead.map((h) => <th scope="col" class="label">{h}</th>)}</tr></thead>
+          <tbody>
+            {l.proof.vs.map(([a, b, c]) => <tr><th scope="row">{a}</th><td>{b}</td><td class="us">{c}</td></tr>)}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="pricing" class="sec" aria-labelledby="pricing-h">
+      <div class="wrap">
+        <p class="label eyebrow"><span class="ix">{l.pricing.ix}</span>{l.pricing.label}</p>
+        <h2 class="h" id="pricing-h">{l.pricing.h2}</h2>
+        <div class="plans">
+          {l.pricing.plans.map((p) => (
+            <div class:list={["plan", p.key && "hi"]}>
+              <h3>{p.name}</h3>
+              <div class="price"><span class="num">{p.price}</span>{p.name !== "Free" && <span class="faint mono">{l.pricing.per}</span>}</div>
+              <span class="alt">{p.alt}</span>
+              <ul>
+                {p.items.map((it) => (
+                  <li class:list={["soon" in it && it.soon && "soon"]}>
+                    <Icon name={"soon" in it && it.soon ? "history" : "check"} />
+                    <span>{it.t}{"soon" in it && it.soon && <span class="tag">{l.soon}</span>}{"v03" in it && it.v03 && Tag03 && <span class="tag">{Tag03}</span>}</span>
+                  </li>
+                ))}
+              </ul>
+              <a class:list={["btn", "btn-lg", p.key && "btn-key"]} href={hrefs[p.href]}>{p.cta}</a>
+            </div>
+          ))}
+        </div>
+        <p class="enterprise">{l.pricing.enterprise} <a href={paths.contact[lang]}>{l.pricing.enterpriseCta} →</a></p>
+      </div>
+    </section>
+
+    <section class="final-sec">
+      <div class="wrap final">
+        <h2 class="h">{l.final.h2}</h2>
+        <div class="ctas">
+          <a class="btn btn-key btn-lg" href={paths.download[lang]}><Icon name="export" />{l.final.cta}</a>
+          <span class="install"><code><span class="dim">$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+        </div>
+      </div>
+    </section>
+  </main>
+  <Footer lang={lang} home other={other} />
+</Base>
