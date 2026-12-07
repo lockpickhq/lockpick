@@ -1,0 +1,41 @@
+---
+// /rules and /pt/regras: every rule, grouped by category.
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, type Lang } from "../i18n";
+import { rules, rulePath, categoryOrder, t as tr } from "../lib/rules";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const s = tr[lang];
+const other = rulePath(lang === "pt" ? "en" : "pt");
+const groups = categoryOrder.map((c) => [c, rules.filter((r) => r.category === c)] as const).filter(([, rs]) => rs.length);
+---
+<Base lang={lang} title={s.index.title} description={s.index.description} alt={{ en: rulePath("en"), pt: rulePath("pt") }}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub rules-index">
+    <p class="eyebrow">{s.count.replace("{n}", String(rules.length))}</p>
+    <h1>{s.index.h1}</h1>
+    <p class="lead">{s.index.lead}</p>
+    {groups.map(([cat, rs]) => (
+      <section class="rule-group" id={cat}>
+        <h2>{s.cat[cat] ?? cat}<span class="faint"> · {rs.length}</span></h2>
+        <ul>
+          {rs.map((r) => (
+            <li>
+              <a href={rulePath(lang, r.id)}>
+                <span class={`sev sev-${r.severity}`}>{s.sev[r.severity]}</span>
+                <span class="rt">{r.title[lang]}</span>
+                <code>{r.id}</code>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>

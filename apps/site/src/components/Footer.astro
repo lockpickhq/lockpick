@@ -6,6 +6,7 @@ const { lang, other } = Astro.props;
 const t = dict[lang];
 const links: [string, string][] = [
   [paths.download[lang], t.nav.download],
+  [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
   [DOCS, t.nav.docs],
   [GITHUB, "GitHub"],
   [paths.changelog[lang], "Changelog"],

@@ -14,6 +14,7 @@ const here = Astro.url.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
 const at = (id: string) => (home ? `#${id}` : `${base}#${id}`);
 const items: [string, string][] = [
   [at("how"), t.nav.how],
+  [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
   [DOCS, t.nav.docs],
   [at("pricing"), t.nav.pricing],
   [paths.changelog[lang], "Changelog"],
