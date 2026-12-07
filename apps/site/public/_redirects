@@ -27,3 +27,6 @@
 /pt-br/*      /pt/  301
 /en           /     301
 /en/*         /     301
+/seguranca    /pt/seguranca  301
+/pt/security  /pt/seguranca  301
+/security.txt /.well-known/security.txt  301

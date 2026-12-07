@@ -1,0 +1,36 @@
+---
+// /changelog and /pt/changelog: CHANGELOG.md from the repository, as is. The
+// changelog is written in English; the Portuguese page says so.
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, paths, GITHUB, type Lang } from "../i18n";
+import { repoHtml, splitH1 } from "../lib/markdown";
+import * as changelog from "../../../../CHANGELOG.md";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const other = paths.changelog[lang === "pt" ? "en" : "pt"];
+const body = repoHtml(splitH1(await changelog.compiledContent())[0]);
+const versions = changelog.getHeadings().filter((h) => h.depth === 2);
+const c = lang === "pt"
+  ? { title: "Changelog · Lockpick", description: "Tudo o que mudou em cada versão do Lockpick: regras, CLI, app desktop, formatos e correções de segurança.", h1: "Changelog", note: "O changelog é escrito em inglês, igual ao arquivo CHANGELOG.md do repositório.", toc: "Versões", src: "Ver no GitHub" }
+  : { title: "Changelog · Lockpick", description: "Everything that changed in each Lockpick release: rules, CLI, desktop app, formats and security fixes.", h1: "Changelog", note: "The same text as CHANGELOG.md in the repository.", toc: "Versions", src: "View on GitHub" };
+---
+<Base lang={lang} title={c.title} description={c.description} alt={paths.changelog}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub doc-page">
+    <aside class="doc-toc" aria-label={c.toc}>
+      <p class="eyebrow">{c.toc}</p>
+      <ol>{versions.map((v) => <li><a href={`#${v.slug}`}>{v.text.replace(/^\[(.+?)\]/, "$1")}</a></li>)}</ol>
+    </aside>
+    <div>
+      <h1>{c.h1}</h1>
+      <p class="updated">{c.note} <a href={`${GITHUB}/blob/main/CHANGELOG.md`}>{c.src}</a></p>
+      <div class="md" set:html={body} />
+    </div>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>
