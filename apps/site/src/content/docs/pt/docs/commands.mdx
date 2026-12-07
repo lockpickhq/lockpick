@@ -1,0 +1,27 @@
+---
+title: Comandos
+description: Todos os comandos do lockpick, com a ajuda completa.
+---
+
+import CommandsRef from "../../../../components/docs/CommandsRef.astro";
+
+Todo comando aceita `--lang pt|en` e `--no-color`. O texto abaixo de cada título foi
+escrito para estas docs; a ajuda completa é a que a CLI imprime (em inglês).
+
+<CommandsRef lang="pt" about={{
+  scan: "Varre uma pasta e imprime o laudo. --json e --sarif geram saída para máquinas; --format html|md|pdf gera um documento para entregar.",
+  watch: "Varre uma vez e depois de novo a cada arquivo salvo, mostrando só o que mudou.",
+  ui: "Uma tela interativa no terminal: navegue pelos achados e corrija um por um.",
+  ci: "A checagem para a CI. Com uma base (uma ref do git ou um arquivo), falha só com achados novos.",
+  init: "Escreve um lockpick.toml comentado para a stack detectada e, se você pedir, um .lockpickignore e um workflow do GitHub.",
+  hook: "Instala, remove ou roda o hook de pre-commit que barra um commit com achado crítico ou alto nos arquivos preparados.",
+  show: "Mostra um laudo JSON salvo do jeito que o lockpick scan mostra.",
+  report: "Transforma um laudo JSON salvo em HTML, Markdown ou PDF.",
+  fix: "Propõe patches, varre de novo com eles aplicados em memória e grava só o que fecha um achado, depois que você confirma.",
+  undo: "Devolve os arquivos alterados pelo último lockpick fix.",
+  doctor: "Confere a instalação: versão, cópias no PATH, configuração, terminal e permissões.",
+  update: "Atualiza o lockpick no lugar (script de instalação) depois de conferir a assinatura, ou mostra o comando do seu gerenciador de pacotes.",
+  db: "Mostra e atualiza a base de alertas do OSV usada para conferir as dependências. As atualizações são assinadas.",
+  rules: "Lista as regras. --json para scripts.",
+  explain: "Explica uma regra em linguagem simples: por que é uma brecha, como alguém usa e como corrigir.",
+}} />

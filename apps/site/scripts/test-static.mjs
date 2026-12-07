@@ -42,6 +42,15 @@ const dir = checkSecurityHeaders((h) => all?.headers[h], check, "_headers /*");
 // Cloudflare drops a _headers value longer than 2,000 characters, and with it
 // the whole policy: keep the inline hashes few.
 for (const r of rules) for (const [k, v] of Object.entries(r.headers)) check(`_headers ${r.path} ${k}: under 2,000 characters (${v.length})`, v.length <= 2000);
+// The docs' policy: the site's, detached and put back with 'wasm-unsafe-eval' only.
+for (const p of ["/docs*", "/pt/docs*", "/pagefind/*"]) {
+  const r = rules.find((x) => x.path === p);
+  const docsCsp = r?.headers["content-security-policy"] ?? "";
+  check(`_headers ${p}: detaches the site CSP`, Boolean(r?.detach.includes("content-security-policy")));
+  check(`_headers ${p}: CSP is the site's plus 'wasm-unsafe-eval' and nothing else`,
+    docsCsp === all.headers["content-security-policy"].replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'"), docsCsp);
+  checkSecurityHeaders((h) => (h === "content-security-policy" ? docsCsp : all?.headers[h]), check, `_headers ${p}`, { wasm: true });
+}
 const scriptHashes = new Set(dir["script-src"] ?? []);
 const styleHashes = new Set(dir["style-src"] ?? []);
 
@@ -120,6 +129,25 @@ for (const [f, page] of html) {
     const target = resolve(p);
     check(`security.txt: ${k} points at a page of this site`, u.startsWith("https://getlockpick.com/") && Boolean(target) && (!frag || ids.get(target)?.has(frag)), u);
   }
+}
+
+// ---- 6. docs: every LP-E0xx the CLI can print has its anchor (SW3) ------------
+// The CLI links each error to https://getlockpick.com/docs/errors#lp-e0xx
+// (crates/cli/src/errors.rs). Read the codes from the source, not from the page.
+{
+  const repo = path.join(dist, "..", "..", "..");
+  const src = fs.readFileSync(path.join(repo, "crates", "cli", "src", "errors.rs"), "utf8");
+  const codes = [...new Set([...src.matchAll(/"(LP-E\d{3})"/g)].map((m) => m[1].toLowerCase()))];
+  check("docs: found the CLI's error codes", codes.length > 0);
+  check("docs: the CLI links to /docs/errors", src.includes('"https://getlockpick.com/docs/errors"'));
+  for (const p of ["/docs/errors", "/pt/docs/errors"]) {
+    const page = resolve(p);
+    for (const c of codes) check(`docs: ${p}#${c} exists`, Boolean(page) && ids.get(page)?.has(c));
+  }
+  // The lockpick.toml schema the CLI points editors at is published here, unchanged.
+  const schema = fs.readFileSync(path.join(repo, "crates", "cli", "schema", "lockpick.toml.json"), "utf8");
+  const served = fs.readFileSync(path.join(dist, "schema", "lockpick.toml.json"), "utf8");
+  check("schema: /schema/lockpick.toml.json is crates/cli/schema/lockpick.toml.json", schema.replace(/\r\n/g, "\n") === served.replace(/\r\n/g, "\n"));
 }
 
 // ---- 5. one page per rule, in each language (SW4) ---------------------------

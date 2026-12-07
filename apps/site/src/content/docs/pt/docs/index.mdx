@@ -1,0 +1,31 @@
+---
+title: Docs do Lockpick
+description: Instale o Lockpick, rode a primeira varredura e use pelo terminal, pelo app desktop, na CI e no seu agente de IA.
+sidebar:
+  label: Visão geral
+---
+
+O Lockpick lê o seu projeto como um invasor leria: o código, as migrations do banco,
+as chaves e os webhooks. Ele mostra o que alguém conseguiria fazer com cada brecha,
+escreve a correção e varre de novo para provar que fechou. Tudo roda na sua máquina;
+uma varredura não faz nenhuma conexão de rede.
+
+## Por onde começar
+
+- **[Instalar](/pt/docs/install)**: o app desktop, ou a CLI com um comando.
+- **[Primeiros passos](/pt/docs/getting-started)**: a primeira varredura, como ler o laudo, como corrigir.
+- **[Comandos](/pt/docs/commands)**: todos os comandos do `lockpick`.
+- **[lockpick.toml](/pt/docs/config)**: desligar regras, ignorar caminhos, definir a base da CI.
+- **[CI e GitHub Action](/pt/docs/ci)**: barrar um pull request com uma brecha nova.
+- **[Erros](/pt/docs/errors)**: cada código `LP-E0xx` e o que fazer.
+
+## Três jeitos de usar
+
+| Jeito | Para | Comece com |
+|---|---|---|
+| App desktop | Quem prefere não abrir o terminal | [Baixar](/pt/download) |
+| CLI | Terminal e CI | `npx @lockpickhq/cli scan` |
+| Agente de IA (MCP) | Claude Code, Cursor e outros, antes de dizer "pronto" | [MCP](/pt/docs/mcp) (chega na 0.3) |
+
+O Lockpick é uma checagem automática das falhas comuns. Ele não prova que um app é
+seguro. As regras são abertas: veja [todas as regras](/pt/regras).

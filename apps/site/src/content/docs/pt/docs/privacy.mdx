@@ -1,0 +1,36 @@
+---
+title: Privacidade e o que vai para a nuvem
+description: O que o Lockpick manda pela rede (nada durante a varredura), o que pode se conectar e quando, e o que a nuvem paga vai receber.
+---
+
+## Uma varredura não manda nada
+
+A CLI e o app desktop varrem no seu computador. Uma varredura **não faz nenhuma
+conexão de rede**: sem conta, sem telemetria, sem envio do seu código, dos achados ou
+dos laudos. As chaves aparecem mascaradas no laudo.
+
+## O que pode se conectar, e só quando você pede
+
+| Função | Conecta em | Envia |
+|---|---|---|
+| `lockpick update` | GitHub (os arquivos da versão) | Um pedido simples por arquivos fixos; o GitHub vê o seu IP, como em qualquer download |
+| `lockpick db update` | GitHub (a base de alertas assinada) | O mesmo: um arquivo fixo |
+| Desktop: procurar atualizações | GitHub | Desligado até você ligar em Configurações > Privacidade e rede |
+| GitHub Action | GitHub | Roda dentro do seu próprio workflow; o SARIF vai para o seu code scanning |
+
+O app desktop só se conecta por um módulo do núcleo em Rust, com endereços fixos por
+função e um interruptor para cada uma; a janela em si não consegue abrir conexão.
+
+## A nuvem paga (ainda não está no ar)
+
+O Pro e o Time vão trazer histórico, alertas e varredura a cada push. Quando abrirem:
+
+- o seu **código fica na sua máquina ou na sua CI**: só sobe um laudo sanitizado, e o
+  tipo desse laudo não tem campo para código, segredo ou prova;
+- o banco guarda só números (notas, contagens, datas, o SHA do commit); o detalhe de
+  cada achado fica cifrado por organização;
+- o token que grava no seu repositório (para abrir pull request) fica na sua máquina ou
+  na sua CI, nunca nos nossos servidores.
+
+A [política de privacidade](/privacidade) do site cobre os formulários e, depois, as
+contas e os pagamentos.

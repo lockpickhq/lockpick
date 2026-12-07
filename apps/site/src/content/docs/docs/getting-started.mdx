@@ -1,0 +1,58 @@
+---
+title: Getting started
+description: Your first Lockpick scan, how to read the report, and how to fix and re-check.
+---
+
+## 1. Scan
+
+Run it in your app's folder (the one with `package.json`):
+
+```sh
+cd my-app
+lockpick scan
+```
+
+Lockpick reads your files, replays your SQL migrations, looks for keys and
+checks your dependencies against a built-in copy of the OSV advisories. Nothing
+leaves your machine.
+
+## 2. Read the report
+
+The report starts with a grade (A to F) and a score out of 100, then one block
+per problem, worst first. Each block shows:
+
+- the **severity**, as a shape and a word (critical, high, medium, low);
+- the **file and line**, with the code around it (keys are masked);
+- the **proof**: what someone could do with it, in plain language;
+- **how** to fix it.
+
+Want the full explanation of a rule? `lockpick explain LP-SUPA-001`, or open its
+page under [Rules](/rules).
+
+Prefer to browse? `lockpick ui` opens an interactive view in the terminal.
+
+## 3. Fix and re-check
+
+```sh
+lockpick fix --dry-run    # show the patches and what the re-scan says
+lockpick fix              # write them, after you confirm
+lockpick undo             # put the files back
+```
+
+`lockpick fix` only writes a patch after scanning the project again with it
+applied in memory and seeing the finding close. Some fixes need you, such as
+rotating a key that was already published; the fix lists those steps.
+
+## 4. Keep it closed
+
+- `lockpick watch` scans again on every save, including what your AI agent writes.
+- `lockpick hook install` blocks a commit that adds a critical or high finding.
+- In CI, `lockpick ci` fails only on findings that are new. See [CI](/docs/ci).
+
+## Exit codes
+
+| Code | Meaning |
+|---|---|
+| `0` | Nothing at or above `--fail-on` (default `high`) |
+| `1` | Findings at or above `--fail-on` |
+| `2` | An error, with an [`LP-E0xx` code](/docs/errors) |

@@ -1,0 +1,27 @@
+---
+title: Commands
+description: Every lockpick command, with its full help.
+---
+
+import CommandsRef from "../../../components/docs/CommandsRef.astro";
+
+Every command takes `--lang pt|en` and `--no-color`. The text under each title is
+written for these docs; the full help below it is what the CLI prints.
+
+<CommandsRef lang="en" about={{
+  scan: "Scans a folder and prints the report. --json and --sarif write machine-readable output; --format html|md|pdf writes a document to hand over.",
+  watch: "Scans once, then again on every save, and prints only what changed.",
+  ui: "An interactive view in the terminal: browse the findings and fix them one by one.",
+  ci: "The check for a CI pipeline. With a baseline (a git ref or a file) it fails only on findings that are new.",
+  init: "Writes a commented lockpick.toml for the stack it detects and, if you ask, a .lockpickignore and a GitHub workflow.",
+  hook: "Installs, removes or runs the pre-commit hook that blocks a commit with a critical or high finding in staged files.",
+  show: "Prints a saved JSON report the way lockpick scan does.",
+  report: "Turns a saved JSON report into HTML, Markdown or PDF.",
+  fix: "Proposes patches, re-scans with them applied in memory, and writes only what closes a finding, after you confirm.",
+  undo: "Puts back the files changed by the last lockpick fix.",
+  doctor: "Checks the install: version, copies on the PATH, config, terminal and permissions.",
+  update: "Updates lockpick in place (install script) after checking the signature, or prints your package manager's command.",
+  db: "Shows and updates the OSV advisory base that dependencies are checked against. Updates are signed.",
+  rules: "Lists the rules. --json for scripts.",
+  explain: "Explains a rule in plain language: why it is a hole, how someone uses it and how to fix it.",
+}} />

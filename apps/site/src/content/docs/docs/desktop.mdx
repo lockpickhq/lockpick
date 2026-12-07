@@ -1,0 +1,45 @@
+---
+title: Desktop app
+description: The Lockpick desktop app for Windows, macOS and Linux. Scan a folder, read the report, fix with a re-check, watch for new holes.
+---
+
+The desktop app is for people who'd rather not open a terminal. It runs the same
+engine and rules as the CLI, on your machine. [Download it](/download).
+
+## Scan and read the report
+
+Pick your project folder (or drop it on the window). The report groups findings by
+rule, worst first, with scores by category. Search with `/`, filter by severity,
+category, stack, "has a fix" or "new since the last scan", and compare two scans
+(new, fixed, still there). `Ctrl/⌘ K` opens the command palette; `?` lists the
+shortcuts. "Try the example (30 s)" scans a sample app with a three-step tour.
+
+## Fix with a re-check
+
+A finding with a verified fix shows the patch. Applying it scans again with the
+patch in place before writing anything, and keeps an encrypted backup so you can
+undo it.
+
+## Watch a folder
+
+A switch in the report header watches the folder with the system's change
+notifications and lists findings that appeared since your last scan, fix or undo.
+A notification (rule, file and line, never code) can be shown while the window is in
+the background.
+
+## Export
+
+HTML and PDF reports from the Export menu, plus SARIF and JSON.
+
+## Network and privacy
+
+The app connects to the network only for features you turn on, each with fixed hosts
+and its own switch in Settings > Privacy and network. Today that is the update check
+(off until you turn it on). See [Privacy](/docs/privacy).
+
+## Coming in 0.3
+
+The approved 0.3 design adds a project dashboard ("3 things to do now"), the
+attack path behind each critical finding, "Fix all" with a per-file review, and
+GitHub: connect your account, scan a repository and open the fix as a pull request.
+These are not in the current release yet; this page will say when they are.

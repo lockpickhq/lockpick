@@ -1,0 +1,66 @@
+---
+title: Instalar
+description: Instale o app desktop ou a CLI do Lockpick no Windows, macOS e Linux, e confira o que você baixou.
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+## App desktop
+
+Baixe o instalador para Windows, macOS ou Linux na [página de download](/pt/download).
+Ele roda o mesmo motor e as mesmas regras da CLI.
+
+Os instaladores ainda não têm assinatura de código, então o sistema avisa na primeira
+vez que você abre o app; a página de download mostra como seguir e o SHA-256 de cada
+arquivo. Instaladores assinados estão previstos para a 0.3.
+
+## Linha de comando
+
+Um binário sem dependências. Os scripts de instalação conferem o SHA-256 (e a
+assinatura Sigstore quando o `cosign` está instalado) e não pedem administrador.
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux">
+    ```sh
+    curl -fsSL https://getlockpick.com/install | sh
+    ```
+    Instala em `~/.local/bin`. No macOS também dá pelo Homebrew:
+    `brew install lockpickhq/tap/lockpick`.
+  </TabItem>
+  <TabItem label="Windows">
+    ```powershell
+    irm https://getlockpick.com/install.ps1 | iex
+    ```
+    Instala em `%LOCALAPPDATA%\lockpick\bin` e põe no `PATH`.
+  </TabItem>
+  <TabItem label="npm">
+    ```sh
+    npx @lockpickhq/cli scan          # roda sem instalar
+    npm install -g @lockpickhq/cli    # ou instala
+    ```
+    Precisa do Node.js 18 ou mais novo.
+  </TabItem>
+  <TabItem label="cargo">
+    ```sh
+    cargo install lockpick-cli
+    ```
+    Compila a partir do código-fonte.
+  </TabItem>
+</Tabs>
+
+Confira a instalação:
+
+```sh
+lockpick --version
+lockpick doctor     # versão, cópias no PATH, configuração, terminal, permissões
+```
+
+## Atualizar
+
+```sh
+lockpick update
+```
+
+Uma cópia instalada pelo script é trocada no lugar, só depois que a assinatura confere.
+Uma cópia do npm, do Homebrew ou do cargo mostra o comando do gerenciador de pacotes.
+Para conferir que um download é mesmo nosso, veja [Verificar um download](/pt/docs/verify).

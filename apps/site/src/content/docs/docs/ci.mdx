@@ -1,0 +1,97 @@
+---
+title: CI and the GitHub Action
+description: Run Lockpick on every pull request with the GitHub Action, in any CI with lockpick ci, or before every commit with the pre-commit hook.
+---
+
+## GitHub Action
+
+[`lockpickhq/lockpick-action`](https://github.com/lockpickhq/lockpick-action) runs
+Lockpick on pushes and pull requests:
+
+- downloads the pinned release and runs it **only if** the Sigstore signature of
+  `SHA256SUMS` comes from Lockpick's release workflow for that exact tag;
+- uploads SARIF to code scanning;
+- on a pull request, comments **only the new findings**, in one comment kept up to date;
+- writes a job summary and fails the job on new findings at or above `fail-on`.
+
+```yaml
+# .github/workflows/lockpick.yml
+name: lockpick
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  lockpick:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lockpickhq/lockpick-action@<commit-sha> # v1
+        with:
+          fail-on: high
+```
+
+Pin actions by commit SHA with the tag in a comment, and use `pull_request`, never
+`pull_request_target`. `lockpick init --workflow` writes a workflow for you.
+
+## Any CI: `lockpick ci`
+
+`lockpick ci` reports only what is **new** compared with a baseline, so a finding you
+already know about does not fail every build:
+
+```sh
+lockpick ci --baseline origin/main --sarif lockpick.sarif
+lockpick ci --write-baseline lockpick-baseline.json   # or keep a file
+```
+
+In CI, fetch the history (`fetch-depth: 0`) so the baseline ref exists; without it
+you get [`LP-E016`](/docs/errors#lp-e016). On GitHub Actions it also writes a
+Markdown summary to the job.
+
+### GitLab CI
+
+```yaml
+lockpick:
+  stage: test
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl cosign
+    - curl --proto '=https' --tlsv1.2 -fsSL https://getlockpick.com/install
+        | LOCKPICK_VERSION=0.2.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  script:
+    - lockpick scan . --fail-on high --sarif -o lockpick.sarif
+  artifacts:
+    when: always
+    paths: [lockpick.sarif]
+```
+
+### Vercel, Netlify, any shell
+
+Block a deploy on a critical hole (pin the version so a deploy never runs a binary
+you have not chosen):
+
+```json
+{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.2.0 scan . --fail-on critical && next build" } }
+```
+
+## Pre-commit hook
+
+```sh
+lockpick hook install     # in your repository
+lockpick hook uninstall   # removes only what install added
+```
+
+On every `git commit` it checks what is about to be committed and blocks a critical
+or high finding in staged files. It works with plain git hooks and Husky (it adds a
+marked block), prints the lines to add for lefthook, and never overwrites a hook it
+did not write.

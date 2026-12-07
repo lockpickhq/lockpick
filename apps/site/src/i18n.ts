@@ -1,7 +1,6 @@
 export type Lang = "en" | "pt";
 
 export const GITHUB = "https://github.com/lockpickhq/lockpick";
-export const DOCS = `${GITHUB}#readme`;
 export const CONTACT = "hello@getlockpick.com";
 export const SITE = "https://getlockpick.com";
 
@@ -15,6 +14,7 @@ export const paths = {
   privacy: { en: "/privacy", pt: "/privacidade" },
   terms: { en: "/terms", pt: "/termos" },
   refund: { en: "/refunds", pt: "/reembolso" },
+  docs: { en: "/docs", pt: "/pt/docs" },
   changelog: { en: "/changelog", pt: "/pt/changelog" },
   security: { en: "/security", pt: "/pt/seguranca" },
 } as const;

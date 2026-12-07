@@ -1,0 +1,97 @@
+---
+title: CI e GitHub Action
+description: Rode o Lockpick em todo pull request com a GitHub Action, em qualquer CI com lockpick ci, ou antes de cada commit com o hook de pre-commit.
+---
+
+## GitHub Action
+
+A [`lockpickhq/lockpick-action`](https://github.com/lockpickhq/lockpick-action) roda o
+Lockpick em pushes e pull requests:
+
+- baixa a versão fixada e só roda **se** a assinatura Sigstore do `SHA256SUMS` vier do
+  workflow de release do Lockpick para aquela tag;
+- envia o SARIF para o code scanning;
+- num pull request, comenta **só os achados novos**, num único comentário atualizado;
+- escreve um resumo no job e falha com achados novos no nível de `fail-on` ou acima.
+
+```yaml
+# .github/workflows/lockpick.yml
+name: lockpick
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  lockpick:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: lockpickhq/lockpick-action@<commit-sha> # v1
+        with:
+          fail-on: high
+```
+
+Fixe as actions pelo SHA do commit, com a tag num comentário, e use `pull_request`,
+nunca `pull_request_target`. O `lockpick init --workflow` escreve um workflow para você.
+
+## Qualquer CI: `lockpick ci`
+
+O `lockpick ci` mostra só o que é **novo** em relação a uma base, então um achado que
+você já conhece não derruba todo build:
+
+```sh
+lockpick ci --baseline origin/main --sarif lockpick.sarif
+lockpick ci --write-baseline lockpick-baseline.json   # ou guarde um arquivo
+```
+
+Na CI, busque o histórico (`fetch-depth: 0`) para a ref da base existir; sem isso
+aparece o [`LP-E016`](/pt/docs/errors#lp-e016). No GitHub Actions ele também escreve
+um resumo em Markdown no job.
+
+### GitLab CI
+
+```yaml
+lockpick:
+  stage: test
+  image: alpine:3.20
+  before_script:
+    - apk add --no-cache curl cosign
+    - curl --proto '=https' --tlsv1.2 -fsSL https://getlockpick.com/install
+        | LOCKPICK_VERSION=0.2.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
+    - export PATH="$HOME/.local/bin:$PATH"
+  script:
+    - lockpick scan . --fail-on high --sarif -o lockpick.sarif
+  artifacts:
+    when: always
+    paths: [lockpick.sarif]
+```
+
+### Vercel, Netlify, qualquer shell
+
+Barre um deploy com uma brecha crítica (fixe a versão, para um deploy nunca rodar um
+binário que você não escolheu):
+
+```json
+{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.2.0 scan . --fail-on critical && next build" } }
+```
+
+## Hook de pre-commit
+
+```sh
+lockpick hook install     # no seu repositório
+lockpick hook uninstall   # remove só o que o install pôs
+```
+
+A cada `git commit`, ele confere o que está para entrar e barra um achado crítico ou
+alto nos arquivos preparados. Funciona com os hooks do git e com o Husky (acrescenta
+um bloco marcado), mostra as linhas para pôr no lefthook e nunca sobrescreve um hook
+que não foi ele que escreveu.

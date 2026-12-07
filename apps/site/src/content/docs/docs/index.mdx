@@ -1,0 +1,31 @@
+---
+title: Lockpick docs
+description: Install Lockpick, run your first scan, and use it from the terminal, the desktop app, CI and your AI agent.
+sidebar:
+  label: Overview
+---
+
+Lockpick reads your project the way an attacker would: your code, your database
+migrations, your keys and your webhooks. It shows what someone could do with each
+hole, writes the fix and scans again to prove it closed. Everything runs on your
+machine; a scan makes no network connection.
+
+## Where to start
+
+- **[Install](/docs/install)**: the desktop app, or the CLI with one command.
+- **[Getting started](/docs/getting-started)**: your first scan, reading the report, fixing.
+- **[Commands](/docs/commands)**: every `lockpick` command.
+- **[lockpick.toml](/docs/config)**: turn rules off, ignore paths, set a baseline.
+- **[CI and the GitHub Action](/docs/ci)**: fail a pull request on a new hole.
+- **[Errors](/docs/errors)**: every `LP-E0xx` code and what to do about it.
+
+## Three ways to use it
+
+| Way | For | Start with |
+|---|---|---|
+| Desktop app | People who'd rather not open a terminal | [Download](/download) |
+| CLI | Terminals and CI | `npx @lockpickhq/cli scan` |
+| AI agent (MCP) | Claude Code, Cursor and others, before they say "done" | [MCP](/docs/mcp) (arrives in 0.3) |
+
+Lockpick is an automated check of common holes. It does not prove that an app is
+secure. The rules are open source: see [every rule](/rules).

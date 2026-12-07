@@ -1,0 +1,60 @@
+---
+title: lockpick.toml
+description: Configure Lockpick per project. Fail level, language, rules turned off or re-rated, ignored paths and the CI baseline.
+---
+
+`lockpick init` writes a commented `lockpick.toml` for the stack it detects (below, what it writes in a Next.js app with Supabase and Stripe). Every
+setting is optional, and every key is described by a JSON Schema at
+[`/schema/lockpick.toml.json`](/schema/lockpick.toml.json), so editors that read
+`#:schema` complete and check it as you type.
+
+```toml
+#:schema https://getlockpick.com/schema/lockpick.toml.json
+# Lockpick settings. Detected: Next.js, Supabase, Stripe.
+# Every option: https://getlockpick.com/schema/lockpick.toml.json
+
+lang = "en"
+fail-on = "high"
+
+[rules]
+# Turn rules off or change their severity (lockpick rules lists them).
+# Whatever is turned off here is shown at the top of every report.
+disable = []
+# severity = { "LP-CFG-001" = "medium" }
+
+[paths]
+# Findings in these files are not reported (globs). To skip reading
+# files at all, list them in .lockpickignore.
+ignore = []
+
+[ci]
+# `lockpick ci` reports only what is new compared with this baseline:
+# a git ref, or a file written by `lockpick ci --write-baseline`.
+# baseline = "origin/main"
+```
+
+## Settings
+
+| Key | What it does |
+|---|---|
+| `lang` | Language of the report: `en` or `pt` |
+| `fail-on` | Exit with code 1 on a finding of this severity or worse: `critical`, `high`, `medium`, `low` |
+| `min-severity` | Hide findings below this severity in the terminal report |
+| `[rules] only` | Run only these rules |
+| `[rules] disable` | Rule ids to turn off. They are listed at the top of every report, so nobody hides a rule by accident |
+| `[rules] severity` | Change a rule's severity for this project |
+| `[paths] ignore` | Globs whose findings are not reported. The files are still read |
+| `[ci] baseline` | What `lockpick ci` compares with: a git ref or a baseline file |
+
+Flags on the command line win over the file.
+
+## .lockpickignore
+
+Files and folders Lockpick does not read at all, in `.gitignore` syntax. Use it for
+generated code and vendored folders; use `[paths] ignore` when the file should still
+count for project-wide checks (such as the migration replay).
+
+## Errors
+
+A key that does not exist or a value of the wrong type stops the run with
+[`LP-E015`](/docs/errors#lp-e015), naming the file, line and column.

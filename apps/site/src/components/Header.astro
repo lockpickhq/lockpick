@@ -2,7 +2,7 @@
 // The site header of the v0.3 prototype (design/v0.3/site/landing.html): the
 // lockup, the main pages, GitHub, language, theme and "Download free". Under
 // 960 px the links fold into a <details> menu (no JS needed).
-import { dict, paths, GITHUB, DOCS, type Lang } from "../i18n";
+import { dict, paths, GITHUB, type Lang } from "../i18n";
 import Icon from "./Icon.astro";
 
 interface Props { lang: Lang; home?: boolean; other?: string }
@@ -15,7 +15,7 @@ const at = (id: string) => (home ? `#${id}` : `${base}#${id}`);
 const items: [string, string][] = [
   [at("how"), t.nav.how],
   [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
-  [DOCS, t.nav.docs],
+  [paths.docs[lang], t.nav.docs],
   [at("pricing"), t.nav.pricing],
   [paths.changelog[lang], "Changelog"],
   [paths.download[lang], t.nav.download],
