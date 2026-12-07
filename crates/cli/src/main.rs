@@ -14,6 +14,7 @@ mod history;
 mod init;
 mod install;
 mod locale;
+mod news;
 mod render;
 mod term;
 mod update;
@@ -362,6 +363,8 @@ enum Command {
         #[arg(long)]
         json: bool,
     },
+    /// What is new in this version.
+    News,
     /// Explain a rule in plain language.
     Explain {
         /// Rule id, e.g. LP-SUPA-001.
@@ -532,6 +535,11 @@ fn main() -> ExitCode {
         }
         None => None,
     };
+    if news_line_allowed(&cli.command) {
+        if let Some(line) = news::check(&env, locale::detect(flag)) {
+            let _ = anstream::stderr().write_all(line.as_bytes());
+        }
+    }
     // A project's lockpick.toml may set the language once it is read.
     let mut lang = Lang::En;
     match run(cli.command, flag, &mut lang) {
@@ -546,6 +554,24 @@ fn main() -> ExitCode {
             fail(&errors::classify(&e), lang)
         }
     }
+}
+
+/// The "new in" line (CL9) is for a person at a terminal: never with
+/// machine output, in CI checks or hooks, or before `lockpick news` itself.
+fn news_line_allowed(command: &Command) -> bool {
+    let machine = match command {
+        Command::Scan {
+            json,
+            sarif,
+            format,
+            output,
+            ..
+        } => *json || *sarif || format.is_some() || output.is_some(),
+        Command::Rules { json } => *json,
+        Command::Ci { .. } | Command::Hook { .. } | Command::Report { .. } | Command::News => true,
+        _ => false,
+    };
+    !machine && std::io::stderr().is_terminal() && std::io::stdout().is_terminal()
 }
 
 fn fail(e: &CliError, lang: Lang) -> ExitCode {
@@ -1255,6 +1281,11 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 let mut out = anstream::stdout().lock();
                 out.write_all(render::rules(rules, lang).as_bytes())?;
             }
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::News => {
+            let mut out = anstream::stdout().lock();
+            out.write_all(news::render(lang).as_bytes())?;
             Ok(ExitCode::SUCCESS)
         }
         Command::Explain { id } => {

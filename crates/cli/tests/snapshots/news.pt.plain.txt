@@ -1,0 +1,19 @@
+
+  ▚ lockpick 0.2.0 · novo na 0.3 · nada sai desta máquina
+
+  • Tela inicial: `lockpick` sozinho mostra as pastas recentes e uma tecla para cada próximo
+    passo.
+    lockpick
+  • Corrigir tudo: todas as correções verificadas num comando, revisadas arquivo por arquivo,
+    com a nota prevista.
+    lockpick fix --all
+  • Caminho do invasor: como alguém de fora chega aos seus dados, passo a passo, e onde quebrar.
+    lockpick ui
+  • Etapas e cartões de nota: o que roda, quanto leva, e cada categoria com o pior problema por
+    escrito.
+    lockpick scan
+  • Explicar uma regra: o que é, o ataque, a correção e a página da regra.
+    lockpick explain LP-SUPA-001
+
+  Tudo: https://getlockpick.com/changelog
+
