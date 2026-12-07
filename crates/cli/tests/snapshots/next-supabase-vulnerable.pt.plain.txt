@@ -2,11 +2,15 @@
   ▚ lockpick 0.2.0 · varredura local · nada sai desta máquina
   Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 27 regras · 0 ms
 
-   F   28/100 · 16 problemas em 21 lugares
+   F   NOTA F · 28 de 100
+       16 problemas em 21 lugares
 
-  Dados            ██░░░░░░░░  20           Segredos         ██░░░░░░░░  16
-  Rotas e auth     █████░░░░░  46           Pagamentos       ████░░░░░░  40
-  Dependências     ███░░░░░░░  31           Configuração     ████░░░░░░  38
+  Segredos         ██░░░░░░░░   16  ◆ crítica  Segredo guardado numa variável de ambiente públi…
+  Dados            ██░░░░░░░░   20  ◆ crítica  Código de navegador usa a service_role / API adm…
+  Dependências     ███░░░░░░░   31  ◆ crítica  Dependência com falha conhecida
+  Configuração     ████░░░░░░   38  ◆ crítica  .env ou .git publicado junto com o site
+  Pagamentos       ████░░░░░░   40  ◆ crítica  Webhook da Stripe não confere a assinatura
+  Rotas e auth     █████░░░░░   46  ● alta     Server Action grava dados sem validar a entrada
 
   ◆ CRÍTICA   .env ou .git publicado junto com o site
               LP-CFG-002 · public/.env.production:1

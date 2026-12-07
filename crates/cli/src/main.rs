@@ -515,12 +515,27 @@ fn run_db(action: DbAction, lang: Lang) -> Result<ExitCode> {
     }
 }
 
+/// Columns to draw for: `COLUMNS`, else the terminal's, else 96.
+fn columns() -> usize {
+    env("COLUMNS")
+        .and_then(|c| c.trim().parse().ok())
+        .or_else(|| {
+            std::io::stdout()
+                .is_terminal()
+                .then(lockpick_tui::terminal_width)
+                .flatten()
+                .map(usize::from)
+        })
+        .unwrap_or(render::DEFAULT_WIDTH)
+}
+
 fn env(key: &str) -> Option<String> {
     std::env::var(key).ok().filter(|v| !v.is_empty())
 }
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    render::set_width(columns());
     if cli.no_color || std::env::var_os("NO_COLOR").is_some() {
         anstream::ColorChoice::Never.write_global();
     }
