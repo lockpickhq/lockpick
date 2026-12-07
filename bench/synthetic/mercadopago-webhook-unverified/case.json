@@ -10,7 +10,7 @@
   ],
   "labels": [
     {
-      "gap": "payment-webhook-unsigned",
+      "rule": "LP-PAY-001",
       "file": "app/api/webhooks/mercadopago/route.ts",
       "verdict": "tp",
       "note": "x-signature is never checked: a forged 'approved' marks orders paid."
