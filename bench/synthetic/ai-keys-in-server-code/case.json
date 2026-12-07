@@ -22,6 +22,12 @@
       "verdict": "tp",
       "note": "Anthropic key committed in the repository.",
       "line": 4
+    },
+    {
+      "rule": "LP-AI-001",
+      "file": "app/api/chat/route.ts",
+      "verdict": "tp",
+      "note": "The route checks the user but nothing limits how often an account calls the model: one free account can loop it."
     }
   ]
 }

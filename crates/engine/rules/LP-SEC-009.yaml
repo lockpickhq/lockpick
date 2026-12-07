@@ -39,7 +39,8 @@ explain:
       key or token of a paid API), or when a `.env` value has a known secret
       format. Names of feature flags and public keys (anon, publishable) are
       ignored, and a real `.env` value that is a boolean, a small number, a
-      public URL or a mode name clears the name. Values are never printed.
+      public URL or a mode name clears the name. Keys of AI APIs are reported
+      by LP-AI-002 instead, with what they can cost. Values are never printed.
     pt: >
       Exposição de segredo por variáveis de ambiente embutidas pelo bundler
       (`NEXT_PUBLIC_`, `VITE_`, `REACT_APP_`, `EXPO_PUBLIC_`, `NUXT_PUBLIC_`,
@@ -48,8 +49,9 @@ explain:
       chave ou token de uma API paga), ou quando um valor no `.env` tem formato
       de segredo conhecido. Nomes de feature flags e de chaves públicas (anon,
       publishable) são ignorados, e um valor real no `.env` que é booleano,
-      número pequeno, URL pública ou nome de modo libera o nome. Os valores
-      nunca são impressos.
+      número pequeno, URL pública ou nome de modo libera o nome. Chaves de APIs
+      de IA ficam com o LP-AI-002, com o quanto podem custar. Os valores nunca
+      são impressos.
 attack:
   en: "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed."
   pt: "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada."
@@ -84,7 +86,7 @@ tests:
     - name: Vite
       files:
         src/lib/ai.ts: |
-          const key = import.meta.env.VITE_OPENAI_API_KEY;
+          const key = import.meta.env.VITE_RESEND_API_KEY;
     - name: known key format behind a harmless name
       files:
         .env: |
@@ -98,8 +100,12 @@ tests:
     - name: real value is a secret, name alone would pass
       files:
         .env: |
-          VITE_GROQ_API_KEY=gsk_{{FILL:52}}
+          VITE_MAIL_KEY=SG.{{FILL:22}}.{{FILL:43}}
   negative:
+    - name: an AI key is LP-AI-002
+      files:
+        src/lib/ai.ts: |
+          const key = import.meta.env.VITE_OPENAI_API_KEY;
     - name: public keys and URLs
       files:
         .env: |

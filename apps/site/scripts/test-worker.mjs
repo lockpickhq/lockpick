@@ -14,6 +14,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkSecurityHeaders } from "./security-headers.mjs";
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
 const wrangler = path.join(root, "node_modules", "wrangler", "bin", "wrangler.js");
@@ -82,13 +83,18 @@ try {
   const b = main.base;
 
   console.log("static site through the Worker");
-  for (const [p, want] of [["/", 200], ["/pt/", 200], ["/download", 200], ["/pt/download", 200], ["/waitlist", 200], ["/pt/lista", 200], ["/contact", 200], ["/pt/contato", 200], ["/privacy", 200], ["/privacidade", 200], ["/no-such-page", 404]]) {
+  for (const [p, want] of [["/", 200], ["/pt/", 200], ["/download", 200], ["/pt/download", 200], ["/waitlist", 200], ["/pt/lista", 200], ["/contact", 200], ["/pt/contato", 200], ["/privacy", 200], ["/privacidade", 200], ["/terms", 200], ["/termos", 200], ["/refunds", 200], ["/reembolso", 200], ["/no-such-page", 404]]) {
     const r = await fetch(`${b}${p}`, { redirect: "manual" });
     check(`GET ${p} -> ${want}`, r.status === want, r.status);
   }
   const home = await fetch(`${b}/`);
   const csp = home.headers.get("content-security-policy") ?? "";
   check("_headers applied (CSP with script hashes and Turnstile)", /script-src 'self' 'sha256-/.test(csp) && csp.includes("frame-src https://challenges.cloudflare.com"), csp);
+  // The headers a browser actually gets, on a few kinds of page.
+  for (const p of ["/", "/pt/download", "/privacidade", "/no-such-page"]) {
+    const r = await fetch(`${b}${p}`);
+    checkSecurityHeaders((h) => r.headers.get(h), check, `served ${p}`);
+  }
   const dlr = await fetch(`${b}/dl/latest/download/lockpick-desktop-windows-x64-setup.exe`, { redirect: "manual" });
   check("_redirects applied (/dl/ -> lockpick-releases)", dlr.status === 302 && dlr.headers.get("location") === "https://github.com/lockpickhq/lockpick-releases/releases/latest/download/lockpick-desktop-windows-x64-setup.exe", `${dlr.status} ${dlr.headers.get("location")}`);
   const cfg = await fetch(`${b}/api/config`).then((r) => r.json());

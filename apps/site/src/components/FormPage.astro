@@ -5,6 +5,7 @@
 import Base from "../layouts/Base.astro";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
+import CompanyInfo from "./CompanyInfo.astro";
 import { dict, paths, CONTACT, type Lang } from "../i18n";
 import { pages } from "../i18n-pages";
 
@@ -52,6 +53,7 @@ const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{p
               <ul>{t.pricing.plans.find((p) => p.name === "Enterprise")!.items.map((it) => <li>{it}</li>)}</ul>
             </div>
             <p class="direct">{k.direct} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
+            <div class="direct company-box"><CompanyInfo lang={lang} /></div>
           </div>
         )}
 

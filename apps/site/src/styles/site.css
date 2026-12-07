@@ -451,3 +451,11 @@ main.sub > .sec:last-child { padding-bottom: 0; }
   .dl-cta { justify-items: stretch; }
   .vos { display: none; }
 }
+
+/* legal pages: who sells Lockpick (src/company.ts) */
+.company { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 16px 0 0; color: var(--fg-2); }
+.company dt { font: 400 12px/1.9 var(--mono); color: var(--fg-3); }
+.company dd { margin: 0; }
+@media (max-width: 560px) { .company { grid-template-columns: minmax(0, 1fr); gap: 2px; } .company dd { margin-bottom: 10px; } }
+.company-box { border-top: 1px solid var(--line); }
+.company-box h2 { font: 400 15px/1.2 var(--mono); color: var(--fg); }

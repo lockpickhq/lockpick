@@ -9,19 +9,21 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ### Added
 
-- **Policies that only ask for a login** (`LP-SUPA-008`): a policy that lets
-  every logged-in account through (`to authenticated using (true)`,
-  `auth.role() = 'authenticated'`, `auth.uid() is not null`) on a table with
-  an owner column. Anyone who signs up reads (high) or changes (critical)
-  every customer's rows.
-- **Write grants to anonymous visitors** (`LP-SUPA-009`): `GRANT ALL` /
-  `INSERT` / `UPDATE` / `DELETE` to `anon` or `PUBLIC` on a table or a whole
-  schema, unless revoked later.
+- **AI routes anyone can loop** (`LP-AI-001`): a server route that calls an
+  AI model (OpenAI, Anthropic, Gemini, the AI SDK, ...) with no login check
+  and no rate limit, quota or credits (high), or with a login check but no
+  limit (medium).
+- **AI keys in the browser, with what they can cost** (`LP-AI-002`): AI
+  provider keys in `NEXT_PUBLIC_` / `VITE_` / ... variables, and
+  `dangerouslyAllowBrowser: true`. The finding estimates the bill an abuser
+  can run up, with the assumption written out, and has the same automatic
+  fix as `LP-SEC-009` (rename the variable).
 
-### Fixed
+### Changed
 
-- A `GRANT ... TO anon` after a `REVOKE ... FROM anon` re-opens the table:
-  `LP-SUPA-001` no longer stays silent on it.
+- AI keys in browser variables moved from `LP-SEC-009` (category secrets)
+  to `LP-AI-002` (category ai-cost). Ignore entries for `LP-SEC-009` on them
+  need the new id.
 
 ## [0.2.0] - 2026-12-06
 

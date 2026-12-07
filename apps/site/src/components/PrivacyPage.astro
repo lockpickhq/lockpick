@@ -2,23 +2,19 @@
 // /privacy and /privacidade. Short on purpose: what we collect, why, for how
 // long, and how to have it deleted. Keep in step with worker/forms.ts and
 // CONSENT_VERSION there. A lawyer reviews the full policy before Pro opens.
-import Base from "../layouts/Base.astro";
-import Header from "./Header.astro";
-import Footer from "./Footer.astro";
-import { dict, paths, CONTACT, type Lang } from "../i18n";
+import LegalPage from "./LegalPage.astro";
+import { paths, CONTACT, type Lang } from "../i18n";
 import { pages } from "../i18n-pages";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
-const t = dict[lang];
 const p = pages[lang].privacy;
-const other = paths.privacy[lang === "pt" ? "en" : "pt"];
 const mail = `<a href="mailto:${CONTACT}">${CONTACT}</a>`;
 
 const en = [
   ["Short version", [
     "The Lockpick CLI and desktop app run on your computer and send us nothing: no account, no telemetry, no upload of your code or your reports.",
-    "This site uses no cookies and no analytics. If you pick a theme, the choice is saved in your own browser (localStorage) and never sent to us.",
+    "This site, including the docs and the rules pages, uses no cookies and no analytics. If you pick a theme, the choice is saved in your own browser (localStorage) and never sent to us. The docs search runs in your browser.",
     "We only receive personal data when you fill in the waitlist or the contact form, and we use it only to answer you.",
   ]],
   ["What the forms collect, and why", [
@@ -26,6 +22,16 @@ const en = [
     "<strong>Contact (Enterprise):</strong> your name, email, company, company size and your message. We use it to reply to you.",
     "With each entry we keep the date and the version of the consent text you accepted. The legal basis is your consent (LGPD, art. 7, I; GDPR, art. 6(1)(a)), which you can withdraw at any time.",
     "We do not sell or share these details, and we do not use them for advertising.",
+  ]],
+  ["The software and the network", [
+    "A scan makes no network connection. The desktop app connects only for features you turn on, each with fixed hosts and its own switch in Settings, off until you answer: checking for updates (a plain request to GitHub for a fixed file), updating the vulnerability database, and connecting your GitHub account.",
+    "When you connect GitHub in the desktop app, the access token is stored in your operating system's keychain and is used only between your computer and GitHub. It never passes through our servers.",
+    "The MCP server (lockpick mcp) talks only to the AI agent on your own machine. What your agent then sends to its provider is governed by that provider's policy.",
+  ]],
+  ["Paid plans and payments (when they open)", [
+    "Payments are processed by Stripe, which acts as an independent controller for the payment data (card, Pix or boleto details, fraud checks). We never see or store your full card number. We receive your name, email, country, the plan and the payment status.",
+    "For customers in Brazil we issue a service invoice (NFS-e), which requires your name or company name and CPF or CNPJ; invoices and payment records are kept for the period tax law requires (currently 5 years).",
+    "The legal basis is the performance of the contract and compliance with legal obligations (LGPD, art. 7, V and II; GDPR, art. 6(1)(b) and (c)).",
   ]],
   ["Spam protection", [
     "The forms use Cloudflare Turnstile, which checks that a person is sending them and may process your IP address and browser signals for that purpose.",
@@ -49,7 +55,7 @@ const en = [
 const pt = [
   ["Em resumo", [
     "A CLI e o app desktop do Lockpick rodam no seu computador e não nos mandam nada: sem conta, sem telemetria, sem envio do seu código ou dos seus laudos.",
-    "Este site não usa cookies nem ferramentas de análise. Se você escolher um tema, a escolha fica guardada no seu próprio navegador (localStorage) e nunca vem para nós.",
+    "Este site, inclusive a documentação e as páginas de regras, não usa cookies nem ferramentas de análise. Se você escolher um tema, a escolha fica guardada no seu próprio navegador (localStorage) e nunca vem para nós. A busca da documentação roda no seu navegador.",
     "Só recebemos dados pessoais quando você preenche a lista de espera ou o formulário de contato, e usamos esses dados apenas para falar com você.",
   ]],
   ["O que os formulários coletam, e para quê", [
@@ -57,6 +63,16 @@ const pt = [
     "<strong>Contato (Enterprise):</strong> nome, e-mail, empresa, tamanho da empresa e a sua mensagem. Usamos para responder.",
     "Junto com cada registro guardamos a data e a versão do texto de consentimento que você aceitou. A base legal é o seu consentimento (LGPD, art. 7º, I), que você pode retirar quando quiser.",
     "Não vendemos nem repassamos esses dados, e não os usamos para publicidade.",
+  ]],
+  ["O software e a rede", [
+    "Uma varredura não faz nenhuma conexão de rede. O app desktop só se conecta para as funções que você liga, cada uma com endereços fixos e um interruptor próprio em Configurações, desligadas até você responder: procurar atualizações (um pedido simples ao GitHub por um arquivo fixo), atualizar a base de vulnerabilidades e conectar a sua conta do GitHub.",
+    "Quando você conecta o GitHub no app desktop, o token de acesso fica guardado no chaveiro do seu sistema operacional e só é usado entre o seu computador e o GitHub. Ele nunca passa pelos nossos servidores.",
+    "O servidor MCP (lockpick mcp) conversa só com o agente de IA na sua própria máquina. O que o seu agente envia depois para o provedor dele segue a política desse provedor.",
+  ]],
+  ["Planos pagos e pagamentos (quando abrirem)", [
+    "Os pagamentos são processados pela Stripe, que atua como controladora independente dos dados de pagamento (cartão, Pix ou boleto, checagens contra fraude). Nós nunca vemos nem guardamos o número completo do seu cartão. Recebemos o seu nome, e-mail, país, o plano e a situação do pagamento.",
+    "Para clientes no Brasil emitimos nota fiscal de serviço (NFS-e), que exige nome ou razão social e CPF ou CNPJ; notas e registros de pagamento ficam guardados pelo prazo que a lei fiscal exige (hoje, 5 anos).",
+    "A base legal é a execução do contrato e o cumprimento de obrigação legal (LGPD, art. 7º, V e II).",
   ]],
   ["Proteção contra spam", [
     "Os formulários usam o Cloudflare Turnstile, que confere se é uma pessoa enviando e pode tratar o seu endereço IP e sinais do navegador para isso.",
@@ -79,21 +95,4 @@ const pt = [
 
 const sections = lang === "pt" ? pt : en;
 ---
-<Base lang={lang} title={p.title} description={p.description} alt={paths.privacy}>
-  <a class="skip" href="#main">{t.skip}</a>
-  <Header lang={lang} other={other} />
-  <main id="main" class="wrap sub prose-page">
-    <p class="eyebrow">{p.eyebrow}</p>
-    <h1>{p.h1}</h1>
-    <p class="updated">{p.updated}</p>
-    <div class="prose">
-      {sections.map(([h, ps]) => (
-        <section>
-          <h2>{h}</h2>
-          {ps.map((x) => <p set:html={x} />)}
-        </section>
-      ))}
-    </div>
-  </main>
-  <Footer lang={lang} other={other} />
-</Base>
+<LegalPage lang={lang} doc={{ ...p, sections }} alt={paths.privacy} company />

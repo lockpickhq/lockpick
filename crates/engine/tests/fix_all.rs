@@ -45,12 +45,12 @@ fn the_predicted_score_is_the_real_one() {
         assert!(all.ready(), "{name}: {all:#?}");
         assert!(all.introduced.is_empty() && all.still_open.is_empty());
         assert_eq!(all.before, before.scorecard());
-        assert!(
-            all.predicted.overall > all.before.overall,
-            "{name}: {:?} -> {:?}",
-            all.before.overall,
-            all.predicted.overall
-        );
+        // The overall score is capped by the worst category, which may be
+        // one with no automatic fix: compare category by category.
+        assert!(all.predicted.overall >= all.before.overall, "{name}");
+        let pairs = all.before.categories.iter().zip(&all.predicted.categories);
+        assert!(pairs.clone().all(|(b, p)| p.tenths >= b.tenths), "{name}");
+        assert!(pairs.clone().any(|(b, p)| p.tenths > b.tenths), "{name}");
         // Every finding is either closed or left for the user.
         assert_eq!(
             all.closed.len() + all.manual.len(),
