@@ -1,0 +1,6 @@
+  Secrets          [91m██░░░░░░░░[0m  [91m 16[0m  [91m◆ critical [0m[2mSecret stored in a public (browser) environment variable[0m
+  Data             [91m██░░░░░░░░[0m  [91m 20[0m  [91m◆ critical [0m[2mBrowser code uses the Supabase service_role / admin API[0m
+  Dependencies     [91m███░░░░░░░[0m  [91m 31[0m  [91m◆ critical [0m[2mDependency with a known vulnerability[0m
+  Config           [91m████░░░░░░[0m  [91m 38[0m  [91m◆ critical [0m[2m.env or .git published with the website[0m
+  Payments         [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m  [91m◆ critical [0m[2mStripe webhook does not verify the signature[0m
+  Routes and auth  [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;208m● high     [0m[2mServer Action writes data without validating input[0m

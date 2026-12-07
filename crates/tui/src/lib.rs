@@ -44,6 +44,11 @@ pub struct Outcome {
     pub fixes: usize,
 }
 
+/// Columns of the terminal stdout is attached to, if it is one.
+pub fn terminal_width() -> Option<u16> {
+    ratatui::crossterm::terminal::size().ok().map(|(w, _)| w)
+}
+
 /// Runs the UI until `q`, `Esc` or `Ctrl-C`, then puts the terminal back as
 /// it was (also on a panic).
 pub fn run(opts: Options<'_>) -> Result<Outcome> {

@@ -6,6 +6,8 @@
 //! to a rule does not move them; only a change to how the CLI draws does.
 //! `LOCKPICK_BLESS=1 cargo test -p lockpick-cli --test output` rewrites
 //! both the fixtures (from a fresh scan) and the snapshots; review the diff.
+//! `LOCKPICK_BLESS=snapshots` keeps the fixtures and rewrites only the
+//! snapshots (a change to how the CLI draws, without a rule change mixed in).
 
 use lockpick_report_schema as schema;
 use std::path::{Path, PathBuf};
@@ -33,6 +35,7 @@ fn run(args: &[&str], color: bool, cwd: &Path) -> Output {
         .env("LOCKPICK_NO_HISTORY", "1")
         .env("LOCKPICK_HYPERLINKS", "0")
         .env_remove("LOCKPICK_LANG")
+        .env_remove("COLUMNS")
         .env_remove("CI");
     if color {
         c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
@@ -69,7 +72,7 @@ fn fixture(example: &str, lang: &str) -> PathBuf {
 /// Only the snapshot test rewrites fixtures, so blessing never races.
 fn fixture_blessed(example: &str, lang: &str) -> PathBuf {
     let path = fixture(example, lang);
-    if bless() {
+    if bless() && std::env::var_os("LOCKPICK_BLESS").is_some_and(|v| v != "snapshots") {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, fresh_report(example, lang)).unwrap();
     }
@@ -127,16 +130,82 @@ fn snapshots_of_the_examples() {
     }
 }
 
-/// C1: the vulnerable example fits on one screen-and-a-bit, and every place
-/// is still listed.
+/// CL3: the score cards at 80 and 120 columns, with and without color.
+/// Every card fits its width, and the worst problem of a category is a
+/// word, not only a color.
 #[test]
-fn the_vulnerable_example_fits_in_80_lines() {
+fn score_cards_at_80_and_120_columns() {
+    let example = "next-supabase-vulnerable";
+    for lang in ["en", "pt"] {
+        let f = fixture(example, lang);
+        for cols in [80, 120] {
+            for (color, kind) in [(false, "plain"), (true, "color")] {
+                let mut c = Command::new(env!("CARGO_BIN_EXE_lockpick"));
+                c.args(["show", f.to_str().unwrap()])
+                    .env("LOCKPICK_NO_HISTORY", "1")
+                    .env("LOCKPICK_HYPERLINKS", "0")
+                    .env("COLUMNS", cols.to_string())
+                    .env_remove("LOCKPICK_LANG")
+                    .env_remove("CI");
+                if color {
+                    c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
+                } else {
+                    c.env("NO_COLOR", "1").env_remove("CLICOLOR_FORCE");
+                }
+                let out = text(&c.output().expect("run lockpick"));
+                let start = out
+                    .find(
+                        "
+
+  ",
+                    )
+                    .unwrap();
+                let cards: String = out
+                    .lines()
+                    .skip_while(|l| !l.contains('█') && !l.contains('░'))
+                    .take_while(|l| !l.is_empty())
+                    .map(|l| {
+                        format!(
+                            "{l}
+"
+                        )
+                    })
+                    .collect();
+                assert!(start > 0 && !cards.is_empty(), "{out}");
+                if !color {
+                    for l in cards.lines() {
+                        assert!(l.chars().count() <= cols, "{cols}: {l:?}");
+                        let word = [
+                            "critical",
+                            "high",
+                            "medium",
+                            "low",
+                            "crítica",
+                            "alta",
+                            "média",
+                            "baixa",
+                            "nothing found",
+                            "nada encontrado",
+                        ];
+                        assert!(word.iter().any(|w| l.contains(w)), "{l:?}");
+                    }
+                }
+                check_snapshot(&format!("{example}.{lang}.cards-{cols}.{kind}.txt"), &cards);
+            }
+        }
+    }
+}
+
+/// C1: the vulnerable example fits on one screen-and-a-bit, and every place
+/// is still listed. (84: the score cards of CL3 take one line per category.)
+#[test]
+fn the_vulnerable_example_fits_in_84_lines() {
     for example in ["next-supabase-vulnerable", "vite-firebase-vulnerable"] {
         for lang in ["en", "pt"] {
             let f = fixture(example, lang);
             let out = text(&run(&["show", f.to_str().unwrap()], false, &here()));
             let n = out.lines().count();
-            assert!(n <= 80, "{example} {lang}: {n} lines\n{out}");
+            assert!(n <= 84, "{example} {lang}: {n} lines\n{out}");
         }
     }
 }

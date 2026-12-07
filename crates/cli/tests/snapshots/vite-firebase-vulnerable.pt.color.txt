@@ -2,11 +2,15 @@
   [1m▚ lockpick[0m [2m0.2.0 · varredura local · nada sai desta máquina[0m
   [2mConferi   [0m[2m14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms[0m
 
-  [1m[7m[38;5;208m D [0m  [1m44/100 · 9 problemas em 13 lugares[0m
+  [1m[7m[38;5;208m D [0m  [1mNOTA D · 44 de 100[0m
+       9 problemas em 13 lugares
 
-  Dados            [91m██░░░░░░░░[0m [91m 21[0m           Segredos         [91m██░░░░░░░░[0m [91m 19[0m
-  Rotas e auth     [32m██████████[0m [32m100[0m           Pagamentos       [32m██████████[0m [32m100[0m
-  Dependências     [38;5;208m█████░░░░░[0m [38;5;208m 49[0m           Configuração     [38;5;111m█████████░[0m [38;5;111m 86[0m
+  Segredos         [91m██░░░░░░░░[0m  [91m 19[0m  [91m◆ crítica  [0m[2mSegredo guardado numa variável de ambiente públi…[0m
+  Dados            [91m██░░░░░░░░[0m  [91m 21[0m  [91m◆ crítica  [0m[2mFirebase Realtime Database aberto para todo mundo[0m
+  Dependências     [38;5;208m█████░░░░░[0m  [38;5;208m 49[0m  [38;5;208m● alta     [0m[2mDependência com falha conhecida[0m
+  Configuração     [38;5;111m█████████░[0m  [38;5;111m 86[0m  [38;5;248m■ baixa    [0m[2mSource maps publicados em produção[0m
+  Rotas e auth     [32m██████████[0m  [32m100[0m  [32m✓ nada encontrado[0m
+  Pagamentos       [32m██████████[0m  [32m100[0m  [32m✓ nada encontrado[0m
 
   [1m[91m◆ CRÍTICA   [0m[1mRegras do Firestore abertas para todo mundo[0m
               [2mLP-FB-001[0m[2m · [0m[38;5;110mfirestore.rules:5[0m

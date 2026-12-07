@@ -16,7 +16,19 @@ mod report;
 pub(crate) use report::sev;
 pub use report::{report, ReportView};
 
-pub(crate) const WIDTH: usize = 96;
+/// Columns the report is drawn for when nothing says otherwise.
+pub(crate) const DEFAULT_WIDTH: usize = 96;
+static COLUMNS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(DEFAULT_WIDTH);
+
+/// Sets the columns text is wrapped and cut at (60 to 120).
+pub fn set_width(columns: usize) {
+    COLUMNS.store(columns.clamp(60, 120), std::sync::atomic::Ordering::Relaxed);
+}
+
+/// The columns text is wrapped and cut at.
+pub(crate) fn width() -> usize {
+    COLUMNS.load(std::sync::atomic::Ordering::Relaxed)
+}
 /// Column where finding details start (after "  ◆ CRITICAL  ").
 pub(crate) const COL: usize = 14;
 
@@ -128,7 +140,7 @@ pub(crate) fn wrap(text: &str, indent: usize, style: Style) -> String {
     for para in text.trim().split('\n') {
         let mut line = String::new();
         for word in para.split_whitespace() {
-            if !line.is_empty() && indent + visible_len(&line) + 1 + visible_len(word) > WIDTH {
+            if !line.is_empty() && indent + visible_len(&line) + 1 + visible_len(word) > width() {
                 let _ = writeln!(out, "{pad}{}", paint(style, &line));
                 line.clear();
             }
