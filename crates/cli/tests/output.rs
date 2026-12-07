@@ -355,6 +355,28 @@ fn second_scan_shows_what_moved() {
     assert!(second.contains('▲'), "{second}");
 }
 
+/// CL9: `lockpick news`, pt and en, with and without color. Piped, no
+/// command prints the "new in" line.
+#[test]
+fn news() {
+    for lang in ["en", "pt"] {
+        for (color, kind) in [(false, "plain"), (true, "color")] {
+            let o = run(&["news", "--lang", lang], color, &here());
+            assert!(o.status.success());
+            check_snapshot(&format!("news.{lang}.{kind}.txt"), &text(&o));
+        }
+    }
+    let tmp = tempfile::tempdir().unwrap();
+    std::fs::write(tmp.path().join("last-version"), "0.2.0").unwrap();
+    let o = Command::new(env!("CARGO_BIN_EXE_lockpick"))
+        .args(["rules"])
+        .env("LOCKPICK_CONFIG_DIR", tmp.path())
+        .env_remove("CI")
+        .output()
+        .unwrap();
+    assert!(!String::from_utf8_lossy(&o.stderr).contains("lockpick news"));
+}
+
 /// CL2: the steps are for a person at a terminal. Piped, in CI or with
 /// --json, stderr carries no step line and nothing that rewrites itself.
 #[test]
