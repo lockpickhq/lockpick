@@ -53,7 +53,8 @@ test("the catalog index", async ({ page }) => {
 // The real screens, fed by src/demo/mock.ts instead of the Tauri backend.
 async function openApp(page: Page, query: string, theme: Theme, lang: string) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
-  await page.addInitScript((l) => localStorage.setItem("lp.lang", l), lang);
+  // The "What's new" dialog (DK0) has its own catalog state; here it stays closed.
+  await page.addInitScript((l) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.3")), lang);
   await page.goto(query);
   await page.locator(".win").waitFor();
   await page.evaluate(() => document.fonts.ready);

@@ -53,6 +53,7 @@ export const commands: Command[] = [
   { id: "overview", section: "go", label: "nav.overview", enabled: () => !!app.report && !scanning(), run: () => go("overview") },
   { id: "report", section: "go", label: "nav.findings", enabled: () => !!app.report && !scanning(), run: () => go("report") },
   { id: "history", section: "go", label: "nav.history", enabled: () => !!app.folder && !scanning(), run: () => go("history") },
+  { id: "news", section: "go", label: "nav.news", enabled: () => !scanning(), run: () => go("news") },
   { id: "settings", section: "go", label: "nav.settings", keys: ["Mod", ","], enabled: () => !scanning(), run: () => go("settings") },
   { id: "shortcuts", section: "go", label: "cmd.shortcuts", keys: ["?"], enabled: () => true, run: () => void (app.shortcuts = true) },
 

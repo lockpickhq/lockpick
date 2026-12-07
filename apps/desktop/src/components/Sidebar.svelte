@@ -34,6 +34,7 @@
   );
   const appNav = $derived<Item[]>([
     { id: "home", label: t("nav.projects"), icon: "projects", count: watching || undefined },
+    { id: "news", label: t("nav.news"), icon: "news" },
     { id: "settings", label: t("nav.settings"), icon: "settings" },
   ]);
 

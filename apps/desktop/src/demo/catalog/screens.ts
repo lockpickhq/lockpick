@@ -6,6 +6,7 @@
 import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
 import { app, startScan, openExample, go } from "../../lib/state.svelte";
+import { entries, news } from "../../lib/whatsnew.svelte";
 import type { Lang } from "../../lib/i18n";
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -59,6 +60,15 @@ export const screenSetups: Record<string, Setup> = {
     await overview();
     (await until(".switcher")).click();
     await until("#project-menu");
+  } },
+  "screen-whats-new": { run: async () => {
+    await until(".recent .tr:not(.th)");
+    news.open = entries[0];
+    await until("dialog.wn[open]");
+  } },
+  "screen-news": { run: async () => {
+    go("news");
+    await until(".ver .notes");
   } },
   "screen-scanning": { knobs: { hold: "4" }, run: async () => {
     void startScan((await api.pickFolder())!);
@@ -142,6 +152,8 @@ export const screenSetups: Record<string, Setup> = {
 /** Sets the mock and the app's language and theme; call before mounting the App. */
 export function prepareScreen(id: string, lang: Lang, theme: "dark" | "light") {
   configure(screenSetups[id].knobs ?? {});
+  // Every state starts without the "What's new" dialog; screen-whats-new opens it.
+  news.skip = true;
   app.lang = lang;
   app.theme = theme;
 }

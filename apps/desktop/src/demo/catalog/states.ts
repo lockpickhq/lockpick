@@ -56,6 +56,8 @@ export const states: State[] = [
   { id: "screen-home-projects", group: "screens", title: { pt: "Início com projetos recentes (DK1)", en: "Home with recent projects (DK1)" } },
   { id: "screen-overview", group: "screens", title: { pt: "Painel do projeto, 3 coisas para fazer agora (DK1)", en: "Project overview, 3 things to do now (DK1)" } },
   { id: "screen-switcher", group: "screens", title: { pt: "Trocar de projeto (DK1)", en: "Switch project (DK1)" } },
+  { id: "screen-whats-new", group: "screens", title: { pt: "O que há de novo, depois de atualizar (DK0)", en: "What's new, after an update (DK0)" } },
+  { id: "screen-news", group: "screens", title: { pt: "Novidades, todas as versões (DK0)", en: "What's new, every version (DK0)" } },
   { id: "screen-tour", group: "screens", title: { pt: "App de exemplo com o tour (D1)", en: "Example app with the tour (D1)" } },
   { id: "screen-scanning", group: "screens", title: { pt: "Varredura em andamento", en: "Scan in progress" } },
   { id: "screen-huge", group: "screens", title: { pt: "Projeto enorme, com aviso (D7)", en: "Huge project, with a warning (D7)" } },

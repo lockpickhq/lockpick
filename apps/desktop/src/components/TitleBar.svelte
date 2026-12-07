@@ -12,7 +12,7 @@
   let { narrow = false }: { narrow?: boolean } = $props();
 
   const project = $derived(!!app.folder && inProject(app.screen));
-  const here = $derived(app.screen === "settings" ? t("nav.settings") : t("nav.home"));
+  const here = $derived(app.screen === "settings" ? t("nav.settings") : app.screen === "news" ? t("nav.news") : t("nav.home"));
 
   // Mouse down on the bar itself (not a button): drag, or maximize on a double click.
   function down(e: MouseEvent) {

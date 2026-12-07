@@ -24,6 +24,9 @@ machine.
   macOS keeps its traffic lights over it; Linux keeps the system bar) and a
   sidebar with the open project, its screens and, at the foot, the advisory
   base date and which network features are on.
+- **What's new** (0.3): on the first start after an update, the new
+  version's 3 cards, once; every version's notes stay under What's new in
+  the sidebar. The text is `src/lib/whats-new.json`, built into the app.
 - **Scan**: progress is the engine's real steps (files read, files checked,
   each project-wide analyzer as it finishes).
 - **Report**: grade A–F and score, filters by severity, and for each finding
