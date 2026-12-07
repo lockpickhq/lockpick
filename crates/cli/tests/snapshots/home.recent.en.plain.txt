@@ -1,0 +1,15 @@
+
+  ▚ LOCKPICK 0.3.0                                          OSV base of Dec 05
+    security scanner for apps built with AI
+    ~/code/meu-saas
+
+  RECENT
+  › 1   C    58  ~/code/meu-saas        ▲ 12   ◆ 3 critical       2 h ago
+    2   A    94  ~/code/landing                ■ 2 low            yesterday
+    3   B    81  ~/agencia/cliente-x    ▼ 3    ● 1 high           3 days ago
+    4   A+  100  /srv/limpo                    ✓ nothing found    just now
+
+   s  scan this folder     f  fix                  u  terminal UI
+   w  watch this folder    ?  help                 q  quit
+   1-4  scan a recent folder
+  ────────────────────────────────────────────────────────────────────────────

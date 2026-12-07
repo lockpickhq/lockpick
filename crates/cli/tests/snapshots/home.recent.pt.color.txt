@@ -1,0 +1,15 @@
+
+  [1m▚ LOCKPICK 0.3.0[0m                                           [2mbase OSV de 05/12[0m
+    [2mscanner de segurança para apps feitos com IA[0m
+    [2m~/code/meu-saas[0m
+
+  [2mRECENTES[0m
+  › [38;5;179m1[0m  [1m[7m[38;5;179m C [0m   58  ~/code/meu-saas        [32m▲ 12[0m   [91m◆ 3 críticos[0m       [2mhá 2 h[0m
+    [38;5;179m2[0m  [1m[7m[32m A [0m   94  ~/code/landing                [38;5;248m■ 2 baixos[0m         [2montem[0m
+    [38;5;179m3[0m  [1m[7m[38;5;111m B [0m   81  ~/agencia/cliente-x    [91m▼ 3[0m    [38;5;208m● 1 alto[0m           [2mhá 3 dias[0m
+    [38;5;179m4[0m  [1m[7m[32m A+ [0m 100  /srv/limpo                    [32m✓ nada encontrado[0m  [2magora[0m
+
+   [1m[38;5;179ms[0m  varrer esta pasta    [1m[38;5;179mf[0m  corrigir             [1m[38;5;179mu[0m  interface
+   [1m[38;5;179mw[0m  vigiar esta pasta    [1m[38;5;179m?[0m  ajuda                [1m[38;5;179mq[0m  sair
+   [2m1-4  varrer uma pasta recente[0m
+  [2m────────────────────────────────────────────────────────────────────────────[0m

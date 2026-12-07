@@ -201,3 +201,15 @@ fn terminal_output_neutralises_escape_sequences() {
     }
     assert!(out.contains("\u{fffd}]52;c;"), "{out}");
 }
+
+/// CL1: outside a terminal, `lockpick` alone does not wait for a key: it
+/// prints the usage and exits 2, as before the start screen.
+#[test]
+fn no_command_outside_a_terminal_prints_the_usage() {
+    let o = lockpick(&[]);
+    assert_eq!(o.status.code(), Some(2), "{}", stderr(&o));
+    assert!(stdout(&o).is_empty());
+    let err = stderr(&o);
+    assert!(err.contains("Usage"), "{err}");
+    assert!(err.contains("start screen"), "{err}");
+}

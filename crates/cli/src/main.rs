@@ -11,6 +11,7 @@ mod fixing;
 mod folder;
 mod gitref;
 mod history;
+mod home;
 mod init;
 mod install;
 mod locale;
@@ -42,8 +43,9 @@ use std::process::ExitCode;
                   2 error (the message has an LP-E0xx code; see https://getlockpick.com/docs/errors)."
 )]
 struct Cli {
+    /// Without one, an interactive terminal opens the start screen.
     #[command(subcommand)]
-    command: Command,
+    command: Option<Command>,
 
     /// Language of the report [default: from LOCKPICK_LANG, LANG or the system].
     #[arg(long, global = true, value_name = "pt|en")]
@@ -553,7 +555,11 @@ fn main() -> ExitCode {
     };
     // A project's lockpick.toml may set the language once it is read.
     let mut lang = Lang::En;
-    match run(cli.command, flag, &mut lang) {
+    let result = match cli.command {
+        Some(command) => run(command, flag, &mut lang),
+        None => start_screen(flag, &mut lang),
+    };
+    match result {
         Ok(code) => code,
         Err(e) => {
             // `lockpick scan | head` closes the pipe early: not an error.
@@ -754,6 +760,106 @@ fn ui(
     })
 }
 
+/// `lockpick` alone (CL1): the start screen in an interactive terminal,
+/// then the command its key asks for. Elsewhere, the help, as before.
+fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
+    use clap::CommandFactory;
+    let interactive = std::io::stdin().is_terminal() && std::io::stdout().is_terminal();
+    if !interactive || env("CI").is_some() {
+        Cli::command()
+            .error(
+                clap::error::ErrorKind::MissingSubcommand,
+                "a command is required (in a terminal, `lockpick` alone opens the start screen)",
+            )
+            .exit();
+    }
+    let lang = locale::detect(flag);
+    *lang_out = lang;
+    let recent = home::recent(&env);
+    let osv_generated = match db::installed(
+        db::dir(&env).as_deref(),
+        lockpick_engine::osvdb::DB_PUBLIC_KEY,
+    ) {
+        db::Installed::Ok(s) => s.generated,
+        _ => lockpick_engine::osvdb::bundled_db().generated,
+    };
+    let here = std::env::current_dir()
+        .ok()
+        .and_then(|d| std::fs::canonicalize(d).ok())
+        .map(|d| home::shown(&d))
+        .unwrap_or_default();
+    let screen = home::render(&home::Home {
+        lang,
+        version: lockpick_engine::VERSION,
+        osv_date: lockpick_engine::osvdb::date(osv_generated),
+        here,
+        home_dir: env(if cfg!(windows) { "USERPROFILE" } else { "HOME" }),
+        recent: &recent,
+        now: lockpick_engine::osvdb::now(),
+    });
+    let mut out = anstream::stdout().lock();
+    out.write_all(screen.as_bytes())?;
+    let action = loop {
+        out.write_all(home::prompt(lang).as_bytes())?;
+        out.flush()?;
+        let key = lockpick_tui::read_menu_key()?;
+        writeln!(out)?;
+        if let Some(a) = home::action(key, &recent) {
+            break a;
+        }
+    };
+    drop(out);
+    let here = PathBuf::from(".");
+    let command = match action {
+        home::Action::Quit => return Ok(ExitCode::SUCCESS),
+        home::Action::Help => {
+            Cli::command().print_help()?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        home::Action::Scan(path) => Command::Scan {
+            path,
+            json: false,
+            sarif: false,
+            format: None,
+            output: None,
+            doc: document::DocArgs::default(),
+            fail_on: Some(FailOn::None),
+            min_severity: None,
+            rules: Vec::new(),
+            osv_db: Vec::new(),
+            verbose: false,
+            allow_empty: false,
+            watch: false,
+            interactive: false,
+            config: ConfigArgs::default(),
+        },
+        home::Action::Ui => Command::Ui {
+            path: here,
+            fail_on: Some(FailOn::None),
+            rules: Vec::new(),
+            osv_db: Vec::new(),
+            config: ConfigArgs::default(),
+        },
+        home::Action::Watch => Command::Watch {
+            path: here,
+            min_severity: None,
+            rules: Vec::new(),
+            osv_db: Vec::new(),
+            verbose: false,
+            config: ConfigArgs::default(),
+        },
+        home::Action::Fix => Command::Fix {
+            path: here,
+            dry_run: false,
+            yes: false,
+            undo: false,
+            patch: false,
+            rules: Vec::new(),
+        },
+    };
+    run(command, flag, lang_out)
+}
+
 /// Whether styled text written to stdout reaches a terminal.
 fn stdout_colors() -> bool {
     anstream::AutoStream::choice(&std::io::stdout()) != anstream::ColorChoice::Never
@@ -891,6 +997,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 }
                 if let Some(h) = &hist {
                     h.record(&report.scorecard());
+                    home::record(&path, &doc, &env);
                 }
             }
             if empty && !allow_empty {
