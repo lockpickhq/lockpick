@@ -1,0 +1,19 @@
+
+  [1m▚ lockpick[0m [2m0.2.0 · new in 0.3 · nothing leaves this machine[0m
+
+  [38;5;179m•[0m Start screen: `lockpick` alone shows your recent folders and one key per next step.
+    [38;5;179mlockpick[0m
+  [38;5;179m•[0m Fix everything: every verified fix in one command, reviewed file by file, with the grade it
+    leads to.
+    [38;5;179mlockpick fix --all[0m
+  [38;5;179m•[0m Attack path: how an attacker gets from the outside to your data, step by step, and where to
+    break it.
+    [38;5;179mlockpick ui[0m
+  [38;5;179m•[0m Scan steps and score cards: what runs, how long it takes, and each category with its worst
+    problem in words.
+    [38;5;179mlockpick scan[0m
+  [38;5;179m•[0m Explain a rule: what it means, the attack, the fix and the rule's page.
+    [38;5;179mlockpick explain LP-SUPA-001[0m
+
+  [2mEverything: https://getlockpick.com/changelog[0m
+
