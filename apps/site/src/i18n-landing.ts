@@ -49,7 +49,7 @@ const en = {
     desktop: { b: "Desktop", p: "For people who'd rather not open a terminal. Pick a folder or a GitHub repository and fix in one click.", v03: true },
     cli: { b: "CLI", p: "One binary. Run lockpick in the folder and see the grade and what to fix first." },
     cliCaption: "Real output of lockpick {version} on the example app in the repository.",
-    agent: { b: "Agent and CI", p: "Claude Code, Cursor and others call Lockpick over MCP before they say “done”. In CI, SARIF into code scanning." },
+    agent: { b: "Agent and CI", p: "Claude Code, Cursor and others call Lockpick over MCP before they say “done”. In CI, SARIF into code scanning.", v03: true },
   },
   proof: {
     ix: "03", label: "Numbers you can check",
@@ -134,7 +134,7 @@ const pt: Landing = {
     desktop: { b: "Desktop", p: "Para quem prefere não abrir o terminal. Escolha a pasta ou o repositório do GitHub e corrija com um clique.", v03: true },
     cli: { b: "CLI", p: "Um binário. Rode lockpick na pasta e veja a nota e o que corrigir primeiro." },
     cliCaption: "Saída real do lockpick {version} no app de exemplo do repositório.",
-    agent: { b: "Agente e CI", p: "Claude Code, Cursor e outros chamam o Lockpick por MCP antes de dizer “pronto”. Na CI, SARIF no code scanning." },
+    agent: { b: "Agente e CI", p: "Claude Code, Cursor e outros chamam o Lockpick por MCP antes de dizer “pronto”. Na CI, SARIF no code scanning.", v03: true },
   },
   proof: {
     ix: "03", label: "Números que dá para conferir",
