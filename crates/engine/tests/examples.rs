@@ -94,6 +94,7 @@ fn vite_firebase_vulnerable() {
     assert_eq!(
         rule_ids(&r),
         set(&[
+            "LP-AI-002",
             "LP-CFG-001",
             "LP-CFG-003",
             "LP-DEP-001",
@@ -101,10 +102,17 @@ fn vite_firebase_vulnerable() {
             "LP-FB-002",
             "LP-FB-003",
             "LP-SEC-004",
-            "LP-SEC-009",
             "LP-SEC-010",
         ])
     );
+    // The OpenAI key in a VITE_ variable comes with what it can cost.
+    let ai = r
+        .findings
+        .iter()
+        .find(|f| f.rule_id == "LP-AI-002")
+        .unwrap();
+    assert!(ai.evidence.as_ref().unwrap().en.contains("US$ 144 an hour"));
+    assert_eq!(ai.meta["cost_usd_per_day"], "3456");
     // The key inside the built bundle is reported as shipped to browsers.
     let bundle = r
         .findings
@@ -140,7 +148,7 @@ fn fixes_close_what_they_claim() {
             "next-supabase-vulnerable",
             &["LP-SEC-002", "LP-SEC-009", "LP-STRIPE-001", "LP-SUPA-001"][..],
         ),
-        ("vite-firebase-vulnerable", &["LP-SEC-009"][..]),
+        ("vite-firebase-vulnerable", &["LP-AI-002"][..]),
     ] {
         let dir = copy_example(name);
         let before = scan(dir.path(), &opts()).unwrap();

@@ -1,0 +1,17 @@
+{
+  "id": "ai-chat-route-open",
+  "title": "Chat route with the AI SDK, open to anyone",
+  "stack": [
+    "nextjs",
+    "ai"
+  ],
+  "reviewers": [],
+  "labels": [
+    {
+      "rule": "LP-AI-001",
+      "file": "app/api/chat/route.ts",
+      "verdict": "tp",
+      "note": "No login and no limit: a script can loop it and spend the OpenAI budget."
+    }
+  ]
+}

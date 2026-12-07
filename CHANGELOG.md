@@ -9,15 +9,21 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ### Added
 
-- **Payment webhooks that trust the body** (`LP-PAY-001`): Mercado Pago,
-  Asaas, Efí, PagSeguro / PagBank, Paddle and Lemon Squeezy handlers that
-  act on the event without the provider's signature, shared token, mTLS or
-  a re-fetch of the payment by id.
+- **AI routes anyone can loop** (`LP-AI-001`): a server route that calls an
+  AI model (OpenAI, Anthropic, Gemini, the AI SDK, ...) with no login check
+  and no rate limit, quota or credits (high), or with a login check but no
+  limit (medium).
+- **AI keys in the browser, with what they can cost** (`LP-AI-002`): AI
+  provider keys in `NEXT_PUBLIC_` / `VITE_` / ... variables, and
+  `dangerouslyAllowBrowser: true`. The finding estimates the bill an abuser
+  can run up, with the assumption written out, and has the same automatic
+  fix as `LP-SEC-009` (rename the variable).
 
-### Fixed
+### Changed
 
-- `LP-STRIPE-001` no longer reports a route that checks the logged-in user:
-  Stripe has no session, so the event names there are the app's own.
+- AI keys in browser variables moved from `LP-SEC-009` (category secrets)
+  to `LP-AI-002` (category ai-cost). Ignore entries for `LP-SEC-009` on them
+  need the new id.
 
 ## [0.2.0] - 2026-12-06
 

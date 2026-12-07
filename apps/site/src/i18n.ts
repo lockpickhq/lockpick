@@ -13,6 +13,8 @@ export const paths = {
   waitlist: { en: "/waitlist", pt: "/pt/lista" },
   contact: { en: "/contact", pt: "/pt/contato" },
   privacy: { en: "/privacy", pt: "/privacidade" },
+  terms: { en: "/terms", pt: "/termos" },
+  refund: { en: "/refunds", pt: "/reembolso" },
 } as const;
 
 // Desktop installers. The Release workflow publishes them under these fixed
@@ -202,7 +204,7 @@ const en = {
     ],
   },
   footer: {
-    product: "Product", oss: "Open source", security: "Security policy", company: "Lockpick", brand: "Brand", contact: "Contact", privacy: "Privacy",
+    product: "Product", oss: "Open source", security: "Security policy", company: "Lockpick", brand: "Brand", contact: "Contact", privacy: "Privacy", terms: "Terms", refund: "Refunds",
     disclaimer: "Lockpick is an automated check of common holes. It does not prove that an app is secure.",
   },
 };
@@ -368,7 +370,7 @@ const pt: Dict = {
     ],
   },
   footer: {
-    product: "Produto", oss: "Open source", security: "Política de segurança", company: "Lockpick", brand: "Marca", contact: "Contato", privacy: "Privacidade",
+    product: "Produto", oss: "Open source", security: "Política de segurança", company: "Lockpick", brand: "Marca", contact: "Contato", privacy: "Privacidade", terms: "Termos", refund: "Reembolso",
     disclaimer: "O Lockpick é uma checagem automática das falhas comuns. Ele não prova que um app é seguro.",
   },
 };
