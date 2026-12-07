@@ -3,6 +3,7 @@
 
 use crate::{t, Options, Outcome, Rescan};
 use lockpick_engine::fix::{self, FixPlan, Selection};
+use lockpick_engine::model::Category;
 use lockpick_engine::{Finding, Lang, Report, ScanOptions};
 use ratatui::crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
 use std::path::PathBuf;
@@ -31,6 +32,8 @@ pub enum Job {
     Preview,
     /// Write the previewed fix (with a backup), then scan again.
     Apply,
+    /// Plan every automatic fix at once (`fix::plan_all`) and prove it.
+    PreviewAll,
     /// Put back the files of the last fix, then scan again.
     Undo,
     Rescan,
@@ -46,6 +49,16 @@ pub(crate) struct Preview {
     pub closed: usize,
     /// Findings the patched project would have that it does not have now.
     pub new: usize,
+    /// For "fix everything": the grade now and the grade once written.
+    pub grades: Option<(String, String)>,
+}
+
+/// A row of the category sidebar.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CategoryRow {
+    pub category: Category,
+    pub score: u32,
+    pub findings: usize,
 }
 
 pub struct App<'a> {
@@ -55,7 +68,10 @@ pub struct App<'a> {
     pub(crate) palette: crate::theme::Palette,
     pub(crate) report: Report,
     rescan: Rescan<'a>,
+    /// Index into [`App::findings`] (the findings the filter lets through).
     pub(crate) selected: usize,
+    /// Only the findings of this category (`c` / `C`).
+    pub(crate) filter: Option<Category>,
     pub(crate) focus: Pane,
     pub(crate) detail_scroll: u16,
     pub(crate) diff_scroll: u16,
@@ -83,6 +99,7 @@ impl<'a> App<'a> {
             report: opts.report,
             rescan: opts.rescan,
             selected: 0,
+            filter: None,
             focus: Pane::List,
             detail_scroll: 0,
             diff_scroll: 0,
@@ -109,12 +126,42 @@ impl<'a> App<'a> {
         }
     }
 
-    pub fn findings(&self) -> &[Finding] {
-        &self.report.findings
+    /// The findings shown: all of them, or the filtered category's.
+    pub fn findings(&self) -> Vec<&Finding> {
+        self.report
+            .findings
+            .iter()
+            .filter(|f| {
+                self.filter
+                    .is_none_or(|c| self.report.category_of(&f.rule_id) == c)
+            })
+            .collect()
     }
 
     pub fn selected(&self) -> Option<&Finding> {
-        self.report.findings.get(self.selected)
+        self.findings().get(self.selected).copied()
+    }
+
+    /// The category the list is narrowed to, if any.
+    pub fn filter(&self) -> Option<Category> {
+        self.filter
+    }
+
+    /// The sidebar: every scored category, worst first.
+    pub fn categories(&self) -> Vec<CategoryRow> {
+        let mut rows: Vec<CategoryRow> = self
+            .report
+            .scorecard()
+            .categories
+            .iter()
+            .map(|c| CategoryRow {
+                category: c.category,
+                score: c.score,
+                findings: c.findings,
+            })
+            .collect();
+        rows.sort_by_key(|r| r.score);
+        rows
     }
 
     pub fn status(&self) -> &str {
@@ -153,7 +200,7 @@ impl<'a> App<'a> {
             "{} {} {}: {} {} {}:{}",
             self.selected + 1,
             t(lang, "of", "de"),
-            self.report.findings.len(),
+            self.findings().len(),
             f.severity.label().get(lang),
             f.rule_id,
             f.file,
@@ -162,7 +209,7 @@ impl<'a> App<'a> {
     }
 
     fn select(&mut self, i: usize) {
-        let n = self.report.findings.len();
+        let n = self.findings().len();
         let i = i.min(n.saturating_sub(1));
         if i != self.selected {
             self.selected = i;
@@ -200,6 +247,46 @@ impl<'a> App<'a> {
                 }
             }
         }
+    }
+
+    /// `c` / `C`: all categories, then each one with findings, and round.
+    fn cycle_filter(&mut self, forward: bool) {
+        let lang = self.lang;
+        let rows: Vec<CategoryRow> = self
+            .categories()
+            .into_iter()
+            .filter(|r| r.findings > 0)
+            .collect();
+        let mut stops: Vec<Option<Category>> = vec![None];
+        stops.extend(rows.iter().map(|r| Some(r.category)));
+        let at = stops.iter().position(|s| *s == self.filter).unwrap_or(0) as isize;
+        let by = if forward { 1 } else { -1 };
+        self.filter = stops[(at + by).rem_euclid(stops.len() as isize) as usize];
+        self.selected = 0;
+        self.detail_scroll = 0;
+        self.preview = None;
+        self.diff_scroll = 0;
+        self.focus = Pane::List;
+        let n = self.findings().len();
+        let what = match self
+            .filter
+            .and_then(|c| rows.iter().find(|r| r.category == c))
+        {
+            Some(r) => format!(
+                "{}: {} · {} {} · {}",
+                t(lang, "Category", "Categoria"),
+                r.category.label().get(lang),
+                t(lang, "score", "nota"),
+                r.score,
+                count(lang, n)
+            ),
+            None => format!(
+                "{} · {}",
+                t(lang, "All categories", "Todas as categorias"),
+                count(lang, n)
+            ),
+        };
+        self.say(what);
     }
 
     fn focus_on(&mut self, p: Pane) {
@@ -287,6 +374,13 @@ impl<'a> App<'a> {
                     return Some(Job::Preview);
                 }
             }
+            KeyCode::Char('F') => {
+                if !self.report.findings.is_empty() {
+                    return Some(Job::PreviewAll);
+                }
+            }
+            KeyCode::Char('c') => self.cycle_filter(true),
+            KeyCode::Char('C') => self.cycle_filter(false),
             KeyCode::Char('u') => return Some(Job::Undo),
             KeyCode::Char('r') => return Some(Job::Rescan),
             _ => {}
@@ -303,6 +397,11 @@ impl<'a> App<'a> {
                 "Planning the fix and re-scanning with it…",
                 "Planejando a correção e revarrendo com ela…",
             ),
+            Job::PreviewAll => t(
+                lang,
+                "Planning every fix and re-scanning with them…",
+                "Planejando todas as correções e revarrendo com elas…",
+            ),
             Job::Apply => t(lang, "Writing the fix…", "Gravando a correção…"),
             Job::Undo => t(
                 lang,
@@ -316,6 +415,7 @@ impl<'a> App<'a> {
     pub fn run(&mut self, job: Job) {
         match job {
             Job::Preview => self.plan_fix(),
+            Job::PreviewAll => self.plan_all(),
             Job::Apply => self.apply_fix(),
             Job::Undo => self.undo(),
             Job::Rescan => {
@@ -392,6 +492,7 @@ impl<'a> App<'a> {
             targeted,
             closed,
             new,
+            grades: None,
         });
         self.diff_scroll = 0;
         self.focus = Pane::Diff;
@@ -410,6 +511,73 @@ impl<'a> App<'a> {
             ),
             t(lang, "Apply? y yes, n no.", "Aplicar? s sim, n não.")
         ));
+    }
+
+    /// `F`: every automatic fix in one plan (`fix::plan_all`), with the
+    /// grade it leads to; refused on a conflict or a fix that does not prove
+    /// itself.
+    fn plan_all(&mut self) {
+        let lang = self.lang;
+        let all = match fix::plan_all(&self.root, &self.report, &ScanOptions::new(), &|_| {}) {
+            Ok(a) => a,
+            Err(e) => return self.warn(format!("{} {e:#}", t(lang, "No fix:", "Sem correção:"))),
+        };
+        if all.plan.is_empty() {
+            return self.warn(t(
+                lang,
+                "Nothing to fix automatically here; the detail panel says how to fix each one by hand.",
+                "Nada para corrigir automaticamente aqui; o painel de detalhe diz como corrigir cada um à mão.",
+            ));
+        }
+        if !all.ready() {
+            return self.warn(format!(
+                "{} {} {}, {} {}, {} {}. {}",
+                t(
+                    lang,
+                    "Not offered as one fix:",
+                    "Não dá para corrigir tudo de uma vez:"
+                ),
+                all.plan.conflicts.len(),
+                t(lang, "conflict(s)", "conflito(s)"),
+                all.still_open.len(),
+                t(lang, "would stay open", "continuariam abertos"),
+                all.introduced.len(),
+                t(lang, "new", "novos"),
+                t(
+                    lang,
+                    "Fix them one at a time with f.",
+                    "Corrija um por vez com f."
+                ),
+            ));
+        }
+        if let Err(e) = all.plan.check(&self.root) {
+            return self.warn(format!("{} {e:#}", t(lang, "No fix:", "Sem correção:")));
+        }
+        let grade = |s: &lockpick_engine::model::Scorecard| {
+            format!("{} {}", s.grade.unwrap_or("-"), s.overall.unwrap_or(0))
+        };
+        let grades = (grade(&all.before), grade(&all.predicted));
+        let files = all.plan.patches.len();
+        let targeted = all.plan.targeted.len();
+        self.say(format!(
+            "{} {files} {}, {} {} → {}. {}",
+            t(lang, "Fix everything:", "Corrigir tudo:"),
+            t(lang, "file(s)", "arquivo(s)"),
+            t(lang, "grade", "nota"),
+            grades.0,
+            grades.1,
+            t(lang, "Apply? y yes, n no.", "Aplicar? s sim, n não.")
+        ));
+        self.preview = Some(Preview {
+            plan: all.plan,
+            fingerprint: String::new(),
+            targeted,
+            closed: targeted - all.still_open.len(),
+            new: all.introduced.len(),
+            grades: Some(grades),
+        });
+        self.diff_scroll = 0;
+        self.focus = Pane::Diff;
     }
 
     fn apply_fix(&mut self) {
@@ -514,14 +682,9 @@ impl<'a> App<'a> {
                 sort(&mut r);
                 self.report = r;
                 let i = keep
-                    .and_then(|fp| {
-                        self.report
-                            .findings
-                            .iter()
-                            .position(|f| f.fingerprint == fp)
-                    })
+                    .and_then(|fp| self.findings().iter().position(|f| f.fingerprint == fp))
                     .unwrap_or(self.selected);
-                self.selected = i.min(self.report.findings.len().saturating_sub(1));
+                self.selected = i.min(self.findings().len().saturating_sub(1));
                 self.detail_scroll = 0;
                 true
             }
