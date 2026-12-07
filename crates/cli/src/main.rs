@@ -318,6 +318,11 @@ enum Command {
         /// Only fix these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
         rules: Vec<String>,
+        /// Fix everything at once: plan every automatic fix, check for
+        /// conflicts, show the grade it leads to, then the same review file
+        /// by file (or write it all with --yes).
+        #[arg(long, conflicts_with = "undo")]
+        all: bool,
     },
     /// Put back the files changed by the last `lockpick fix`.
     ///
@@ -668,6 +673,125 @@ fn fix_one_by_one(
     drop(out);
     chosen.check(path).context("checking the fix")?;
     write_fix(path, before, &chosen, opts, lang)
+}
+
+/// `lockpick fix --all` (CL6): every automatic fix planned at once with
+/// `fix::plan_all`, refused on a conflict or a fix that does not prove
+/// itself, then the review file by file (or `--yes`). A part taken is
+/// planned and verified again on its own before it is written.
+fn fix_all(
+    path: &Path,
+    only: &[String],
+    dry_run: bool,
+    yes: bool,
+    patch: bool,
+    lang: Lang,
+) -> Result<ExitCode> {
+    let opts = ScanOptions::new();
+    let before = scan(path, &opts)?;
+    let sel = fix::Selection {
+        rules: only.to_vec(),
+        fingerprints: Vec::new(),
+    };
+    let all =
+        fix::plan_all_selection(path, &before, &sel, &opts, &|_| {}).context("planning the fix")?;
+    let mut out = anstream::stdout().lock();
+    out.write_all(render::fix_all_head(&all, lang, dry_run).as_bytes())?;
+    out.flush()?;
+    if all.plan.is_empty() {
+        return Ok(ExitCode::SUCCESS);
+    }
+    if !all.ready() {
+        out.write_all(render::not_written(lang).as_bytes())?;
+        return Ok(ExitCode::from(1));
+    }
+    all.plan.check(path).context("checking the fix")?;
+    if dry_run {
+        for p in &all.plan.patches {
+            out.write_all(render::patch(p, lang).as_bytes())?;
+        }
+        out.write_all(render::still_on_you(&all.plan, lang).as_bytes())?;
+        render::next_to(
+            &mut out,
+            lang,
+            &format!(
+                "lockpick fix {} --all   {}",
+                path.display(),
+                render::t(lang, "# write these changes", "# grava estas mudanças")
+            ),
+        )?;
+        return Ok(ExitCode::SUCCESS);
+    }
+    if yes {
+        drop(out);
+        return write_fix(path, &before, &all.plan, &opts, lang);
+    }
+    if !(patch || std::io::stdin().is_terminal()) {
+        return Err(CliError::fix_needs_confirmation().into());
+    }
+    let plan = &all.plan;
+    let total = plan.patches.len();
+    let stdin = std::io::stdin();
+    let taken = fixing::choose(total, |i| {
+        out.write_all(render::patch(&plan.patches[i], lang).as_bytes())?;
+        out.flush()?;
+        loop {
+            let mut err = anstream::stderr().lock();
+            err.write_all(fixing::prompt(i, total, lang).as_bytes())?;
+            err.flush()?;
+            let mut line = String::new();
+            if stdin.read_line(&mut line)? == 0 {
+                err.write_all(b"\n")?;
+                return Ok(fixing::Answer::Quit);
+            }
+            if !stdin.is_terminal() {
+                writeln!(err, "{}", render::clean(line.trim()))?;
+            }
+            match fixing::parse(&line) {
+                Some(a) => return Ok(a),
+                None => err.write_all(fixing::help(lang).as_bytes())?,
+            }
+        }
+    })?;
+    let taken = match taken {
+        Some(t) if !t.is_empty() => t,
+        _ => {
+            out.write_all(render::not_written(lang).as_bytes())?;
+            out.flush()?;
+            return Ok(ExitCode::SUCCESS);
+        }
+    };
+    if taken.len() == total {
+        out.write_all(render::still_on_you(plan, lang).as_bytes())?;
+        drop(out);
+        return write_fix(path, &before, plan, &opts, lang);
+    }
+    // A part: planned and proved again on its own (patches can depend on
+    // each other), with the grade that part leads to.
+    let part = fixing::subset(plan, &taken, &before);
+    let again = if part.targeted.is_empty() {
+        None
+    } else {
+        let sel = fix::Selection {
+            rules: Vec::new(),
+            fingerprints: part.targeted.clone(),
+        };
+        Some(
+            fix::plan_all_selection(path, &before, &sel, &opts, &|_| {})
+                .context("planning the fix")?,
+        )
+    };
+    let Some(again) = again.filter(|a| a.ready()) else {
+        out.write_all(render::part_does_not_hold(lang).as_bytes())?;
+        out.write_all(render::not_written(lang).as_bytes())?;
+        return Ok(ExitCode::from(1));
+    };
+    out.write_all(render::prediction(&again, lang).as_bytes())?;
+    out.write_all(render::still_on_you(&again.plan, lang).as_bytes())?;
+    out.flush()?;
+    drop(out);
+    again.plan.check(path).context("checking the fix")?;
+    write_fix(path, &before, &again.plan, &opts, lang)
 }
 
 /// `lockpick watch` and `lockpick scan --watch`.
@@ -1064,8 +1188,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             undo,
             patch,
             rules: only,
+            all,
         } => {
             folder::check(&path)?;
+            if all {
+                check_rules(rules, &only)?;
+                return fix_all(&path, &only, dry_run, yes, patch, lang);
+            }
             if undo {
                 let mut out = anstream::stdout().lock();
                 out.write_all(render::undone(fix::undo(&path)?, lang).as_bytes())?;
