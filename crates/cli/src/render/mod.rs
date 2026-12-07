@@ -5,7 +5,7 @@
 //! meaning never depends on color (NO_COLOR keeps glyphs and words).
 
 use anstyle::{Ansi256Color, AnsiColor, Color, Style};
-use lockpick_engine::fix::{FixPlan, Patch, Verification};
+use lockpick_engine::fix::{FixAll, FixPlan, Patch, Verification};
 use lockpick_engine::{CompiledRule, Lang, Report, RuleSet, Severity};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
@@ -442,6 +442,181 @@ pub fn fix_plan(
         let _ = writeln!(out);
     }
     out
+}
+
+/// `Grade     F 28 → B 79   closes 12 findings · 4 stay with you`: the
+/// grade `lockpick fix --all` leads to, from a re-scan with the plan applied.
+pub fn prediction(all: &FixAll, lang: Lang) -> String {
+    let mut out = String::new();
+    let grade = |c: &lockpick_engine::model::Scorecard| match (c.grade, c.overall) {
+        (Some(g), Some(n)) => format!("{} {n}", grade_badge(g)),
+        _ => "-".to_string(),
+    };
+    let closed = all.closed.len();
+    let manual = all.manual.len();
+    let _ = writeln!(
+        out,
+        "\n  {}{} → {}   {}",
+        paint(bold(), &format!("{:<10}", t(lang, "Grade", "Nota"))),
+        grade(&all.before),
+        grade(&all.predicted),
+        paint(
+            dim(),
+            &t(
+                lang,
+                &format!(
+                    "closes {} · {manual} stay with you",
+                    plural(closed, "finding", "findings")
+                ),
+                &format!(
+                    "fecha {} · {manual} ficam com você",
+                    plural(closed, "achado", "achados")
+                ),
+            )
+        )
+    );
+    out
+}
+
+/// The head of `lockpick fix --all`: how many files, the grade it leads to
+/// and, when the plan cannot be offered, why (a conflict, a fix that does
+/// not close what it targets, or a new finding).
+pub fn fix_all_head(all: &FixAll, lang: Lang, dry_run: bool) -> String {
+    let mut out = String::new();
+    let mode = if dry_run {
+        t(
+            lang,
+            "fix everything · dry run, nothing is written",
+            "corrigir tudo · simulação, nada é gravado",
+        )
+    } else {
+        t(lang, "fix everything", "corrigir tudo")
+    };
+    brand_line(&mut out, lang, &mode);
+    if all.plan.is_empty() {
+        let _ = writeln!(
+            out,
+            "\n  {}",
+            t(
+                lang,
+                "Nothing to fix automatically here.",
+                "Nada para corrigir automaticamente aqui."
+            )
+        );
+        notes(&mut out, &all.plan, lang);
+        let _ = writeln!(out);
+        return out;
+    }
+    let files = all.plan.patches.len();
+    let rules: std::collections::BTreeSet<&str> = all
+        .plan
+        .patches
+        .iter()
+        .flat_map(|p| p.rules.iter().map(String::as_str))
+        .collect();
+    let _ = writeln!(
+        out,
+        "\n  {}",
+        t(
+            lang,
+            &format!(
+                "{} for {}, proved with a re-scan before anything is written.",
+                plural(files, "file to change", "files to change"),
+                plural(rules.len(), "rule", "rules")
+            ),
+            &format!(
+                "{} para {}, provados com uma nova varredura antes de gravar.",
+                plural(files, "arquivo a mudar", "arquivos a mudar"),
+                plural(rules.len(), "regra", "regras")
+            ),
+        )
+    );
+    out.push_str(&prediction(all, lang));
+    let bad = sev_style(Severity::Critical);
+    for c in &all.plan.conflicts {
+        let _ = writeln!(
+            out,
+            "  {} {}",
+            paint(bad, "✗"),
+            t(
+                lang,
+                &format!(
+                    "conflict in {}: {} change the same lines",
+                    clean(&c.file),
+                    c.rules.join(", ")
+                ),
+                &format!(
+                    "conflito em {}: {} mudam as mesmas linhas",
+                    clean(&c.file),
+                    c.rules.join(", ")
+                ),
+            )
+        );
+    }
+    if !all.still_open.is_empty() {
+        let n = all.still_open.len();
+        let _ = writeln!(
+            out,
+            "  {} {}",
+            paint(bad, "✗"),
+            t(
+                lang,
+                &format!(
+                    "{} the fixes target would still be there",
+                    plural(n, "finding", "findings")
+                ),
+                &format!(
+                    "{} que as correções visam continuariam lá",
+                    plural(n, "achado", "achados")
+                ),
+            )
+        );
+    }
+    if !all.introduced.is_empty() {
+        let n = all.introduced.len();
+        let _ = writeln!(
+            out,
+            "  {} {}",
+            paint(bad, "✗"),
+            t(
+                lang,
+                &format!("{} would appear", plural(n, "new finding", "new findings")),
+                &format!("{} apareceriam", plural(n, "achado novo", "achados novos")),
+            )
+        );
+    }
+    if !all.ready() {
+        let _ = writeln!(
+            out,
+            "\n  {}",
+            t(
+                lang,
+                "Not offered as one fix: fix one rule at a time (lockpick fix --rule <ID>).",
+                "Não dá para corrigir tudo de uma vez: corrija uma regra por vez (lockpick fix --rule <ID>).",
+            )
+        );
+    }
+    out
+}
+
+/// The patches taken in a review do not hold without one left out.
+pub fn part_does_not_hold(lang: Lang) -> String {
+    format!(
+        "\n  {}\n",
+        t(
+            lang,
+            "The patches taken do not hold on their own: they depend on one left out.",
+            "As correções escolhidas não se sustentam sozinhas: dependem de uma deixada de fora.",
+        )
+    )
+}
+
+/// Writes a "Next" line.
+pub fn next_to(out: &mut impl std::io::Write, lang: Lang, cmd: &str) -> std::io::Result<()> {
+    let mut s = String::new();
+    next(&mut s, lang, cmd);
+    let _ = writeln!(s);
+    out.write_all(s.as_bytes())
 }
 
 /// What the user still has to do by hand after the plan.
