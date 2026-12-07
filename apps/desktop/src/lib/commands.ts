@@ -50,7 +50,8 @@ async function chooseFolder() {
 export const commands: Command[] = [
   { id: "palette", section: "go", label: "cmd.palette", keys: ["Mod", "K"], enabled: () => true, run: () => void (app.palette = true) },
   { id: "home", section: "go", label: "nav.home", enabled: () => !scanning(), run: () => go("home") },
-  { id: "report", section: "go", label: "nav.report", enabled: () => !!app.report && !scanning(), run: () => go("report") },
+  { id: "overview", section: "go", label: "nav.overview", enabled: () => !!app.report && !scanning(), run: () => go("overview") },
+  { id: "report", section: "go", label: "nav.findings", enabled: () => !!app.report && !scanning(), run: () => go("report") },
   { id: "history", section: "go", label: "nav.history", enabled: () => !!app.folder && !scanning(), run: () => go("history") },
   { id: "settings", section: "go", label: "nav.settings", keys: ["Mod", ","], enabled: () => !scanning(), run: () => go("settings") },
   { id: "shortcuts", section: "go", label: "cmd.shortcuts", keys: ["?"], enabled: () => true, run: () => void (app.shortcuts = true) },

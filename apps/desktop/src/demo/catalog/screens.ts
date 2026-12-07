@@ -29,8 +29,15 @@ async function untilCount(sel: string, n: number) {
 const key = (k: string, mod = false) =>
   window.dispatchEvent(new KeyboardEvent("keydown", { key: k, ctrlKey: mod, metaKey: false, bubbles: true }));
 
-async function report() {
+/** A finished scan: it lands on the project's overview (DK1). */
+async function overview() {
   await startScan(await api.pickFolder().then((f) => f!));
+  await until(".overview");
+}
+
+async function report() {
+  await overview();
+  go("report");
   await until(".summary");
 }
 
@@ -38,7 +45,20 @@ type Setup = { knobs?: Partial<typeof knobs>; run: () => Promise<void> };
 
 export const screenSetups: Record<string, Setup> = {
   "screen-home": { knobs: { fresh: true }, run: async () => {
-    await until(".hero");
+    await until(".hello");
+  } },
+  "screen-home-projects": { run: async () => {
+    await until(".recent .tr:not(.th)");
+    await untilCount(".delta-up", 3);
+  } },
+  "screen-overview": { run: async () => {
+    await overview();
+    await until(".spark path");
+  } },
+  "screen-switcher": { run: async () => {
+    await overview();
+    (await until(".switcher")).click();
+    await until("#project-menu");
   } },
   "screen-scanning": { knobs: { hold: "4" }, run: async () => {
     void startScan((await api.pickFolder())!);

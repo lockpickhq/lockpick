@@ -153,6 +153,9 @@ export interface ProjectEntry {
   last_grade: string;
   last_score: number;
   last_open: number;
+  /** Worst severity of the last scan and how many findings have it (0.3; absent in older entries). */
+  last_worst?: Sev | null;
+  last_worst_count?: number;
 }
 
 export interface ScanSummary {

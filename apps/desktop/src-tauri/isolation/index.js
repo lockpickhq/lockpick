@@ -39,6 +39,7 @@ const COMMANDS = new Set([
   "print_report",
   "app_info",
   "window_ready",
+  "window_control",
 ]);
 
 // Internal commands @tauri-apps/api uses for events and channels.

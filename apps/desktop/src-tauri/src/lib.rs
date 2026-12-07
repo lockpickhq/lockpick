@@ -604,6 +604,32 @@ fn window_ready<R: Runtime>(app: AppHandle<R>, startup: State<'_, Startup>) {
     });
 }
 
+/// What the title bar's own buttons ask of the window (DK1). The page has
+/// no window permission: these four are the whole list.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum WindowAction {
+    Minimize,
+    ToggleMaximize,
+    Close,
+    /// Mouse down on the empty part of the title bar.
+    Drag,
+}
+
+#[tauri::command]
+fn window_control<R: Runtime>(window: WebviewWindow<R>, action: WindowAction) -> Res<()> {
+    let done = match action {
+        WindowAction::Minimize => window.minimize(),
+        WindowAction::ToggleMaximize => match window.is_maximized() {
+            Ok(true) => window.unmaximize(),
+            _ => window.maximize(),
+        },
+        WindowAction::Close => window.close(),
+        WindowAction::Drag => window.start_dragging(),
+    };
+    done.map_err(|e| AppError::from(anyhow::anyhow!("{e}")))
+}
+
 /// Folders among the arguments the app was started with (or that a second
 /// launch passed on). Dropping a folder on the app icon is the user choosing
 /// it, so each one is granted; anything that is not a folder is ignored.
@@ -759,6 +785,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             print_report,
             app_info,
             window_ready,
+            window_control,
         ])
 }
 

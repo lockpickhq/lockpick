@@ -39,6 +39,7 @@
     "allow-export-report",
     "allow-print-report",
     "allow-app-info",
-    "allow-window-ready"
+    "allow-window-ready",
+    "allow-window-control"
   ]
 }

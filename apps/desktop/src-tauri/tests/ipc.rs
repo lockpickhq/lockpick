@@ -44,6 +44,7 @@ const COMMANDS: &[&str] = &[
     "print_report",
     "app_info",
     "window_ready",
+    "window_control",
 ];
 
 struct Harness {

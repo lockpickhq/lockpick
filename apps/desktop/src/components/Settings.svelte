@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { sys, shortDate as sysDate } from "../lib/sys.svelte";
   import { app, t, setLang, setTheme, setDensity, setZoom, ZOOMS, type Theme, type Density } from "../lib/state.svelte";
   import { keyLabel } from "../lib/commands";
   import type { Lang } from "../lib/i18n";
@@ -39,6 +40,7 @@
     checked = "";
     try {
       net = await api.setPrivacy(f.id, on);
+      sys.net = net;
     } catch (e) {
       checked = asError(e)[app.lang];
     }
@@ -68,16 +70,14 @@
     (s) => (db = s),
     () => {},
   );
-  /** DD/MM in Portuguese, MM/DD in English. */
-  function shortDate(iso: string): string {
-    return new Date(`${iso}T00:00:00Z`).toLocaleDateString(app.lang === "pt" ? "pt-BR" : "en-US", { day: "2-digit", month: "2-digit", timeZone: "UTC" });
-  }
+  const shortDate = (iso: string) => sysDate(app.lang, iso);
   async function updateDb() {
     updatingDb = true;
     dbMsg = t("set.dbUpdating");
     try {
       const u = await api.dbUpdate();
       db = u.status;
+      sys.db = db;
       dbMsg = u.installed ? t("set.dbInstalled", { d: shortDate(u.status.date) }) : t("set.dbCurrent");
     } catch (e) {
       dbMsg = asError(e)[app.lang];
@@ -156,7 +156,7 @@
     </div>
   </section>
 
-  <section>
+  <section id="set-db">
     <h2>{t("set.db")}</h2>
     {#if db}
       <div class="feature">

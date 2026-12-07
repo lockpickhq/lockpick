@@ -13,8 +13,17 @@ machine.
 
 ## What it does
 
-- **Start**: short welcome, choose or drag the project folder. GitHub and
-  Lovable connections are shown as coming soon.
+- **Start**: two ways in, a folder on this computer (choose or drag it) or
+  GitHub (coming soon), the recent projects with grade, worst severity and
+  30-day trend, and the example app.
+- **Overview** (0.3): the grade and its 30-day trend, the score of each area
+  with where "Fix all" takes it, and the 3 things to do now, each with the
+  area score it leads to. Every prediction is the engine's own formula on the
+  findings that would be left.
+- **Window**: the app draws its own title bar (Windows has no system frame;
+  macOS keeps its traffic lights over it; Linux keeps the system bar) and a
+  sidebar with the open project, its screens and, at the foot, the advisory
+  base date and which network features are on.
 - **Scan**: progress is the engine's real steps (files read, files checked,
   each project-wide analyzer as it finishes).
 - **Report**: grade A–F and score, filters by severity, and for each finding

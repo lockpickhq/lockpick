@@ -17,7 +17,7 @@ async function page(lang, theme, query = "") {
   p.on("pageerror", (e) => console.error("pageerror", e.message));
   p.on("console", (m) => m.type() === "error" && console.error("console", m.text()));
   await p.goto(base + query);
-  await p.waitForSelector(".shell");
+  await p.waitForSelector(".win");
   await p.evaluate(() => document.fonts.ready);
   return p;
 }
@@ -40,10 +40,13 @@ for (const lang of process.env.LANGS?.split(",") ?? ["pt", "en"]) {
 
   p = await page(lang, "dark");
   await pick(p, L("Escolher pasta", "Choose folder"));
+  await p.waitForSelector(".overview");
+  await shot(p, `${lang}-03-painel`);
+  await p.locator(".side .item", { hasText: L("Achados", "Findings") }).click();
   await p.waitForSelector(".summary");
   await p.locator(".item", { hasText: "Row Level Security" }).first().click();
   await p.waitForTimeout(100);
-  await shot(p, `${lang}-03-laudo`);
+  await shot(p, `${lang}-03-laudo-achados`);
 
   await p.locator(".item").filter({ has: p.locator(".ititle", { hasText: /webhook/i }) }).first().click();
   await pick(p, L("Corrigir automaticamente", "Fix automatically"));
@@ -59,17 +62,19 @@ for (const lang of process.env.LANGS?.split(",") ?? ["pt", "en"]) {
   await p.waitForTimeout(100);
   await shot(p, `${lang}-06-laudo-depois`);
 
-  await p.locator(".nav-i", { hasText: L("Histórico", "History") }).click();
+  await p.locator(".side .item", { hasText: L("Histórico", "History") }).click();
   await p.waitForSelector(".list .row");
   await shot(p, `${lang}-07-historico`);
 
-  await p.locator(".nav-i", { hasText: L("Configurações", "Settings") }).click();
+  await p.locator(".side .item", { hasText: L("Configurações", "Settings") }).click();
   await shot(p, `${lang}-08-configuracoes`);
   await p.close();
 }
 
 const light = await page("pt", "light");
-await light.getByRole("button", { name: "Escolher pasta" }).click();
+await light.getByRole("button", { name: "Escolher pasta" }).first().click();
+await light.waitForSelector(".overview");
+await light.locator(".side .item", { hasText: "Achados" }).click();
 await light.waitForSelector(".summary");
 await light.locator(".item", { hasText: "Row Level Security" }).first().click();
 await shot(light, "pt-09-laudo-tema-claro");

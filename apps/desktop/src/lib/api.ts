@@ -67,6 +67,8 @@ export const api = {
   txRecover: (path: string) => call<Recovered[]>("tx_recover", { path }),
   /** The window starts hidden and shows on this, after the first paint (D29). */
   windowReady: () => call<void>("window_ready"),
+  /** The title bar's own buttons and drag (DK1); the page has no window permission. */
+  windowControl: (action: "minimize" | "toggle-maximize" | "close" | "drag") => call<void>("window_control", { action }),
   fixPreview: (path: string, ruleId: string) => call<FixPreview>("fix_preview", { path, ruleId }),
   fixApply: (path: string, ruleId: string, token: string) =>
     call<FixResult>("fix_apply", { path, ruleId, token }),

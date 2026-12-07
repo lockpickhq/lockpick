@@ -20,6 +20,7 @@
 import fixture from "./fixture.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
+import { clock } from "../lib/clock";
 import type { AlertItem, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
@@ -69,15 +70,27 @@ export function configure(k: Partial<typeof knobs>) {
   projects = knobs.fresh ? [] : allProjects;
 }
 
+const DAY = 86_400_000;
 const base = v2(f.report);
 const afterFix = v2(f.fix.report);
-const allProjects = f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score }));
+const worstOf = (r: Report) => {
+  const order = ["critical", "high", "medium", "low", "info"] as const;
+  const w = order.find((s) => r.findings.some((x) => x.severity === s)) ?? null;
+  return { last_worst: w, last_worst_count: w ? r.findings.filter((x) => x.severity === w).length : 0 };
+};
+// The recorded project, and two more for the start screen's list (they open the same report).
+const allProjects: ProjectEntry[] = [
+  ...f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score, ...worstOf(afterFix) })),
+  { id: "a1d2c3b4e5f60718", path: "~/code/landing", name: "landing", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 1 * DAY, last_grade: "A", last_score: 94, last_open: 2, last_worst: "low", last_worst_count: 2 },
+  { id: "b7c6d5e4f3a2b1c0", path: "~/agencia/cliente-x", name: "cliente-x", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 3 * DAY, last_grade: "B", last_score: 81, last_open: 1, last_worst: "high", last_worst_count: 1 },
+];
+// "Now" is two minutes after the recorded scan, so "scanned 2 min ago" never changes.
+clock.now = () => afterFix.scanned_at + 2 * 60_000;
 let fixed = knobs.fixed;
 let projects: ProjectEntry[] = knobs.fresh ? [] : allProjects;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let cancel: (() => void) | null = null;
 
-const DAY = 86_400_000;
 
 /**
  * A believable history: the project started worse two weeks ago, got better
@@ -165,6 +178,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     case "app_info":
       return r({ version: "0.2.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
+    case "window_control":
       return r(undefined);
     case "privacy_list":
     case "privacy_set":

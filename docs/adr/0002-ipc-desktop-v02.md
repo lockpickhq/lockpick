@@ -222,6 +222,7 @@ type AlertItem = { fingerprint: string; rule_id: string; severity: Severity; tit
 |---|---|---|---|
 | `app_info` | — | `AppInfo` | Ganha `startup_ms` (do início do processo até a chamada) para a medição do D29. |
 | `window_ready` | — | `void` | Novo (D29). A janela nasce invisível e aparece quando a página chama isto depois do primeiro conteúdo pintado; se a página não chamar em 1,5 s, o Rust mostra a janela assim mesmo. |
+| `window_control` | `action: "minimize" \| "toggle-maximize" \| "close" \| "drag"` | `void` | Novo (DK1). A barra de título própria do Windows (sem moldura do sistema) e o arrastar/maximizar da barra no Windows e no macOS. Só estas quatro ações; a página continua sem nenhuma permissão `core:window:*`. |
 | `export_report` | igual | igual | |
 | `print_report` | — | `void` | |
 
