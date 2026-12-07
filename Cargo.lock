@@ -2016,6 +2016,7 @@ name = "lockpick-mcp"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "futures",
  "lockpick-engine",
  "lockpick-report-schema",
  "rmcp",
