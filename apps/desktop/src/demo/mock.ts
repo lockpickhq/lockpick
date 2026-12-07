@@ -176,7 +176,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
   const r = (v: unknown) => v as T;
   switch (cmd) {
     case "app_info":
-      return r({ version: "0.2.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
+      return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
     case "window_control":
       return r(undefined);
