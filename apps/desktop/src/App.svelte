@@ -19,6 +19,7 @@
   import Settings from "./components/Settings.svelte";
   import News from "./components/News.svelte";
   import Paths from "./components/Paths.svelte";
+  import FixAll from "./components/FixAll.svelte";
   import WhatsNew from "./components/WhatsNew.svelte";
   import PrintReport from "./components/PrintReport.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
@@ -139,6 +140,8 @@
         <Scanning />
       {:else if app.screen === "overview" && app.report}
         <Overview report={app.report} />
+      {:else if app.screen === "fixall" && app.report && app.folder}
+        <FixAll />
       {:else if app.screen === "paths" && app.report}
         <Paths report={app.report} />
       {:else if app.screen === "report" && app.report}

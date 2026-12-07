@@ -5,8 +5,8 @@
   import { fmtNum } from "../lib/i18n";
   import { catLabel } from "../lib/labels";
   import { pathsOf, breakAt } from "../lib/paths";
-  import { todos } from "../lib/overview";
-  import { app, t, showFinding } from "../lib/state.svelte";
+  import { fixableCount, todos } from "../lib/overview";
+  import { app, t, go, showFinding } from "../lib/state.svelte";
   import type { Report } from "../lib/types";
   import { Icon } from "./icons";
   import AttackRoute from "./v2/AttackRoute.svelte";
@@ -19,6 +19,7 @@
   const path = $derived(paths[at] ?? null);
   const todo = $derived(path ? (todos(report, Infinity).find((x) => x.group.rule_id === path.finding.rule_id) ?? null) : null);
   const cut = $derived(path ? breakAt(path) : -1);
+  const fixable = $derived(fixableCount(report));
   const known = $derived(path ? path.steps.filter((s) => s.file) : []);
 
   let tabs = $state<HTMLElement | null>(null);
@@ -76,6 +77,9 @@
           <footer>
             {#if path.finding.autofix}
               <button class="btn" onclick={fix}><Icon name="fix" />{t("ap.fixThis")}</button>
+            {/if}
+            {#if fixable && !app.historic}
+              <button class="btn ghost" onclick={() => go("fixall")}>{t("ap.fixAll", { n: fixable })}</button>
             {/if}
             <button class="btn ghost" onclick={() => showFinding(path.finding.rule_id, path.finding.fingerprint)}>{t("ap.seeFinding")}</button>
             {#if todo}
