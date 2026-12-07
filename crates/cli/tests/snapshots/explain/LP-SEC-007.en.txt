@@ -1,0 +1,28 @@
+
+  ● HIGH      AWS access key exposed
+              LP-SEC-007 · secrets · CWE-798 · OWASP A07:2021
+
+              WHAT IT MEANS
+              A key to your Amazon Web Services account was found where others can see it.
+              Robots look for these keys and can run up a large bill in minutes.
+
+              IN THE CODE
+              AWS keys are hunted by bots that spin up crypto-mining servers on your account
+              within minutes. Depending on the permissions, attackers can also read your S3
+              buckets and databases.
+
+              HOW IT IS ATTACKED
+              A bot finds the key and, within minutes, starts mining servers in every AWS region
+              on your bill, then looks through your S3 buckets.
+
+              HOW TO FIX IT
+              Deactivate and delete the key in AWS IAM, check CloudTrail and billing for unknown
+              activity, then create a new key with minimal permissions and keep it in a
+              server-only environment variable.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SEC-007 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SEC-007
+              more   https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+

@@ -1,0 +1,30 @@
+
+  ◆ CRÍTICA   Chave secreta da Stripe exposta
+              LP-SEC-002 · segredos · stripe · CWE-798 · OWASP A07:2021 · dados pessoais (LGPD)
+
+              O QUE É
+              A chave que controla a sua conta da Stripe (cobranças, reembolsos, lista de
+              clientes) está num lugar onde outras pessoas podem vê-la. Alguém poderia mexer no
+              seu dinheiro ou ver seus clientes.
+
+              NO CÓDIGO
+              Uma chave secreta da Stripe (sk_live_ / rk_live_) pode criar cobranças, fazer
+              estornos para qualquer cartão e ler seus clientes e repasses. Se ela está no
+              código ou no site, atacantes podem tirar dinheiro da sua conta. Chaves de teste
+              (sk_test_) não movem dinheiro real, mas expõem os dados de teste.
+
+              COMO ATACAM
+              Copia a chave e chama a API da Stripe direto: lista seus clientes, faz reembolsos
+              para o próprio cartão ou lê seus repasses.
+
+              COMO CORRIGIR
+              Gere uma nova chave no painel da Stripe (Developers > API keys), guarde-a numa
+              variável de ambiente só do servidor (STRIPE_SECRET_KEY) e chame a Stripe apenas no
+              servidor. O navegador só precisa da chave publicável (pk_).
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-002 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-002
+              mais   https://docs.stripe.com/keys
+

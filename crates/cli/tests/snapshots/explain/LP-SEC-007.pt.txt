@@ -1,0 +1,28 @@
+
+  ● ALTA      Chave de acesso da AWS exposta
+              LP-SEC-007 · segredos · CWE-798 · OWASP A07:2021
+
+              O QUE É
+              Uma chave da sua conta da Amazon Web Services está num lugar onde outras pessoas
+              podem vê-la. Robôs procuram essas chaves e geram uma conta alta em minutos.
+
+              NO CÓDIGO
+              Chaves da AWS são caçadas por robôs que ligam servidores de mineração na sua conta
+              em minutos. Dependendo das permissões, atacantes também leem seus buckets S3 e
+              bancos de dados.
+
+              COMO ATACAM
+              Um robô acha a chave e, em minutos, liga servidores de mineração em todas as
+              regiões da AWS na sua conta e depois vasculha seus buckets S3.
+
+              COMO CORRIGIR
+              Desative e apague a chave no AWS IAM, confira o CloudTrail e a fatura em busca de
+              uso desconhecido e crie outra chave com permissões mínimas, guardada numa variável
+              de ambiente só do servidor.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-007 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-007
+              mais   https://docs.aws.amazon.com/IAM/latest/UserGuide/id_credentials_access-keys.html
+

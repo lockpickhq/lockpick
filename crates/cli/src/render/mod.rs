@@ -761,64 +761,116 @@ pub fn rules(rules: &RuleSet, lang: Lang) -> String {
     out
 }
 
+/// The page of a rule on the site (SW4).
+pub fn rule_url(id: &str) -> String {
+    format!("https://getlockpick.com/rules/{id}")
+}
+
+/// `lockpick explain <ID>` (CL8): the rule for every reader, in sections,
+/// with its automatic fix (if any) and the link to its page.
 pub fn explain(r: &CompiledRule, lang: Lang) -> String {
     let rule = &r.rule;
     let mut out = String::new();
+    let pad = " ".repeat(COL);
     let _ = writeln!(out);
     let label = format!(
         "{} {}",
         glyph(rule.severity),
         rule.severity.label().get(lang)
     );
+    let head = wrap(rule.title.get(lang), COL, bold());
+    let mut lines = head.lines();
     let _ = writeln!(
         out,
         "  {}{}",
         paint(sev_style(rule.severity).bold(), &format!("{label:<12}")),
-        paint(bold(), rule.title.get(lang))
+        lines.next().unwrap_or("").trim_start()
     );
-    let _ = writeln!(
-        out,
-        "{}{}",
-        " ".repeat(COL),
-        paint(
-            dim(),
-            &format!("{} · {} · {}", rule.id, rule.category, rule.name)
-        )
+    for l in lines {
+        let _ = writeln!(out, "{l}");
+    }
+    let cat = lockpick_engine::model::Category::from_rule(&rule.category, &rule.id);
+    let mut facts = vec![rule.id.clone(), cat.label().get(lang).to_lowercase()];
+    facts.extend(rule.stack.iter().filter(|s| *s != "any").cloned());
+    facts.extend(rule.cwe.iter().cloned());
+    facts.extend(rule.owasp.iter().map(|o| format!("OWASP {o}")));
+    if rule.lgpd {
+        facts.push(t(lang, "personal data (LGPD)", "dados pessoais (LGPD)"));
+    }
+    out.push_str(&wrap(&facts.join(" · "), COL, dim()));
+
+    let section = |out: &mut String, title: &str, text: &str| {
+        if text.trim().is_empty() {
+            return;
+        }
+        let _ = writeln!(out, "\n{pad}{}", paint(dim().bold(), &title.to_uppercase()));
+        out.push_str(&wrap(text, COL, Style::new()));
+    };
+    section(
+        &mut out,
+        &t(lang, "What it means", "O que é"),
+        rule.explanation.plain.get(lang),
+    );
+    section(
+        &mut out,
+        &t(lang, "In the code", "No código"),
+        rule.explain.get(lang),
+    );
+    section(
+        &mut out,
+        &t(lang, "How it is attacked", "Como atacam"),
+        rule.attack.get(lang),
+    );
+    section(
+        &mut out,
+        &t(lang, "How to fix it", "Como corrigir"),
+        rule.fix.get(lang),
     );
     let _ = writeln!(out);
-    labelled(
-        &mut out,
-        &t(lang, "why", "porquê"),
-        dim(),
-        rule.explain.get(lang),
-        Style::new(),
-    );
-    labelled(
-        &mut out,
-        &t(lang, "attack", "ataque"),
-        dim(),
-        rule.attack.get(lang),
-        Style::new(),
-    );
-    labelled(
-        &mut out,
-        &t(lang, "fix", "como"),
-        green(),
-        rule.fix.get(lang),
-        Style::new(),
+    if rule.autofix.is_some() {
+        let _ = writeln!(
+            out,
+            "{pad}{} {}",
+            paint(green(), "✓"),
+            t(
+                lang,
+                "Lockpick can fix this and prove it with a re-scan:",
+                "O Lockpick corrige isto e confere com uma nova varredura:"
+            )
+        );
+        let _ = writeln!(
+            out,
+            "{pad}  {}",
+            paint(
+                brass(),
+                &format!("lockpick fix --rule {} --dry-run", rule.id)
+            )
+        );
+    } else {
+        let _ = writeln!(
+            out,
+            "{pad}{}",
+            paint(
+                dim(),
+                &t(
+                    lang,
+                    "No automatic fix: this one is fixed by hand.",
+                    "Sem correção automática: esta se corrige à mão."
+                )
+            )
+        );
+    }
+    let _ = writeln!(out);
+    let _ = writeln!(
+        out,
+        "{pad}{}{}",
+        paint(dim(), &format!("{:<7}", t(lang, "page", "página"))),
+        paint(brass(), &rule_url(&rule.id))
     );
     for link in &rule.references {
         labelled(&mut out, &t(lang, "more", "mais"), dim(), link, dim());
     }
     let _ = writeln!(out);
-    if rule.autofix.is_some() {
-        next(
-            &mut out,
-            lang,
-            &format!("lockpick fix <folder> --rule {} --dry-run", rule.id),
-        );
-        let _ = writeln!(out);
-    }
     out
 }
 

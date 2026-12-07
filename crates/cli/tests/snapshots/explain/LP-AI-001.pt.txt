@@ -1,0 +1,33 @@
+
+  ● ALTA      Rota que chama um modelo de IA sem login ou sem limite de uso
+              LP-AI-001 · custo de ia · CWE-770 · CWE-306 · OWASP API4:2023 · OWASP API6:2023
+
+              O QUE É
+              Seu app tem um endereço que conversa com a IA e que qualquer um pode chamar sem
+              parar. Cada chamada custa dinheiro, então um estranho (ou um robô) faz a sua conta
+              de IA disparar sem nem usar o app.
+
+              NO CÓDIGO
+              O handler chama um modelo pago (OpenAI, Anthropic, Gemini, o AI SDK da Vercel,
+              ...), mas o arquivo nem confere quem chama nem limita a frequência. Sem login,
+              qualquer pessoa na internet usa a sua chave por ele; com login e sem limite,
+              qualquer conta grátis pode chamá-lo em loop. Confira a sessão e ponha um limite
+              por usuário (`@upstash/ratelimit`, uma coluna de créditos, uma cota diária).
+
+              COMO ATACAM
+              Acha a rota nas requisições do site e a chama em loop por um script, usando a sua
+              cota de IA no produto dele ou só para queimar o seu dinheiro.
+
+              COMO CORRIGIR
+              No começo do handler, pegue o usuário e responda 401 sem ele. Depois confira um
+              limite por usuário antes de chamar o modelo, por exemplo `const { success } =
+              await ratelimit.limit(user.id); if (!success) return new Response(null, { status:
+              429 });` com `@upstash/ratelimit`, ou desconte de uma coluna de créditos na mesma
+              transação. Defina um limite mensal de gastos no provedor como última barreira.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-AI-001
+              mais   https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+              mais   https://github.com/upstash/ratelimit-js
+

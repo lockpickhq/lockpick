@@ -1,0 +1,29 @@
+
+  ● ALTA      Policy de RLS do Supabase que libera geral (using true)
+              LP-SUPA-002 · dados · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
+              dados pessoais (LGPD)
+
+              O QUE É
+              Uma regra de proteção do seu banco diz "deixa todo mundo entrar". Dependendo da
+              regra, qualquer pessoa vê ou altera os dados dos seus usuários.
+
+              NO CÓDIGO
+              O RLS está ligado, mas a condição desta policy é só `true`, então ela vale para
+              toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para "fazer o erro
+              sumir". Em escrita (insert, update, delete) qualquer pessoa altera ou apaga seus
+              dados; em leitura, qualquer pessoa baixa a tabela inteira.
+
+              COMO ATACAM
+              Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de
+              outros usuários; a policy `true` deixa passar.
+
+              COMO CORRIGIR
+              Troque `true` por uma condição de verdade, normalmente de dono: `using ((select
+              auth.uid()) = user_id)` e o mesmo no `with check`. Deixe `using (true)` só em
+              SELECT de dados que são públicos de propósito.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-002
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+

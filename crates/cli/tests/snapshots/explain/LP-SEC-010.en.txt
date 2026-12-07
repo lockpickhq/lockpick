@@ -1,0 +1,28 @@
+
+  ● HIGH      .env file with secrets goes into git
+              LP-SEC-010 · secrets · CWE-538 · CWE-798 · OWASP A05:2021 · OWASP A07:2021
+
+              WHAT IT MEANS
+              A file with your passwords and keys is being saved together with your code. Anyone
+              who gets a copy of the code gets the keys too.
+
+              IN THE CODE
+              This .env file holds secrets and is not ignored by git, so it gets pushed with
+              your code. Anyone with access to the repository (or to a public fork, a zip export
+              or a leaked laptop) gets every key in it. Deleting the file later does not remove
+              it from git history.
+
+              HOW IT IS ATTACKED
+              Gets access to the repository (a public fork, an ex-collaborator, a leaked zip)
+              and reads every key from the file or from git history.
+
+              HOW TO FIX IT
+              Add `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached <file>`,
+              rotate every key listed, and keep a .env.example with empty values to document
+              what is needed.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SEC-010
+              more   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+
