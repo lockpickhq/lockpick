@@ -979,6 +979,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             undo: false,
             patch: false,
             rules: Vec::new(),
+            all: true,
         },
     };
     run(command, flag, lang_out)
