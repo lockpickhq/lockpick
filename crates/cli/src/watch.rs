@@ -298,7 +298,7 @@ pub struct Look<'a> {
     pub verbose: bool,
 }
 
-/// One line per finding: "+ NEW  ● HIGH  title  file:line  RULE".
+/// One line per finding: "+ NEW  ◆ HIGH  title  file:line  RULE".
 fn finding_line(out: &mut String, f: &schema::Finding, new: bool, look: &Look) {
     let (lang, root, links) = (look.lang, look.root, look.links);
     let s = sev(f.severity);
@@ -311,7 +311,7 @@ fn finding_line(out: &mut String, f: &schema::Finding, new: bool, look: &Look) {
         sev_style(s),
         &format!("{} {}", glyph(s), s.label().get(lang).to_uppercase()),
     );
-    let place = paint(render::c256(110), &format!("{}:{}", f.file, f.line));
+    let place = paint(render::place(), &format!("{}:{}", f.file, f.line));
     let place = match root {
         Some(r) => term::link(
             links,
@@ -734,7 +734,7 @@ mod tests {
             "{plain}"
         );
         assert!(plain.contains("+ NEW"), "{plain}");
-        assert!(plain.contains("◆ CRITICAL"), "{plain}");
+        assert!(plain.contains("■ CRITICAL"), "{plain}");
         assert!(plain.contains("LP-SUPA-001"), "{plain}");
         assert!(plain.contains("1 open: 1 critical"), "{plain}");
 

@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Terminal report, following the Lockpick brand: the Keyway mark written
-//! as ▚ in bold, brass for the next command, severity always as
-//! glyph + word + color (◆ critical, ● high, ▬ medium, ■ low, ✓ fixed), so
-//! meaning never depends on color (NO_COLOR keeps glyphs and words).
+//! as ▚ in bold, the key color for the next command, severity always as
+//! glyph + word + color (■ critical, ◆ high, ▲ medium, ● low, ○ info,
+//! ✓ fixed), so meaning never depends on color (NO_COLOR keeps glyphs and
+//! words). Colors and glyphs come from `lockpick_tui::theme`, the palette
+//! `packages/tokens` generates for every surface (CL4); `LOCKPICK_THEME`
+//! picks light, dark or 16 colors and `LOCKPICK_ASCII=1` plain shapes.
 
-use anstyle::{Ansi256Color, AnsiColor, Color, Style};
+use anstyle::{Ansi256Color, Color, Style};
 use lockpick_engine::fix::{FixPlan, Patch, Verification};
 use lockpick_engine::{CompiledRule, Lang, Report, RuleSet, Severity};
+use lockpick_tui::theme::{Glyph, Palette, Role};
 use std::borrow::Cow;
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write;
@@ -20,20 +24,59 @@ pub(crate) const WIDTH: usize = 96;
 /// Column where finding details start (after "  ◆ CRITICAL  ").
 pub(crate) const COL: usize = 14;
 
-pub(crate) fn c256(n: u8) -> Style {
-    Style::new().fg_color(Some(Color::Ansi256(Ansi256Color(n))))
+static PALETTE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
+static ASCII: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Sets the palette and whether glyphs are drawn in ASCII (CL4).
+pub fn set_theme(palette: Palette, ascii: bool) {
+    let n = match palette {
+        Palette::Dark => 0,
+        Palette::Light => 1,
+        Palette::Basic => 2,
+    };
+    PALETTE.store(n, std::sync::atomic::Ordering::Relaxed);
+    ASCII.store(ascii, std::sync::atomic::Ordering::Relaxed);
 }
+
+fn palette() -> Palette {
+    match PALETTE.load(std::sync::atomic::Ordering::Relaxed) {
+        1 => Palette::Light,
+        2 => Palette::Basic,
+        _ => Palette::Dark,
+    }
+}
+
+/// A shape of the shared theme, or its ASCII stand-in.
+pub(crate) fn shape(g: Glyph) -> &'static str {
+    g.text(ASCII.load(std::sync::atomic::Ordering::Relaxed))
+}
+
+/// The color of a role of the shared theme (packages/tokens).
+pub(crate) fn role(r: Role) -> Style {
+    let n = palette().index(r);
+    // 16-color terminals get the basic SGR codes, not 38;5.
+    let c = match Ansi256Color(n).into_ansi() {
+        Some(basic) if palette() == Palette::Basic => Color::Ansi(basic),
+        _ => Color::Ansi256(Ansi256Color(n)),
+    };
+    Style::new().fg_color(Some(c))
+}
+/// Commands to type and keys.
 pub(crate) fn brass() -> Style {
-    c256(179)
+    role(Role::Key)
 }
 pub(crate) fn green() -> Style {
-    Style::new().fg_color(Some(Color::Ansi(AnsiColor::Green)))
+    role(Role::Ok)
+}
+/// File names and places.
+pub(crate) fn place() -> Style {
+    role(Role::Info)
 }
 pub(crate) fn bold() -> Style {
     Style::new().bold()
 }
 pub(crate) fn dim() -> Style {
-    Style::new().dimmed()
+    role(Role::Dim)
 }
 
 /// Neutralises terminal control characters in text that comes from the
@@ -64,21 +107,11 @@ pub(crate) fn paint(s: Style, text: &str) -> String {
 }
 
 pub(crate) fn sev_style(s: Severity) -> Style {
-    match s {
-        Severity::Critical => Style::new().fg_color(Some(Color::Ansi(AnsiColor::BrightRed))),
-        Severity::High => c256(208),
-        Severity::Medium => c256(111),
-        Severity::Low | Severity::Info => c256(248),
-    }
+    role(Role::of(s))
 }
 
 pub(crate) fn glyph(s: Severity) -> &'static str {
-    match s {
-        Severity::Critical => "◆",
-        Severity::High => "●",
-        Severity::Medium => "▬",
-        Severity::Low | Severity::Info => "■",
-    }
+    shape(Glyph::of(s))
 }
 
 pub(crate) fn t(lang: Lang, en: &str, pt: &str) -> String {
@@ -193,9 +226,9 @@ pub(crate) fn plural(n: usize, one: &str, many: &str) -> String {
 pub(crate) fn grade_badge(letter: &str) -> String {
     let s = match letter {
         "A+" | "A" => green(),
-        "B" => c256(111),
-        "C" => brass(),
-        "D" => c256(208),
+        "B" => role(Role::Info),
+        "C" => role(Role::Medium),
+        "D" => role(Role::High),
         _ => sev_style(Severity::Critical),
     };
     paint(s.bold().invert(), &format!(" {letter} "))
@@ -225,7 +258,7 @@ fn diff_lines(out: &mut String, lines: &[&str]) {
         } else if line.starts_with('+') {
             green()
         } else if line.starts_with('-') {
-            sev_style(Severity::Critical)
+            role(Role::Del)
         } else {
             Style::new()
         };
@@ -284,7 +317,7 @@ pub fn patch(p: &Patch, lang: Lang) -> String {
     let _ = writeln!(
         out,
         "\n  {}  {}",
-        paint(c256(110).bold(), &p.file),
+        paint(place().bold(), &p.file),
         paint(dim(), &format!("{what} · {}", rules_list.join(", ")))
     );
     let diff = p.diff();
@@ -530,7 +563,7 @@ pub fn undone(result: Option<(String, Vec<String>)>, lang: Lang) -> String {
                 )
             );
             for f in files {
-                let _ = writeln!(out, "    {}", paint(c256(110), &f));
+                let _ = writeln!(out, "    {}", paint(place(), &f));
             }
         }
     }

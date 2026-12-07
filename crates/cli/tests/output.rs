@@ -6,6 +6,8 @@
 //! to a rule does not move them; only a change to how the CLI draws does.
 //! `LOCKPICK_BLESS=1 cargo test -p lockpick-cli --test output` rewrites
 //! both the fixtures (from a fresh scan) and the snapshots; review the diff.
+//! `LOCKPICK_BLESS=snapshots` keeps the fixtures and rewrites only the
+//! snapshots (a change to how the CLI draws, without a rule change mixed in).
 
 use lockpick_report_schema as schema;
 use std::path::{Path, PathBuf};
@@ -33,6 +35,9 @@ fn run(args: &[&str], color: bool, cwd: &Path) -> Output {
         .env("LOCKPICK_NO_HISTORY", "1")
         .env("LOCKPICK_HYPERLINKS", "0")
         .env_remove("LOCKPICK_LANG")
+        .env_remove("LOCKPICK_THEME")
+        .env_remove("COLORFGBG")
+        .env_remove("LOCKPICK_ASCII")
         .env_remove("CI");
     if color {
         c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
@@ -69,7 +74,7 @@ fn fixture(example: &str, lang: &str) -> PathBuf {
 /// Only the snapshot test rewrites fixtures, so blessing never races.
 fn fixture_blessed(example: &str, lang: &str) -> PathBuf {
     let path = fixture(example, lang);
-    if bless() {
+    if bless() && std::env::var_os("LOCKPICK_BLESS").is_some_and(|v| v != "snapshots") {
         std::fs::create_dir_all(path.parent().unwrap()).unwrap();
         std::fs::write(&path, fresh_report(example, lang)).unwrap();
     }
@@ -153,10 +158,11 @@ fn one_count_everywhere() {
     let blocks = out
         .lines()
         .filter(|l| {
-            l.starts_with("  ◆ ")
+            l.starts_with("  ■ ")
+                || l.starts_with("  ◆ ")
+                || l.starts_with("  ▲ ")
                 || l.starts_with("  ● ")
-                || l.starts_with("  ▬ ")
-                || l.starts_with("  ■ ")
+                || l.starts_with("  ○ ")
         })
         .count();
     assert_eq!(blocks as u64, s.groups, "{out}");
@@ -284,4 +290,40 @@ fn second_scan_shows_what_moved() {
     std::fs::write(mig.join("1_init.sql"), open).unwrap();
     let second = text(&scan());
     assert!(second.contains('▲'), "{second}");
+}
+
+/// CL4: the shared theme. ASCII shapes keep the words; 16 colors use the
+/// basic codes only; light and dark pick different colors.
+#[test]
+fn theme_ascii_and_palettes() {
+    let f = fixture("next-supabase-vulnerable", "en");
+    let f = f.to_str().unwrap();
+    let with = |vars: &[(&str, &str)], color: bool| {
+        let mut c = Command::new(env!("CARGO_BIN_EXE_lockpick"));
+        c.args(["show", f])
+            .env("LOCKPICK_NO_HISTORY", "1")
+            .env_remove("LOCKPICK_THEME")
+            .env_remove("COLORFGBG")
+            .env_remove("LOCKPICK_ASCII");
+        if color {
+            c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
+        } else {
+            c.env("NO_COLOR", "1");
+        }
+        for (k, v) in vars {
+            c.env(k, v);
+        }
+        text(&c.output().unwrap())
+    };
+    let ascii = with(&[("LOCKPICK_ASCII", "1")], false);
+    assert!(ascii.contains("  # CRITICAL"), "{ascii}");
+    assert!(!ascii.contains('■') && !ascii.contains('█'), "{ascii}");
+    let basic = with(&[("LOCKPICK_THEME", "16")], true);
+    assert!(
+        basic.contains('\u{1b}') && !basic.contains("38;5;"),
+        "{basic}"
+    );
+    let dark = with(&[("LOCKPICK_THEME", "dark")], true);
+    let light = with(&[("LOCKPICK_THEME", "light")], true);
+    assert!(dark.contains("38;5;203") && light.contains("38;5;160"));
 }

@@ -1,78 +1,78 @@
 
-  [1m▚ lockpick[0m [2m0.2.0 · local scan · nothing leaves this machine[0m
-  [2mChecked   [0m[2m15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms[0m
+  [1m▚ lockpick[0m [38;5;245m0.2.0 · local scan · nothing leaves this machine[0m
+  [38;5;245mChecked   [0m[38;5;245m15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms[0m
 
-  [1m[7m[91m F [0m  [1m28/100 · 16 problems in 21 places[0m
+  [1m[7m[38;5;203m F [0m  [1m28/100 · 16 problems in 21 places[0m
 
-  Data             [91m██░░░░░░░░[0m [91m 20[0m           Secrets          [91m██░░░░░░░░[0m [91m 16[0m
+  Data             [38;5;203m██░░░░░░░░[0m [38;5;203m 20[0m           Secrets          [38;5;203m██░░░░░░░░[0m [38;5;203m 16[0m
   Routes and auth  [38;5;208m█████░░░░░[0m [38;5;208m 46[0m           Payments         [38;5;208m████░░░░░░[0m [38;5;208m 40[0m
-  Dependencies     [91m███░░░░░░░[0m [91m 31[0m           Config           [91m████░░░░░░[0m [91m 38[0m
+  Dependencies     [38;5;203m███░░░░░░░[0m [38;5;203m 31[0m           Config           [38;5;203m████░░░░░░[0m [38;5;203m 38[0m
 
-  [1m[91m◆ CRITICAL  [0m[1m.env or .git published with the website[0m
-              [2mLP-CFG-002[0m[2m · [0m[38;5;110mpublic/.env.production:1[0m
-              [91m▶[0m [1m1[0m [1m│ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com[0m
-              [32mfix    [0mDelete the file or folder from the served directory, make sure your static…
+  [1m[38;5;203m■ CRITICAL  [0m[1m.env or .git published with the website[0m
+              [38;5;245mLP-CFG-002[0m[38;5;245m · [0m[38;5;116mpublic/.env.production:1[0m
+              [38;5;203m▶[0m [1m1[0m [1m│ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com[0m
+              [38;5;77mfix    [0mDelete the file or folder from the served directory, make sure your static…
 
-  [1m[91m◆ CRITICAL  [0m[1mDependency with a known vulnerability[0m[2m  ×2[0m
-              [2mLP-DEP-001[0m[2m · [0m[38;5;110mpackage.json:10[0m[2m · [0m[38;5;110mpackage.json:15[0m
-              [91m▶[0m [1m10[0m [1m│     "next": "14.1.0",[0m
-              [32mfix    [0mUpgrade to the fixed version shown (`npm install <package>@<version>`, or…
+  [1m[38;5;203m■ CRITICAL  [0m[1mDependency with a known vulnerability[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-DEP-001[0m[38;5;245m · [0m[38;5;116mpackage.json:10[0m[38;5;245m · [0m[38;5;116mpackage.json:15[0m
+              [38;5;203m▶[0m [1m10[0m [1m│     "next": "14.1.0",[0m
+              [38;5;77mfix    [0mUpgrade to the fixed version shown (`npm install <package>@<version>`, or…
 
-  [1m[91m◆ CRITICAL  [0m[1mSupabase service_role key exposed[0m
-              [2mLP-SEC-001[0m[2m · [0m[38;5;110m.env:4[0m  [91m! in every visitor's browser[0m
-              [91m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
-              [32mfix    [0m1) In Supabase, go to Project Settings > API keys and roll (rotate) the…
+  [1m[38;5;203m■ CRITICAL  [0m[1mSupabase service_role key exposed[0m
+              [38;5;245mLP-SEC-001[0m[38;5;245m · [0m[38;5;116m.env:4[0m  [38;5;203m! in every visitor's browser[0m
+              [38;5;203m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
+              [38;5;77mfix    [0m1) In Supabase, go to Project Settings > API keys and roll (rotate) the…
 
-  [1m[91m◆ CRITICAL  [0m[1mSecret stored in a public (browser) environment variable[0m[2m  ×4[0m
-              [2mLP-SEC-009[0m[2m · [0m[38;5;110m.env:4[0m[2m · [0m[38;5;110mapp/api/admin/users/route.ts:6[0m[2m · +2 more[0m
-              [91m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
-              [32mfix    [0mRename the variable without the public prefix (lockpick fix does it),…
+  [1m[38;5;203m■ CRITICAL  [0m[1mSecret stored in a public (browser) environment variable[0m[38;5;245m  ×4[0m
+              [38;5;245mLP-SEC-009[0m[38;5;245m · [0m[38;5;116m.env:4[0m[38;5;245m · [0m[38;5;116mapp/api/admin/users/route.ts:6[0m[38;5;245m · +2 more[0m
+              [38;5;203m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
+              [38;5;77mfix    [0mRename the variable without the public prefix (lockpick fix does it),…
 
-  [1m[91m◆ CRITICAL  [0m[1mStripe webhook does not verify the signature[0m
-              [2mLP-STRIPE-001[0m[2m · [0m[38;5;110mapp/api/webhooks/stripe/route.ts:9[0m
-              [91m▶[0m [1m 9[0m [1m│ export async function POST(req: Request) {[0m
-              [32mfix    [0mRead the raw body (`await req.text()`), then call…
+  [1m[38;5;203m■ CRITICAL  [0m[1mStripe webhook does not verify the signature[0m
+              [38;5;245mLP-STRIPE-001[0m[38;5;245m · [0m[38;5;116mapp/api/webhooks/stripe/route.ts:9[0m
+              [38;5;203m▶[0m [1m 9[0m [1m│ export async function POST(req: Request) {[0m
+              [38;5;77mfix    [0mRead the raw body (`await req.text()`), then call…
 
-  [1m[91m◆ CRITICAL  [0m[1mSupabase table without Row Level Security[0m
-              [2mLP-SUPA-001[0m[2m · [0m[38;5;110msupabase/migrations/20240501120000_init.sql:11[0m
-              [91m▶[0m [1m11[0m [1m│ create table public.orders ([0m
-              [32mfix    [0mRun `alter table <table> enable row level security;` and add policies that…
+  [1m[38;5;203m■ CRITICAL  [0m[1mSupabase table without Row Level Security[0m
+              [38;5;245mLP-SUPA-001[0m[38;5;245m · [0m[38;5;116msupabase/migrations/20240501120000_init.sql:11[0m
+              [38;5;203m▶[0m [1m11[0m [1m│ create table public.orders ([0m
+              [38;5;77mfix    [0mRun `alter table <table> enable row level security;` and add policies that…
 
-  [1m[91m◆ CRITICAL  [0m[1mSupabase RLS policy that allows everyone (using true)[0m[2m  ×2[0m
-              [2mLP-SUPA-002[0m[2m · [0m[38;5;110msupabase/migrations/20240501120000_init.sql:27[0m[2m · +1 more[0m
-              [91m▶[0m [1m27[0m [1m│ create policy "Enable all access" on public.notes[0m
-              [32mfix    [0mReplace `true` with a real condition, usually ownership: `using ((select…
+  [1m[38;5;203m■ CRITICAL  [0m[1mSupabase RLS policy that allows everyone (using true)[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-SUPA-002[0m[38;5;245m · [0m[38;5;116msupabase/migrations/20240501120000_init.sql:27[0m[38;5;245m · +1 more[0m
+              [38;5;203m▶[0m [1m27[0m [1m│ create policy "Enable all access" on public.notes[0m
+              [38;5;77mfix    [0mReplace `true` with a real condition, usually ownership: `using ((select…
 
-  [1m[91m◆ CRITICAL  [0m[1mBrowser code uses the Supabase service_role / admin API[0m
-              [2mLP-SUPA-003[0m[2m · [0m[38;5;110mapp/dashboard/page.tsx:8[0m
-              [91m▶[0m [1m8[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
-              [32mfix    [0mUse the anon/publishable key in the browser and protect data with RLS.
+  [1m[38;5;203m■ CRITICAL  [0m[1mBrowser code uses the Supabase service_role / admin API[0m
+              [38;5;245mLP-SUPA-003[0m[38;5;245m · [0m[38;5;116mapp/dashboard/page.tsx:8[0m
+              [38;5;203m▶[0m [1m8[0m [1m│   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,[0m
+              [38;5;77mfix    [0mUse the anon/publishable key in the browser and protect data with RLS.
 
-  [1m[38;5;208m● HIGH      [0m[1mAPI route touches data without checking who is calling[0m
-              [2mLP-API-001[0m[2m · [0m[38;5;110mapp/api/admin/users/route.ts:9[0m
+  [1m[38;5;208m◆ HIGH      [0m[1mAPI route touches data without checking who is calling[0m
+              [38;5;245mLP-API-001[0m[38;5;245m · [0m[38;5;116mapp/api/admin/users/route.ts:9[0m
               [38;5;208m▶[0m [1m 9[0m [1m│ export async function GET() {[0m
 
-  [1m[38;5;208m● HIGH      [0m[1mServer Action writes data without validating input[0m
-              [2mLP-API-002[0m[2m · [0m[38;5;110mapp/actions.ts:5[0m
+  [1m[38;5;208m◆ HIGH      [0m[1mServer Action writes data without validating input[0m
+              [38;5;245mLP-API-002[0m[38;5;245m · [0m[38;5;116mapp/actions.ts:5[0m
               [38;5;208m▶[0m [1m5[0m [1m│ export async function updateOrderAddress(orderId: number, address: string) {[0m
 
-  [1m[38;5;208m● HIGH      [0m[1mJWT / session secret written in the code[0m
-              [2mLP-SEC-008[0m[2m · [0m[38;5;110mlib/auth.ts:4[0m
+  [1m[38;5;208m◆ HIGH      [0m[1mJWT / session secret written in the code[0m
+              [38;5;245mLP-SEC-008[0m[38;5;245m · [0m[38;5;116mlib/auth.ts:4[0m
               [38;5;208m▶[0m [1m4[0m [1m│   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });[0m
 
-  [1m[38;5;208m● HIGH      [0m[1m.env file with secrets goes into git[0m
-              [2mLP-SEC-010[0m[2m · [0m[38;5;110m.env:4[0m
+  [1m[38;5;208m◆ HIGH      [0m[1m.env file with secrets goes into git[0m
+              [38;5;245mLP-SEC-010[0m[38;5;245m · [0m[38;5;116m.env:4[0m
               [38;5;208m▶[0m [1m4[0m [1m│ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw[0m
 
-  [1m[38;5;208m● HIGH      [0m[1mSupabase view bypasses Row Level Security[0m
-              [2mLP-SUPA-004[0m[2m · [0m[38;5;110msupabase/migrations/20240501120000_init.sql:30[0m
+  [1m[38;5;208m◆ HIGH      [0m[1mSupabase view bypasses Row Level Security[0m
+              [38;5;245mLP-SUPA-004[0m[38;5;245m · [0m[38;5;116msupabase/migrations/20240501120000_init.sql:30[0m
               [38;5;208m▶[0m [1m30[0m [1m│ create view public.order_totals as[0m
 
-  [1m[38;5;111m▬ MEDIUM    [0m[1mStripe secret key exposed[0m[2m · [0m[38;5;110mlib/stripe.ts:3[0m  [2mLP-SEC-002[0m
-  [1m[38;5;248m■ LOW       [0m[1mBrowser security headers are not configured[0m[2m · [0m[38;5;110mnext.config.js:1[0m  [2mLP-CFG-001[0m
-  [1m[38;5;248m■ LOW       [0m[1mSource maps published in production[0m[2m · [0m[38;5;110mnext.config.js:5[0m  [2mLP-CFG-003[0m
+  [1m[38;5;179m▲ MEDIUM    [0m[1mStripe secret key exposed[0m[38;5;245m · [0m[38;5;116mlib/stripe.ts:3[0m  [38;5;245mLP-SEC-002[0m
+  [1m[38;5;248m● LOW       [0m[1mBrowser security headers are not configured[0m[38;5;245m · [0m[38;5;116mnext.config.js:1[0m  [38;5;245mLP-CFG-001[0m
+  [1m[38;5;248m● LOW       [0m[1mSource maps published in production[0m[38;5;245m · [0m[38;5;116mnext.config.js:5[0m  [38;5;245mLP-CFG-003[0m
 
-  [2mFound     [0m[91m◆ 11 critical[0m[2m · [0m[38;5;208m● 6 high[0m[2m · [0m[38;5;111m▬ 2 medium[0m[2m · [0m[38;5;248m■ 2 low[0m[2m   all details: --verbose[0m
-            [2mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
-  [2mNext      [0m[38;5;179mlockpick fix . --dry-run   # fixes 8 places and re-checks[0m
+  [38;5;245mFound     [0m[38;5;203m■ 11 critical[0m[38;5;245m · [0m[38;5;208m◆ 6 high[0m[38;5;245m · [0m[38;5;179m▲ 2 medium[0m[38;5;245m · [0m[38;5;248m● 2 low[0m[38;5;245m   all details: --verbose[0m
+            [38;5;245mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
+  [38;5;245mNext      [0m[38;5;105mlockpick fix . --dry-run   # fixes 8 places and re-checks[0m
 

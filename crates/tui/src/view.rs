@@ -4,6 +4,7 @@
 
 use crate::app::{App, Pane, Preview};
 use crate::t;
+use crate::theme::{Glyph, Palette, Role};
 use lockpick_engine::{builtin_rules, Finding, Lang, Severity};
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -18,6 +19,7 @@ const WIDE: u16 = 100;
 
 struct Paint {
     on: bool,
+    palette: Palette,
 }
 
 impl Paint {
@@ -33,6 +35,11 @@ impl Paint {
         self.style(Style::default().fg(c))
     }
 
+    /// The color of a role of the shared theme (packages/tokens).
+    fn role(&self, r: Role) -> Style {
+        self.fg(Color::Indexed(self.palette.index(r)))
+    }
+
     fn bold(&self) -> Style {
         self.style(Style::default().add_modifier(Modifier::BOLD))
     }
@@ -42,17 +49,15 @@ impl Paint {
     }
 
     fn severity(&self, s: Severity) -> Style {
-        self.fg(match s {
-            Severity::Critical | Severity::High => Color::Red,
-            Severity::Medium => Color::Yellow,
-            Severity::Low => Color::Blue,
-            Severity::Info => Color::Gray,
-        })
+        self.role(Role::of(s))
     }
 }
 
 pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
-    let paint = Paint { on: app.color };
+    let paint = Paint {
+        on: app.color,
+        palette: app.palette,
+    };
     // Plain arithmetic instead of ratatui's Layout: its constraint solver
     // costs more binary size than these few rectangles are worth (C15).
     let area = f.area();
@@ -90,7 +95,7 @@ pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
     );
 
     let status_style = if app.alert {
-        paint.fg(Color::Yellow).add_modifier(Modifier::BOLD)
+        paint.role(Role::Medium).add_modifier(Modifier::BOLD)
     } else {
         Style::default()
     };
@@ -190,7 +195,7 @@ fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
     let b = Block::default().borders(Borders::ALL).title(title);
     if focused {
         b.border_type(BorderType::Thick)
-            .border_style(paint.fg(Color::Cyan))
+            .border_style(paint.role(Role::Key))
             .title_style(paint.bold())
     } else {
         b.border_type(BorderType::Plain)
@@ -217,7 +222,11 @@ fn findings(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) -> Posi
         .map(|x| {
             ListItem::new(Line::from(vec![
                 Span::styled(
-                    format!("{:<8} ", x.severity.label().get(lang)),
+                    format!(
+                        "{} {:<8} ",
+                        Glyph::of(x.severity).text(false),
+                        x.severity.label().get(lang)
+                    ),
                     paint.severity(x.severity),
                 ),
                 Span::raw(format!("{}:{} ", x.file, x.line)),
@@ -282,7 +291,11 @@ fn detail_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
     out.push(heading(title, paint));
     out.push(Line::from(vec![
         Span::styled(
-            x.severity.label().get(lang).to_string(),
+            format!(
+                "{} {}",
+                Glyph::of(x.severity).text(false),
+                x.severity.label().get(lang)
+            ),
             paint.severity(x.severity).add_modifier(Modifier::BOLD),
         ),
         Span::raw(format!(
@@ -411,7 +424,7 @@ fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
                     "achado(s) novo(s) apareceria(m)."
                 )
             ),
-            paint.fg(Color::Yellow),
+            paint.role(Role::Medium),
         )));
     }
     for n in &p.plan.notes {
@@ -432,11 +445,11 @@ fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
             let style = if l.starts_with("+++") || l.starts_with("---") {
                 paint.bold()
             } else if l.starts_with('+') {
-                paint.fg(Color::Green)
+                paint.role(Role::Ok)
             } else if l.starts_with('-') {
-                paint.fg(Color::Red)
+                paint.role(Role::Del)
             } else if l.starts_with("@@") {
-                paint.fg(Color::Cyan)
+                paint.role(Role::Dim)
             } else {
                 Style::default()
             };

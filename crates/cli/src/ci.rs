@@ -365,19 +365,20 @@ pub fn md(text: &str) -> String {
     out
 }
 
+/// The shapes of `lockpick_tui::theme` (Markdown is always UTF-8).
 fn sev_word(s: schema::Severity, lang: Lang) -> &'static str {
     use schema::Severity as S;
     match (s, lang) {
-        (S::Critical, Lang::En) => "◆ critical",
-        (S::High, Lang::En) => "● high",
-        (S::Medium, Lang::En) => "▬ medium",
-        (S::Low, Lang::En) => "■ low",
-        (S::Info, Lang::En) => "■ info",
-        (S::Critical, Lang::Pt) => "◆ crítica",
-        (S::High, Lang::Pt) => "● alta",
-        (S::Medium, Lang::Pt) => "▬ média",
-        (S::Low, Lang::Pt) => "■ baixa",
-        (S::Info, Lang::Pt) => "■ info",
+        (S::Critical, Lang::En) => "■ critical",
+        (S::High, Lang::En) => "◆ high",
+        (S::Medium, Lang::En) => "▲ medium",
+        (S::Low, Lang::En) => "● low",
+        (S::Info, Lang::En) => "○ info",
+        (S::Critical, Lang::Pt) => "■ crítica",
+        (S::High, Lang::Pt) => "◆ alta",
+        (S::Medium, Lang::Pt) => "▲ média",
+        (S::Low, Lang::Pt) => "● baixa",
+        (S::Info, Lang::Pt) => "○ info",
     }
 }
 

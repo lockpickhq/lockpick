@@ -521,6 +521,10 @@ fn env(key: &str) -> Option<String> {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    render::set_theme(
+        lockpick_tui::theme::Palette::detect(&env),
+        lockpick_tui::theme::ascii(&env),
+    );
     if cli.no_color || std::env::var_os("NO_COLOR").is_some() {
         anstream::ColorChoice::Never.write_global();
     }

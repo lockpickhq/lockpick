@@ -62,9 +62,9 @@ pub(crate) fn category(c: schema::Category) -> Category {
 fn score_style(score: u32) -> Style {
     match score {
         90.. => green(),
-        75.. => c256(111),
-        60.. => brass(),
-        40.. => c256(208),
+        75.. => role(Role::Info),
+        60.. => role(Role::Medium),
+        40.. => role(Role::High),
         _ => sev_style(Severity::Critical),
     }
 }
@@ -91,11 +91,15 @@ fn delta(now_tenths: u32, before_tenths: u32) -> Option<String> {
 
 fn bar(score: u32) -> String {
     let filled = ((score + 5) / 10).min(10) as usize;
-    format!("{}{}", "█".repeat(filled), "░".repeat(10 - filled))
+    format!(
+        "{}{}",
+        shape(Glyph::BarFull).repeat(filled),
+        shape(Glyph::BarEmpty).repeat(10 - filled)
+    )
 }
 
 fn location(v: &ReportView, f: &schema::Finding) -> String {
-    let text = paint(c256(110), &format!("{}:{}", f.file, f.line));
+    let text = paint(place(), &format!("{}:{}", f.file, f.line));
     match v.root {
         Some(root) => term::link(
             v.links,

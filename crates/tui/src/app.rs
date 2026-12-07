@@ -52,6 +52,7 @@ pub struct App<'a> {
     pub(crate) root: PathBuf,
     pub(crate) lang: Lang,
     pub(crate) color: bool,
+    pub(crate) palette: crate::theme::Palette,
     pub(crate) report: Report,
     rescan: Rescan<'a>,
     pub(crate) selected: usize,
@@ -76,6 +77,9 @@ impl<'a> App<'a> {
             root: opts.root,
             lang: opts.lang,
             color: opts.color,
+            palette: crate::theme::Palette::detect(&|k| {
+                std::env::var(k).ok().filter(|v| !v.is_empty())
+            }),
             report: opts.report,
             rescan: opts.rescan,
             selected: 0,

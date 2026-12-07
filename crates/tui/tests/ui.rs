@@ -106,7 +106,7 @@ fn three_panels_with_words_not_only_colors() {
     assert!(screen.contains(" 3 Fix "), "{screen}");
     // Severity is a word, and the selection is marked with text.
     assert!(
-        screen.contains("> CRITICAL") || screen.contains("> HIGH"),
+        screen.contains("> ■ CRITICAL") || screen.contains("> ◆ HIGH"),
         "{screen}"
     );
     assert!(screen.contains("? help"), "{screen}");

@@ -2067,6 +2067,7 @@ dependencies = [
  "anyhow",
  "lockpick-engine",
  "ratatui",
+ "serde_json",
  "tempfile",
 ]
 

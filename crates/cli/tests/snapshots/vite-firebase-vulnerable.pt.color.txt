@@ -1,49 +1,49 @@
 
-  [1m▚ lockpick[0m [2m0.2.0 · varredura local · nada sai desta máquina[0m
-  [2mConferi   [0m[2m14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms[0m
+  [1m▚ lockpick[0m [38;5;245m0.2.0 · varredura local · nada sai desta máquina[0m
+  [38;5;245mConferi   [0m[38;5;245m14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms[0m
 
   [1m[7m[38;5;208m D [0m  [1m44/100 · 9 problemas em 13 lugares[0m
 
-  Dados            [91m██░░░░░░░░[0m [91m 21[0m           Segredos         [91m██░░░░░░░░[0m [91m 19[0m
-  Rotas e auth     [32m██████████[0m [32m100[0m           Pagamentos       [32m██████████[0m [32m100[0m
-  Dependências     [38;5;208m█████░░░░░[0m [38;5;208m 49[0m           Configuração     [38;5;111m█████████░[0m [38;5;111m 86[0m
+  Dados            [38;5;203m██░░░░░░░░[0m [38;5;203m 21[0m           Segredos         [38;5;203m██░░░░░░░░[0m [38;5;203m 19[0m
+  Rotas e auth     [38;5;77m██████████[0m [38;5;77m100[0m           Pagamentos       [38;5;77m██████████[0m [38;5;77m100[0m
+  Dependências     [38;5;208m█████░░░░░[0m [38;5;208m 49[0m           Configuração     [38;5;116m█████████░[0m [38;5;116m 86[0m
 
-  [1m[91m◆ CRÍTICA   [0m[1mRegras do Firestore abertas para todo mundo[0m
-              [2mLP-FB-001[0m[2m · [0m[38;5;110mfirestore.rules:5[0m
-              [91m▶[0m [1m5[0m [1m│       allow read, write: if true;[0m
-              [32mcomo   [0mExija usuário logado e confira o dono, por exemplo `allow read, write: if…
+  [1m[38;5;203m■ CRÍTICA   [0m[1mRegras do Firestore abertas para todo mundo[0m
+              [38;5;245mLP-FB-001[0m[38;5;245m · [0m[38;5;116mfirestore.rules:5[0m
+              [38;5;203m▶[0m [1m5[0m [1m│       allow read, write: if true;[0m
+              [38;5;77mcomo   [0mExija usuário logado e confira o dono, por exemplo `allow read, write: if…
 
-  [1m[91m◆ CRÍTICA   [0m[1mFirebase Realtime Database aberto para todo mundo[0m[2m  ×2[0m
-              [2mLP-FB-003[0m[2m · [0m[38;5;110mdatabase.rules.json:3[0m[2m · [0m[38;5;110mdatabase.rules.json:4[0m
-              [91m▶[0m [1m3[0m [1m│     ".read": true,[0m
-              [32mcomo   [0mUse regras baseadas em login, por exemplo `".read": "auth != null &&…
+  [1m[38;5;203m■ CRÍTICA   [0m[1mFirebase Realtime Database aberto para todo mundo[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-FB-003[0m[38;5;245m · [0m[38;5;116mdatabase.rules.json:3[0m[38;5;245m · [0m[38;5;116mdatabase.rules.json:4[0m
+              [38;5;203m▶[0m [1m3[0m [1m│     ".read": true,[0m
+              [38;5;77mcomo   [0mUse regras baseadas em login, por exemplo `".read": "auth != null &&…
 
-  [1m[91m◆ CRÍTICA   [0m[1mChave de API da OpenAI exposta[0m[2m  ×2[0m
-              [2mLP-SEC-004[0m[2m · [0m[38;5;110m.env:3[0m[2m · +1 outro[0m  [91m! no navegador de todo visitante[0m
-              [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
-              [32mcomo   [0mRevogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa…
+  [1m[38;5;203m■ CRÍTICA   [0m[1mChave de API da OpenAI exposta[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-SEC-004[0m[38;5;245m · [0m[38;5;116m.env:3[0m[38;5;245m · +1 outro[0m  [38;5;203m! no navegador de todo visitante[0m
+              [38;5;203m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
+              [38;5;77mcomo   [0mRevogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa…
 
-  [1m[91m◆ CRÍTICA   [0m[1mSegredo guardado numa variável de ambiente pública (do navegador)[0m[2m  ×2[0m
-              [2mLP-SEC-009[0m[2m · [0m[38;5;110m.env:3[0m[2m · [0m[38;5;110msrc/lib/ai.ts:7[0m
-              [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
-              [32mcomo   [0mRenomeie a variável sem o prefixo público (o lockpick fix faz isso),…
+  [1m[38;5;203m■ CRÍTICA   [0m[1mSegredo guardado numa variável de ambiente pública (do navegador)[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-SEC-009[0m[38;5;245m · [0m[38;5;116m.env:3[0m[38;5;245m · [0m[38;5;116msrc/lib/ai.ts:7[0m
+              [38;5;203m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
+              [38;5;77mcomo   [0mRenomeie a variável sem o prefixo público (o lockpick fix faz isso),…
 
-  [1m[38;5;208m● ALTA      [0m[1mDependência com falha conhecida[0m[2m  ×2[0m
-              [2mLP-DEP-001[0m[2m · [0m[38;5;110mpackage.json:13[0m[2m · [0m[38;5;110mpackage.json:14[0m
+  [1m[38;5;208m◆ ALTA      [0m[1mDependência com falha conhecida[0m[38;5;245m  ×2[0m
+              [38;5;245mLP-DEP-001[0m[38;5;245m · [0m[38;5;116mpackage.json:13[0m[38;5;245m · [0m[38;5;116mpackage.json:14[0m
               [38;5;208m▶[0m [1m13[0m [1m│     "axios": "1.6.0",[0m
 
-  [1m[38;5;208m● ALTA      [0m[1mRegras do Firebase Storage abertas para todo mundo[0m
-              [2mLP-FB-002[0m[2m · [0m[38;5;110mstorage.rules:5[0m
+  [1m[38;5;208m◆ ALTA      [0m[1mRegras do Firebase Storage abertas para todo mundo[0m
+              [38;5;245mLP-FB-002[0m[38;5;245m · [0m[38;5;116mstorage.rules:5[0m
               [38;5;208m▶[0m [1m5[0m [1m│       allow read, write;[0m
 
-  [1m[38;5;208m● ALTA      [0m[1mArquivo .env com segredos vai para o git[0m
-              [2mLP-SEC-010[0m[2m · [0m[38;5;110m.env:3[0m
+  [1m[38;5;208m◆ ALTA      [0m[1mArquivo .env com segredos vai para o git[0m
+              [38;5;245mLP-SEC-010[0m[38;5;245m · [0m[38;5;116m.env:3[0m
               [38;5;208m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
 
-  [1m[38;5;248m■ BAIXA     [0m[1mCabeçalhos de segurança do navegador não configurados[0m[2m · [0m[38;5;110mfirebase.json:1[0m  [2mLP-CFG-001[0m
-  [1m[38;5;248m■ BAIXA     [0m[1mSource maps publicados em produção[0m[2m · [0m[38;5;110mvite.config.ts:6[0m  [2mLP-CFG-003[0m
+  [1m[38;5;248m● BAIXA     [0m[1mCabeçalhos de segurança do navegador não configurados[0m[38;5;245m · [0m[38;5;116mfirebase.json:1[0m  [38;5;245mLP-CFG-001[0m
+  [1m[38;5;248m● BAIXA     [0m[1mSource maps publicados em produção[0m[38;5;245m · [0m[38;5;116mvite.config.ts:6[0m  [38;5;245mLP-CFG-003[0m
 
-  [2mAchados   [0m[91m◆ 7 críticas[0m[2m · [0m[38;5;208m● 3 altas[0m[2m · [0m[38;5;111m▬ 1 média[0m[2m · [0m[38;5;248m■ 2 baixas[0m[2m   detalhes: --verbose[0m
-            [2mO Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.[0m
-  [2mPróximo   [0m[38;5;179mlockpick fix . --dry-run   # corrige 4 lugares e reconfere[0m
+  [38;5;245mAchados   [0m[38;5;203m■ 7 críticas[0m[38;5;245m · [0m[38;5;208m◆ 3 altas[0m[38;5;245m · [0m[38;5;179m▲ 1 média[0m[38;5;245m · [0m[38;5;248m● 2 baixas[0m[38;5;245m   detalhes: --verbose[0m
+            [38;5;245mO Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.[0m
+  [38;5;245mPróximo   [0m[38;5;105mlockpick fix . --dry-run   # corrige 4 lugares e reconfere[0m
 
