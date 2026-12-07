@@ -1,0 +1,141 @@
+/* The landing page (Landing.astro), from design/v0.3/site/landing.html. */
+.sec { padding: var(--space-9) 0; border-top: 1px solid var(--line); }
+.eyebrow { display: flex; gap: var(--space-3); align-items: center; }
+.eyebrow .ix { color: var(--key); }
+h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono); letter-spacing: var(--tracking-title); margin-top: var(--space-3); max-width: 22ch; text-wrap: balance; }
+.lead { color: var(--fg-2); font-size: 17px; line-height: 1.55; max-width: 56ch; margin-top: var(--space-4); }
+.note { margin-top: var(--space-3); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+
+/* hero: the claim on the left, a real attack path on the right */
+.hero { display: grid; grid-template-columns: 1.05fr 1fr; gap: var(--space-8); padding-top: var(--space-9); padding-bottom: var(--space-8); align-items: center; }
+.hero > * { min-width: 0; }
+.hero h1 { font: var(--weight-medium) var(--type-display-fluid) / 0.98 var(--font-mono); letter-spacing: var(--tracking-display); margin-top: var(--space-4); text-wrap: balance; }
+.hero h1 em { font-style: normal; color: var(--key); }
+.ctas { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-6); align-items: stretch; }
+.install { display: flex; align-items: center; gap: var(--space-2); height: var(--grid-control-lg); padding: 0 var(--space-1) 0 var(--space-4); border: 1px solid var(--line-2); background: var(--bg-1); font: var(--type-body) / 1 var(--font-mono); }
+.install code { white-space: nowrap; }
+.install .dim { color: var(--fg-3); }
+.install .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--fg-3); }
+.install .icon-btn:hover { color: var(--fg); }
+.fine { margin-top: var(--space-4); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); letter-spacing: 0.02em; }
+
+.route { margin: 0; border: 1px solid var(--line-2); background: var(--bg-1); box-shadow: var(--shadow); }
+.route figcaption { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); font: var(--type-label) / 1.3 var(--font-mono); color: var(--fg-3); }
+.route-head { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.route figcaption .sev { margin-left: auto; }
+.stops { list-style: none; margin: 0; padding: var(--space-5) var(--space-5) var(--space-4); }
+.stop { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: var(--space-3); position: relative; padding-bottom: var(--space-5); }
+.stop::after { content: ""; position: absolute; left: 6px; top: 20px; bottom: 2px; width: 1.5px; background: var(--line-2); }
+.stop:last-child { padding-bottom: 0; }
+.stop:last-child::after { display: none; }
+.stop .pin { width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--fg-3); background: var(--bg-1); position: relative; z-index: 1; }
+.stop b { display: block; font: var(--weight-medium) 15px / 1.35 var(--font-mono); }
+.stop small { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
+.stop > code { font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; }
+.stop.hot::after { background: var(--sev-critical); }
+.stop.fail .pin { background: var(--sev-critical); border-color: var(--sev-critical); }
+.stop.fail b, .stop.end b { color: var(--sev-critical); }
+.stop.end .pin { border-color: var(--sev-critical); }
+.patch { margin: var(--space-3) 0 0; border: 1px solid var(--line); background: var(--bg); font: 12.5px / 1.7 var(--font-mono); overflow: hidden; }
+.patch span { display: block; padding: 0 var(--space-3); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.patch .a { background: var(--add-bg); color: var(--add); }
+.route-foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); font: var(--type-body) / 1 var(--font-mono); }
+.route-foot .tile { width: 26px; height: 26px; font: var(--weight-strong) var(--type-body) / 1 var(--font-mono); }
+.route-foot .faint { margin-left: auto; font-size: var(--type-label); text-align: right; }
+
+/* the five verbs, set on a rising step: the keyway cut, as a staircase */
+.verbs { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); align-items: end; margin: var(--space-7) 0 0; }
+.verb { border-top: 2px solid var(--fg); padding: var(--space-4) var(--space-4) 0 0; display: grid; gap: var(--space-2); justify-items: start; }
+.verb:nth-child(2) { margin-bottom: 16px; }
+.verb:nth-child(3) { margin-bottom: 32px; }
+.verb:nth-child(4) { margin-bottom: 48px; }
+.verb:nth-child(5) { margin-bottom: 64px; border-top-style: dashed; border-top-color: var(--fg-3); }
+.verb .n { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+.verb b { font: var(--weight-medium) var(--type-title) / 1 var(--font-mono); letter-spacing: var(--tracking-title); }
+.verb p { color: var(--fg-2); font-size: 14px; max-width: 26ch; }
+
+/* three ways */
+.shot { margin: var(--space-7) 0 0; }
+.shot .frame { border: 1px solid var(--line-2); box-shadow: var(--shadow); overflow: hidden; aspect-ratio: 1280 / 800; background: var(--bg); }
+.shot img { display: block; width: 100%; height: 100%; }
+.shot .on-light { display: none; }
+:root[data-theme="light"] .shot .on-light { display: block; }
+:root[data-theme="light"] .shot .on-dark { display: none; }
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) .shot .on-light { display: block; }
+  :root:not([data-theme="dark"]) .shot .on-dark { display: none; }
+}
+.ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--space-5); border: 1px solid var(--line); }
+.ways > div { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
+.ways > div + div { border-left: 1px solid var(--line); }
+.ways b { font: var(--weight-medium) 16px / 1.3 var(--font-mono); display: flex; gap: var(--space-2); align-items: center; flex-wrap: wrap; }
+.ways p { color: var(--fg-2); font-size: 14px; }
+.mini-fig { margin: 0; min-width: 0; }
+.ways > div > * { min-width: 0; max-width: 100%; }
+.mini { margin: 0; background: var(--t-bg); color: var(--t-fg); font: 12px / 1.6 var(--font-mono); padding: var(--space-3); border: 1px solid var(--t-line); overflow: hidden; }
+.mini .ln { display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.mini .D { color: var(--t-dim); } .mini .r { color: var(--t-r); } .mini .g { color: var(--t-g); } .mini .y { color: var(--t-y); } .mini .o { color: var(--t-o); }
+.mini .B { font-weight: var(--weight-strong); }
+.mini .I { background: var(--t-r); color: var(--t-bg); }
+
+/* numbers we can prove */
+.proof { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); margin: var(--space-7) 0 0; border-top: 1px solid var(--line); }
+.proof li { padding: var(--space-5) var(--space-5) 0 0; display: grid; gap: var(--space-2); align-content: start; }
+.proof .num { font: var(--weight-medium) var(--type-display) / 1 var(--font-mono); letter-spacing: var(--tracking-display); }
+.proof p { color: var(--fg-2); font-size: 14px; max-width: 24ch; }
+.source { margin-top: var(--space-5); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+
+.vs { width: 100%; margin-top: var(--space-7); border: 1px solid var(--line); border-collapse: collapse; text-align: left; }
+.vs th, .vs td { padding: var(--space-4); border-top: 1px solid var(--line); vertical-align: top; }
+.vs th + *, .vs td + td { border-left: 1px solid var(--line); }
+.vs thead th { background: var(--bg-1); border-top: 0; }
+.vs tbody th { font: var(--weight-medium) 14px / 1.4 var(--font-mono); width: 30%; }
+.vs td { color: var(--fg-2); font-size: 14px; }
+.vs td.us { color: var(--fg); }
+
+/* pricing */
+.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--space-7); border: 1px solid var(--line); }
+.plan { padding: var(--space-5); display: grid; gap: var(--space-4); align-content: start; grid-template-rows: auto auto auto 1fr auto; }
+.plan + .plan { border-left: 1px solid var(--line); }
+.plan.hi { background: var(--bg-1); box-shadow: inset 0 2px 0 var(--key); }
+.plan h3 { font: var(--weight-medium) 16px / 1 var(--font-mono); }
+.plan .price { display: flex; align-items: baseline; gap: 6px; }
+.plan .price .num { font: var(--weight-medium) var(--type-display) / 1 var(--font-mono); letter-spacing: var(--tracking-display); }
+.plan .alt { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+.plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); align-content: start; }
+.plan li { display: grid; grid-template-columns: 16px 1fr; gap: var(--space-2); font-size: 14px; color: var(--fg-2); }
+.plan li svg { margin-top: 3px; color: var(--fg-3); }
+.plan li.soon { color: var(--fg-3); }
+.plan li .tag, .ways b .tag { margin-left: 6px; height: 18px; }
+.plan .btn { justify-self: stretch; }
+.enterprise { margin-top: var(--space-5); color: var(--fg-2); font-size: 14px; }
+
+.final-sec { border-top: 1px solid var(--line); }
+.final { padding: var(--space-9) var(--grid-margin); display: flex; align-items: end; justify-content: space-between; gap: var(--space-6); flex-wrap: wrap; }
+.final h2.h { margin: 0; }
+.final .ctas { margin: 0; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: 1fr; gap: var(--space-7); }
+  .proof { grid-template-columns: 1fr 1fr; }
+}
+@media (max-width: 760px) {
+  .final { padding: var(--space-8) var(--grid-margin-sm); }
+  .hero { gap: var(--space-6); padding-top: var(--space-7); padding-bottom: var(--space-6); }
+  .sec { padding: var(--space-8) 0; }
+  .route figcaption { flex-wrap: wrap; }
+  .fine { word-break: break-word; }
+  .install { width: 100%; justify-content: space-between; }
+  .ctas .btn-key { width: 100%; }
+  .verbs { grid-template-columns: 1fr; gap: 0; }
+  .verb { margin: 0 !important; padding: var(--space-4) 0; }
+  .ways, .plans { grid-template-columns: 1fr; }
+  .ways > div + div, .plan + .plan { border-left: 0; border-top: 1px solid var(--line); }
+  .vs, .vs tbody, .vs tr, .vs th, .vs td { display: block; width: auto; }
+  .vs thead { display: none; }
+  .vs th + *, .vs td + td { border-left: 0; }
+  .vs tbody th { width: auto; }
+  .vs td { border-top: 0; padding-top: 0; }
+  .stop > code { display: none; }
+  .patch { font-size: 11px; }
+}

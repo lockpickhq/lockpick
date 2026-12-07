@@ -1,0 +1,32 @@
+
+  ● ALTA      Policy do Supabase deixa qualquer usuário logado ver as linhas dos outros
+              LP-SUPA-008 · dados · supabase · postgres · CWE-639 · CWE-863 · OWASP A01:2021 ·
+              OWASP API1:2023 · dados pessoais (LGPD)
+
+              O QUE É
+              Seu banco confere se a pessoa está logada, mas não se o dado é dela. Qualquer um
+              cria uma conta grátis no seu app e passa a ler (ou alterar) o que todos os outros
+              clientes salvaram.
+
+              NO CÓDIGO
+              A tabela tem coluna de dono (`user_id`, `owner_id`, ...), mas a condição desta
+              policy é `true` para o papel `authenticated`, ou só pede uma sessão (`auth.role()
+              = 'authenticated'`, `auth.uid() is not null`). O cadastro é aberto, então "estar
+              logado" não é permissão. Compare a coluna de dono com `(select auth.uid())`.
+
+              COMO ATACAM
+              Cria uma conta grátis e consulta a tabela pela API REST com a chave anon pública e
+              a própria sessão: voltam as linhas de todos os clientes.
+
+              COMO CORRIGIR
+              Restrinja a policy ao dono: `using ((select auth.uid()) = user_id)` (e o mesmo no
+              `with check` em escrita). Para dados compartilhados, confira a participação:
+              `using (team_id in (select team_id from members where user_id = (select
+              auth.uid())))`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-008
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security#authenticated-and-unauthenticated-roles
+

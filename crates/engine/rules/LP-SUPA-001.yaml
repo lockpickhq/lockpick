@@ -88,6 +88,13 @@ tests:
         supabase/migrations/20240201000000_debug.sql: |
           -- temporary, to debug the dashboard
           alter table public.profiles disable row level security;
+    - name: revoked from anon, then granted back
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.jobs (id bigint primary key, payload jsonb);
+          revoke all on table public.jobs from anon;
+        supabase/migrations/20240201000000_open.sql: |
+          grant select on table public.jobs to anon;
   negative:
     - name: enabled in a later migration
       files:

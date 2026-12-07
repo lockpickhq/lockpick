@@ -149,6 +149,8 @@ type NetFeature = {
 
 `updates` pode conectar a `github.com`, `objects.githubusercontent.com` e `release-assets.githubusercontent.com` (onde o GitHub serve os arquivos das releases).
 
+`advisory-db` (F7, botão "Atualizar base") pode conectar aos mesmos três hosts, só quando o usuário clica; começa desligado como `updates`.
+
 O painel "Privacidade" lista `privacy_list()` inteiro. Desligar um recurso fecha o que estiver em andamento.
 
 ### 3.6 Atualização (D23, novo)
@@ -170,6 +172,20 @@ Com `updates` ligado, o Rust checa sozinho ao abrir, a cada 24 h e quando a chav
 - **beta:** `https://github.com/lockpickhq/lockpick-releases/releases/download/beta/latest.json`; o `release.yml` troca esse arquivo a cada tag, estável ou não.
 
 O `latest.json` e as assinaturas saem do job `minisign` do `release.yml`, com a chave do environment `release` (a mesma assina o `SHA256SUMS.minisig` do `lockpick update`). A assinatura de cada pacote leva `version:<v>` no comentário assinado e o app exige isso (`requireSignedVersion`): um `latest.json` adulterado não consegue anunciar um pacote antigo, legítimo, como versão nova. O plugin confere a assinatura e o Rust confere de novo (`update::verify_package`, com teste de assinatura trocada, de outra chave e de versão errada). O plugin do updater é registrado só para o Rust; a capability não tem `updater:*`.
+
+### 3.6.1 Base de alertas (F7)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `db_status` | — | `DbStatus` | A base que as varreduras usam: a instalada (se conferir) ou a embutida. Não conecta. |
+| `db_update` | — | `DbUpdate` | Erro `network-off` se `advisory-db` estiver desligado; `offline` se ligado e sem conexão. Baixa `lockpick-osv.lpdb` e `.minisig` da release `osv-db` e chama a mesma função do `lockpick db update` (`osvdb::install`): assinatura minisign com a chave do motor, recusa base mais velha que a instalada ou a embutida, nada é gravado se uma checagem falhar. |
+
+```ts
+type DbStatus = { source: "bundled" | "downloaded"; generated: number; date: string; advisories: number; age_days: number; stale: boolean; broken: boolean };
+type DbUpdate = { installed: boolean; status: DbStatus };
+```
+
+A pasta é a mesma da CLI (`LOCKPICK_OSV_DIR`, senão a pasta de cache do sistema): uma base instalada por um lado vale para o outro. Cada varredura usa a base instalada só depois de conferir a assinatura; uma que não confere não é usada (`broken: true`). `stale` é `true` com mais de 7 dias, como no `lockpick doctor`.
 
 ### 3.7 Vigilância (D19, novo)
 

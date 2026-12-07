@@ -166,6 +166,8 @@ pub fn sql_replay(data: &[u8]) {
             "supabase-rls",
             "supabase-permissive-policy",
             "supabase-insecure-view",
+            "supabase-any-user-policy",
+            "supabase-anon-grant",
         ])
     });
     let files = BTreeMap::from([("supabase/migrations/0001_fuzz.sql".to_string(), sql)]);

@@ -10,7 +10,7 @@
   ],
   "labels": [
     {
-      "gap": "policy-any-authenticated",
+      "rule": "LP-SUPA-008",
       "file": "supabase/migrations/20240101000000_init.sql",
       "verdict": "tp",
       "note": "auth.role() = 'authenticated' lets anyone who signs up read every document; the most common hole after RLS off."

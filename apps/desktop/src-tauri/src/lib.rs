@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Lockpick desktop: the same engine as the CLI, behind the commands of
-//! ADR 0002. Scans and fixes run on this machine; the only connection the
-//! app can make is the update check, through `net`, when the user turns it
-//! on (D26). The folder watcher (D19, `watch`) is local too.
+//! ADR 0002. Scans and fixes run on this machine; the only connections the
+//! app can make are the update check and "Update base" (`advisories`),
+//! through `net`, each when the user turns it on (D26). The folder watcher
+//! (D19, `watch`) is local too.
 
+mod advisories;
 mod error;
 mod net;
 mod ops;
@@ -13,6 +15,7 @@ mod vault;
 mod view;
 mod watch;
 
+use crate::advisories::{DbStatus, DbUpdate};
 use crate::error::{cancelled, AppError};
 use crate::net::{FeatureId, Net, NetFeature};
 use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded};
@@ -515,6 +518,19 @@ async fn update_install<R: Runtime>(
     Ok(update::install(&app, &net, &updates, on_progress).await?)
 }
 
+/// The advisory base the scans use (F7).
+#[tauri::command]
+async fn db_status() -> Res<DbStatus> {
+    blocking(|| Ok(advisories::status())).await
+}
+
+/// "Update base": through the `advisory-db` switch, same checks as
+/// `lockpick db update`.
+#[tauri::command]
+async fn db_update(net: Network<'_>) -> Res<DbUpdate> {
+    Ok(advisories::update(&net).await?)
+}
+
 #[tauri::command]
 async fn update_set_channel(db: Db<'_>, channel: UpdateChannel) -> Res<()> {
     let store = db.inner().clone();
@@ -737,6 +753,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             update_check,
             update_install,
             update_set_channel,
+            db_status,
+            db_update,
             export_report,
             print_report,
             app_info,

@@ -1,0 +1,11 @@
+
+  ▚ LOCKPICK 0.3.0                                          OSV base of Dec 05
+    security scanner for apps built with AI
+    ~/code/meu-saas
+
+  RECENT
+     No scans yet. Press s to scan this folder.
+
+   s  scan this folder     f  fix                  u  terminal UI
+   w  watch this folder    ?  help                 q  quit
+  ────────────────────────────────────────────────────────────────────────────

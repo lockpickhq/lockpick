@@ -14,14 +14,17 @@ repository = "https://github.com/lockpickhq/lockpick"
 rust-version = "1.82"
 
 [profile.release]
-lto = "thin"
+lto = "fat"
 codegen-units = 1
 strip = true
-# No unwinding (C15): 1.4 MB less. A panic is a bug and ends the process,
-# as it already did in the CLI; `lockpick mcp` now stops on one instead of
-# answering that tool call with an internal error. The TUI still restores
-# the terminal first (ratatui's panic hook). Tests ignore this setting.
-panic = "abort"
+# Unwinding (F6), although abort saves about 1.4 MB: `lockpick mcp` is a
+# long-lived server, and a panic in one tool call must come back as that
+# call's internal error (LP-E099) instead of killing the agent's session.
+# In the CLI a panic is still a bug that ends the process; the TUI restores
+# the terminal first (ratatui's panic hook). Fat LTO and size over speed
+# for the per-call crates below win part of it back; the release workflow
+# checks every target (15 MB; 15.5 MB for x86_64 macOS and Windows).
+panic = "unwind"
 
 # Size (C15): the shipped CLI has a 15 MB budget (reproducible.yml): code
 # plus the built-in advisory base (data/osv/top.lpdb, up to 1 MB). It was
@@ -55,6 +58,23 @@ opt-level = "s"
 [profile.release.package.lockpick-report]
 opt-level = "s"
 [profile.release.package.lockpick-mcp]
+opt-level = "s"
+# `lockpick mcp` and the outputs (F6: room for unwinding): the MCP
+# protocol, its runtime and schemas, JSON, regex compilation and diffs run
+# once per call, not per file.
+[profile.release.package.rmcp]
+opt-level = "s"
+[profile.release.package.schemars]
+opt-level = "s"
+[profile.release.package.tokio]
+opt-level = "s"
+[profile.release.package.serde_json]
+opt-level = "s"
+[profile.release.package.regex-syntax]
+opt-level = "s"
+[profile.release.package.similar]
+opt-level = "s"
+[profile.release.package.lockpick-report-schema]
 opt-level = "s"
 # The TUI (C2): drawn once per key press, so size over speed.
 [profile.release.package.lockpick-tui]
