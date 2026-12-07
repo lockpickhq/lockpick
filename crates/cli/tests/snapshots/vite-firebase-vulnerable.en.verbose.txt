@@ -2,11 +2,15 @@
   ▚ lockpick 0.2.0 · local scan · nothing leaves this machine
   Checked   14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 0 ms
 
-   D   44/100 · 9 problems in 13 places
+   D   GRADE D · 44 of 100
+       9 problems in 13 places
 
-  Data             ██░░░░░░░░  21           Secrets          ██░░░░░░░░  19
-  Routes and auth  ██████████ 100           Payments         ██████████ 100
-  Dependencies     █████░░░░░  49           Config           █████████░  86
+  Secrets          ██░░░░░░░░   19  ■ critical Secret stored in a public (browser) environment…
+  Data             ██░░░░░░░░   21  ■ critical Firebase Realtime Database open to everyone
+  Dependencies     █████░░░░░   49  ◆ high     Dependency with a known vulnerability
+  Config           █████████░   86  ● low      Source maps published in production
+  Routes and auth  ██████████  100  ✓ nothing found
+  Payments         ██████████  100  ✓ nothing found
 
   ■ CRITICAL  Firestore security rules open to everyone: Anyone can read, write these documents.
               LP-FB-001

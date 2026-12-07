@@ -1,143 +1,50 @@
 
-  [1m▚ lockpick[0m [2m0.1.0 · local scan · nothing leaves this machine[0m
+  [1m▚ lockpick[0m [2m0.2.0 · local scan · nothing leaves this machine[0m
+  [2mChecked   [0m[2m14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 83 ms[0m
+  [2mBase      [0m[2mOSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)[0m
 
-  [32m✓[0m Read your files                 [2m14 files[0m
-  [32m✓[0m Checked your database           [2m0 SQL files · 0 tables[0m
-  [32m✓[0m Looked for keys and secrets     [2m6 rules[0m
-  [32m✓[0m Checked dependencies            [2m4 packages[0m
-  [32m✓[0m Checked code and config         [2m18 rules · 42 ms[0m
+  [1m[7m[38;5;208m D [0m  [1m44/100 · 9 problems in 14 places[0m
 
-  [1m[7m[91m F [0m  [1m0/100 · we found 9 ways into your app[0m
+  Data             [91m██░░░░░░░░[0m [91m 21[0m           Secrets          [91m██░░░░░░░░[0m [91m 19[0m
+  Routes and auth  [32m██████████[0m [32m100[0m           Payments         [32m██████████[0m [32m100[0m
+  Dependencies     [38;5;208m████░░░░░░[0m [38;5;208m 40[0m           Config           [38;5;111m█████████░[0m [38;5;111m 86[0m
 
-  [1m[91m◆ CRITICAL  [0m[1mAnyone can read, write these documents.[0m
-              [2mLP-FB-001 · Firestore security rules open to everyone[0m
-              [38;5;110mfirestore.rules:5[0m
-                [2m4 │     match /{document=**} {[0m
+  [1m[91m◆ CRITICAL  [0m[1mFirestore security rules open to everyone[0m
+              [2mLP-FB-001[0m[2m · [0m[38;5;110mfirestore.rules:5[0m
               [91m▶[0m [1m5[0m [1m│       allow read, write: if true;[0m
-                [2m6 │     }[0m
-              [32mfix    [0mRequire a signed-in user and check ownership, e.g. `allow read, write: if
-                     request.auth != null && request.auth.uid == userId;` inside `match
-                     /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
+              [32mfix    [0mRequire a signed-in user and check ownership, e.g.
 
-  [1m[91m◆ CRITICAL  [0m[1mAnyone can read the database.[0m
-              [2mLP-FB-003 · Firebase Realtime Database open to everyone[0m
-              [38;5;110mdatabase.rules.json:3[0m
-                [2m2 │   "rules": {[0m
+  [1m[91m◆ CRITICAL  [0m[1mFirebase Realtime Database open to everyone[0m[2m  ×2[0m
+              [2mLP-FB-003[0m[2m · [0m[38;5;110mdatabase.rules.json:3[0m[2m · [0m[38;5;110mdatabase.rules.json:4[0m
               [91m▶[0m [1m3[0m [1m│     ".read": true,[0m
-                [2m4 │     ".write": true[0m
-              [32mfix    [0mUse auth-based rules, e.g. `".read": "auth != null && auth.uid === $uid"`
-                     under `"users": { "$uid": { ... } }`, then deploy with `firebase deploy
-                     --only database`.
+              [32mfix    [0mUse auth-based rules, e.g.
 
-  [1m[91m◆ CRITICAL  [0m[1mAnyone can write the database.[0m
-              [2mLP-FB-003 · Firebase Realtime Database open to everyone[0m
-              [38;5;110mdatabase.rules.json:4[0m
-                [2m3 │     ".read": true,[0m
-              [91m▶[0m [1m4[0m [1m│     ".write": true[0m
-                [2m5 │   }[0m
-
-  [1m[91m◆ CRITICAL  [0m[1mOpenAI API key exposed[0m
-              [2mLP-SEC-004[0m
-              [38;5;110m.env:3[0m
-              [91m! visible to anyone: this ships to every visitor's browser[0m
-                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+  [1m[91m◆ CRITICAL  [0m[1mOpenAI API key exposed[0m[2m  ×2[0m
+              [2mLP-SEC-004[0m[2m · [0m[38;5;110m.env:3[0m[2m · +1 more[0m  [91m! in every visitor's browser[0m
               [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
-                [2m4 │ [0m
-              [32mfix    [0mRevoke the key at platform.openai.com/api-keys, create a new one, keep it
-                     in a server-only OPENAI_API_KEY variable and call OpenAI from a server
-                     route that checks who is asking. Set a monthly spending limit.
+              [32mfix    [0mRevoke the key at platform.openai.com/api-keys, create a new one, keep it…
 
-  [1m[91m◆ CRITICAL  [0m[1mOpenAI API key exposed[0m
-              [2mLP-SEC-004[0m
-              [38;5;110mdist/assets/index-4f2a9c1e.js:1[0m
-              [91m! visible to anyone: this ships to every visitor's browser[0m
-              [91m▶[0m [1m1[0m [1m│ …ini",messages:[{role:"user",content:`Summarize: ${t}`}]},{headers:{Authorization:"Bearer sk-proj-Lk…3Kd5"}});return e.data.choices[0].message.content}export{s};[0m
-                [2m2 │ [0m
-
-  [1m[91m◆ CRITICAL  [0m[1mVITE_OPENAI_API_KEY is inlined into the JavaScript sent to every browser.[0m
-              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
-              [38;5;110m.env:3[0m
-                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+  [1m[91m◆ CRITICAL  [0m[1mSecret stored in a public (browser) environment variable[0m[2m  ×2[0m
+              [2mLP-SEC-009[0m[2m · [0m[38;5;110m.env:3[0m[2m · [0m[38;5;110msrc/lib/ai.ts:7[0m
               [91m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
-                [2m4 │ [0m
-              [32mfix    [0mRename the variable without the public prefix (lockpick fix does it),
-                     rotate the key because it was already published, and move the code that
-                     uses it to the server (a Next.js route handler, a Supabase Edge Function or
-                     a Firebase Function). Then rebuild and redeploy.
+              [32mfix    [0mRename the variable without the public prefix (lockpick fix does it),…
 
-  [1m[91m◆ CRITICAL  [0m[1mVITE_OPENAI_API_KEY is inlined into the JavaScript sent to every browser.[0m
-              [2mLP-SEC-009 · Secret stored in a public (browser) environment variable[0m
-              [38;5;110msrc/lib/ai.ts:7[0m
-                [2m6 │     { model: "gpt-4o-mini", messages: [{ role: "user", content: `Summarize: ${text}` }] },[0m
-              [91m▶[0m [1m7[0m [1m│     { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },[0m
-                [2m8 │   );[0m
-
-  [1m[38;5;208m● HIGH      [0m[1maxios@1.6.0 has 1 known vulnerability: CVE-2025-27152 (high): axios sends requests[0m
-              [1m(and credentials) to absolute URLs, enabling SSRF[0m
-              [2mLP-DEP-001 · Dependency with a known vulnerability[0m
-              [38;5;110mpackage.json:13[0m
-                [2m12 │     "react-dom": "18.2.0",[0m
+  [1m[38;5;208m● HIGH      [0m[1mDependency with a known vulnerability[0m[2m  ×3[0m
+              [2mLP-DEP-001[0m[2m · [0m[38;5;110mpackage.json:13[0m[2m · [0m[38;5;110mpackage.json:14[0m[2m · [0m[38;5;110mpackage.json:10[0m
               [38;5;208m▶[0m [1m13[0m [1m│     "axios": "1.6.0",[0m
-                [2m14 │     "vite": "5.0.0"[0m
-              [2mproof  [0mInstalled version 1.6.0 (from pnpm-lock.yaml). Fixed in 1.8.2: run `npm
-                     install axios@1.8.2`.
-              [32mfix    [0mUpgrade to the fixed version shown (`npm install <package>@<version>`, or
-                     the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
-                     checks an offline snapshot of advisories; pass `--osv-db <folder>` with an
-                     OSV export for full coverage.
 
-  [1m[38;5;208m● HIGH      [0m[1mAnyone can read, write these files.[0m
-              [2mLP-FB-002 · Firebase Storage rules open to everyone[0m
-              [38;5;110mstorage.rules:5[0m
-                [2m4 │     match /{allPaths=**} {[0m
+  [1m[38;5;208m● HIGH      [0m[1mFirebase Storage rules open to everyone[0m
+              [2mLP-FB-002[0m[2m · [0m[38;5;110mstorage.rules:5[0m
               [38;5;208m▶[0m [1m5[0m [1m│       allow read, write;[0m
-                [2m6 │     }[0m
-              [32mfix    [0mScope files by user, e.g. `match /users/{uid}/{file=**} { allow read,
-                     write: if request.auth != null && request.auth.uid == uid; }`, and limit
-                     size and type with `request.resource.size` and `contentType`.
 
-  [1m[38;5;208m● HIGH      [0m[1m`.env` is committed to git with: VITE_OPENAI_API_KEY.[0m
-              [2mLP-SEC-010 · .env file with secrets goes into git[0m
-              [38;5;110m.env:3[0m
-                [2m2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes[0m
+  [1m[38;5;208m● HIGH      [0m[1m.env file with secrets goes into git[0m
+              [2mLP-SEC-010[0m[2m · [0m[38;5;110m.env:3[0m
               [38;5;208m▶[0m [1m3[0m [1m│ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5[0m
-                [2m4 │ [0m
-              [32mfix    [0mAdd `.env*` (and `!.env.example`) to .gitignore, run `git rm --cached
-                     <file>`, rotate every key listed, and keep a .env.example with empty values
-                     to document what is needed.
 
-  [1m[38;5;111m▬ MEDIUM    [0m[1mvite@5.0.0 has 1 known vulnerability: CVE-2025-30208 (medium): Vite dev server[0m
-              [1mlets attackers read arbitrary files (server.fs.deny bypass)[0m
-              [2mLP-DEP-001 · Dependency with a known vulnerability[0m
-              [38;5;110mpackage.json:14[0m
-                [2m13 │     "axios": "1.6.0",[0m
-              [38;5;111m▶[0m [1m14[0m [1m│     "vite": "5.0.0"[0m
-                [2m15 │   }[0m
-              [2mproof  [0mInstalled version 5.0.0 (from pnpm-lock.yaml). Fixed in 5.4.15: run `npm
-                     install vite@5.4.15`.
+  [1m[38;5;248m■ LOW       [0m[1mBrowser security headers are not configured[0m[2m · [0m[38;5;110mfirebase.json:1[0m  [2mLP-CFG-001[0m
+  [1m[38;5;248m■ LOW       [0m[1mSource maps published in production[0m[2m · [0m[38;5;110mvite.config.ts:6[0m  [2mLP-CFG-003[0m
 
-  [1m[38;5;248m■ LOW       [0m[1mMissing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.[0m
-              [2mLP-CFG-001 · Browser security headers are not configured[0m
-              [38;5;110mfirebase.json:1[0m
-              [38;5;248m▶[0m [1m1[0m [1m│ {[0m
-                [2m2 │   "hosting": {[0m
-              [32mfix    [0mAdd them where your host reads headers: `headers()` in next.config,
-                     `"headers"` in vercel.json or firebase.json, or a `_headers` file on
-                     Netlify. Start with `X-Frame-Options: DENY`, `X-Content-Type-Options:
-                     nosniff` and a Content-Security-Policy.
-
-  [1m[38;5;248m■ LOW       [0m[1mSource maps published in production[0m
-              [2mLP-CFG-003[0m
-              [38;5;110mvite.config.ts:6[0m
-                [2m5 │   plugins: [react()],[0m
-              [38;5;248m▶[0m [1m6[0m [1m│   build: { sourcemap: true },[0m
-                [2m7 │ });[0m
-              [32mfix    [0mTurn them off for production (`productionBrowserSourceMaps: false` in
-                     next.config, `build.sourcemap: false` or `"hidden"` in vite.config) and
-                     upload maps privately to your error tracker if you need them.
-
-  [2mFound     [0m[91m◆ 7 critical[0m[2m · [0m[38;5;208m● 3 high[0m[2m · [0m[38;5;111m▬ 1 medium[0m[2m · [0m[38;5;248m■ 2 low[0m
-            [2mPlain-language explanations: --verbose or lockpick explain <ID>[0m
+  [2mFound     [0m[91m◆ 7 critical[0m[2m · [0m[38;5;208m● 4 high[0m[2m · [0m[38;5;111m▬ 1 medium[0m[2m · [0m[38;5;248m■ 2 low[0m[2m   all details: --verbose[0m
             [2mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
-  [2mNext      [0m[38;5;179mlockpick fix examples/vite-firebase-vulnerable --dry-run   # patches 4 findings and re-checks them[0m
+  [2mNext      [0m[38;5;179mlockpick fix examples/vite-firebase-vulnerable --dry-run   # fixes 4 places and re-checks[0m
 

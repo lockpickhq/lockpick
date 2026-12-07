@@ -1,0 +1,123 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-SUPA-009
+name: supabase-anon-grant
+severity: medium
+category: data
+confidence: medium
+stack: [supabase, postgres]
+cwe: [CWE-732, CWE-284]
+owasp: [A01:2021]
+lgpd: true
+title:
+  en: Write access granted to anonymous visitors (GRANT ... TO anon)
+  pt: Escrita liberada para visitantes anônimos (GRANT ... TO anon)
+explain:
+  plain:
+    en: >
+      A database migration gives people who are not even logged in the right
+      to add, change or delete data. If nothing else stops them, a stranger can
+      rewrite your tables.
+    pt: >
+      Uma migration do banco dá a quem nem está logado o direito de criar,
+      alterar ou apagar dados. Se nada mais impedir, um estranho reescreve suas
+      tabelas.
+  dev:
+    en: >
+      `GRANT ALL` / `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` to `anon` (or
+      `PUBLIC`, which includes it) is usually pasted to make a "permission
+      denied" error go away. The `anon` role is what the public anon key runs
+      as. Without RLS on the table the grant is the whole door; with RLS, only
+      the policies stand in the way. Grant writes to `authenticated` instead,
+      and keep `anon` to `select` where it is needed.
+    pt: >
+      `GRANT ALL` / `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` para `anon` (ou
+      `PUBLIC`, que o inclui) costuma ser colado para sumir com um erro de
+      "permission denied". O papel `anon` é o da chave anon pública. Sem RLS na
+      tabela, o grant é a porta inteira; com RLS, só as policies seguram.
+      Libere escrita para `authenticated` e deixe `anon` só com `select` onde
+      precisar.
+  audit:
+    en: >
+      Incorrect permission assignment (CWE-732): the final state of the
+      migration replay has a write privilege on a table (or on all tables of a
+      schema) granted to `anon` or `PUBLIC`, not taken back by a later
+      `REVOKE`. High when the table has no RLS or for a whole schema, medium
+      when RLS is on. Supabase's default privileges grant the same to `anon`
+      on new `public` tables, so an explicit grant is a signal of intent more
+      than a change: confidence is medium. Grants on functions, sequences and
+      schemas, and default privileges (`alter default privileges`), are not
+      checked.
+    pt: >
+      Atribuição incorreta de permissão (CWE-732): o estado final do replay
+      das migrations tem um privilégio de escrita numa tabela (ou em todas as
+      tabelas de um schema) concedido a `anon` ou `PUBLIC`, sem `REVOKE`
+      depois. Alta quando a tabela não tem RLS ou para um schema inteiro, média
+      com RLS ligado. Os privilégios padrão do Supabase dão o mesmo a `anon`
+      em tabelas novas do `public`, então um grant explícito é mais sinal de
+      intenção do que mudança: confiança média. Grants em funções, sequências e
+      schemas, e privilégios padrão (`alter default privileges`), não são
+      verificados.
+attack:
+  en: "Takes the anon key from your site and sends INSERT, UPDATE or DELETE requests to the table through the REST API, without an account."
+  pt: "Pega a chave anon do seu site e manda INSERT, UPDATE ou DELETE para a tabela pela API REST, sem conta nenhuma."
+fix:
+  en: >
+    `revoke insert, update, delete, truncate on table public.<table> from anon;`
+    then grant writes to `authenticated` only, with RLS on and owner policies.
+  pt: >
+    `revoke insert, update, delete, truncate on table public.<tabela> from anon;`
+    e libere escrita só para `authenticated`, com RLS ligado e policies de dono.
+references:
+  - https://supabase.com/docs/guides/database/postgres/roles
+  - https://www.postgresql.org/docs/current/sql-grant.html
+detect:
+  - kind: builtin
+    name: supabase-anon-grant
+tests:
+  positive:
+    - name: grant all on a table without RLS
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.settings (key text primary key, value text);
+          grant all on table public.settings to anon;
+    - name: grant writes on a table with RLS
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.leads (id bigint primary key, email text);
+          alter table public.leads enable row level security;
+          grant insert, update on public.leads to anon, authenticated;
+    - name: every table of the schema
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant all on all tables in schema public to anon;
+    - name: PUBLIC includes anon
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant delete on public.logs to public;
+  negative:
+    - name: read only
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.products (id bigint primary key, name text);
+          alter table public.products enable row level security;
+          grant select on public.products to anon;
+    - name: writes for logged-in users only
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant all on table public.orders to authenticated;
+    - name: revoked later
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant all on table public.settings to anon;
+        supabase/migrations/20240201000000_fix.sql: |
+          revoke all on table public.settings from anon;
+    - name: schema usage and function execute are not table writes
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant usage on schema public to anon;
+          grant execute on function public.search(text) to anon;
+    - name: private schema
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          grant all on table private.jobs to anon;

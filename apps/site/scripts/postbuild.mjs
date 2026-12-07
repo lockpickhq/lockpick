@@ -4,9 +4,9 @@
 //  1. every inline <script> and <style> gets its SHA-256 in dist/_headers
 //     (the 'inline-script-hashes' and 'inline-style-hashes' placeholders);
 //  2. every style="…" attribute (Shiki writes one per highlighted token) moves
-//     to a class in one generated stylesheet, /_astro/attrs.<hash>.css, linked
-//     from each page that needs it. A CSP hash cannot allow a style attribute
-//     without 'unsafe-hashes', so the attribute has to go.
+//     to a class, defined in a <style> added to that page (and hashed like the
+//     others). A CSP hash cannot allow a style attribute without
+//     'unsafe-hashes', so the attribute has to go.
 //
 // scripts/test-static.mjs checks the result.
 import { createHash } from "node:crypto";
@@ -39,28 +39,20 @@ const files = html(dist);
 const pagesWithAttrs = [];
 for (const file of files) {
   let page = readFileSync(file, "utf8");
-  let changed = false;
+  const used = new Set();
   page = page.replace(/<([a-zA-Z][\w-]*)(\s[^<>]*?)?\sstyle="([^"]*)"([^<>]*)>/g, (_, tag, before = "", decls, after) => {
-    changed = true;
     const cls = classFor(decls.replaceAll("&quot;", '"').replaceAll("&#39;", "'").trim());
+    used.add(cls);
     let attrs = `${before}${after}`;
     if (/\sclass="/.test(attrs)) attrs = attrs.replace(/\sclass="([^"]*)"/, (_m, c) => ` class="${c} ${cls}"`);
     else attrs = ` class="${cls}"${attrs}`;
     return `<${tag}${attrs}>`;
   });
-  if (changed) {
-    writeFileSync(file, page);
+  if (used.size) {
+    const byClass = new Map([...attrClasses].map(([d, c]) => [c, d]));
+    const css = [...used].map((c) => `.${c}{${important(byClass.get(c))}}`).join("");
+    writeFileSync(file, page.replace("</head>", `<style>${css}</style></head>`));
     pagesWithAttrs.push(file);
-  }
-}
-
-if (attrClasses.size) {
-  const css = [...attrClasses].map(([decls, cls]) => `.${cls}{${important(decls)}}`).join("\n") + "\n";
-  const name = `attrs.${createHash("sha256").update(css).digest("hex").slice(0, 10)}.css`;
-  writeFileSync(join(dist, "_astro", name), css);
-  for (const file of pagesWithAttrs) {
-    const page = readFileSync(file, "utf8");
-    writeFileSync(file, page.replace("</head>", `<link rel="stylesheet" href="/_astro/${name}"></head>`));
   }
 }
 

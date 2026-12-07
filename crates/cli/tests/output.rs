@@ -38,6 +38,7 @@ fn run(args: &[&str], color: bool, cwd: &Path) -> Output {
         .env_remove("LOCKPICK_THEME")
         .env_remove("COLORFGBG")
         .env_remove("LOCKPICK_ASCII")
+        .env_remove("COLUMNS")
         .env_remove("CI");
     if color {
         c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
@@ -132,16 +133,82 @@ fn snapshots_of_the_examples() {
     }
 }
 
-/// C1: the vulnerable example fits on one screen-and-a-bit, and every place
-/// is still listed.
+/// CL3: the score cards at 80 and 120 columns, with and without color.
+/// Every card fits its width, and the worst problem of a category is a
+/// word, not only a color.
 #[test]
-fn the_vulnerable_example_fits_in_80_lines() {
+fn score_cards_at_80_and_120_columns() {
+    let example = "next-supabase-vulnerable";
+    for lang in ["en", "pt"] {
+        let f = fixture(example, lang);
+        for cols in [80, 120] {
+            for (color, kind) in [(false, "plain"), (true, "color")] {
+                let mut c = Command::new(env!("CARGO_BIN_EXE_lockpick"));
+                c.args(["show", f.to_str().unwrap()])
+                    .env("LOCKPICK_NO_HISTORY", "1")
+                    .env("LOCKPICK_HYPERLINKS", "0")
+                    .env("COLUMNS", cols.to_string())
+                    .env_remove("LOCKPICK_LANG")
+                    .env_remove("CI");
+                if color {
+                    c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
+                } else {
+                    c.env("NO_COLOR", "1").env_remove("CLICOLOR_FORCE");
+                }
+                let out = text(&c.output().expect("run lockpick"));
+                let start = out
+                    .find(
+                        "
+
+  ",
+                    )
+                    .unwrap();
+                let cards: String = out
+                    .lines()
+                    .skip_while(|l| !l.contains('█') && !l.contains('░'))
+                    .take_while(|l| !l.is_empty())
+                    .map(|l| {
+                        format!(
+                            "{l}
+"
+                        )
+                    })
+                    .collect();
+                assert!(start > 0 && !cards.is_empty(), "{out}");
+                if !color {
+                    for l in cards.lines() {
+                        assert!(l.chars().count() <= cols, "{cols}: {l:?}");
+                        let word = [
+                            "critical",
+                            "high",
+                            "medium",
+                            "low",
+                            "crítica",
+                            "alta",
+                            "média",
+                            "baixa",
+                            "nothing found",
+                            "nada encontrado",
+                        ];
+                        assert!(word.iter().any(|w| l.contains(w)), "{l:?}");
+                    }
+                }
+                check_snapshot(&format!("{example}.{lang}.cards-{cols}.{kind}.txt"), &cards);
+            }
+        }
+    }
+}
+
+/// C1: the vulnerable example fits on one screen-and-a-bit, and every place
+/// is still listed. (84: the score cards of CL3 take one line per category.)
+#[test]
+fn the_vulnerable_example_fits_in_84_lines() {
     for example in ["next-supabase-vulnerable", "vite-firebase-vulnerable"] {
         for lang in ["en", "pt"] {
             let f = fixture(example, lang);
             let out = text(&run(&["show", f.to_str().unwrap()], false, &here()));
             let n = out.lines().count();
-            assert!(n <= 80, "{example} {lang}: {n} lines\n{out}");
+            assert!(n <= 84, "{example} {lang}: {n} lines\n{out}");
         }
     }
 }
@@ -326,4 +393,29 @@ fn theme_ascii_and_palettes() {
     let dark = with(&[("LOCKPICK_THEME", "dark")], true);
     let light = with(&[("LOCKPICK_THEME", "light")], true);
     assert!(dark.contains("38;5;203") && light.contains("38;5;160"));
+}
+
+/// CL2: the steps are for a person at a terminal. Piped, in CI or with
+/// --json, stderr carries no step line and nothing that rewrites itself.
+#[test]
+fn no_steps_when_stderr_is_not_a_terminal() {
+    let examples = here().join("../../examples");
+    for args in [
+        &["scan", "next-supabase-vulnerable", "--fail-on", "none"][..],
+        &[
+            "scan",
+            "next-supabase-vulnerable",
+            "--json",
+            "--fail-on",
+            "none",
+        ][..],
+    ] {
+        let o = run(args, true, &examples);
+        assert!(o.status.success(), "{args:?}");
+        let err = String::from_utf8_lossy(&o.stderr);
+        assert!(
+            !err.contains('\r') && !err.contains('✓'),
+            "{args:?}: {err:?}"
+        );
+    }
 }

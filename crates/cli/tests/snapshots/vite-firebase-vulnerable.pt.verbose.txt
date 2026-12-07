@@ -2,11 +2,15 @@
   ▚ lockpick 0.2.0 · varredura local · nada sai desta máquina
   Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms
 
-   D   44/100 · 9 problemas em 13 lugares
+   D   NOTA D · 44 de 100
+       9 problemas em 13 lugares
 
-  Dados            ██░░░░░░░░  21           Segredos         ██░░░░░░░░  19
-  Rotas e auth     ██████████ 100           Pagamentos       ██████████ 100
-  Dependências     █████░░░░░  49           Configuração     █████████░  86
+  Segredos         ██░░░░░░░░   19  ■ crítica  Segredo guardado numa variável de ambiente públi…
+  Dados            ██░░░░░░░░   21  ■ crítica  Firebase Realtime Database aberto para todo mundo
+  Dependências     █████░░░░░   49  ◆ alta     Dependência com falha conhecida
+  Configuração     █████████░   86  ● baixa    Source maps publicados em produção
+  Rotas e auth     ██████████  100  ✓ nada encontrado
+  Pagamentos       ██████████  100  ✓ nada encontrado
 
   ■ CRÍTICA   Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read,
               write nestes documentos.

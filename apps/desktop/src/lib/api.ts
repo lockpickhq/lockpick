@@ -6,6 +6,8 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
   AppError,
   AppInfo,
+  DbStatus,
+  DbUpdate,
   FixPreview,
   FixResult,
   FolderInfo,
@@ -79,6 +81,9 @@ export const api = {
   setPrivacy: (id: NetFeatureId, enabled: boolean) => call<NetFeature[]>("privacy_set", { id, enabled }),
   updateCheck: () => call<UpdateInfo | null>("update_check"),
   setUpdateChannel: (channel: UpdateChannel) => call<void>("update_set_channel", { channel }),
+  /** The advisory base (F7); updating goes through the `advisory-db` switch. */
+  dbStatus: () => call<DbStatus>("db_status"),
+  dbUpdate: () => call<DbUpdate>("db_update"),
   /** Folder watch (D19): Rust watches, re-scans and notifies; the page only shows it. */
   watchStart: (path: string, lang: string) => call<WatchState>("watch_start", { path, lang }),
   watchStop: (path: string) => call<void>("watch_stop", { path }),

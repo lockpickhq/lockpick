@@ -1,8 +1,12 @@
 ---
 import "@fontsource-variable/geist-mono/wght.css";
 import "@fontsource-variable/geist/wght.css";
-import "../styles/site.css";
+import "../styles/base.css";
+import "../styles/pages.css";
 import { SITE } from "../i18n";
+// Preloaded so the display type does not reflow when the font arrives (CLS).
+import monoFont from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
+import sansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 
 // alt: the page's path in each language, for pages whose slugs differ (e.g. /privacy and /privacidade).
 interface Props { lang: "en" | "pt"; title: string; description: string; noindex?: boolean; alt?: { en: string; pt: string } }
@@ -20,8 +24,10 @@ const ogImage = new URL(lang === "pt" ? "/og-pt.png" : "/og-en.png", SITE).href;
     <title>{title}</title>
     <meta name="description" content={description} />
     <meta name="color-scheme" content="dark light" />
-    <meta name="theme-color" content="#0b0b0b" media="(prefers-color-scheme: dark)" />
-    <meta name="theme-color" content="#fafaf9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d0d0c" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#f7f6f2" media="(prefers-color-scheme: light)" />
+    <link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
