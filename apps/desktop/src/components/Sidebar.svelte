@@ -141,7 +141,8 @@
     {/if}
   </div>
 
-  <nav class="nav" aria-label={t("a11y.nav")}>
+  <!-- Under the open menu: out of reach until it closes, which any click outside does. -->
+  <nav class="nav" aria-label={t("a11y.nav")} inert={menuOpen}>
     {#if projectNav.length}
       <p class="label">{t("side.project")}</p>
       {#each projectNav as n (n.id)}
