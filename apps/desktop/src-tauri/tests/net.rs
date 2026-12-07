@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! D26: with every network feature off, a whole session makes 0
 //! connections. The process is pointed at a local proxy that counts every
-//! connection it gets; turning updates on at the end proves the proxy does
-//! see the app's traffic (and only to the listed host).
+//! connection it gets; turning updates and then "Update base" on at the
+//! end proves the proxy does see the app's traffic (and only to the listed
+//! host).
 
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
@@ -59,12 +60,16 @@ fn zero_connections_with_everything_off() {
     }
     let data = tempfile::tempdir().unwrap();
     std::env::set_var("LOCKPICK_DATA_DIR", data.path());
-    // A user who already answered "no" (the first-run question).
+    // A user who already answered "no" (the first-run question); the
+    // advisory base switch was never asked about, so it is off too.
     std::fs::write(
         data.path().join("settings.json"),
         r#"{"backup_days":30,"net":{"updates":false}}"#,
     )
     .unwrap();
+    // "Update base" installs here, never in the user's cache folder.
+    let osv = tempfile::tempdir().unwrap();
+    std::env::set_var("LOCKPICK_OSV_DIR", osv.path());
 
     let mut app = lockpick_desktop_lib::builder(mock_builder(), Vec::new())
         .build(tauri::generate_context!())
@@ -115,6 +120,14 @@ fn zero_connections_with_everything_off() {
     assert_eq!(list[0]["hosts"][0], "github.com");
     let e = invoke("update_check", json!({})).unwrap_err();
     assert_eq!(e["code"], "network-off", "{e}");
+    assert_eq!(list[1]["id"], "advisory-db");
+    assert_eq!(list[1]["enabled"], false);
+    assert_eq!(list[1]["asked"], false);
+    assert_eq!(list[1]["hosts"][0], "github.com");
+    let db = invoke("db_status", json!({})).unwrap();
+    assert_eq!(db["source"], "bundled", "{db}");
+    let e = invoke("db_update", json!({})).unwrap_err();
+    assert_eq!(e["code"], "network-off", "{e}");
     // Background tasks (the update loop, backups) get their chance.
     std::thread::sleep(Duration::from_secs(2));
     assert!(
@@ -136,5 +149,27 @@ fn zero_connections_with_everything_off() {
         assert!(l.starts_with("CONNECT github.com:443 "), "{l}");
     }
     invoke("privacy_set", json!({ "id": "updates", "enabled": false })).unwrap();
+
+    // The same for "Update base": out through the proxy, to github.com only,
+    // and with the download refused nothing is installed.
+    seen.lock().unwrap().clear();
+    invoke(
+        "privacy_set",
+        json!({ "id": "advisory-db", "enabled": true }),
+    )
+    .unwrap();
+    let e = invoke("db_update", json!({})).unwrap_err();
+    assert_eq!(e["code"], "offline", "{e}");
+    let lines = seen.lock().unwrap().clone();
+    assert!(!lines.is_empty(), "the proxy saw nothing for db_update");
+    for l in &lines {
+        assert!(l.starts_with("CONNECT github.com:443 "), "{l}");
+    }
+    assert_eq!(std::fs::read_dir(osv.path()).unwrap().count(), 0);
+    invoke(
+        "privacy_set",
+        json!({ "id": "advisory-db", "enabled": false }),
+    )
+    .unwrap();
     std::fs::remove_dir_all(&path).unwrap();
 }

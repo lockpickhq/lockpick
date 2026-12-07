@@ -27,8 +27,7 @@ use globset::{Glob, GlobSet, GlobSetBuilder};
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
 use lockpick_engine::fix;
 use lockpick_engine::{
-    builtin_rules, scan_with_control, Cancelled, Finding, Lang, ScanControl, ScanOptions, Severity,
-    L,
+    builtin_rules, scan_with_control, Cancelled, Finding, Lang, ScanControl, Severity, L,
 };
 use notify::{EventKind, RecursiveMode, Watcher as _};
 use serde::{Deserialize, Serialize};
@@ -788,7 +787,7 @@ impl Job {
         let report = scan_with_control(
             builtin_rules(),
             root,
-            &ScanOptions::new(),
+            &crate::advisories::scan_options(),
             &control,
             &|_| {},
         );
