@@ -14,6 +14,7 @@ mod history;
 mod init;
 mod install;
 mod locale;
+mod progress;
 mod render;
 mod term;
 mod update;
@@ -113,6 +114,9 @@ enum HookAction {
 #[derive(Subcommand)]
 enum Command {
     /// Scan a project folder and print the report.
+    ///
+    /// In a terminal, the steps show on stderr as they run; set
+    /// LOCKPICK_NO_MOTION=1 (or run in CI) to print them only when done.
     Scan {
         /// Folder to scan.
         #[arg(default_value = ".")]
@@ -801,7 +805,17 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 advisory_db: db::for_scan(&env, lang),
                 ..ScanOptions::new()
             };
-            let mut report = scan(&path, &opts)?;
+            let steps = progress::Steps::new(
+                progress::Mode::pick(
+                    std::io::stderr().is_terminal(),
+                    json || sarif || format.is_some() || interactive,
+                    progress::motion(&env),
+                ),
+                lang,
+            );
+            let mut report =
+                lockpick_engine::scan_with_progress(rules, &path, &opts, &|p| steps.observe(p))?;
+            steps.finish(&report);
             report.root = path.display().to_string();
             cfg.apply(&mut report);
             let doc = output::to_report(&report, rules, lang);
