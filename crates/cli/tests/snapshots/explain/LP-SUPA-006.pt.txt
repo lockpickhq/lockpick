@@ -1,0 +1,35 @@
+
+  ● ALTA      Edge Function publicada sem verificação de JWT e sem checagem própria
+              LP-SUPA-006 · rotas e auth · supabase · deno · CWE-306 · CWE-345 · OWASP A01:2021
+              · OWASP A07:2021 · dados pessoais (LGPD)
+
+              O QUE É
+              Uma parte do seu app no Supabase foi configurada para pular a checagem de login, e
+              o código dela também não confere mais nada. Qualquer pessoa na internet pode
+              rodá-la quantas vezes quiser.
+
+              NO CÓDIGO
+              `verify_jwt = false` (no `supabase/config.toml`, ou `--no-verify-jwt` no deploy)
+              desliga a checagem de JWT do gateway para esta função. Isso é certo para um
+              webhook, mas aí o código precisa conferir a assinatura do provedor (Stripe,
+              Mercado Pago, Asaas, AppyPay...), e em qualquer outro caso precisa conferir o
+              usuário ele mesmo. Esta função não faz nenhum dos dois, então qualquer requisição
+              chega nela, sem nem a chave anon.
+
+              COMO ATACAM
+              Acha a URL da função no seu site ou chutando o nome e a chama direto com curl, sem
+              chave nenhuma, quantas vezes quiser (pagamentos falsos, spam, alteração de dados).
+
+              COMO CORRIGIR
+              Se for um webhook, confira a assinatura do provedor no corpo bruto antes de
+              qualquer coisa (na Stripe, `stripe.webhooks.constructEventAsync`; nos outros, um
+              HMAC do corpo com o segredo do webhook comparado com `timingSafeEqual`) e devolva
+              401 quando falhar. Se não for webhook, tire o `verify_jwt = false` e confira o
+              usuário no começo do handler com `supabase.auth.getUser()`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-006
+              mais   https://supabase.com/docs/guides/functions/function-configuration
+              mais   https://supabase.com/docs/guides/functions/auth
+

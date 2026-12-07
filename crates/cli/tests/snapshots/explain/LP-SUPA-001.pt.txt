@@ -1,0 +1,32 @@
+
+  ◆ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
+              LP-SUPA-001 · dados · supabase · postgres · CWE-284 · CWE-862 · OWASP A01:2021 ·
+              dados pessoais (LGPD)
+
+              O QUE É
+              Uma das tabelas do seu banco está aberta: qualquer pessoa que visita o seu site
+              pode baixar, alterar ou apagar tudo o que está nela.
+
+              NO CÓDIGO
+              O Supabase expõe toda tabela do schema `public` pela API REST. A chave anon que o
+              seu frontend usa é pública de propósito; o RLS é a única coisa que decide quais
+              linhas ela pode tocar. Com o RLS desligado, qualquer pessoa baixa, edita ou apaga
+              a tabela inteira com uma requisição HTTP. Esta é a falha por trás da maioria dos
+              vazamentos de apps Lovable/Supabase.
+
+              COMO ATACAM
+              Copia a chave anon do JavaScript do seu site e pede /rest/v1/<tabela>?select=*: a
+              API devolve todas as linhas, e a mesma chave pode alterá-las ou apagá-las.
+
+              COMO CORRIGIR
+              Rode `alter table <tabela> enable row level security;` e crie policies que só
+              deixam cada usuário acessar as próprias linhas, por exemplo `using ((select
+              auth.uid()) = user_id)`. O `lockpick fix` escreve essa migração para você.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SUPA-001 --dry-run
+
+              página https://getlockpick.com/rules/LP-SUPA-001
+              mais   https://supabase.com/docs/guides/database/postgres/row-level-security
+              mais   https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+

@@ -1,0 +1,30 @@
+
+  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados
+              LP-CFG-001 · configuração · CWE-693 · CWE-1021 · OWASP A05:2021
+
+              O QUE É
+              Seu site não pede ao navegador para ligar as proteções que ele já tem. Sozinho
+              isso não é uma falha, mas facilita outros ataques.
+
+              NO CÓDIGO
+              Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
+              Content-Security-Policy limita quais scripts podem rodar (reduz o estrago de um
+              XSS), o X-Frame-Options impede outros sites de embutir o seu para enganar cliques
+              e o X-Content-Type-Options evita confusão de tipo de arquivo.
+
+              COMO ATACAM
+              Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no
+              site dele, e nada no navegador impede.
+
+              COMO CORRIGIR
+              Adicione onde a sua hospedagem lê cabeçalhos: `headers()` no next.config,
+              `"headers"` no vercel.json ou firebase.json, ou um arquivo `_headers` na Netlify.
+              Comece com `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` e um
+              Content-Security-Policy.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-CFG-001
+              mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+              mais   https://owasp.org/www-project-secure-headers/
+

@@ -1,0 +1,28 @@
+
+  ◆ CRÍTICA   Firebase Realtime Database aberto para todo mundo
+              LP-FB-003 · dados · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · dados pessoais
+              (LGPD)
+
+              O QUE É
+              O seu banco inteiro pode ser baixado, ou apagado, por qualquer pessoa com um único
+              clique num link.
+
+              NO CÓDIGO
+              `".read": true` ou `".write": true` deixa qualquer pessoa na internet baixar ou
+              sobrescrever todo o seu Realtime Database com uma única requisição para
+              https://<projeto>.firebaseio.com/.json
+
+              COMO ATACAM
+              Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou
+              envia um PUT que o substitui.
+
+              COMO CORRIGIR
+              Use regras baseadas em login, por exemplo `".read": "auth != null && auth.uid ===
+              $uid"` dentro de `"users": { "$uid": { ... } }`, e publique com `firebase deploy
+              --only database`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-FB-003
+              mais   https://firebase.google.com/docs/database/security
+

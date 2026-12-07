@@ -1,0 +1,35 @@
+
+  ● HIGH      Edge Function deployed without JWT verification and without its own check
+              LP-SUPA-006 · routes and auth · supabase · deno · CWE-306 · CWE-345 · OWASP
+              A01:2021 · OWASP A07:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A piece of your app on Supabase was set to skip the login check, and its code does
+              not check anything else either. Anyone on the internet can run it as many times as
+              they want.
+
+              IN THE CODE
+              `verify_jwt = false` (in `supabase/config.toml`, or `--no-verify-jwt` when
+              deploying) turns off the gateway's JWT check for this function. That is right for
+              a webhook, but then the code must verify the provider's signature (Stripe, Mercado
+              Pago, Asaas, AppyPay...), and for anything else it must check the user itself.
+              This function does neither, so any request reaches it, without even the anon key.
+
+              HOW IT IS ATTACKED
+              Finds the function's URL in your site or by guessing its name, then calls it
+              directly with curl, with no key at all, as often as they like (fake payments,
+              spam, data changes).
+
+              HOW TO FIX IT
+              If it is a webhook, verify the provider's signature on the raw body before doing
+              anything (for Stripe, `stripe.webhooks.constructEventAsync`; for others, an HMAC
+              of the body with the webhook secret compared with `timingSafeEqual`) and return
+              401 when it fails. If it is not a webhook, remove `verify_jwt = false` and check
+              the user at the top of the handler with `supabase.auth.getUser()`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-006
+              more   https://supabase.com/docs/guides/functions/function-configuration
+              more   https://supabase.com/docs/guides/functions/auth
+

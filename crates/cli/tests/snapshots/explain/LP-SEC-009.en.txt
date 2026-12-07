@@ -1,0 +1,32 @@
+
+  ◆ CRITICAL  Secret stored in a public (browser) environment variable
+              LP-SEC-009 · secrets · nextjs · vite · expo · nuxt · CWE-200 · CWE-798 · OWASP
+              A05:2021 · OWASP A07:2021
+
+              WHAT IT MEANS
+              A private key was put in a setting that your site sends to every visitor. That
+              publishes the key to the whole internet.
+
+              IN THE CODE
+              Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied
+              into the JavaScript that every visitor downloads. Putting a secret key there
+              publishes it to the whole internet, even if the .env file itself is never
+              committed.
+
+              HOW IT IS ATTACKED
+              Opens your site, searches the downloaded JavaScript for the variable's value and
+              copies the key. No hacking needed.
+
+              HOW TO FIX IT
+              Rename the variable without the public prefix (lockpick fix does it), rotate the
+              key because it was already published, and move the code that uses it to the server
+              (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then
+              rebuild and redeploy.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SEC-009 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SEC-009
+              more   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+              more   https://vite.dev/guide/env-and-mode
+
