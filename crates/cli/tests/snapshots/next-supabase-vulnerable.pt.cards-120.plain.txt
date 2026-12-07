@@ -1,0 +1,6 @@
+  Segredos         ██░░░░░░░░   16  ◆ crítica  Segredo guardado numa variável de ambiente pública (do navegador)
+  Dados            ██░░░░░░░░   20  ◆ crítica  Código de navegador usa a service_role / API admin do Supabase
+  Dependências     ███░░░░░░░   31  ◆ crítica  Dependência com falha conhecida
+  Configuração     ████░░░░░░   38  ◆ crítica  .env ou .git publicado junto com o site
+  Pagamentos       ████░░░░░░   40  ◆ crítica  Webhook da Stripe não confere a assinatura
+  Rotas e auth     █████░░░░░   46  ● alta     Server Action grava dados sem validar a entrada

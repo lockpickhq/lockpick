@@ -3,13 +3,14 @@
 //! one transaction with an undo backup, re-check it, undo it. The commands in
 //! `lib.rs` are thin wrappers.
 
+use crate::advisories;
 use crate::error::{cancelled, localized, Code};
 use crate::store::{self, Backup, BackupFile, Store, StoredScan};
 use crate::view::{self, ReportView, ScanKind};
 use anyhow::{bail, Result};
 use lockpick_engine::fix::{self, ApplyOptions, FixProgress, Patch, Recovered};
 use lockpick_engine::{
-    builtin_rules, output, safe_fs, scan_with_progress, Lang, Progress, Report, ScanOptions, L,
+    builtin_rules, output, safe_fs, scan_with_progress, Lang, Progress, Report, L,
 };
 use serde::Serialize;
 use std::collections::{BTreeSet, HashSet};
@@ -212,7 +213,7 @@ pub fn open_example(access: &Access) -> Result<FolderInfo> {
 }
 
 fn engine_scan(root: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<Report> {
-    let mut r = scan_with_progress(builtin_rules(), root, &ScanOptions::new(), progress)?;
+    let mut r = scan_with_progress(builtin_rules(), root, &advisories::scan_options(), progress)?;
     r.root = root.display().to_string();
     Ok(r)
 }
@@ -418,7 +419,7 @@ fn checks(rule_id: &str, before: &Report, after: &Report) -> Vec<RuleCheck> {
 pub fn preview(root: &Path, rule_id: &str) -> Result<FixPreview> {
     let rule_id = known_rule(rule_id)?;
     let (before, plan) = plan_for(root, &rule_id)?;
-    let v = fix::verify(root, &before, &plan, &ScanOptions::new())?;
+    let v = fix::verify(root, &before, &plan, &advisories::scan_options())?;
     let still = fingerprints(&v.after);
     let patches = plan
         .patches

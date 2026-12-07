@@ -288,40 +288,100 @@ fn scorecard(out: &mut String, r: &schema::Report, score: &schema::Score, v: &Re
     let overall_delta = v
         .previous
         .and_then(|p| delta(score.overall * 10, p.overall * 10))
-        .map(|d| format!("  {d}"))
+        .map(|d| {
+            format!(
+                "  {d} {}",
+                paint(
+                    dim(),
+                    &t(lang, "since the last scan", "desde a última varredura")
+                )
+            )
+        })
         .unwrap_or_default();
+    // The grade is spelled out next to its colored badge.
     let _ = writeln!(
         out,
-        "\n  {}  {}{}",
+        "
+  {}  {}{}",
         grade_badge(&score.grade),
-        paint(bold(), &format!("{}/100 · {headline}", score.overall)),
+        paint(
+            bold(),
+            &t(
+                lang,
+                &format!("GRADE {} · {} of 100", score.grade, score.overall),
+                &format!("NOTA {} · {} de 100", score.grade, score.overall),
+            )
+        ),
         overall_delta
     );
-    // Two categories per line: the whole scorecard in a glance.
-    let cells: Vec<String> = score
-        .categories
-        .iter()
-        .map(|c| {
-            let cat = category(c.id);
-            let moved = v
-                .previous
-                .and_then(|p| p.tenths_of(cat))
+    let _ = writeln!(out, "       {}", paint(Style::new(), &headline));
+    let _ = writeln!(out);
+    // One card per category, worst first.
+    let mut cats: Vec<&schema::CategoryScore> = score.categories.iter().collect();
+    cats.sort_by_key(|c| c.tenths);
+    for c in cats {
+        let _ = writeln!(out, "{}", card(r, c, v));
+    }
+}
+
+/// `  Dados            ██░░░░░░░░  20  ▼ 6   ◆ crítica  Tabela do Supabase sem RLS`:
+/// the bar, the score, what moved, and the worst problem of the category
+/// as a word (never only a color), cut to the width.
+fn card(r: &schema::Report, c: &schema::CategoryScore, v: &ReportView) -> String {
+    let lang = v.lang;
+    let cat = category(c.id);
+    // The column of what moved exists only when there is a scan to compare.
+    let moved = match v.previous {
+        Some(p) => {
+            let d = p
+                .tenths_of(cat)
                 .and_then(|before| delta(c.tenths, before))
                 .unwrap_or_default();
-            let cell = format!(
-                "{} {} {} {moved}",
-                paint(Style::new(), &format!("{:<16}", cat.label().get(lang))),
-                paint(score_style(c.score), &bar(c.score)),
-                paint(score_style(c.score), &format!("{:>3}", c.score)),
-            );
-            let pad = 40usize.saturating_sub(visible_len(&cell));
-            format!("{cell}{}", " ".repeat(pad))
-        })
-        .collect();
-    let _ = writeln!(out);
-    for pair in cells.chunks(2) {
-        let _ = writeln!(out, "  {}", pair.join("  ").trim_end());
+            format!(
+                "{d}{}  ",
+                " ".repeat(6usize.saturating_sub(visible_len(&d)))
+            )
+        }
+        None => String::new(),
+    };
+    let head = format!(
+        "  {} {}  {}  {moved}",
+        paint(Style::new(), &format!("{:<16}", cat.label().get(lang))),
+        paint(score_style(c.score), &bar(c.score)),
+        paint(score_style(c.score), &format!("{:>3}", c.score)),
+    );
+    let worst = r
+        .groups
+        .iter()
+        .filter(|g| g.category == c.id)
+        .max_by_key(|g| sev(g.severity));
+    let tail = match (c.worst.map(sev), worst) {
+        (Some(s), Some(g)) => {
+            let word = format!("{} {}", glyph(s), s.label().get(lang).to_lowercase());
+            let room = width().saturating_sub(visible_len(&head) + 11);
+            format!(
+                "{}{}",
+                paint(sev_style(s), &format!("{word:<11}")),
+                paint(dim(), &cut(&g.title, room))
+            )
+        }
+        _ => paint(green(), &t(lang, "✓ nothing found", "✓ nada encontrado")),
+    };
+    format!("{head}{tail}").trim_end().to_string()
+}
+
+/// `text` in at most `max` characters, ending in "…" when cut.
+fn cut(text: &str, max: usize) -> String {
+    if text.chars().count() <= max {
+        return text.to_string();
     }
+    if max == 0 {
+        return String::new();
+    }
+    let mut s: String = text.chars().take(max - 1).collect();
+    s.truncate(s.trim_end().len());
+    s.push('…');
+    s
 }
 
 fn group_block(out: &mut String, r: &schema::Report, g: &schema::Group, v: &ReportView) {
@@ -444,7 +504,7 @@ fn group_block(out: &mut String, r: &schema::Report, g: &schema::Group, v: &Repo
         format!("{pad}{}", paint(dim(), &g.rule_id))
     };
     let budget =
-        WIDTH.saturating_sub(visible_len(&tag) + if compact { g.rule_id.len() + 2 } else { 0 });
+        width().saturating_sub(visible_len(&tag) + if compact { g.rule_id.len() + 2 } else { 0 });
     let mut shown = 0;
     for f in &findings {
         let place = location(v, f);
@@ -474,7 +534,7 @@ fn group_block(out: &mut String, r: &schema::Report, g: &schema::Group, v: &Repo
     let _ = writeln!(out, "{line}{tag}");
     snippet(out, first, true);
     if s == Severity::Critical && !first.fix.is_empty() {
-        let room = WIDTH - COL - 7;
+        let room = width() - COL - 7;
         let _ = writeln!(
             out,
             "{pad}{}{}",
@@ -724,6 +784,13 @@ mod tests {
         assert_eq!(plain(delta(120, 580)).as_deref(), Some("▼ -46"));
         assert_eq!(plain(delta(124, 120)).as_deref(), Some("▲ +0.4"));
         assert_eq!(delta(120, 120), None);
+    }
+
+    #[test]
+    fn titles_are_cut_with_an_ellipsis() {
+        assert_eq!(cut("Tabela sem RLS", 40), "Tabela sem RLS");
+        assert_eq!(cut("Tabela sem RLS", 8), "Tabela…");
+        assert_eq!(cut("Tabela", 0), "");
     }
 
     #[test]
