@@ -75,7 +75,7 @@
       "steps": [
         { "en": "Sign in to Asaas (the link opens it) and go to the account settings, Integrations.", "pt": "Entre no Asaas (o link abre a página) e vá em Configurações da conta, Integrações." },
         { "en": "Generate a new API key. Asaas shows it only once: copy it straight into your server's environment.", "pt": "Gere uma nova chave de API. O Asaas mostra a chave uma vez só: copie direto para o ambiente do servidor." },
-        { "en": "Redeploy, so the old key is no longer used anywhere.", "pt": "Publique de novo, para a chave antiga não ser mais usada em lugar nenhum." },
+        { "en": "Redeploy, then disable or delete the old key on the same screen: an account can hold several keys, so the old one keeps working until you do.", "pt": "Publique de novo e depois desative ou exclua a chave antiga na mesma tela: a conta pode ter várias chaves, então a antiga continua valendo até você fazer isso." },
         { "en": "Check charges, transfers and the webhook settings for anything you did not do.", "pt": "Confira cobranças, transferências e a configuração de webhook atrás de algo que você não fez." }
       ]
     },

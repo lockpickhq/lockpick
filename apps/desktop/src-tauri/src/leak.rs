@@ -172,6 +172,8 @@ pub struct LeakCheck {
 const MAX_FILES: usize = 100_000;
 const MAX_FILE_BYTES: u64 = 4 << 20;
 pub const MAX_COMMITS: usize = 20_000;
+/// `.lockpick` holds the fix backups: local, git-ignored copies of the files
+/// before the fix, which would keep the key "in the files" forever.
 const SKIP_DIRS: [&str; 3] = [".git", "node_modules", ".lockpick"];
 
 /// Files under `root` holding `value`: every file, also hidden and ignored
