@@ -124,7 +124,8 @@ export const screenSetups: Record<string, Setup> = {
     const sec = app.report!.findings.find((f) => f.rule_id === "LP-SEC-001")!;
     showFinding(sec.rule_id, sec.fingerprint);
     (await until(".leak .check .btn")).click();
-    await until(".leak .facts");
+    // The assistant sits below the finding's text: bring its check result into the picture.
+    (await until(".leak .facts")).closest(".leak")!.scrollIntoView({ block: "end" });
   } },
   "screen-history": { run: async () => {
     await report();
