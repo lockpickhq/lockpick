@@ -1,12 +1,30 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // App state: one object, read by every screen.
 
-import { api, asError } from "./api";
+import { api, asError, inTauri } from "./api";
 import { noFilters, type Filters } from "./groups";
 import { systemLang, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import type { AppError, AppInfo, Finding, FixResult, FolderInfo, ProjectEntry, Progress, Report } from "./types";
 
-export type Screen = "home" | "scanning" | "report" | "history" | "compare" | "settings";
+export type Screen = "home" | "scanning" | "overview" | "report" | "history" | "compare" | "settings" | "news" | "paths" | "fixall";
+
+/** Screens about the open project: the sidebar's "Project" section and the title bar's path. */
+export function inProject(s: Screen): boolean {
+  return s === "overview" || s === "paths" || s === "fixall" || s === "report" || s === "history" || s === "compare" || s === "scanning";
+}
+
+/**
+ * Whose window buttons the title bar draws (DK1). Windows: ours (no system frame);
+ * macOS: the system's traffic lights over our bar; Linux: the system bar. The dev
+ * preview draws the Windows one, like the prototypes in design/v0.3.
+ */
+export const chrome: "windows" | "mac" | "linux" = !inTauri
+  ? "windows"
+  : /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent)
+    ? "mac"
+    : /Win/.test(navigator.platform || navigator.userAgent)
+      ? "windows"
+      : "linux";
 export type Theme = "system" | "dark" | "light";
 export type Density = "comfortable" | "compact";
 
@@ -95,6 +113,8 @@ export const app = $state({
   explain: 0,
   /** Step of the example tour (D1), or null when it is not running. */
   tour: null as null | 0 | 1 | 2,
+  /** The attack path shown (DK2), by its place in the list. */
+  pathAt: 0,
 });
 
 export function t<K extends Key>(key: K, ...vars: ArgsOf<K>): string {
@@ -165,6 +185,7 @@ export async function startScan(folder: FolderInfo) {
   if (!sameProject) {
     app.resolved = [];
     app.filters = noFilters();
+    app.pathAt = 0;
   }
   app.run = {
     folder,
@@ -227,7 +248,7 @@ export async function openExample() {
   }
 }
 
-export function showReport(report: Report, opts: { historic?: boolean } = {}) {
+export function showReport(report: Report, opts: { historic?: boolean; screen?: Screen } = {}) {
   const previous = app.report;
   app.report = report;
   app.historic = opts.historic ?? false;
@@ -238,7 +259,9 @@ export function showReport(report: Report, opts: { historic?: boolean } = {}) {
     app.selected = report.findings[0]?.rule_id ?? null;
   }
   keepPlace(report);
-  app.screen = "report";
+  // The project's overview first (DK1); a saved scan, the example's tour and a
+  // folder with nothing to scan go straight to the report, which explains them.
+  app.screen = opts.screen ?? (opts.historic || app.tour !== null || report.status === "empty" ? "report" : "overview");
   setBaseline(report, previous);
 }
 
@@ -338,9 +361,19 @@ export async function rescan() {
   if (app.folder) await startScan(app.folder);
 }
 
+/** Opens one finding of the report (the overview's "View"). */
+export function showFinding(ruleId: string, fingerprint: string) {
+  if (!app.report) return;
+  app.selected = ruleId;
+  app.place = fingerprint;
+  app.filters = noFilters();
+  app.detailOpen = true;
+  go("report");
+}
+
 /** Navigation that respects a running scan. */
 export function go(s: Screen) {
   if (scanning()) return;
-  if ((s === "report" && !app.report) || ((s === "history" || s === "compare") && !app.folder)) return;
+  if (((s === "report" || s === "overview" || s === "paths" || s === "fixall") && !app.report) || ((s === "history" || s === "compare") && !app.folder)) return;
   app.screen = s;
 }

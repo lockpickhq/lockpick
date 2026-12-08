@@ -4,6 +4,7 @@
 // language's locale through Intl, and {n} picks the plural form.
 
 import type { L, Sev } from "../types";
+import { clock } from "../clock";
 import { en } from "./en";
 import { pt } from "./pt";
 import type { ArgsOf, Catalog, Key, Mismatch, Text } from "./types";
@@ -64,7 +65,7 @@ export function fmtDay(lang: Lang, ms: number): string {
 }
 
 /** "3 min ago", "yesterday": for lists where the exact time is in a tooltip. */
-export function fmtAgo(lang: Lang, ms: number, now = Date.now()): string {
+export function fmtAgo(lang: Lang, ms: number, now = clock.now()): string {
   const rtf = new Intl.RelativeTimeFormat(LOCALE[lang], { numeric: "auto" });
   const s = Math.round((ms - now) / 1000);
   const steps: [number, Intl.RelativeTimeFormatUnit][] = [

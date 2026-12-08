@@ -20,13 +20,15 @@
 import fixture from "./fixture.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
-import type { AlertItem, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
+import { clock } from "../lib/clock";
+import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
   progress: Progress[];
   report: Report;
   previews: Record<string, FixPreview>;
+  fix_all: FixAllPreview;
   fix: FixResult;
   history: ScanSummary[];
   projects: ProjectEntry[];
@@ -69,15 +71,27 @@ export function configure(k: Partial<typeof knobs>) {
   projects = knobs.fresh ? [] : allProjects;
 }
 
+const DAY = 86_400_000;
 const base = v2(f.report);
 const afterFix = v2(f.fix.report);
-const allProjects = f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score }));
+const worstOf = (r: Report) => {
+  const order = ["critical", "high", "medium", "low", "info"] as const;
+  const w = order.find((s) => r.findings.some((x) => x.severity === s)) ?? null;
+  return { last_worst: w, last_worst_count: w ? r.findings.filter((x) => x.severity === w).length : 0 };
+};
+// The recorded project, and two more for the start screen's list (they open the same report).
+const allProjects: ProjectEntry[] = [
+  ...f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score, ...worstOf(afterFix) })),
+  { id: "a1d2c3b4e5f60718", path: "~/code/landing", name: "landing", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 1 * DAY, last_grade: "A", last_score: 94, last_open: 2, last_worst: "low", last_worst_count: 2 },
+  { id: "b7c6d5e4f3a2b1c0", path: "~/agencia/cliente-x", name: "cliente-x", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 3 * DAY, last_grade: "B", last_score: 81, last_open: 1, last_worst: "high", last_worst_count: 1 },
+];
+// "Now" is two minutes after the recorded scan, so "scanned 2 min ago" never changes.
+clock.now = () => afterFix.scanned_at + 2 * 60_000;
 let fixed = knobs.fixed;
 let projects: ProjectEntry[] = knobs.fresh ? [] : allProjects;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 let cancel: (() => void) | null = null;
 
-const DAY = 86_400_000;
 
 /**
  * A believable history: the project started worse two weeks ago, got better
@@ -163,8 +177,9 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
   const r = (v: unknown) => v as T;
   switch (cmd) {
     case "app_info":
-      return r({ version: "0.2.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
+      return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
+    case "window_control":
       return r(undefined);
     case "privacy_list":
     case "privacy_set":
@@ -253,6 +268,33 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       await sleep(600);
       fixed = true;
       return r({ ...f.fix, report: afterFix });
+    case "fix_all_preview":
+    case "fix_all_apply": {
+      // The recorded plan, cut to the rules kept; the score is the formula on
+      // the findings those rules leave, like the engine's re-scan.
+      await sleep(cmd === "fix_all_apply" ? 600 : 300);
+      const kept = (args.rules as string[] | null) ?? f.fix_all.rules;
+      const from = fixed ? afterFix : base;
+      const left = from.findings.filter((x) => !kept.includes(x.rule_id));
+      const patches = f.fix_all.patches.filter((p) => p.rules.some((id) => kept.includes(id)));
+      const preview: FixAllPreview = {
+        ...f.fix_all,
+        token: patches.length ? `${kept.length.toString(16).padStart(2, "0")}${f.fix_all.token.slice(2)}` : "",
+        rules: f.fix_all.rules.filter((id) => kept.includes(id)),
+        patches,
+        notes: f.fix_all.notes.filter((n) => kept.includes(n.rule_id)),
+        before: computeScorecard(from.findings),
+        predicted: computeScorecard(left),
+        closes: from.findings.length - left.length,
+        manual: left.length,
+        ready: patches.length > 0,
+      };
+      if (cmd === "fix_all_preview") return r(preview);
+      if (args.token !== preview.token) throw { en: "The project changed since you reviewed this fix.", pt: "O projeto mudou desde que você revisou esta correção.", code: "stale-plan" };
+      const report = v2({ ...from, findings: left, scorecard: undefined, scan_id: `${from.scan_id}-all`, scanned_at: from.scanned_at + 60_000, kind: "fix" });
+      const verified = from.findings.filter((x) => kept.includes(x.rule_id)).map((x) => x.fingerprint);
+      return r({ report, rule_id: preview.rules.join(","), backup_id: "1795826026410-0002", verified, still_open: [], checks: [], files: patches.map((p) => p.file) } satisfies FixResult);
+    }
     case "fix_undo":
       fixed = false;
       return r(base);

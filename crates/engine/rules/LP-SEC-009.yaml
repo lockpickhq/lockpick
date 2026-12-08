@@ -70,6 +70,15 @@ references:
   - https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
   - https://vite.dev/guide/env-and-mode
 autofix: public-env-rename
+path:
+  entry:
+    - en: "Opens your site and the JavaScript every visitor downloads"
+      pt: "Abre o seu site e o JavaScript que todo visitante baixa"
+    - en: "Searches it for the variable's value and copies the key"
+      pt: "Procura ali o valor da variável e copia a chave"
+  impact:
+    - en: "Uses the key as you: everything it is allowed to do, billed to you"
+      pt: "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
 detect:
   - kind: builtin
     name: public-env-secret

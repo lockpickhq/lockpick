@@ -63,6 +63,17 @@ export interface Finding {
   client_exposed: boolean;
   autofix: boolean;
   references: string[];
+  /** The attacker's path to it (DK2, report v1 `path`): the way in, the hole, the damage. Absent before 0.3. */
+  path?: PathStep[];
+}
+
+/** One step of an attacker's path, in order. `finding` is the fingerprint of the finding it is, if any. */
+export interface PathStep {
+  kind: "entry" | "weakness" | "impact" | "other";
+  text: L;
+  file: string | null;
+  line: number | null;
+  finding: string | null;
 }
 
 /** "watch": a re-scan by the folder watch (D19, docs/adr/0002 3.7). */
@@ -153,6 +164,9 @@ export interface ProjectEntry {
   last_grade: string;
   last_score: number;
   last_open: number;
+  /** Worst severity of the last scan and how many findings have it (0.3; absent in older entries). */
+  last_worst?: Sev | null;
+  last_worst_count?: number;
 }
 
 export interface ScanSummary {
@@ -184,6 +198,25 @@ export interface PatchView {
   diff: string;
   added: number;
   removed: number;
+}
+
+/** "Fix all" (DK3): every automatic fix of the project, or the rules kept, checked by a re-scan in memory. */
+export interface FixAllPreview {
+  /** Empty when there is nothing to write. */
+  token: string;
+  rules: string[];
+  patches: (PatchView & { rules: string[] })[];
+  notes: { rule_id: string; text: L }[];
+  before: Scorecard;
+  /** The score of the re-scan with the plan written: not an estimate. */
+  predicted: Scorecard;
+  closes: number;
+  manual: number;
+  still_open: string[];
+  introduced: string[];
+  conflicts: { file: string; rules: string[] }[];
+  /** Something to write, no conflict, and the re-scan closes every targeted finding. */
+  ready: boolean;
 }
 
 export interface RuleCheck {

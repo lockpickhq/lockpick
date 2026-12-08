@@ -61,6 +61,15 @@ fix:
     novo e troque qualquer chave que estava ali.
 references:
   - https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
+path:
+  entry:
+    - en: "A bot requests /.env and /.git/config on every site it finds"
+      pt: "Um robô pede /.env e /.git/config em todo site que acha"
+    - en: "Your site answers with the file"
+      pt: "O seu site responde com o arquivo"
+  impact:
+    - en: "Takes the keys inside it, then the whole source code"
+      pt: "Leva as chaves que estão nele, depois o código inteiro"
 detect:
   - kind: builtin
     name: public-dotfiles

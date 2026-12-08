@@ -1,16 +1,26 @@
 /* Lockpick desktop. Every color, size, space and curve comes from packages/tokens, the
-   same file the site uses: edit tokens.json there, never a value here. Square corners,
-   Geist Mono for identity and data, Geist for reading, severity colors from the CLI. */
+   same files the site uses: edit them there, never a value here. Square corners,
+   Geist Mono for identity and data, Geist for reading, severity colors from the CLI.
+   v0.3 (DK1): the v2 system (tokens-v2.json) comes after v1, so every color, the
+   type and the grid are v2's; v1 only still names the sizes v2 does not have. */
 @import "../../../packages/tokens/dist/tokens.css";
+@import "../../../packages/tokens/dist/v2.css";
 
 :root {
   /* Windows title bar close button: the system's own red, white glyph (5.4:1). */
   --wc-close: #c42b1c;
   --wc-close-fg: #ffffff;
 
+  /* v1 names the older screens use, on v2 values: the one primary button is the key. */
+  --btn-bg: var(--key);
+  --btn-fg: var(--key-ink);
+  --mono: var(--font-mono);
+  --sans: var(--font-sans);
+  --titlebar: var(--grid-titlebar);
+
   /* Layout rhythm, from the space tokens. Density (D16) changes only these, so a
      compact screen keeps the same type, colors and 24 px minimum targets. */
-  --sidebar: 220px;
+  --sidebar: var(--grid-sidebar);
   --pad-x: var(--space-3);
   --row-y: 10px;
   --pad-card: var(--space-3);
@@ -31,7 +41,8 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--fg);
-  font: 400 var(--text-lg) / var(--leading-body) var(--sans);
+  font: var(--weight-regular) var(--type-body) / var(--leading-body) var(--font-sans);
+  font-feature-settings: "ss01", "tnum";
   -webkit-font-smoothing: antialiased;
   overflow: hidden;
   user-select: none;
@@ -44,7 +55,7 @@ ul { padding: 0; list-style: none; }
 code, pre, kbd { font-family: var(--mono); }
 button { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--radius-none); padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
-:focus-visible { outline: var(--focus-ring) solid var(--fg); outline-offset: 2px; }
+:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .sel { user-select: text; -webkit-user-select: text; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -60,20 +71,27 @@ button:disabled { cursor: default; }
 
 /* ---------- shared bits ---------- */
 .eyebrow { font: 400 var(--text-sm) / var(--leading-none) var(--mono); color: var(--fg-3); letter-spacing: var(--tracking-eyebrow); }
+/* Buttons (v2): .btn is the next action, in the key color with the notch cut from one
+   corner; .btn.ghost is every other action. Mono, like everything the CLI also prints. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  height: var(--control); padding: 0 14px; font: 500 var(--text-base) / var(--leading-none) var(--sans);
-  background: var(--btn-bg); color: var(--btn-fg); border: 1px solid var(--btn-bg); white-space: nowrap;
-  transition: opacity var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  height: var(--grid-control); padding: 0 calc(var(--space-3) + 4px) 0 var(--space-3);
+  font: var(--weight-medium) var(--type-body) / 1 var(--font-mono);
+  background: var(--key); color: var(--key-ink); border: 1px solid transparent; white-space: nowrap;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--radius-notch)), calc(100% - var(--radius-notch)) calc(100% - var(--radius-notch)), calc(100% - var(--radius-notch)) 100%, 0 100%);
+  transition: filter var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
 }
-.btn:hover:not(:disabled) { opacity: 0.88; }
-.btn:active:not(:disabled) { opacity: 0.76; }
+.btn:hover:not(:disabled) { filter: brightness(1.06); }
+.btn:active:not(:disabled) { filter: brightness(0.94); }
 .btn:disabled { opacity: 0.45; }
-.btn.ghost { background: transparent; color: var(--fg); border-color: var(--line-2); }
-.btn.ghost:hover:not(:disabled) { border-color: var(--fg-3); opacity: 1; }
-.btn.ghost:active:not(:disabled) { background: var(--bg-2); }
-.btn.sm { height: var(--control-sm); padding: 0 10px; font-size: var(--text-md); gap: 6px; }
-.btn.lg { height: var(--control-lg); padding: 0 18px; font-size: var(--text-lg); }
+.btn.ghost { background: var(--bg-2); color: var(--fg); border-color: var(--line-2); padding: 0 var(--space-3); clip-path: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--bg-3); filter: none; }
+.btn.ghost:active:not(:disabled) { background: var(--line); filter: none; }
+.btn.sm { height: var(--control-sm); padding: 0 10px; gap: 6px; }
+.btn.lg { height: var(--grid-control-lg); padding: 0 calc(var(--space-4) + 4px) 0 var(--space-4); }
+.btn.ghost.lg { padding: 0 var(--space-4); }
+.btn .k { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); color: var(--fg-3); }
+.btn:not(.ghost) .k { border-color: color-mix(in srgb, var(--key-ink) 35%, transparent); color: var(--key-ink); }
 .btn.icon-only { width: var(--control); padding: 0; }
 .btn.sm.icon-only { width: var(--control-sm); }
 .tag {
@@ -88,6 +106,27 @@ kbd, .kbd {
   border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--bg-1);
 }
 .mono { font-family: var(--mono); }
+
+/* v2 type: three sizes (body, title, display) and the label. */
+.label {
+  font: var(--weight-medium) var(--type-label) / var(--leading-label) var(--font-mono);
+  letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-3);
+}
+.title { font: var(--weight-medium) var(--type-title) / var(--leading-title) var(--font-mono); letter-spacing: var(--tracking-title); }
+.display { font: var(--weight-medium) var(--type-display) / var(--leading-display) var(--font-mono); letter-spacing: var(--tracking-display); }
+.panel2 { border: 1px solid var(--line); background: var(--bg-1); }
+.delta-up { color: var(--ok); font-family: var(--font-mono); }
+.delta-down { color: var(--sev-critical); font-family: var(--font-mono); }
+
+/* A v2 page: centered on the 12-column grid, header with a rule under it. */
+.page2 { max-width: var(--grid-content-max); margin: 0 auto; padding: var(--space-6) var(--grid-margin) var(--space-7); }
+.page2-head { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-5); padding-bottom: var(--space-5); border-bottom: 1px solid var(--line); }
+.page2-head .meta { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-4); margin-top: var(--space-2); font: var(--type-body) / 1.3 var(--font-mono); color: var(--fg-2); }
+.page2-head .actions { display: flex; gap: var(--space-2); flex-wrap: wrap; justify-content: flex-end; }
+.cols { display: grid; grid-template-columns: repeat(var(--grid-columns), minmax(0, 1fr)); gap: var(--grid-gutter); }
+.section-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
+.linkish { color: var(--fg-3); }
+.linkish:hover { color: var(--key); }
 .dim { color: var(--fg-3); }
 
 .sev { color: var(--c); }

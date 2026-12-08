@@ -13,8 +13,30 @@ machine.
 
 ## What it does
 
-- **Start**: short welcome, choose or drag the project folder. GitHub and
-  Lovable connections are shown as coming soon.
+- **Start**: two ways in, a folder on this computer (choose or drag it) or
+  GitHub (coming soon), the recent projects with grade, worst severity and
+  30-day trend, and the example app.
+- **Overview** (0.3): the grade and its 30-day trend, the score of each area
+  with where "Fix all" takes it, and the 3 things to do now, each with the
+  area score it leads to. Every prediction is the engine's own formula on the
+  findings that would be left.
+- **Window**: the app draws its own title bar (Windows has no system frame;
+  macOS keeps its traffic lights over it; Linux keeps the system bar) and a
+  sidebar with the open project, its screens and, at the foot, the advisory
+  base date and which network features are on.
+- **Attack paths** (0.3): for each rule whose findings have one, the
+  attacker's path from the way in to the damage, the step where a fix breaks
+  it (with that fix and the score it leads to) and what the path is built
+  from. The overview shows the worst one. Rules that link findings write
+  the steps while scanning; the others declare them in their rule file
+  (`path:`).
+- **Fix all** (0.3): every automatic fix planned together, reviewed file by
+  file (rejecting a file leaves out its rule, and the plan is made again),
+  the grade the re-scan in memory predicts, what is left to the user, and
+  one button that writes it all in one transaction (all or nothing).
+- **What's new** (0.3): on the first start after an update, the new
+  version's 3 cards, once; every version's notes stay under What's new in
+  the sidebar. The text is `src/lib/whats-new.json`, built into the app.
 - **Scan**: progress is the engine's real steps (files read, files checked,
   each project-wide analyzer as it finishes).
 - **Report**: grade A–F and score, filters by severity, and for each finding

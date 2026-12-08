@@ -592,6 +592,277 @@ pub fn apply(
     })
 }
 
+/// One file of "Fix all" (DK3): its diff and the rules whose fixes it holds.
+#[derive(Serialize)]
+pub struct FixAllPatch {
+    #[serde(flatten)]
+    pub patch: PatchView,
+    pub rules: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct NoteView {
+    pub rule_id: String,
+    pub text: L,
+}
+
+/// "Fix all" (DK3): every automatic fix of the project, or the rules the
+/// user kept, planned together and checked by a re-scan in memory.
+#[derive(Serialize)]
+pub struct FixAllPreview {
+    /// [`fix::FixPlan::token`] of exactly this selection; empty when there
+    /// is nothing to write.
+    pub token: String,
+    /// The rules this plan holds.
+    pub rules: Vec<String>,
+    pub patches: Vec<FixAllPatch>,
+    /// What only the user can do (rotate the key at the provider, ...).
+    pub notes: Vec<NoteView>,
+    pub before: view::ScorecardView,
+    /// The score of the re-scan with the plan written: not an estimate.
+    pub predicted: view::ScorecardView,
+    /// Findings gone once it is written / left for the user, by hand.
+    pub closes: usize,
+    pub manual: usize,
+    /// A fix that would leave its finding open or open a new one, or two
+    /// rules on the same lines: `fix_all_apply` refuses while any is there.
+    pub still_open: Vec<String>,
+    pub introduced: Vec<String>,
+    pub conflicts: Vec<ConflictView>,
+    pub ready: bool,
+}
+
+fn patch_view(p: &Patch) -> PatchView {
+    let diff = p.diff();
+    let count = |c: char| {
+        diff.lines()
+            .filter(|l| l.starts_with(c) && !l.starts_with(&format!("{c}{c}{c}")))
+            .count()
+    };
+    PatchView {
+        file: p.file.clone(),
+        created: p.before.is_none(),
+        added: count('+'),
+        removed: count('-'),
+        diff,
+    }
+}
+
+/// The rules the user kept, checked. `None` is every rule with a fix;
+/// `Some` and empty is nothing (an empty engine selection would mean all).
+fn selection(rules: Option<Vec<String>>) -> Result<Option<fix::Selection>> {
+    let Some(rules) = rules else {
+        return Ok(Some(fix::Selection::default()));
+    };
+    if rules.len() > 256 {
+        bail!("too many rules");
+    }
+    let mut ids = rules
+        .iter()
+        .map(|r| known_rule(r))
+        .collect::<Result<Vec<_>>>()?;
+    ids.sort();
+    ids.dedup();
+    Ok((!ids.is_empty()).then_some(fix::Selection {
+        rules: ids,
+        fingerprints: vec![],
+    }))
+}
+
+/// The plan of the rules kept, or `None` (with the scan) when none is.
+fn plan_all_for(root: &Path, rules: Option<Vec<String>>) -> Result<(Report, Option<fix::FixAll>)> {
+    let sel = selection(rules)?;
+    let before = engine_scan(root, &|_| {})?;
+    let Some(sel) = sel else {
+        return Ok((before, None));
+    };
+    let all = fix::plan_all_selection(root, &before, &sel, &advisories::scan_options(), &|_| {})?;
+    if let Some(e) = not_utf8(root, &all.plan)? {
+        return Err(e);
+    }
+    if all.plan.conflicts.is_empty() {
+        all.plan.check(root)?;
+    }
+    Ok((before, Some(all)))
+}
+
+pub fn preview_all(root: &Path, rules: Option<Vec<String>>) -> Result<FixAllPreview> {
+    let (before, all) = plan_all_for(root, rules)?;
+    let Some(all) = all else {
+        let card = before.scorecard();
+        return Ok(FixAllPreview {
+            token: String::new(),
+            rules: vec![],
+            patches: vec![],
+            notes: vec![],
+            before: card.clone().into(),
+            predicted: card.into(),
+            closes: 0,
+            manual: before.findings.len(),
+            still_open: vec![],
+            introduced: vec![],
+            conflicts: vec![],
+            ready: false,
+        });
+    };
+    let plan = &all.plan;
+    let rules: BTreeSet<String> = plan
+        .patches
+        .iter()
+        .flat_map(|p| p.rules.iter().cloned())
+        .collect();
+    Ok(FixAllPreview {
+        token: if plan.is_empty() {
+            String::new()
+        } else {
+            plan.token()
+        },
+        rules: rules.into_iter().collect(),
+        patches: plan
+            .patches
+            .iter()
+            .map(|p| FixAllPatch {
+                patch: patch_view(p),
+                rules: p.rules.iter().cloned().collect(),
+            })
+            .collect(),
+        notes: plan
+            .notes
+            .iter()
+            .map(|n| NoteView {
+                rule_id: n.rule_id.clone(),
+                text: n.text.clone(),
+            })
+            .collect(),
+        before: all.before.clone().into(),
+        predicted: all.predicted.clone().into(),
+        closes: all.closed.len(),
+        manual: all.manual.len(),
+        conflicts: plan
+            .conflicts
+            .iter()
+            .map(|c| ConflictView {
+                file: c.file.clone(),
+                rules: c.rules.clone(),
+            })
+            .collect(),
+        ready: all.ready(),
+        still_open: all.still_open.clone(),
+        introduced: all.introduced.clone(),
+    })
+}
+
+/// Writes the "Fix all" plan the user reviewed (the same rules, still with
+/// `expected` as its token) in one engine transaction: all of it or, if
+/// anything fails or the app is killed on the way, none of it (the journal
+/// puts the files back on the next start). The undo backup is saved first,
+/// like [`apply`].
+pub fn apply_all(
+    store: &Store,
+    root: &Path,
+    rules: Option<Vec<String>>,
+    expected: &str,
+    progress: &(dyn Fn(FixProgress) + Sync),
+) -> Result<FixResult> {
+    if expected.len() != 32
+        || !expected
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
+        return Err(stale());
+    }
+    let root = root.to_path_buf();
+    pending_error(&root)?;
+    let (_, all) = plan_all_for(&root, rules)?;
+    let Some(all) = all.filter(|a| !a.plan.is_empty()) else {
+        return Err(localized(
+            Code::StalePlan,
+            "Nothing left to change. Scan again to refresh the report.",
+            "Não há mais nada a mudar. Varra de novo para atualizar o laudo.",
+        ));
+    };
+    let plan = &all.plan;
+    if plan.token() != expected {
+        return Err(stale());
+    }
+    if let Some(e) = conflict_error(plan) {
+        return Err(e);
+    }
+    if !all.ready() {
+        return Err(localized(
+            Code::Other,
+            "The check before writing did not pass: a fix would leave its problem open or open a new one. Fix those rules one at a time.",
+            "A conferência antes de gravar não passou: uma correção deixaria o problema aberto ou abriria outro. Corrija essas regras uma por vez.",
+        ));
+    }
+    let label = plan
+        .patches
+        .iter()
+        .flat_map(|p| p.rules.iter().map(String::as_str))
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .collect::<Vec<_>>()
+        .join(",");
+
+    let backup = Backup {
+        id: store::new_id(),
+        project_id: store::project_id(&root),
+        root: root.display().to_string(),
+        rule_id: label.clone(),
+        created_at: store::now_ms(),
+        files: plan
+            .patches
+            .iter()
+            .map(|p| BackupFile {
+                file: p.file.clone(),
+                before: p.before.clone(),
+                after_hash: store::hash(&[&p.after]),
+            })
+            .collect(),
+        undone: false,
+    };
+    store.save_backup(&backup)?;
+    let opts = ApplyOptions {
+        expected_token: Some(expected.to_string()),
+        backup: false,
+        ..Default::default()
+    };
+    if let Err(e) = plan.apply_tx(&root, &opts, progress) {
+        // Undo must never point at a fix that did not happen.
+        let _ = store.remove_backup(&backup.id);
+        return Err(e);
+    }
+
+    // Re-check from disk, not from memory: this is what "verified" means.
+    let after = engine_scan(&root, &|_| {})?;
+    let still = fingerprints(&after);
+    let (verified, still_open): (Vec<String>, Vec<String>) = plan
+        .targeted
+        .iter()
+        .cloned()
+        .partition(|f| !still.contains(f.as_str()));
+    let s = record(
+        store,
+        &root,
+        after,
+        Record {
+            kind: ScanKind::Fix,
+            rule_id: Some(&label),
+            verified: verified.clone(),
+            backup_id: Some(backup.id.clone()),
+        },
+    )?;
+    Ok(FixResult {
+        report: to_view(&s, &root),
+        rule_id: label,
+        backup_id: backup.id,
+        verified,
+        still_open,
+        checks: vec![],
+        files: plan.patches.iter().map(|p| p.file.clone()).collect(),
+    })
+}
+
 /// Puts back the files a fix changed, in one engine transaction, then
 /// re-checks the project. The backup's folder must be one the user chose.
 pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportView> {
@@ -1005,6 +1276,69 @@ mod tests {
         apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
     }
 
+    /// DK3: "Fix all" closes every fixable finding of the example in one
+    /// transaction, predicts the score the re-scan then gives, and refuses a
+    /// stale review or a selection it did not plan.
+    #[test]
+    fn fix_all_closes_what_it_predicts() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let p = preview_all(&root(&path), None).unwrap();
+        assert!(p.ready, "conflicts {:?}", p.conflicts.len());
+        assert!(p.rules.len() >= 3, "{:?}", p.rules);
+        assert!(p.patches.iter().all(|x| !x.rules.is_empty()));
+        assert!(p.predicted.overall > p.before.overall);
+        // Rejecting a rule is a new plan with its own token.
+        let fewer: Vec<String> = p.rules[1..].to_vec();
+        let q = preview_all(&root(&path), Some(fewer.clone())).unwrap();
+        assert_ne!(q.token, p.token);
+        assert!(!q.rules.contains(&p.rules[0]));
+        assert!(preview_all(&root(&path), Some(vec![]))
+            .unwrap()
+            .patches
+            .is_empty());
+        let err = apply_all(&store, &root(&path), Some(fewer), &p.token, &|_| {})
+            .err()
+            .unwrap();
+        assert_eq!(
+            err.downcast_ref::<Localized>().unwrap().code,
+            Code::StalePlan
+        );
+
+        let done = apply_all(&store, &root(&path), None, &p.token, &|_| {}).unwrap();
+        assert!(done.still_open.is_empty(), "{:?}", done.still_open);
+        assert_eq!(done.report.score, p.predicted.overall.unwrap());
+        // Undo puts every file back.
+        let access = Access::default();
+        access.grant(Path::new(&path));
+        let back = undo(&store, &access, &done.backup_id).unwrap();
+        assert_eq!(back.score, p.before.overall.unwrap());
+    }
+
+    /// DK3: a failure in the middle of writing leaves every file as it was.
+    #[test]
+    fn fix_all_failing_midway_changes_nothing() {
+        let (_tmp, path) = example();
+        let dir = root(&path);
+        let before = engine_scan(&dir, &|_| {}).unwrap();
+        let all = fix::plan_all(&dir, &before, &advisories::scan_options(), &|_| {}).unwrap();
+        assert!(all.plan.patches.len() > 1);
+        let snapshot: Vec<_> = all
+            .plan
+            .patches
+            .iter()
+            .map(|p| safe_fs::read(&dir, &p.file).unwrap())
+            .collect();
+        let opts = ApplyOptions {
+            fault: Some(fix::tx::Fault::FailAfterRenames(1)),
+            ..Default::default()
+        };
+        assert!(all.plan.apply_tx(&dir, &opts, &|_| {}).is_err());
+        for (p, was) in all.plan.patches.iter().zip(snapshot) {
+            assert_eq!(safe_fs::read(&dir, &p.file).unwrap(), was, "{}", p.file);
+        }
+    }
+
     #[test]
     fn cancelled_scans_are_not_saved() {
         let (tmp, path) = example();
@@ -1132,6 +1466,7 @@ mod tests {
         .unwrap();
         let preview_stripe = preview(&root(&path), "LP-STRIPE-001").unwrap();
         let preview_rls = preview(&root(&path), "LP-SUPA-001").unwrap();
+        let fix_all = preview_all(&root(&path), None).unwrap();
         let fixed = apply(
             &store,
             &root(&path),
@@ -1147,6 +1482,7 @@ mod tests {
             "progress": events.into_inner().unwrap(),
             "report": first,
             "previews": { "LP-STRIPE-001": preview_stripe, "LP-SUPA-001": preview_rls },
+            "fix_all": fix_all,
             "fix": fixed,
             "history": history,
             "projects": projects,

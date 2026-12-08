@@ -20,6 +20,8 @@
     "allow-forget-project",
     "allow-fix-preview",
     "allow-fix-apply",
+    "allow-fix-all-preview",
+    "allow-fix-all-apply",
     "allow-fix-undo",
     "allow-tx-recover",
     "allow-watch-start",
@@ -39,6 +41,7 @@
     "allow-export-report",
     "allow-print-report",
     "allow-app-info",
-    "allow-window-ready"
+    "allow-window-ready",
+    "allow-window-control"
   ]
 }

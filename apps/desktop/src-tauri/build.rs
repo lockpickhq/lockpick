@@ -18,6 +18,8 @@ const COMMANDS: &[&str] = &[
     "forget_project",
     "fix_preview",
     "fix_apply",
+    "fix_all_preview",
+    "fix_all_apply",
     "fix_undo",
     "tx_recover",
     "watch_start",
@@ -38,6 +40,7 @@ const COMMANDS: &[&str] = &[
     "print_report",
     "app_info",
     "window_ready",
+    "window_control",
 ];
 
 fn files(dir: &Path, out: &mut Vec<PathBuf>) {

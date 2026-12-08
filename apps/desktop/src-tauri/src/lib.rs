@@ -18,7 +18,7 @@ mod watch;
 use crate::advisories::{DbStatus, DbUpdate};
 use crate::error::{cancelled, AppError};
 use crate::net::{FeatureId, Net, NetFeature};
-use crate::ops::{Access, FixPreview, FixResult, FolderInfo, Loaded};
+use crate::ops::{Access, FixAllPreview, FixPreview, FixResult, FolderInfo, Loaded};
 use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store, UpdateChannel};
 use crate::update::{UpdateInfo, UpdateProgress, Updates};
 use crate::vault::{KeyStore, Vault};
@@ -256,6 +256,50 @@ async fn fix_apply<R: Runtime>(
     let res = blocking(move || {
         let root = access.check(&store, &path)?;
         ops::apply(&store, &root, &rule_id, &token, &|p| {
+            if let Some(c) = &channel {
+                let _ = c.send(p);
+            }
+        })
+    })
+    .await?;
+    rebase(&watchers, &res.report, &res.verified);
+    Ok(res)
+}
+
+/// "Fix all" (DK3): `rules` are the ones the user kept, none for every
+/// rule with an automatic fix.
+#[tauri::command]
+async fn fix_all_preview(
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rules: Option<Vec<String>>,
+) -> Res<FixAllPreview> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || {
+        let root = access.check(&store, &path)?;
+        ops::preview_all(&root, rules)
+    })
+    .await
+}
+
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn fix_all_apply<R: Runtime>(
+    webview: Webview<R>,
+    db: Db<'_>,
+    access: Granted<'_>,
+    watchers: Watching<'_>,
+    path: String,
+    rules: Option<Vec<String>>,
+    token: String,
+    on_progress: Option<JavaScriptChannelId>,
+) -> Res<FixResult> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    let channel: Option<Channel<FixProgress>> = on_progress.map(|c| c.channel_on(webview));
+    let res = blocking(move || {
+        let root = access.check(&store, &path)?;
+        ops::apply_all(&store, &root, rules, &token, &|p| {
             if let Some(c) = &channel {
                 let _ = c.send(p);
             }
@@ -604,6 +648,32 @@ fn window_ready<R: Runtime>(app: AppHandle<R>, startup: State<'_, Startup>) {
     });
 }
 
+/// What the title bar's own buttons ask of the window (DK1). The page has
+/// no window permission: these four are the whole list.
+#[derive(Clone, Copy, Debug, serde::Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum WindowAction {
+    Minimize,
+    ToggleMaximize,
+    Close,
+    /// Mouse down on the empty part of the title bar.
+    Drag,
+}
+
+#[tauri::command]
+fn window_control<R: Runtime>(window: WebviewWindow<R>, action: WindowAction) -> Res<()> {
+    let done = match action {
+        WindowAction::Minimize => window.minimize(),
+        WindowAction::ToggleMaximize => match window.is_maximized() {
+            Ok(true) => window.unmaximize(),
+            _ => window.maximize(),
+        },
+        WindowAction::Close => window.close(),
+        WindowAction::Drag => window.start_dragging(),
+    };
+    done.map_err(|e| AppError::from(anyhow::anyhow!("{e}")))
+}
+
 /// Folders among the arguments the app was started with (or that a second
 /// launch passed on). Dropping a folder on the app icon is the user choosing
 /// it, so each one is granted; anything that is not a folder is ignored.
@@ -739,6 +809,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             forget_project,
             fix_preview,
             fix_apply,
+            fix_all_preview,
+            fix_all_apply,
             fix_undo,
             tx_recover,
             watch_start,
@@ -759,6 +831,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             print_report,
             app_info,
             window_ready,
+            window_control,
         ])
 }
 

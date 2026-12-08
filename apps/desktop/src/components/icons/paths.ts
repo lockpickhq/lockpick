@@ -50,6 +50,22 @@ export const icons = {
   minimize: "M3.5 8h9",
   maximize: "M3.75 3.75h8.5v8.5h-8.5Z",
   restore: "M3.75 6h6.25v6.25H3.75Z M6 6V3.75h6.25V10H10",
+
+  // v0.3 (design/v0.3/assets/icons.js), drawn the same way. The attack path is the
+  // keyway step from the symbol, turned into a route.
+  path: "M1.75 13.25h4v-4.5h4.5v-4.5h4 M11.75 2 14 4.25l-2.25 2.25",
+  projects: "M2.25 2.25h4.75v4.75H2.25Z M9 2.25h4.75v4.75H9Z M2.25 9h4.75v4.75H2.25Z M9 9h4.75v4.75H9Z",
+  // a repository: a book with the bookmark ribbon cut square
+  repo: "M3.25 12.25V2.25h9.5v9.5H4.75a1.5 1.5 0 0 0 0 3h8 M6 11.75v3.5l1.25-1 1.25 1v-3.5",
+  pr: "M4 2.25v11.5 M12 7v6.75 M12 7c0-2-1.25-2.75-3.5-2.75H6.75 M8.5 2.5 6.75 4.25 8.5 6",
+  account: "M10.75 5a2.75 2.75 0 1 1-5.5 0 2.75 2.75 0 0 1 5.5 0Z M2.75 14.25c.75-2.75 2.75-4.25 5.25-4.25s4.5 1.5 5.25 4.25",
+  news: "M2.25 2.25h11.5v11.5H2.25Z M5 5.25h6 M5 8h6 M5 10.75h3.25",
+  key: "M9.25 6.75a3.25 3.25 0 1 1 3.25 3.25 M10 9.25 2.25 14 M4.25 12.75l1.5 1.5 M6 11.75l1.25 1.25 M12 5v0.01",
+  arrow: "M2.25 8h11 M9.25 4l4 4-4 4",
+  plus: "M8 2.75v10.5 M2.75 8h10.5",
+  globe: "M14.25 8A6.25 6.25 0 1 1 1.75 8a6.25 6.25 0 0 1 12.5 0Z M1.75 8h12.5 M8 1.75c-2.25 2-2.25 10.5 0 12.5 M8 1.75c2.25 2 2.25 10.5 0 12.5",
+  database: "M2.75 3.5c0-1 2.35-1.75 5.25-1.75s5.25.75 5.25 1.75v9c0 1-2.35 1.75-5.25 1.75S2.75 13.5 2.75 12.5Z M2.75 3.5c0 1 2.35 1.75 5.25 1.75s5.25-.75 5.25-1.75 M2.75 8c0 1 2.35 1.75 5.25 1.75S13.25 9 13.25 8",
+  file: "M3.25 1.75h6.25l3.25 3.25v9.25h-9.5Z M9.5 1.75V5h3.25",
 } as const;
 
 export type IconName = keyof typeof icons;

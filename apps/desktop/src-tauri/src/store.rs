@@ -5,7 +5,7 @@
 use crate::vault::{owner_only, KeyStore, Vault, MAGIC};
 use crate::view::ScanKind;
 use anyhow::{bail, Context, Result};
-use lockpick_engine::{Lang, Report};
+use lockpick_engine::{Lang, Report, Severity};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -42,6 +42,12 @@ pub struct ProjectEntry {
     pub last_grade: String,
     pub last_score: u32,
     pub last_open: usize,
+    /// Worst severity of the last scan and how many findings have it (0.3,
+    /// for the start screen's list); absent in entries saved before.
+    #[serde(default)]
+    pub last_worst: Option<Severity>,
+    #[serde(default)]
+    pub last_worst_count: usize,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -260,6 +266,7 @@ impl Store {
         write_json(&self.scan_file(&scan.project_id, &scan.id)?, scan)?;
         let mut projects: Vec<ProjectEntry> = read_json(&self.projects_file()).unwrap_or_default();
         let (score, grade) = scan.report.score();
+        let last_worst = scan.report.findings.iter().map(|f| f.severity).max();
         let entry = ProjectEntry {
             id: scan.project_id.clone(),
             path: root.display().to_string(),
@@ -269,6 +276,13 @@ impl Store {
             last_grade: grade.to_string(),
             last_score: score,
             last_open: scan.report.findings.len(),
+            last_worst,
+            last_worst_count: scan
+                .report
+                .findings
+                .iter()
+                .filter(|f| Some(f.severity) == last_worst)
+                .count(),
         };
         match projects.iter_mut().find(|p| p.id == entry.id) {
             Some(p) => *p = entry,

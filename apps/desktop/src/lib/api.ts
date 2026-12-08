@@ -8,6 +8,7 @@ import type {
   AppInfo,
   DbStatus,
   DbUpdate,
+  FixAllPreview,
   FixPreview,
   FixResult,
   FolderInfo,
@@ -67,9 +68,15 @@ export const api = {
   txRecover: (path: string) => call<Recovered[]>("tx_recover", { path }),
   /** The window starts hidden and shows on this, after the first paint (D29). */
   windowReady: () => call<void>("window_ready"),
+  /** The title bar's own buttons and drag (DK1); the page has no window permission. */
+  windowControl: (action: "minimize" | "toggle-maximize" | "close" | "drag") => call<void>("window_control", { action }),
   fixPreview: (path: string, ruleId: string) => call<FixPreview>("fix_preview", { path, ruleId }),
   fixApply: (path: string, ruleId: string, token: string) =>
     call<FixResult>("fix_apply", { path, ruleId, token }),
+  /** "Fix all" (DK3): `rules` are the ones kept; none for every rule with a fix. */
+  fixAllPreview: (path: string, rules?: string[]) => call<FixAllPreview>("fix_all_preview", { path, rules: rules ?? null }),
+  fixAllApply: (path: string, rules: string[] | undefined, token: string) =>
+    call<FixResult>("fix_all_apply", { path, rules: rules ?? null, token }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

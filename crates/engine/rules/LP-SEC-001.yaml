@@ -67,6 +67,15 @@ fix:
 references:
   - https://supabase.com/docs/guides/api/api-keys
 autofix: secret-to-env
+path:
+  entry:
+    - en: "Finds the service_role key in the repository or in the site's JavaScript"
+      pt: "Acha a chave service_role no repositório ou no JavaScript do site"
+    - en: "Calls the Supabase API directly with it, skipping your app"
+      pt: "Chama a API do Supabase direto com ela, sem passar pelo seu app"
+  impact:
+    - en: "Reads, changes and deletes every row of every table: RLS does not apply to this key"
+      pt: "Lê, altera e apaga todas as linhas de todas as tabelas: o RLS não vale para esta chave"
 detect:
   - kind: secret
     pattern: '(?P<secret>eyJ[A-Za-z0-9_-]{10,}\.eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})'

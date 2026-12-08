@@ -27,7 +27,7 @@
     try {
       const loaded = await api.load(pid, s.id);
       const latest = items?.[0]?.id === s.id;
-      showReport(loaded.report, { historic: !latest });
+      showReport(loaded.report, { historic: !latest, screen: "report" });
       app.fixInfo = loaded.rule_id && loaded.report.kind === "fix"
         ? { rule_id: loaded.rule_id, verified: loaded.verified.length, backup_id: loaded.backup_id, undone: loaded.undone }
         : null;

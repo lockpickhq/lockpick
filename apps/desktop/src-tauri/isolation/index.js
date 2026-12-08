@@ -19,6 +19,8 @@ const COMMANDS = new Set([
   "forget_project",
   "fix_preview",
   "fix_apply",
+  "fix_all_preview",
+  "fix_all_apply",
   "fix_undo",
   "tx_recover",
   "watch_start",
@@ -39,6 +41,7 @@ const COMMANDS = new Set([
   "print_report",
   "app_info",
   "window_ready",
+  "window_control",
 ]);
 
 // Internal commands @tauri-apps/api uses for events and channels.
