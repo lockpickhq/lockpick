@@ -145,6 +145,7 @@ export const screenSetups: Record<string, Setup> = {
     while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
     (await until(".fa .bar .btn.lg:not(:disabled)")).click();
     await until(".fa .bar .done");
+  } },
   "screen-leak": { run: async () => {
     // DK10: the Supabase service_role key, its steps and the check of the files and the history.
     await report();

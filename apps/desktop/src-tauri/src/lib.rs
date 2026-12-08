@@ -409,6 +409,8 @@ async fn github_open_pr(
     })
     .await?;
     Ok(pull::open(&gh, &net, &info, &all, lang).await?)
+}
+
 /// Leaked key assistant (DK10): is the value of the finding `fingerprint`
 /// still in the project's files and git history? The value stays in Rust.
 #[tauri::command]
