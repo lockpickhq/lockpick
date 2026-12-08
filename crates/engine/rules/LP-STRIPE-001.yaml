@@ -70,6 +70,15 @@ fix:
 references:
   - https://docs.stripe.com/webhooks#verify-official-libraries
 autofix: stripe-webhook-verify
+path:
+  entry:
+    - en: "Finds your webhook URL, a public address by design"
+      pt: "Acha a URL do seu webhook, um endereço público por natureza"
+    - en: "Sends a POST with a made-up checkout.session.completed"
+      pt: "Manda um POST com um checkout.session.completed inventado"
+  impact:
+    - en: "Gets the order or the subscription without paying"
+      pt: "Recebe o pedido ou a assinatura sem pagar"
 detect:
   - kind: regex
     files:

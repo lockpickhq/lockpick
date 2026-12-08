@@ -223,6 +223,8 @@ type AlertItem = { fingerprint: string; rule_id: string; severity: Severity; tit
 | `app_info` | — | `AppInfo` | Ganha `startup_ms` (do início do processo até a chamada) para a medição do D29. |
 | `window_ready` | — | `void` | Novo (D29). A janela nasce invisível e aparece quando a página chama isto depois do primeiro conteúdo pintado; se a página não chamar em 1,5 s, o Rust mostra a janela assim mesmo. |
 | `window_control` | `action: "minimize" \| "toggle-maximize" \| "close" \| "drag"` | `void` | Novo (DK1). A barra de título própria do Windows (sem moldura do sistema) e o arrastar/maximizar da barra no Windows e no macOS. Só estas quatro ações; a página continua sem nenhuma permissão `core:window:*`. |
+| `fix_all_preview` | `path`, `rules?: string[]` | `FixAllPreview` | Novo (DK3). "Corrigir tudo" pelo `fix::plan_all_selection` do motor: `rules` são as regras que o usuário manteve (sem elas, toda regra com correção automática; vazio, nada). Devolve os patches por arquivo com as regras de cada um, as notas, `before`/`predicted` (a nota da varredura em memória com o plano escrito, não uma estimativa), `closes`, `manual`, `still_open`, `introduced`, `conflicts`, `ready` e o `token` exato dessa seleção. |
+| `fix_all_apply` | `path`, `rules?: string[]`, `token`, `onProgress?: Channel<FixProgress>` | `FixResult` | Novo (DK3). Planeja de novo as mesmas regras, recusa se o `token` mudou, se há conflito ou se a conferência não passou (`ready`), grava o backup de desfazer e escreve tudo num só `apply_tx`: tudo ou nada, também se o app for morto no meio (o diário restaura). `rule_id` do resultado e do histórico: as regras separadas por vírgula. |
 | `export_report` | igual | igual | |
 | `print_report` | — | `void` | |
 

@@ -1,0 +1,279 @@
+<script lang="ts">
+  // "Fix all" (DK3): every automatic fix of the project, reviewed file by file.
+  // Rejecting a file leaves out the rules whose fixes it holds (a rule's patches
+  // go together), and the plan is made again for what is kept: the prediction and
+  // the token always belong to exactly what "Apply" writes, in one transaction.
+  import { onMount } from "svelte";
+  import { api } from "../lib/api";
+  import { catLabel } from "../lib/labels";
+  import { app, t, go, fail, applyFixResult, toast } from "../lib/state.svelte";
+  import type { FixAllPreview } from "../lib/types";
+  import { keyLabel } from "../lib/commands";
+  import { Icon } from "./icons";
+  import Diff from "./Diff.svelte";
+  import GradeTile from "./v2/GradeTile.svelte";
+  import Sev from "./v2/Sev.svelte";
+
+  let full = $state<FixAllPreview | null>(null);
+  let current = $state<FixAllPreview | null>(null);
+  let kept = $state<string[]>([]);
+  let at = $state(0);
+  let busy = $state<"loading" | "planning" | "applying" | null>("loading");
+  let seq = 0;
+
+  const folder = app.folder;
+  const files = $derived(full?.patches ?? []);
+  const accepted = (rules: string[]) => rules.every((r) => kept.includes(r));
+  const nAccepted = $derived(files.filter((p) => accepted(p.rules)).length);
+  const file = $derived(files[at] ?? null);
+  const shown = $derived(file ? (current?.patches.find((p) => p.file === file.file) ?? file) : null);
+  const keptAll = $derived(!!full && full.rules.every((r) => kept.includes(r)));
+  const sevOf = (rule: string) => app.report?.findings.find((f) => f.rule_id === rule)?.severity ?? "info";
+  const titleOf = (rule: string) => app.report?.findings.find((f) => f.rule_id === rule)?.title[app.lang] ?? rule;
+  const dir = (path: string) => (path.includes("/") ? path.slice(0, path.lastIndexOf("/") + 1) : "./");
+  const base = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+  const changed = $derived(
+    current ? current.predicted.categories.filter((c) => c.score !== current!.before.categories.find((b) => b.id === c.id)?.score) : [],
+  );
+  const canApply = $derived(!!current && current.ready && !!current.token && busy === null);
+
+  onMount(async () => {
+    if (!folder) return;
+    try {
+      const p = await api.fixAllPreview(folder.path);
+      full = current = p;
+      kept = [...p.rules];
+    } catch (e) {
+      fail(e);
+    } finally {
+      busy = null;
+    }
+  });
+
+  async function replan() {
+    if (!folder || !full) return;
+    const mine = ++seq;
+    if (keptAll) {
+      current = full;
+      busy = null;
+      return;
+    }
+    busy = "planning";
+    try {
+      const p = await api.fixAllPreview(folder.path, kept);
+      if (mine === seq) current = p;
+    } catch (e) {
+      if (mine === seq) fail(e);
+    } finally {
+      if (mine === seq) busy = null;
+    }
+  }
+
+  function toggle(rules: string[], on: boolean) {
+    kept = on ? [...new Set([...kept, ...rules])] : kept.filter((r) => !rules.includes(r));
+    replan();
+  }
+
+  async function apply() {
+    if (!folder || !current || !canApply) return;
+    const before = app.report?.findings ?? [];
+    const from = current.before.overall;
+    busy = "applying";
+    try {
+      const res = await api.fixAllApply(folder.path, keptAll ? undefined : kept, current.token);
+      applyFixResult(before, res);
+      toast(t("fa.done", { n: res.verified.length, a: from ?? 0, b: res.report.score }));
+      go("overview");
+    } catch (e) {
+      fail(e);
+      busy = null;
+      // The project may have changed: plan again from what is on disk.
+      replan();
+    }
+  }
+
+  function onKey(e: KeyboardEvent) {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      apply();
+    }
+  }
+  function onListKey(e: KeyboardEvent) {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    e.preventDefault();
+    at = Math.max(0, Math.min(files.length - 1, at + (e.key === "ArrowDown" ? 1 : -1)));
+    queueMicrotask(() => document.querySelector<HTMLElement>(`#fa-file-${at}`)?.focus());
+  }
+</script>
+
+<svelte:window onkeydown={onKey} />
+
+<div class="fa">
+  <header class="head">
+    <div>
+      <p class="label">{t("fa.eyebrow")}</p>
+      <h1 class="title">
+        {#if full}{t("fa.title", { n: full.rules.length, f: t("fa.files", { n: full.patches.length }) })}{:else}{t("nav.fixAll")}{/if}
+      </h1>
+      <p class="lead">{t("fa.lead")}</p>
+    </div>
+    {#if full && files.length}
+      <div class="chips" aria-live="polite">
+        <span class="tag">{t("fa.accepted", { n: nAccepted })}</span>
+        <span class="tag">{t("fa.rejected", { n: files.length - nAccepted })}</span>
+      </div>
+    {/if}
+  </header>
+
+  {#if busy === "loading"}
+    <p class="wait" role="status"><span class="spin"></span> {t("fa.loading")}</p>
+  {:else if !full || !files.length}
+    <p class="wait">{t("fa.none")}</p>
+  {:else}
+    <div class="cols3">
+      <section class="files" aria-labelledby="fa-files-h">
+        <h2 class="label" id="fa-files-h">{t("fa.filesLabel")}</h2>
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
+        <ul onkeydown={onListKey}>
+          {#each files as p, i (p.file)}
+            {@const on = accepted(p.rules)}
+            <li class:sel={i === at} class:off={!on}>
+              <input type="checkbox" checked={on} aria-label="{t('fa.accept')}: {p.file}" onchange={(e) => toggle(p.rules, e.currentTarget.checked)} disabled={busy === "applying"} />
+              <button id="fa-file-{i}" class="fbtn" aria-current={i === at ? "true" : undefined} onclick={() => (at = i)} title={p.file}>
+                <span class="fname">{base(p.file)}</span>
+                <span class="fcount"><span class="add">+{p.added}</span>{#if p.removed}<span class="del"> −{p.removed}</span>{/if}</span>
+                <span class="fdir"><Sev sev={sevOf(p.rules[0])} text={dir(p.file)} />{p.created ? ` · ${t("fa.new")}` : ""}{!on ? ` · ${t("fa.rejectedTag")}` : ""}</span>
+              </button>
+            </li>
+          {/each}
+        </ul>
+      </section>
+
+      <section class="center" aria-labelledby="fa-file-h">
+        {#if file && shown}
+          {@const on = accepted(file.rules)}
+          {@const others = files.filter((p) => p !== file && p.rules.some((r) => file.rules.includes(r)))}
+          <div class="fhead">
+            <Icon name="file" />
+            <h2 id="fa-file-h" class="sel">{file.file}</h2>
+            {#each file.rules as r (r)}<span class="tag">{r}</span>{/each}
+          </div>
+          <p class="why">{file.rules.map(titleOf).join(" · ")}</p>
+          {#if others.length}<p class="shared">{t("fa.sharedWith", { files: others.map((p) => base(p.file)).join(", ") })}</p>{/if}
+          <div class="dbox">
+            <div class="dbar">
+              <span class="mono dim">{file.file}{file.created ? ` (${t("fa.new")})` : ""}</span>
+              <div class="seg" role="group" aria-label={file.file}>
+                <button aria-pressed={on} onclick={() => toggle(file.rules, true)} disabled={busy === "applying"}>{t("fa.accept")}</button>
+                <button aria-pressed={!on} onclick={() => toggle(file.rules, false)} disabled={busy === "applying"}>{t("fa.reject")}</button>
+              </div>
+            </div>
+            <Diff diff={shown.diff} />
+          </div>
+          {#if on && current?.ready}
+            <p class="checked">{t("fa.checked", { rules: file.rules.join(", ") })}</p>
+          {/if}
+        {/if}
+      </section>
+
+      <aside class="right" aria-label={t("fa.predicted")}>
+        {#if current}
+          <h2 class="label">{t("fa.predicted")}</h2>
+          <div class="grades" aria-live="polite">
+            <GradeTile grade={current.before.grade} />
+            <span class="n">{current.before.overall}</span>
+            <Icon name="arrow" />
+            <GradeTile grade={current.predicted.grade} />
+            <span class="n to">{current.predicted.overall}</span>
+            {#if busy === "planning"}<span class="spin" aria-hidden="true"></span>{/if}
+          </div>
+          {#if changed.length}
+            <ul class="cats">
+              {#each changed as c (c.id)}
+                <li><span>{catLabel(app.lang, c.id)}</span><span class="mono"><b>{current.before.categories.find((b) => b.id === c.id)?.score}</b> → <span class="to">{c.score}</span></span></li>
+              {/each}
+            </ul>
+          {/if}
+          {#if current.conflicts.length}
+            {#each current.conflicts as c (c.file)}<p class="warn" role="alert">{t("fa.conflict", { file: c.file, rules: c.rules.join(", ") })}</p>{/each}
+          {:else if current.token && !current.ready}
+            <p class="warn" role="alert">{t("fa.notReady")}</p>
+          {/if}
+          {#if current.notes.length || current.manual}
+            <h2 class="label yours">{t("fa.yours", { n: current.notes.length + (current.manual ? 1 : 0) })}</h2>
+            {#each current.notes as n, i (i)}
+              <div class="note panel2"><b>{n.rule_id}</b><p>{n.text[app.lang]}</p></div>
+            {/each}
+            {#if current.manual}
+              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish mono" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
+            {/if}
+          {/if}
+        {/if}
+      </aside>
+    </div>
+  {/if}
+
+  <footer class="bar">
+    <button class="btn lg" onclick={apply} disabled={!canApply}>
+      {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="check" />{/if}
+      {t("fa.apply", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
+    </button>
+    <button class="btn ghost lg" onclick={() => go("overview")} disabled={busy === "applying"}>{t("fa.cancel")}</button>
+    <p class="fine">{busy === "applying" ? t("fa.applying") : t("fa.allOrNothing")}<br />{t("fa.backup")}</p>
+  </footer>
+</div>
+
+<style>
+  .fa { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); padding: var(--space-6) var(--grid-margin) var(--space-5); border-bottom: 1px solid var(--line); }
+  .head .title { margin-top: 6px; }
+  .lead { color: var(--fg-2); margin-top: var(--space-2); }
+  .chips { display: flex; gap: var(--space-2); }
+  .wait { padding: var(--space-6) var(--grid-margin); color: var(--fg-2); }
+  .cols3 { display: grid; grid-template-columns: 264px minmax(0, 1fr) 280px; min-height: 0; }
+  .files, .center, .right { min-height: 0; overflow: auto; }
+  .files { border-right: 1px solid var(--line); padding: var(--space-4) 0; }
+  .files .label { padding: 0 var(--space-4) var(--space-3); }
+  .files li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-left: 2px solid transparent; }
+  .files li.sel { background: var(--key-bg); border-left-color: var(--key); }
+  .files input { margin: 12px 0 0 var(--space-4); accent-color: var(--key); width: 14px; height: 14px; }
+  .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
+  .fname { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .off .fname { color: var(--fg-3); }
+  .fcount { font: var(--type-label) / 1.8 var(--font-mono); color: var(--fg-3); }
+  .fcount .add { color: var(--add); }
+  .fcount .del { color: var(--del); }
+  .fdir { grid-column: 1 / -1; font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fdir :global(.sv) { text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); color: var(--fg-3); }
+  .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
+  .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .fhead h2 { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-mono); overflow-wrap: anywhere; }
+  .why { color: var(--fg-2); }
+  .shared { font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
+  .dbox { border: 1px solid var(--line); min-width: 0; }
+  .dbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); font-size: var(--type-label); }
+  .dbar .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .seg { display: inline-flex; border: 1px solid var(--line-2); }
+  .seg button { padding: 4px var(--space-3); min-height: 24px; font: var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
+  .seg button[aria-pressed="true"] { background: var(--bg-3); color: var(--fg); }
+  .checked { font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  .right { border-left: 1px solid var(--line); padding: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; }
+  .note p { overflow-wrap: anywhere; }
+  .grades { display: flex; align-items: center; gap: var(--space-2); font: var(--type-title) / 1 var(--font-mono); }
+  .grades .n { color: var(--fg-2); }
+  .to { color: var(--key); }
+  .cats li { display: flex; justify-content: space-between; padding: 3px 0; }
+  .cats b { font-weight: var(--weight-medium); }
+  .warn { color: var(--sev-high); font-size: var(--type-label); line-height: 1.5; }
+  .yours { margin-top: var(--space-3); }
+  .note { padding: var(--space-3); display: grid; gap: var(--space-2); }
+  .note b { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
+  .note p { color: var(--fg-2); }
+  .note .linkish { justify-self: start; font-size: var(--type-label); }
+  .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--grid-margin); border-top: 1px solid var(--line); background: var(--bg-1); }
+  .fine { margin-left: auto; text-align: right; font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  @media (max-width: 1100px) {
+    .cols3 { grid-template-columns: 220px minmax(0, 1fr); }
+    .right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  }
+</style>

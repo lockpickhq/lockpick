@@ -21,13 +21,14 @@ import fixture from "./fixture.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
 import { clock } from "../lib/clock";
-import type { AlertItem, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
+import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
   progress: Progress[];
   report: Report;
   previews: Record<string, FixPreview>;
+  fix_all: FixAllPreview;
   fix: FixResult;
   history: ScanSummary[];
   projects: ProjectEntry[];
@@ -267,6 +268,33 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       await sleep(600);
       fixed = true;
       return r({ ...f.fix, report: afterFix });
+    case "fix_all_preview":
+    case "fix_all_apply": {
+      // The recorded plan, cut to the rules kept; the score is the formula on
+      // the findings those rules leave, like the engine's re-scan.
+      await sleep(cmd === "fix_all_apply" ? 600 : 300);
+      const kept = (args.rules as string[] | null) ?? f.fix_all.rules;
+      const from = fixed ? afterFix : base;
+      const left = from.findings.filter((x) => !kept.includes(x.rule_id));
+      const patches = f.fix_all.patches.filter((p) => p.rules.some((id) => kept.includes(id)));
+      const preview: FixAllPreview = {
+        ...f.fix_all,
+        token: patches.length ? `${kept.length.toString(16).padStart(2, "0")}${f.fix_all.token.slice(2)}` : "",
+        rules: f.fix_all.rules.filter((id) => kept.includes(id)),
+        patches,
+        notes: f.fix_all.notes.filter((n) => kept.includes(n.rule_id)),
+        before: computeScorecard(from.findings),
+        predicted: computeScorecard(left),
+        closes: from.findings.length - left.length,
+        manual: left.length,
+        ready: patches.length > 0,
+      };
+      if (cmd === "fix_all_preview") return r(preview);
+      if (args.token !== preview.token) throw { en: "The project changed since you reviewed this fix.", pt: "O projeto mudou desde que você revisou esta correção.", code: "stale-plan" };
+      const report = v2({ ...from, findings: left, scorecard: undefined, scan_id: `${from.scan_id}-all`, scanned_at: from.scanned_at + 60_000, kind: "fix" });
+      const verified = from.findings.filter((x) => kept.includes(x.rule_id)).map((x) => x.fingerprint);
+      return r({ report, rule_id: preview.rules.join(","), backup_id: "1795826026410-0002", verified, still_open: [], checks: [], files: patches.map((p) => p.file) } satisfies FixResult);
+    }
     case "fix_undo":
       fixed = false;
       return r(base);

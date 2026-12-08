@@ -55,6 +55,8 @@ export const states: State[] = [
   { id: "screen-home", group: "screens", title: { pt: "Início, primeiro uso", en: "Home, first run" } },
   { id: "screen-home-projects", group: "screens", title: { pt: "Início com projetos recentes (DK1)", en: "Home with recent projects (DK1)" } },
   { id: "screen-overview", group: "screens", title: { pt: "Painel do projeto, 3 coisas para fazer agora (DK1)", en: "Project overview, 3 things to do now (DK1)" } },
+  { id: "screen-paths", group: "screens", title: { pt: "Caminho do invasor (DK2)", en: "Attack path (DK2)" } },
+  { id: "screen-fixall", group: "screens", title: { pt: "Corrigir tudo, um arquivo recusado (DK3)", en: "Fix all, one file rejected (DK3)" } },
   { id: "screen-switcher", group: "screens", title: { pt: "Trocar de projeto (DK1)", en: "Switch project (DK1)" } },
   { id: "screen-whats-new", group: "screens", title: { pt: "O que há de novo, depois de atualizar (DK0)", en: "What's new, after an update (DK0)" } },
   { id: "screen-news", group: "screens", title: { pt: "Novidades, todas as versões (DK0)", en: "What's new, every version (DK0)" } },
