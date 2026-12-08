@@ -18,8 +18,8 @@ anyhow = "1"
 # catch_unwind for futures: a panic in one tool call does not end the server.
 # Already in the tree through rmcp.
 futures = { version = "0.3", default-features = false, features = ["std"] }
-lockpick-engine = { path = "../engine", version = "0.2.0" }
-lockpick-report-schema = { path = "../report-schema", version = "0.2.0" }
+lockpick-engine = { path = "../engine", version = "0.3.0" }
+lockpick-report-schema = { path = "../report-schema", version = "0.3.0" }
 # No default features: they pull chrono (RUSTSEC-2026-0543) and nothing here
 # needs it. stdio is the only transport: the server never opens a socket.
 rmcp = { version = "3.12", default-features = false, features = ["macros", "server", "transport-io"] }
