@@ -21,6 +21,8 @@ const COMMANDS = new Set([
   "fix_apply",
   "fix_all_preview",
   "fix_all_apply",
+  "leak_check",
+  "open_provider",
   "fix_undo",
   "tx_recover",
   "watch_start",

@@ -6,6 +6,7 @@
   import { app, t, type Resolved } from "../lib/state.svelte";
   import type { Finding } from "../lib/types";
   import { Icon } from "./icons";
+  import LeakAssistant from "./LeakAssistant.svelte";
 
   let {
     finding: f,
@@ -123,6 +124,11 @@
     <h3>{t("f.attack")}</h3>
     <p class="body sel">{@render rich(pick(app.lang, f.attack))}</p>
   </section>
+
+  {#if f.leak && app.folder}
+    <!-- A key someone may have copied stays dangerous after the file is fixed: always shown. -->
+    <LeakAssistant finding={f} path={app.folder.path} />
+  {/if}
 
   <section>
     <h3>{t("f.fix")}</h3>

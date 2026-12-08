@@ -863,6 +863,27 @@ pub fn apply_all(
     })
 }
 
+/// DK10: scans again to find the finding (it may be gone: the check then
+/// uses the value read earlier in this session, if any).
+pub fn leak_check(
+    root: &Path,
+    seen: &crate::leak::Seen,
+    fingerprint: &str,
+) -> Result<crate::leak::LeakCheck> {
+    if fingerprint.is_empty()
+        || fingerprint.len() > 128
+        || !fingerprint.bytes().all(|c| c.is_ascii_alphanumeric())
+    {
+        bail!("unknown finding");
+    }
+    let report = engine_scan(root, &|_| {})?;
+    let f = report
+        .findings
+        .iter()
+        .find(|f| f.fingerprint == fingerprint && crate::leak::is_leak(&f.rule_id));
+    crate::leak::check(root, seen, f, fingerprint)
+}
+
 /// Puts back the files a fix changed, in one engine transaction, then
 /// re-checks the project. The backup's folder must be one the user chose.
 pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportView> {
