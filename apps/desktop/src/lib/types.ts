@@ -146,6 +146,15 @@ export interface FolderInfo {
   example?: boolean;
   /** Fix transactions interrupted in this project (crash); tx_recover undoes them. */
   pending_tx?: string[];
+  /** A repository downloaded from GitHub to scan (DK5): which one, and the exact commit. */
+  remote?: RemoteInfo;
+}
+
+export interface RemoteInfo {
+  full_name: string;
+  branch: string;
+  sha: string;
+  private: boolean;
 }
 
 export interface Recovered {
@@ -167,6 +176,8 @@ export interface ProjectEntry {
   /** Worst severity of the last scan and how many findings have it (0.3; absent in older entries). */
   last_worst?: Sev | null;
   last_worst_count?: number;
+  /** `owner/name` of a GitHub repository (DK5): its folder is temporary, so a re-scan downloads it again. */
+  remote?: string;
 }
 
 export interface ScanSummary {

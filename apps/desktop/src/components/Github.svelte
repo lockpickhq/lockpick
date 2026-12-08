@@ -7,7 +7,8 @@
   import { fmtAgo } from "../lib/i18n";
   import { clock } from "../lib/clock";
   import { refreshSys } from "../lib/sys.svelte";
-  import { app, t, fail } from "../lib/state.svelte";
+  import { app, t, fail, scanRepo, scanning } from "../lib/state.svelte";
+  import GradeTile from "./v2/GradeTile.svelte";
   import type { DeviceCode, GithubStatus, RepoList } from "../lib/types";
   import { Icon } from "./icons";
 
@@ -102,6 +103,9 @@
     if (code) void api.githubCancel().catch(() => {});
   });
 
+  /** The last scan of a repository, from the projects list (DK5). */
+  const lastOf = (fullName: string) => app.projects.find((p) => p.remote?.toLowerCase() === fullName.toLowerCase()) ?? null;
+
   const ago = (iso: string | null) => (iso ? fmtAgo(app.lang, Date.parse(iso), clock.now()) : t("gh.never"));
 </script>
 
@@ -177,11 +181,15 @@
         {:else if repos}
           <ul class="list" aria-label={t("gh.listLabel")}>
             {#each shown as r (r.full_name)}
+              {@const last = lastOf(r.full_name)}
               <li class="tr">
-                <span class="nm mono">{r.full_name}</span>
+                <GradeTile grade={last?.last_grade ?? null} size="sm" />
+                <span class="nm mono">{r.full_name}{#if r.archived} <span class="tag">{t("gh.archived")}</span>{/if}</span>
                 <span class="tag">{r.private ? t("gh.private") : t("gh.public")}</span>
-                <span class="when">{t("gh.pushed", { when: ago(r.pushed_at) })}</span>
-                {#if r.archived}<span class="tag">{t("gh.archived")}</span>{:else}<span></span>{/if}
+                <span class="when">{last ? t("gh.scanned", { when: fmtAgo(app.lang, last.last_scan_at, clock.now()) }) : t("gh.pushed", { when: ago(r.pushed_at) })}</span>
+                <button class="btn ghost sm" onclick={() => scanRepo(r.full_name)} disabled={!!app.fetching || scanning()} aria-label={t("gh.scanOne", { repo: r.full_name })}>
+                  {#if app.fetching === r.full_name}<span class="spin" aria-hidden="true"></span>{t("gh.downloading")}{:else}<Icon name="rescan" />{t("gh.scan")}{/if}
+                </button>
               </li>
             {/each}
           </ul>
@@ -212,7 +220,7 @@
   .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--fg); font: var(--type-body) / 1 var(--font-mono); outline: none; }
   .search:focus-within { border-color: var(--key); }
   .list { margin-top: var(--space-3); border: 1px solid var(--line); }
-  .tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 180px 72px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 180px 120px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .when { color: var(--fg-3); font: var(--type-body) / 1 var(--font-mono); white-space: nowrap; }

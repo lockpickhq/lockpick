@@ -129,6 +129,12 @@ export const screenSetups: Record<string, Setup> = {
     go("github");
     await untilCount(".gh .list .tr", 4);
   } },
+  "screen-github-scanned": { knobs: { github: true }, run: async () => {
+    // DK5: a repository downloaded and scanned, back on its overview.
+    go("github");
+    (await until(".gh .list .tr .btn")).click();
+    await until(".overview");
+  } },
   "screen-history": { run: async () => {
     await report();
     go("history");
