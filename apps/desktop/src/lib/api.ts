@@ -14,6 +14,7 @@ import type {
   FixResult,
   FolderInfo,
   GithubStatus,
+  LeakCheck,
   Loaded,
   NetFeature,
   NetFeatureId,
@@ -97,6 +98,10 @@ export const api = {
     call<PullResult>("github_open_pr", { path, rules: rules ?? null, token, lang }),
   /** DK5: the newest commit of the default branch, downloaded (no git) into a temporary folder, ready to scan. */
   githubFetch: (fullName: string) => call<FolderInfo>("github_fetch", { fullName }),
+  /** DK10: is the leaked value of this finding still in the files and in the git history? */
+  leakCheck: (path: string, fingerprint: string) => call<LeakCheck>("leak_check", { path, fingerprint }),
+  /** DK10: the provider's key page, in the system browser. Rust holds the URLs; the page names the provider. */
+  openProvider: (id: string) => call<void>("open_provider", { id }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

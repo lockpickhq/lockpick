@@ -65,6 +65,19 @@ export interface Finding {
   references: string[];
   /** The attacker's path to it (DK2, report v1 `path`): the way in, the hole, the damage. Absent before 0.3. */
   path?: PathStep[];
+  /** A leaked secret (DK10): the leaked key assistant applies. `provider` when the rule or the variable says it. */
+  leak?: { provider: string | null };
+}
+
+/** DK10: whether a leaked value is still in the project. The value itself never leaves Rust. */
+export interface LeakCheck {
+  provider: string | null;
+  /** False when the value could not be read (the finding is gone and was not checked before in this session). */
+  known: boolean;
+  /** Files of the project that still hold the value. */
+  files: string[];
+  /** Null when the folder has no `.git` of its own. */
+  history: { commits: number; blobs: number; truncated: boolean } | null;
 }
 
 /** One step of an attacker's path, in order. `finding` is the fingerprint of the finding it is, if any. */

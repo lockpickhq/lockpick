@@ -5,7 +5,7 @@
 
 import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
-import { app, startScan, openExample, go } from "../../lib/state.svelte";
+import { app, startScan, openExample, go, showFinding } from "../../lib/state.svelte";
 import { entries, news } from "../../lib/whatsnew.svelte";
 import type { Lang } from "../../lib/i18n";
 
@@ -145,6 +145,14 @@ export const screenSetups: Record<string, Setup> = {
     while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
     (await until(".fa .bar .btn.lg:not(:disabled)")).click();
     await until(".fa .bar .done");
+  "screen-leak": { run: async () => {
+    // DK10: the Supabase service_role key, its steps and the check of the files and the history.
+    await report();
+    const sec = app.report!.findings.find((f) => f.rule_id === "LP-SEC-001")!;
+    showFinding(sec.rule_id, sec.fingerprint);
+    (await until(".leak .check .btn")).click();
+    // The assistant sits below the finding's text: bring its check result into the picture.
+    (await until(".leak .facts")).closest(".leak")!.scrollIntoView({ block: "end" });
   } },
   "screen-history": { run: async () => {
     await report();

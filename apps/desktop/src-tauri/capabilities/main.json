@@ -31,6 +31,8 @@
     "allow-github-open",
     "allow-github-fetch",
     "allow-github-open-pr",
+    "allow-leak-check",
+    "allow-open-provider",
     "allow-fix-undo",
     "allow-tx-recover",
     "allow-watch-start",

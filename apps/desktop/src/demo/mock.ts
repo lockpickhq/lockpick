@@ -36,9 +36,18 @@ const f = fixture as unknown as {
   info: { rules: number; advisories: number };
 };
 
+/** DK10: the leak hint the 0.3 backend adds (src-tauri/src/leak.rs, is_leak and provider_for by rule). */
+const LEAK_RULES: Record<string, string | null> = {
+  "LP-SEC-001": "supabase", "LP-SEC-002": "stripe", "LP-SEC-003": "stripe", "LP-SEC-004": "openai", "LP-SEC-005": null,
+  "LP-SEC-006": "google", "LP-SEC-007": "aws", "LP-SEC-009": null, "LP-SEC-010": null, "LP-AI-002": null,
+};
+function leakOf(x: Finding): Finding["leak"] {
+  return x.rule_id in LEAK_RULES ? { provider: LEAK_RULES[x.rule_id] } : undefined;
+}
+
 /** What the v0.2 backend adds to a report (docs/adr/0002 3.1). */
 function v2(r: Report): Report {
-  const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x) }));
+  const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x), leak: x.leak ?? leakOf(x) }));
   const empty = r.status === "empty";
   const scorecard = r.scorecard ?? computeScorecard(findings, empty);
   return {
@@ -359,6 +368,14 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       fetched = full_name;
       return r({ path: f.root, name: full_name, project_id: f.projects[0].id, pending_tx: [], example: false, remote: { full_name, branch: "main", sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2", private: true } });
     }
+    case "leak_check": {
+      // The recorded project's key: still in .env and in three commits of the history.
+      await sleep(300);
+      const x = base.findings.find((y) => y.fingerprint === args.fingerprint);
+      return r({ provider: x?.leak?.provider ?? null, known: !!x, files: x ? [x.file] : [], history: x ? { commits: 3, blobs: 2, truncated: false } : null });
+    }
+    case "open_provider":
+      return r(undefined);
     case "fix_undo":
       fixed = false;
       return r(base);

@@ -9,6 +9,7 @@ mod advisories;
 mod browser;
 mod error;
 mod github;
+mod leak;
 mod net;
 mod ops;
 mod pull;
@@ -49,6 +50,7 @@ type Granted<'a> = State<'a, Arc<Access>>;
 type Network<'a> = State<'a, Arc<Net>>;
 type Watching<'a> = State<'a, Arc<Watchers>>;
 type Hub<'a> = State<'a, github::Shared>;
+type Leaks<'a> = State<'a, Arc<leak::Seen>>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -407,6 +409,33 @@ async fn github_open_pr(
     })
     .await?;
     Ok(pull::open(&gh, &net, &info, &all, lang).await?)
+/// Leaked key assistant (DK10): is the value of the finding `fingerprint`
+/// still in the project's files and git history? The value stays in Rust.
+#[tauri::command]
+async fn leak_check(
+    db: Db<'_>,
+    access: Granted<'_>,
+    seen: Leaks<'_>,
+    path: String,
+    fingerprint: String,
+) -> Res<leak::LeakCheck> {
+    let (store, access, seen) = (
+        db.inner().clone(),
+        access.inner().clone(),
+        seen.inner().clone(),
+    );
+    blocking(move || {
+        let root = access.check(&store, &path)?;
+        ops::leak_check(&root, &seen, &fingerprint)
+    })
+    .await
+}
+
+/// Opens a provider's key page (DK10) in the system browser: only the URLs
+/// of leak/providers.json, named by provider id.
+#[tauri::command]
+async fn open_provider(id: String) -> Res<()> {
+    blocking(move || leak::open(&id)).await
 }
 
 #[tauri::command]
@@ -894,6 +923,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             remote::init(app.path().app_cache_dir()?.join("github"));
             remote::clean_all();
             app.manage(hub);
+            app.manage(Arc::new(leak::Seen::default()));
             app.manage(Startup {
                 started,
                 ready: AtomicBool::new(false),
@@ -945,6 +975,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             github_open,
             github_fetch,
             github_open_pr,
+            leak_check,
+            open_provider,
             fix_undo,
             tx_recover,
             watch_start,

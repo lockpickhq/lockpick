@@ -30,6 +30,8 @@ const COMMANDS = new Set([
   "github_open",
   "github_fetch",
   "github_open_pr",
+  "leak_check",
+  "open_provider",
   "fix_undo",
   "tx_recover",
   "watch_start",

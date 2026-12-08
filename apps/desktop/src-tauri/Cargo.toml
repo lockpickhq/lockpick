@@ -30,9 +30,14 @@ flate2 = "1"
 globset = "0.4"
 ignore = "0.4"
 keyring = "4"
+# Leaked key assistant (DK10): reads the project's own .git (objects and
+# history) to say whether a leaked value is still in it. Read only, no git
+# process, no hooks, no network.
+gix = { version = "0.91", default-features = false, features = ["sha1"] }
 lockpick-engine = { path = "../../../crates/engine" }
 lockpick-report = { path = "../../../crates/report" }
 minisign-verify = "0.2"
+memchr = "2"
 # Folder watcher (D19): the system's own change notifications, no polling.
 notify = "8"
 # The updater's client rules (D26) and "Update base" (F7), with the same
