@@ -1,0 +1,32 @@
+
+  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)
+              LP-SEC-009 · segredos · nextjs · vite · expo · nuxt · CWE-200 · CWE-798 · OWASP
+              A05:2021 · OWASP A07:2021
+
+              O QUE É
+              Uma chave privada foi colocada numa configuração que o seu site manda para todo
+              visitante. Isso publica a chave para a internet inteira.
+
+              NO CÓDIGO
+              Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_ são
+              copiadas para o JavaScript que todo visitante baixa. Colocar uma chave secreta ali
+              publica a chave para a internet inteira, mesmo que o arquivo .env nunca vá para o
+              git.
+
+              COMO ATACAM
+              Abre o seu site, procura o valor da variável no JavaScript baixado e copia a
+              chave. Não precisa invadir nada.
+
+              COMO CORRIGIR
+              Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a
+              chave porque ela já foi publicada e mova o código que a usa para o servidor (route
+              handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o
+              build e publique de novo.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-009 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-009
+              mais   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
+              mais   https://vite.dev/guide/env-and-mode
+

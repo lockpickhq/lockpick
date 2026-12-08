@@ -1,0 +1,30 @@
+
+  ◆ CRITICAL  Stripe secret key exposed
+              LP-SEC-002 · secrets · stripe · CWE-798 · OWASP A07:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              The key that controls your Stripe account (charges, refunds, customer list) was
+              found where others can see it. Someone could move your money or see your
+              customers.
+
+              IN THE CODE
+              A Stripe secret key (sk_live_ / rk_live_) can create charges, issue refunds to any
+              card, and read your customers and payouts. If it is in your code or your site,
+              attackers can take money out of your account. Test keys (sk_test_) cannot move
+              real money but still expose your test data.
+
+              HOW IT IS ATTACKED
+              Copies the key and calls the Stripe API directly: lists your customers, issues
+              refunds to their own card or reads your payouts.
+
+              HOW TO FIX IT
+              Roll the key in the Stripe dashboard (Developers > API keys), store the new one in
+              a server-only environment variable (STRIPE_SECRET_KEY) and call Stripe only from
+              server code. The browser only ever needs the publishable key (pk_).
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SEC-002 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SEC-002
+              more   https://docs.stripe.com/keys
+

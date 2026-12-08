@@ -1,0 +1,29 @@
+
+  ● ALTA      Regras do Firebase Storage abertas para todo mundo
+              LP-FB-002 · dados · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · dados pessoais
+              (LGPD)
+
+              O QUE É
+              Os arquivos que os seus usuários enviam (fotos, documentos) podem ser vistos e
+              baixados por qualquer pessoa, e estranhos também podem subir arquivos na sua
+              conta.
+
+              NO CÓDIGO
+              Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram (documentos,
+              fotos, notas fiscais) ou envia os próprios: seu bucket vira hospedagem grátis de
+              malware e a conta vem para você.
+
+              COMO ATACAM
+              Usa a configuração pública para listar o bucket e baixar os envios dos seus
+              usuários, ou sobe malware e o distribui pelo seu domínio.
+
+              COMO CORRIGIR
+              Separe os arquivos por usuário, por exemplo `match /users/{uid}/{file=**} { allow
+              read, write: if request.auth != null && request.auth.uid == uid; }`, e limite
+              tamanho e tipo com `request.resource.size` e `contentType`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-FB-002
+              mais   https://firebase.google.com/docs/storage/security
+

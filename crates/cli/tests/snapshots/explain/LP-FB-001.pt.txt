@@ -1,0 +1,29 @@
+
+  ◆ CRÍTICA   Regras do Firestore abertas para todo mundo
+              LP-FB-001 · dados · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · dados pessoais
+              (LGPD)
+
+              O QUE É
+              O banco de dados do seu app está aberto: qualquer pessoa na internet pode ler,
+              alterar ou apagar tudo, inclusive os dados dos seus usuários.
+
+              NO CÓDIGO
+              Suas regras do Firestore liberam acesso sem conferir quem está pedindo (`if true`,
+              sem condição, ou a data do "modo de teste" de 30 dias). A configuração do Firebase
+              no seu site é pública, então qualquer pessoa a usa para ler, sobrescrever ou
+              apagar todos os documentos.
+
+              COMO ATACAM
+              Copia a configuração do Firebase do JavaScript da sua página e usa o SDK do
+              Firebase num script próprio para listar, alterar ou apagar todos os documentos.
+
+              COMO CORRIGIR
+              Exija usuário logado e confira o dono, por exemplo `allow read, write: if
+              request.auth != null && request.auth.uid == userId;` dentro de `match
+              /users/{userId}`. Publique com `firebase deploy --only firestore:rules`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-FB-001
+              mais   https://firebase.google.com/docs/firestore/security/insecure-rules
+

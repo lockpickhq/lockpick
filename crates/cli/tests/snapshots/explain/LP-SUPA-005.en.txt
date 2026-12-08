@@ -1,0 +1,39 @@
+
+  ◆ CRITICAL  Edge Function uses the service_role key without checking who is calling
+              LP-SUPA-005 · routes and auth · supabase · deno · CWE-306 · CWE-862 · OWASP
+              A01:2021 · OWASP API5:2023 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A piece of your app that runs on Supabase has full power over your database, and
+              it does whatever anyone asks. A stranger can use it to read, change or delete your
+              users' data, or even delete their accounts.
+
+              IN THE CODE
+              This Edge Function creates a Supabase client with the service_role key, which
+              skips every RLS policy, but never looks at the caller: no
+              `supabase.auth.getUser()` / `getClaims()`, no JWT check, no webhook signature, no
+              shared secret. The gateway's JWT check does not help: the anon key in your
+              frontend is a valid JWT. When the function does look up the user but then calls
+              `auth.admin.deleteUser` (or another admin method) on an id taken from the request,
+              any logged-in user can do it to any account.
+
+              HOW IT IS ATTACKED
+              Copies the anon key from your site and calls
+              https://<project>.supabase.co/functions/v1/<function> with another user's id: the
+              function deletes or changes that account with full admin rights.
+
+              HOW TO FIX IT
+              At the top of the handler, read the caller from the request: `const { data: { user
+              } } = await createClient(url, anonKey, { global: { headers: { Authorization:
+              req.headers.get("Authorization")! } } }).auth.getUser()`, and return 401 when
+              there is none. Before an admin action, check the caller's role (e.g. a
+              `user_roles` table or `app_metadata.role`) and return 403 otherwise. Use the
+              service_role client only after those checks. Webhooks must verify the provider's
+              signature instead.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-005
+              more   https://supabase.com/docs/guides/functions/auth
+              more   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+

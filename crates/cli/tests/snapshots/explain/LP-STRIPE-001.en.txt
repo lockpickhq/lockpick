@@ -1,0 +1,30 @@
+
+  ◆ CRITICAL  Stripe webhook does not verify the signature
+              LP-STRIPE-001 · payments · stripe · CWE-345 · CWE-347 · OWASP A08:2021
+
+              WHAT IT MEANS
+              The part of your app that hears "payment approved" from Stripe believes any
+              message it gets. Someone can send a fake one and get the product without paying.
+
+              IN THE CODE
+              This endpoint trusts whatever JSON it receives as a Stripe event. Anyone can POST
+              a fake `checkout.session.completed` to it and get the order, credits or
+              subscription without paying. Stripe signs every event; the code must check that
+              signature before acting.
+
+              HOW IT IS ATTACKED
+              Sends a POST with a fake checkout.session.completed to your webhook URL and
+              receives the order or the subscription for free.
+
+              HOW TO FIX IT
+              Read the raw body (`await req.text()`), then call
+              `stripe.webhooks.constructEvent(body, req.headers.get("stripe-signature"),
+              process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick fix`
+              rewrites App Router handlers for you.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-STRIPE-001 --dry-run
+
+              page   https://getlockpick.com/rules/LP-STRIPE-001
+              more   https://docs.stripe.com/webhooks#verify-official-libraries
+

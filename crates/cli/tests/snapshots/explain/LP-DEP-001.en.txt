@@ -1,0 +1,29 @@
+
+  ● HIGH      Dependency with a known vulnerability
+              LP-DEP-001 · dependencies · node · CWE-1395 · OWASP A06:2021
+
+              WHAT IT MEANS
+              One of the ready-made building blocks your app uses has a known, public security
+              problem. Attackers already have the tools to exploit it.
+
+              IN THE CODE
+              A package installed in this project has a publicly known vulnerability (CVE /
+              GitHub advisory). Attackers scan the internet for apps running vulnerable
+              versions, especially of frameworks like Next.js, because the exploit is already
+              written.
+
+              HOW IT IS ATTACKED
+              Looks up the version your site runs, downloads the public exploit for that
+              advisory and points it at your site.
+
+              HOW TO FIX IT
+              Upgrade to the fixed version shown (`npm install <package>@<version>`, or the
+              pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an
+              offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for
+              full coverage.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-DEP-001
+              more   https://osv.dev
+

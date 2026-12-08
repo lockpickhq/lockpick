@@ -1,0 +1,28 @@
+
+  ● HIGH      Firebase Storage rules open to everyone
+              LP-FB-002 · data · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · personal data
+              (LGPD)
+
+              WHAT IT MEANS
+              The files your users upload (photos, documents) can be seen and downloaded by
+              anyone, and strangers can also upload files to your account.
+
+              IN THE CODE
+              Anyone can list and download the files your users uploaded (documents, photos,
+              invoices) or upload their own: your bucket becomes free hosting for malware and
+              you pay the bill.
+
+              HOW IT IS ATTACKED
+              Uses the public config to list the bucket and download your users' uploads, or
+              uploads malware and serves it from your domain.
+
+              HOW TO FIX IT
+              Scope files by user, e.g. `match /users/{uid}/{file=**} { allow read, write: if
+              request.auth != null && request.auth.uid == uid; }`, and limit size and type with
+              `request.resource.size` and `contentType`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-FB-002
+              more   https://firebase.google.com/docs/storage/security
+
