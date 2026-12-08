@@ -379,6 +379,7 @@ async fn github_open(page: String, repo: Option<String>, number: Option<u64>) ->
 /// re-scan passed), opened as a pull request on GitHub instead of written
 /// to the folder.
 #[tauri::command]
+#[allow(clippy::too_many_arguments)]
 async fn github_open_pr(
     gh: Hub<'_>,
     net: Network<'_>,
