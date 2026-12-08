@@ -150,6 +150,13 @@ export interface FolderInfo {
   remote?: RemoteInfo;
 }
 
+/** DK6: the pull request opened with the reviewed fixes. */
+export interface PullResult {
+  url: string;
+  number: number;
+  branch: string;
+}
+
 export interface RemoteInfo {
   full_name: string;
   branch: string;

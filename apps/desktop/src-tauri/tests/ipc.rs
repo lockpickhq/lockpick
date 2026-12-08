@@ -34,6 +34,7 @@ const COMMANDS: &[&str] = &[
     "github_repos",
     "github_open",
     "github_fetch",
+    "github_open_pr",
     "fix_undo",
     "tx_recover",
     "watch_start",

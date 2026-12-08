@@ -135,6 +135,17 @@ export const screenSetups: Record<string, Setup> = {
     (await until(".gh .list .tr .btn")).click();
     await until(".overview");
   } },
+  "screen-github-pr": { knobs: { github: true }, run: async () => {
+    // DK6: "Fix all" on a downloaded repository opens a pull request.
+    go("github");
+    (await until(".gh .list .tr .btn")).click();
+    await until(".overview");
+    go("fixall");
+    await until(".fa .files li");
+    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    (await until(".fa .bar .btn.lg:not(:disabled)")).click();
+    await until(".fa .bar .done");
+  } },
   "screen-history": { run: async () => {
     await report();
     go("history");

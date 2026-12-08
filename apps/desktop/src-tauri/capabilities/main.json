@@ -30,6 +30,7 @@
     "allow-github-repos",
     "allow-github-open",
     "allow-github-fetch",
+    "allow-github-open-pr",
     "allow-fix-undo",
     "allow-tx-recover",
     "allow-watch-start",
