@@ -12,6 +12,7 @@ import type {
   FixPreview,
   FixResult,
   FolderInfo,
+  LeakCheck,
   Loaded,
   NetFeature,
   NetFeatureId,
@@ -77,6 +78,10 @@ export const api = {
   fixAllPreview: (path: string, rules?: string[]) => call<FixAllPreview>("fix_all_preview", { path, rules: rules ?? null }),
   fixAllApply: (path: string, rules: string[] | undefined, token: string) =>
     call<FixResult>("fix_all_apply", { path, rules: rules ?? null, token }),
+  /** DK10: is the leaked value of this finding still in the files and in the git history? */
+  leakCheck: (path: string, fingerprint: string) => call<LeakCheck>("leak_check", { path, fingerprint }),
+  /** DK10: the provider's key page, in the system browser. Rust holds the URLs; the page names the provider. */
+  openProvider: (id: string) => call<void>("open_provider", { id }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

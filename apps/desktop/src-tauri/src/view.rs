@@ -52,6 +52,16 @@ pub struct FindingView {
     /// scanning, or the ones its rule file declares. Empty when it has none.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub path: Vec<PathStepView>,
+    /// A leaked secret (DK10): the leaked key assistant applies.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub leak: Option<LeakHint>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct LeakHint {
+    /// The provider, when the rule or the variable's name says it;
+    /// `leak_check` reads the value and can tell the rest.
+    pub provider: Option<String>,
 }
 
 /// One step of [`FindingView::path`], in both languages.
@@ -177,6 +187,9 @@ fn finding(rules: &RuleSet, r: &Report, f: &Finding) -> FindingView {
         client_exposed: f.client_exposed,
         autofix: rule.is_some_and(|r| r.autofix.is_some()),
         references: rule.map(|r| r.references.clone()).unwrap_or_default(),
+        leak: crate::leak::is_leak(&f.rule_id).then(|| LeakHint {
+            provider: crate::leak::provider_for(f, None).map(|p| p.id.clone()),
+        }),
         path: attack_path::of(f, rule)
             .into_iter()
             .map(|s| {

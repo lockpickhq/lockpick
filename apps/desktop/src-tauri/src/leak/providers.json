@@ -1,0 +1,135 @@
+{
+  "$comment": "Leaked key assistant (DK10): where to rotate each provider's key, step by step. Read by Rust (leak.rs: which provider a finding is, and the only URLs open_provider opens) and by the page (the text). Plain text only.",
+  "providers": [
+    {
+      "id": "supabase",
+      "name": "Supabase",
+      "url": "https://supabase.com/dashboard/project/_/settings/api-keys",
+      "vars": ["SUPABASE"],
+      "prefixes": ["sb_secret_", "eyJ"],
+      "steps": [
+        { "en": "Open your project's API keys in the Supabase dashboard (the link opens it).", "pt": "Abra as chaves de API do seu projeto no painel do Supabase (o link abre a página)." },
+        { "en": "Create a new secret key. With the legacy service_role key, generate a new JWT secret instead: it replaces the anon key too.", "pt": "Crie uma nova chave secreta. Com a service_role antiga, gere um novo JWT secret: ele troca a chave anon também." },
+        { "en": "Put the new key in your server's environment (the hosting's settings), never in a NEXT_PUBLIC_ or VITE_ variable, and redeploy.", "pt": "Coloque a chave nova no ambiente do servidor (nas configurações da hospedagem), nunca numa variável NEXT_PUBLIC_ ou VITE_, e publique de novo." },
+        { "en": "Delete (or revoke) the old key. Until then, anyone who copied it still has full access.", "pt": "Apague (ou revogue) a chave antiga. Até lá, quem copiou continua com acesso total." }
+      ]
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "url": "https://dashboard.stripe.com/apikeys",
+      "vars": ["STRIPE"],
+      "prefixes": ["sk_live_", "rk_live_", "sk_test_", "rk_test_", "whsec_"],
+      "steps": [
+        { "en": "Open API keys in the Stripe dashboard (the link opens it).", "pt": "Abra as chaves de API no painel da Stripe (o link abre a página)." },
+        { "en": "On the secret key, choose \"Roll key\" and make the old one expire now. For a webhook secret (whsec_), roll it on the webhook's page instead.", "pt": "Na chave secreta, escolha \"Roll key\" e faça a antiga expirar agora. Para o segredo de webhook (whsec_), troque na página do webhook." },
+        { "en": "Put the new key in your server's environment and redeploy.", "pt": "Coloque a chave nova no ambiente do servidor e publique de novo." },
+        { "en": "Check Payments and Logs for charges or refunds you did not make.", "pt": "Confira Pagamentos e Logs atrás de cobranças ou reembolsos que você não fez." }
+      ]
+    },
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "url": "https://platform.openai.com/api-keys",
+      "vars": ["OPENAI"],
+      "prefixes": ["sk-proj-", "sk-svcacct-", "sk-admin-", "sk-"],
+      "steps": [
+        { "en": "Open API keys on the OpenAI platform (the link opens it).", "pt": "Abra as chaves de API na plataforma da OpenAI (o link abre a página)." },
+        { "en": "Create a new secret key for the same project.", "pt": "Crie uma nova chave secreta para o mesmo projeto." },
+        { "en": "Put it in your server's environment only and redeploy.", "pt": "Coloque a chave só no ambiente do servidor e publique de novo." },
+        { "en": "Delete the old key, then check Usage for spending you did not make.", "pt": "Apague a chave antiga e confira o Uso atrás de gastos que não foram seus." }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "url": "https://console.anthropic.com/settings/keys",
+      "vars": ["ANTHROPIC", "CLAUDE"],
+      "prefixes": ["sk-ant-"],
+      "steps": [
+        { "en": "Open API keys in the Anthropic Console (the link opens it).", "pt": "Abra as chaves de API no Console da Anthropic (o link abre a página)." },
+        { "en": "Create a new key in the same workspace.", "pt": "Crie uma chave nova no mesmo workspace." },
+        { "en": "Put it in your server's environment only and redeploy.", "pt": "Coloque a chave só no ambiente do servidor e publique de novo." },
+        { "en": "Disable and delete the old key, then check Usage and Cost for spending you did not make.", "pt": "Desative e apague a chave antiga e confira Uso e Custo atrás de gastos que não foram seus." }
+      ]
+    },
+    {
+      "id": "resend",
+      "name": "Resend",
+      "url": "https://resend.com/api-keys",
+      "vars": ["RESEND"],
+      "prefixes": ["re_"],
+      "steps": [
+        { "en": "Open API Keys in Resend (the link opens it).", "pt": "Abra as API Keys no Resend (o link abre a página)." },
+        { "en": "Create a new key with \"Sending access\" only, limited to your domain.", "pt": "Crie uma chave nova só com \"Sending access\", limitada ao seu domínio." },
+        { "en": "Put it in your server's environment and redeploy.", "pt": "Coloque a chave no ambiente do servidor e publique de novo." },
+        { "en": "Delete the old key, then check Emails for messages you did not send.", "pt": "Apague a chave antiga e confira os Emails atrás de mensagens que você não mandou." }
+      ]
+    },
+    {
+      "id": "asaas",
+      "name": "Asaas",
+      "url": "https://www.asaas.com/",
+      "vars": ["ASAAS"],
+      "prefixes": ["$aact_"],
+      "steps": [
+        { "en": "Sign in to Asaas (the link opens it) and go to the account settings, Integrations.", "pt": "Entre no Asaas (o link abre a página) e vá em Configurações da conta, Integrações." },
+        { "en": "Generate a new API key. Asaas shows it only once: copy it straight into your server's environment.", "pt": "Gere uma nova chave de API. O Asaas mostra a chave uma vez só: copie direto para o ambiente do servidor." },
+        { "en": "Redeploy, so the old key is no longer used anywhere.", "pt": "Publique de novo, para a chave antiga não ser mais usada em lugar nenhum." },
+        { "en": "Check charges, transfers and the webhook settings for anything you did not do.", "pt": "Confira cobranças, transferências e a configuração de webhook atrás de algo que você não fez." }
+      ]
+    },
+    {
+      "id": "mercadopago",
+      "name": "Mercado Pago",
+      "url": "https://www.mercadopago.com.br/developers/panel/app",
+      "vars": ["MERCADOPAGO", "MERCADO_PAGO", "MP_ACCESS"],
+      "prefixes": ["APP_USR-"],
+      "steps": [
+        { "en": "Open Your integrations in Mercado Pago Developers (the link opens it) and pick the application.", "pt": "Abra Suas integrações no Mercado Pago Developers (o link abre a página) e escolha a aplicação." },
+        { "en": "Under production credentials, renew the Access Token.", "pt": "Nas credenciais de produção, renove o Access Token." },
+        { "en": "Put the new token in your server's environment only and redeploy.", "pt": "Coloque o token novo só no ambiente do servidor e publique de novo." },
+        { "en": "Check Activity for payments, refunds or withdrawals you did not make.", "pt": "Confira a Atividade atrás de pagamentos, reembolsos ou saques que você não fez." }
+      ]
+    },
+    {
+      "id": "github",
+      "name": "GitHub",
+      "url": "https://github.com/settings/tokens",
+      "vars": ["GITHUB", "GH_TOKEN", "GH_PAT"],
+      "prefixes": ["ghp_", "github_pat_", "gho_", "ghs_", "ghu_"],
+      "steps": [
+        { "en": "Open your tokens on GitHub (the link opens it; fine-grained tokens are on the next tab).", "pt": "Abra os seus tokens no GitHub (o link abre a página; os tokens fine-grained ficam na aba ao lado)." },
+        { "en": "Delete the leaked token.", "pt": "Apague o token vazado." },
+        { "en": "Create a fine-grained token with only the repositories and permissions it needs, with an expiry date.", "pt": "Crie um token fine-grained só com os repositórios e permissões necessários, com data para expirar." },
+        { "en": "Check the security log for actions you did not take.", "pt": "Confira o log de segurança atrás de ações que você não fez." }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google Cloud / Firebase",
+      "url": "https://console.cloud.google.com/iam-admin/serviceaccounts",
+      "vars": ["FIREBASE", "GOOGLE", "GCP", "GEMINI"],
+      "prefixes": ["-----BEGIN PRIVATE KEY-----", "AIza"],
+      "steps": [
+        { "en": "Open Service accounts in the Google Cloud console (the link opens it) and pick the project.", "pt": "Abra as Contas de serviço no console do Google Cloud (o link abre a página) e escolha o projeto." },
+        { "en": "On the account, open Keys, add a new JSON key and delete the leaked one. For an API key (AIza), restrict it or regenerate it under APIs & Services, Credentials.", "pt": "Na conta, abra Chaves, adicione uma chave JSON nova e apague a vazada. Para chave de API (AIza), restrinja ou gere de novo em APIs e serviços, Credenciais." },
+        { "en": "Keep the new key file out of the project folder: load it from the server's environment and redeploy.", "pt": "Deixe o arquivo da chave nova fora da pasta do projeto: carregue pelo ambiente do servidor e publique de novo." },
+        { "en": "Check Cloud Logging and Firestore for changes you did not make.", "pt": "Confira o Cloud Logging e o Firestore atrás de mudanças que você não fez." }
+      ]
+    },
+    {
+      "id": "aws",
+      "name": "AWS",
+      "url": "https://console.aws.amazon.com/iam/home#/security_credentials",
+      "vars": ["AWS"],
+      "prefixes": ["AKIA", "ASIA"],
+      "steps": [
+        { "en": "Open Security credentials in the AWS console (the link opens it; for an IAM user, open that user instead).", "pt": "Abra as Credenciais de segurança no console da AWS (o link abre a página; para um usuário IAM, abra esse usuário)." },
+        { "en": "Create a new access key, put it in your server's environment and redeploy.", "pt": "Crie uma nova chave de acesso, coloque no ambiente do servidor e publique de novo." },
+        { "en": "Deactivate the leaked key, then delete it.", "pt": "Desative a chave vazada e depois apague." },
+        { "en": "Check CloudTrail and Billing for activity you did not start.", "pt": "Confira o CloudTrail e o Faturamento atrás de atividade que você não começou." }
+      ]
+    }
+  ]
+}

@@ -35,9 +35,18 @@ const f = fixture as unknown as {
   info: { rules: number; advisories: number };
 };
 
+/** DK10: the leak hint the 0.3 backend adds (src-tauri/src/leak.rs, is_leak and provider_for by rule). */
+const LEAK_RULES: Record<string, string | null> = {
+  "LP-SEC-001": "supabase", "LP-SEC-002": "stripe", "LP-SEC-003": "stripe", "LP-SEC-004": "openai", "LP-SEC-005": null,
+  "LP-SEC-006": "google", "LP-SEC-007": "aws", "LP-SEC-009": null, "LP-SEC-010": null, "LP-AI-002": null,
+};
+function leakOf(x: Finding): Finding["leak"] {
+  return x.rule_id in LEAK_RULES ? { provider: LEAK_RULES[x.rule_id] } : undefined;
+}
+
 /** What the v0.2 backend adds to a report (docs/adr/0002 3.1). */
 function v2(r: Report): Report {
-  const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x) }));
+  const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x), leak: x.leak ?? leakOf(x) }));
   const empty = r.status === "empty";
   const scorecard = r.scorecard ?? computeScorecard(findings, empty);
   return {
@@ -295,6 +304,14 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       const verified = from.findings.filter((x) => kept.includes(x.rule_id)).map((x) => x.fingerprint);
       return r({ report, rule_id: preview.rules.join(","), backup_id: "1795826026410-0002", verified, still_open: [], checks: [], files: patches.map((p) => p.file) } satisfies FixResult);
     }
+    case "leak_check": {
+      // The recorded project's key: still in .env and in three commits of the history.
+      await sleep(300);
+      const x = base.findings.find((y) => y.fingerprint === args.fingerprint);
+      return r({ provider: x?.leak?.provider ?? null, known: !!x, files: x ? [x.file] : [], history: x ? { commits: 3, blobs: 2, truncated: false } : null });
+    }
+    case "open_provider":
+      return r(undefined);
     case "fix_undo":
       fixed = false;
       return r(base);

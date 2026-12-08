@@ -22,6 +22,8 @@
     "allow-fix-apply",
     "allow-fix-all-preview",
     "allow-fix-all-apply",
+    "allow-leak-check",
+    "allow-open-provider",
     "allow-fix-undo",
     "allow-tx-recover",
     "allow-watch-start",

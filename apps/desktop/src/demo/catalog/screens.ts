@@ -5,7 +5,7 @@
 
 import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
-import { app, startScan, openExample, go } from "../../lib/state.svelte";
+import { app, startScan, openExample, go, showFinding } from "../../lib/state.svelte";
 import { entries, news } from "../../lib/whatsnew.svelte";
 import type { Lang } from "../../lib/i18n";
 
@@ -117,6 +117,14 @@ export const screenSetups: Record<string, Setup> = {
     await until(".patches");
     [...document.querySelectorAll<HTMLButtonElement>("dialog footer .btn")].at(-1)?.click();
     await until(".done .impact");
+  } },
+  "screen-leak": { run: async () => {
+    // DK10: the Supabase service_role key, its steps and the check of the files and the history.
+    await report();
+    const sec = app.report!.findings.find((f) => f.rule_id === "LP-SEC-001")!;
+    showFinding(sec.rule_id, sec.fingerprint);
+    (await until(".leak .check .btn")).click();
+    await until(".leak .facts");
   } },
   "screen-history": { run: async () => {
     await report();
