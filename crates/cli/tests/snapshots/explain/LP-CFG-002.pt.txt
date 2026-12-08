@@ -1,0 +1,28 @@
+
+  ■ CRÍTICA   .env ou .git publicado junto com o site
+              LP-CFG-002 · configuração · CWE-538 · CWE-527 · OWASP A05:2021
+
+              O QUE É
+              Um arquivo com suas senhas e chaves, ou todo o histórico do seu código, está
+              publicado junto com o site. Qualquer pessoa baixa digitando o endereço dele.
+
+              NO CÓDIGO
+              Arquivos dentro de public/, static/ ou da pasta de build são entregues a quem
+              pedir. Um `.env` ali entrega suas chaves em https://seu-site/.env; uma pasta
+              `.git` deixa atacantes baixarem todo o seu código e histórico. Robôs pedem esses
+              caminhos em todos os sites.
+
+              COMO ATACAM
+              Roda um robô que pede /.env e /.git/config a todo site que encontra. O seu
+              responde com o arquivo: primeiro as chaves, depois o código inteiro.
+
+              COMO CORRIGIR
+              Apague o arquivo ou a pasta do diretório publicado, garanta que o servidor de
+              arquivos estáticos bloqueia arquivos com ponto, publique de novo e troque qualquer
+              chave que estava ali.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-CFG-002
+              mais   https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
+

@@ -1,0 +1,33 @@
+
+  ▲ MÉDIA     Função SECURITY DEFINER sem search_path fixo
+              LP-SUPA-007 · dados · supabase · postgres · CWE-426 · CWE-269 · OWASP A01:2021 ·
+              OWASP A05:2021
+
+              O QUE É
+              Uma função do banco roda com o poder do dono dela, não de quem chama, e não diz
+              onde procurar as tabelas que usa. Quem consegue criar objetos no banco pode
+              colocar uma tabela ou função falsa no caminho e fazê-la rodar com esse poder.
+
+              NO CÓDIGO
+              `SECURITY DEFINER` faz a função rodar como o dono dela (em geral `postgres`, que
+              ignora RLS). Sem `set search_path`, cada nome sem schema lá dentro (`profiles`,
+              `now()`, `lower()`) é resolvido com o `search_path` de quem chama, então um schema
+              que essa pessoa controla pode tomar o lugar deles. Use `set search_path = ''` e
+              qualifique todo nome (`public.profiles`), ou ao menos fixe `public, pg_temp`.
+
+              COMO ATACAM
+              Cria um `pg_temp.lower()` ou uma tabela com o nome de uma que a função lê num
+              schema que controla e chama a função, que roda o objeto dele como o dono.
+
+              COMO CORRIGIR
+              Acrescente `set search_path = ''` na definição da função (entre o `security
+              definer` e o `as $$`) e escreva toda tabela e função lá dentro com o schema
+              (`public.profiles`, `pg_catalog.now()`). Para uma função que já existe, `alter
+              function public.nome(args) set search_path = ''` numa migration nova.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-007
+              mais   https://www.postgresql.org/docs/current/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY
+              mais   https://supabase.com/docs/guides/database/database-advisors?lint=0011_function_search_path_mutable
+

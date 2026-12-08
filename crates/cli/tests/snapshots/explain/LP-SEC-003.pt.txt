@@ -1,0 +1,30 @@
+
+  ◆ ALTA      Segredo de assinatura de webhook da Stripe exposto
+              LP-SEC-003 · segredos · stripe · CWE-798 · CWE-345 · OWASP A07:2021 · OWASP
+              A08:2021
+
+              O QUE É
+              O segredo que prova que um aviso de pagamento veio mesmo da Stripe está num lugar
+              onde outras pessoas podem vê-lo. Com ele, alguém forja um aviso de "pago" e leva
+              de graça.
+
+              NO CÓDIGO
+              O segredo de assinatura do webhook (whsec_) é o que prova que um evento veio mesmo
+              da Stripe. Com ele, qualquer pessoa forja eventos de "pagamento aprovado" e libera
+              planos ou pedidos de graça.
+
+              COMO ATACAM
+              Assina um evento falso de "pagamento aprovado" com o segredo e o envia ao seu
+              webhook, que o aceita como verdadeiro.
+
+              COMO CORRIGIR
+              Gere um novo segredo de assinatura para este endpoint no painel da Stripe
+              (Developers > Webhooks) e guarde-o só na variável de ambiente do servidor
+              STRIPE_WEBHOOK_SECRET.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-003 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-003
+              mais   https://docs.stripe.com/webhooks#verify-events
+

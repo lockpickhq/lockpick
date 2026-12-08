@@ -1,0 +1,29 @@
+
+  ◆ ALTA      View do Supabase ignora o Row Level Security
+              LP-SUPA-004 · dados · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
+              dados pessoais (LGPD)
+
+              O QUE É
+              Uma tabela-atalho (uma "view") do seu banco ignora as suas regras de proteção. Por
+              ela, qualquer pessoa vê dados que deveriam ser privados.
+
+              NO CÓDIGO
+              Views do Postgres rodam com as permissões de quem as criou, não de quem consulta.
+              Uma view no schema `public` pode ser lida pela API do Supabase, então ela entrega
+              linhas de tabelas que o RLS deveria proteger.
+
+              COMO ATACAM
+              Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS esconde
+              nas tabelas originais.
+
+              COMO CORRIGIR
+              Recrie a view com `with (security_invoker = true)` (Postgres 15+), ou rode `alter
+              view <nome> set (security_invoker = true);`, ou mova-a para um schema que não é
+              exposto. Views materializadas não usam RLS: tire o acesso com `revoke select on
+              <nome> from anon, authenticated;`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-004
+              mais   https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
+

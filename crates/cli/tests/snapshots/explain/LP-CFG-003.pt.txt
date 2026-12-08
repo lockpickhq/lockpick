@@ -1,0 +1,28 @@
+
+  ● BAIXA     Source maps publicados em produção
+              LP-CFG-003 · configuração · nextjs · vite · CWE-540 · OWASP A05:2021
+
+              O QUE É
+              Seu site publicado também entrega o código original, fácil de ler. Isso facilita
+              muito alguém estudar o seu app e achar a próxima fraqueza.
+
+              NO CÓDIGO
+              Source maps reconstroem o seu código original e legível no DevTools do navegador,
+              com comentários, rotas internas de API e regras de negócio. Isso facilita muito
+              achar a próxima falha.
+
+              COMO ATACAM
+              Abre DevTools > Fontes e lê o seu código original, com comentários, procurando
+              rotas escondidas, checagens de admin e chaves.
+
+              COMO CORRIGIR
+              Desligue em produção (`productionBrowserSourceMaps: false` no next.config,
+              `build.sourcemap: false` ou `"hidden"` no vite.config) e envie os maps de forma
+              privada para a ferramenta de erros, se precisar.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-CFG-003
+              mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+              mais   https://vite.dev/config/build-options#build-sourcemap
+

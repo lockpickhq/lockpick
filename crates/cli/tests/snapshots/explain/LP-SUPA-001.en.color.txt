@@ -1,0 +1,33 @@
+
+  [1m[38;5;203m■ CRITICAL  [0m[1mSupabase table without Row Level Security[0m
+              [38;5;245mLP-SUPA-001 · data · supabase · postgres · CWE-284 · CWE-862 · OWASP A01:2021 ·[0m
+              [38;5;245mpersonal data (LGPD)[0m
+
+              [1m[38;5;245mWHAT IT MEANS[0m
+              One of your database tables is open: anyone who visits your site can download,
+              change or delete everything in it.
+
+              [1m[38;5;245mIN THE CODE[0m
+              Supabase exposes every table in the `public` schema through its REST API. The anon
+              key that your frontend uses is public on purpose; RLS is the only thing deciding
+              which rows it may touch. With RLS off, anyone can download, edit or delete the
+              whole table with one HTTP request. This is the hole behind most Lovable/Supabase
+              data leaks.
+
+              [1m[38;5;245mHOW IT IS ATTACKED[0m
+              Copies the anon key from your site's JavaScript and requests
+              /rest/v1/<table>?select=*: the API returns every row, and the same key can edit or
+              delete them.
+
+              [1m[38;5;245mHOW TO FIX IT[0m
+              Run `alter table <table> enable row level security;` and add policies that only
+              let users reach their own rows, e.g. `using ((select auth.uid()) = user_id)`.
+              `lockpick fix` writes this migration for you.
+
+              [38;5;77m✓[0m Lockpick can fix this and prove it with a re-scan:
+                [38;5;105mlockpick fix --rule LP-SUPA-001 --dry-run[0m
+
+              [38;5;245mpage   [0m[38;5;105mhttps://getlockpick.com/rules/LP-SUPA-001[0m
+              [38;5;245mmore   [0m[38;5;245mhttps://supabase.com/docs/guides/database/postgres/row-level-security[0m
+              [38;5;245mmore   [0m[38;5;245mhttps://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public[0m
+

@@ -1,0 +1,27 @@
+
+  ◆ HIGH      JWT / session secret written in the code
+              LP-SEC-008 · secrets · CWE-798 · CWE-321 · OWASP A02:2021 · OWASP A07:2021
+
+              WHAT IT MEANS
+              The secret that protects your users' logins is written in the code. Whoever reads
+              it can log in as any user, including you.
+
+              IN THE CODE
+              This secret signs your login tokens or session cookies. Anyone who reads it (in
+              git, in a leaked zip, in a screenshot) can sign their own token and log in as any
+              user, including admins.
+
+              HOW IT IS ATTACKED
+              Uses the secret to sign their own session token saying "I am the admin", and your
+              server trusts it.
+
+              HOW TO FIX IT
+              Generate a long random secret (`openssl rand -base64 32`), keep it in a
+              server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it with
+              process.env. Changing it logs everyone out, which is what you want.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SEC-008
+              more   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+

@@ -1,0 +1,28 @@
+
+  ◆ ALTA      Chave da Anthropic ou de outro provedor de IA exposta
+              LP-SEC-005 · segredos · CWE-798 · OWASP A07:2021
+
+              O QUE É
+              Uma chave paga de serviço de IA está num lugar onde outras pessoas podem vê-la.
+              Quem copiar usa o serviço no seu cartão.
+
+              NO CÓDIGO
+              Chaves de API de IA (Anthropic, Groq, xAI, OpenRouter) são cobradas por uso. Quem
+              copia a sua usa os modelos no seu cartão, e o provedor pode bloquear a conta por
+              abuso.
+
+              COMO ATACAM
+              Copia a chave e aponta o próprio app ou um proxy de revenda para o provedor,
+              cobrado de você.
+
+              COMO CORRIGIR
+              Revogue a chave no console do provedor, crie outra, guarde-a numa variável de
+              ambiente só do servidor e chame o provedor por uma rota de servidor. Defina um
+              limite de gasto.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-005 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-005
+              mais   https://docs.anthropic.com/en/api/getting-started
+

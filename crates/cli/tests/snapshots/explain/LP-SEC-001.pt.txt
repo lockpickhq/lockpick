@@ -1,0 +1,33 @@
+
+  ■ CRÍTICA   Chave service_role do Supabase exposta
+              LP-SEC-001 · segredos · supabase · CWE-798 · CWE-200 · OWASP A07:2021 · dados
+              pessoais (LGPD)
+
+              O QUE É
+              A chave-mestra do seu banco de dados está num lugar onde outras pessoas podem
+              vê-la. Com ela, qualquer um lê, altera e apaga todos os dados de todos os seus
+              usuários.
+
+              NO CÓDIGO
+              A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora todas as
+              políticas de RLS. Quem encontrá-la pode ler, alterar e apagar todos os dados de
+              todos os seus usuários. Ela só pode ficar num servidor, nunca em código que vai
+              para o git ou para o navegador.
+
+              COMO ATACAM
+              Acha a chave no seu repositório ou no JavaScript do site e a usa na API do
+              Supabase, que passa a ignorar todas as regras de RLS.
+
+              COMO CORRIGIR
+              1) No Supabase, vá em Project Settings > API keys e gere uma nova chave
+              service_role / secret agora. 2) Coloque a nova chave só numa variável de ambiente
+              do servidor, ignorada pelo git (SUPABASE_SERVICE_ROLE_KEY, nunca com prefixo
+              NEXT_PUBLIC_ ou VITE_). 3) No navegador, use a chave anon/publishable junto com
+              policies de RLS.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-001 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-001
+              mais   https://supabase.com/docs/guides/api/api-keys
+

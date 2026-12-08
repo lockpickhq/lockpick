@@ -1,0 +1,32 @@
+
+  ◆ HIGH      API route touches data without checking who is calling
+              LP-API-001 · routes and auth · nextjs · CWE-306 · CWE-862 · OWASP A01:2021 · OWASP
+              A07:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              An address of your app that reads or changes data answers anyone who calls it,
+              logged in or not. Your screens hide it, but anyone can find it and use it
+              directly.
+
+              IN THE CODE
+              This API route reads or writes data (database, Supabase admin client, Stripe...)
+              but nothing in it checks that the caller is logged in. API routes are public URLs:
+              anyone can call them directly with curl, outside your app's screens and buttons.
+
+              HOW IT IS ATTACKED
+              Opens DevTools, copies the route's URL from the Network tab, then calls it with
+              curl, without logging in, changing ids in the request to read or edit other
+              people's data.
+
+              HOW TO FIX IT
+              At the top of each handler, get the current user (e.g. `const { data: { user } } =
+              await supabase.auth.getUser()`, `await auth()` or `getServerSession()`) and return
+              401 if there is none. Then check that the user may access the specific record. If
+              the route is public on purpose, add `// lockpick-ignore LP-API-001` above it.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-API-001
+              more   https://nextjs.org/docs/app/guides/authentication
+              more   https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
+

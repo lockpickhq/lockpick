@@ -1,0 +1,94 @@
+---
+// One rule (SW4): the three explanation levels, the attack, the fix, a case the
+// rule flags and one it does not (the rule's own test cases), references.
+import { Code } from "astro:components";
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, GITHUB, type Lang } from "../i18n";
+import { rules, rulePath, showFile, langOf, t as tr, type Rule } from "../lib/rules";
+
+interface Props { lang: Lang; rule: Rule }
+const { lang, rule } = Astro.props;
+const t = dict[lang];
+const s = tr[lang];
+const other = rulePath(lang === "pt" ? "en" : "pt", rule.id);
+const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+// The YAML uses `code` spans; nothing else is markup.
+const inline = (x: string) => esc(x.trim()).replace(/`([^`]+)`/g, "<code>$1</code>");
+const i = rules.indexOf(rule);
+const prev = rules[i - 1];
+const next = rules[i + 1];
+const bad = rule.tests.positive[0];
+const good = rule.tests.negative[0];
+const standards = [...rule.cwe, ...rule.owasp];
+const cweUrl = (c: string) => `https://cwe.mitre.org/data/definitions/${c.replace("CWE-", "")}.html`;
+---
+<Base lang={lang} title={`${rule.id}: ${rule.title[lang]} · Lockpick`} description={rule.explain.plain[lang].trim()} alt={{ en: rulePath("en", rule.id), pt: rulePath("pt", rule.id) }}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub rule-page">
+    <p class="eyebrow"><a href={rulePath(lang)}>{s.all}</a> / {rule.id}</p>
+    <h1>{rule.title[lang]}</h1>
+    <dl class="rule-meta">
+      <div><dt>{s.meta.severity}</dt><dd><span class={`sev sev-${rule.severity}`}>{s.sev[rule.severity]}</span></dd></div>
+      <div><dt>{s.meta.category}</dt><dd>{s.cat[rule.category] ?? rule.category}</dd></div>
+      <div><dt>{s.meta.stack}</dt><dd>{rule.stack.join(", ")}</dd></div>
+      <div><dt>{s.meta.confidence}</dt><dd>{s.conf[rule.confidence]}</dd></div>
+      <div><dt>{s.meta.standards}</dt><dd>{standards.map((c, k) => <>{k > 0 && ", "}{c.startsWith("CWE-") ? <a href={cweUrl(c)}>{c}</a> : c}</>)}</dd></div>
+      {rule.lgpd && <div><dt>LGPD</dt><dd>{s.meta.lgpd}</dd></div>}
+    </dl>
+
+    <div class="levels">
+      {(["plain", "dev", "audit"] as const).map((k) => (
+        <section id={k}>
+          <h2>{s.levels[k]}</h2>
+          <p set:html={inline(rule.explain[k][lang])} />
+        </section>
+      ))}
+    </div>
+
+    <section class="rule-sec" id="attack">
+      <h2>{s.attack}</h2>
+      <p set:html={inline(rule.attack[lang])} />
+    </section>
+    <section class="rule-sec" id="fix">
+      <h2>{s.fix}</h2>
+      <p set:html={inline(rule.fix[lang])} />
+      <p class="note">{rule.autofix ? s.autofix : s.noAutofix}</p>
+    </section>
+
+    <section class="rule-sec examples" id="example">
+      {[[s.bad, bad, "bad"], [s.good, good, "good"]].filter(([, c]) => c).map(([h, c, kind]) => (
+        <div class={`ex ${kind}`}>
+          <h2>{h as string}{(c as typeof bad).name && <span class="faint"> · {(c as typeof bad).name}</span>}</h2>
+          {Object.entries((c as typeof bad).files).map(([file, body]) => (
+            <figure class="pane">
+              <figcaption><span class="path">{file}</span></figcaption>
+              <Code code={showFile(body)} lang={langOf(file) as "sql"} themes={{ light: "github-light", dark: "github-dark" }} defaultColor={false} />
+            </figure>
+          ))}
+        </div>
+      ))}
+    </section>
+
+    <section class="rule-sec" id="run">
+      <h2>{s.run}</h2>
+      <pre class="term-cmd"><code><span class="D">$</span> lockpick explain {rule.id}{rule.autofix && <><br /><span class="D">$</span> lockpick fix --dry-run</>}</code></pre>
+    </section>
+
+    {rule.references.length > 0 && (
+      <section class="rule-sec" id="references">
+        <h2>{s.refs}</h2>
+        <ul class="refs">{rule.references.map((u) => <li><a href={u}>{u.replace(/^https:\/\//, "")}</a></li>)}</ul>
+      </section>
+    )}
+    <p class="note"><a href={`${GITHUB}/blob/main/crates/engine/rules/${rule.id}.yaml`}>{s.meta.source}: crates/engine/rules/{rule.id}.yaml</a></p>
+
+    <nav class="pager" aria-label={s.all}>
+      {prev ? <a href={rulePath(lang, prev.id)}>← {prev.id}</a> : <span />}
+      {next ? <a href={rulePath(lang, next.id)}>{next.id} →</a> : <span />}
+    </nav>
+  </main>
+  <Footer lang={lang} other={other} />
+</Base>

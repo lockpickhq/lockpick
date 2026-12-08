@@ -1,0 +1,28 @@
+
+  ■ CRITICAL  Firestore security rules open to everyone
+              LP-FB-001 · data · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · personal data
+              (LGPD)
+
+              WHAT IT MEANS
+              Your app's database is open: anyone on the internet can read, change or delete
+              everything in it, including your users' data.
+
+              IN THE CODE
+              Your Firestore rules allow access without checking who is asking (`if true`, no
+              condition, or the 30-day "test mode" date). The Firebase config in your site is
+              public, so anyone can use it to read, overwrite or delete every document.
+
+              HOW IT IS ATTACKED
+              Copies the Firebase config from your page's JavaScript and uses the Firebase SDK
+              in their own script to list, change or delete every document.
+
+              HOW TO FIX IT
+              Require a signed-in user and check ownership, e.g. `allow read, write: if
+              request.auth != null && request.auth.uid == userId;` inside `match
+              /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-FB-001
+              more   https://firebase.google.com/docs/firestore/security/insecure-rules
+

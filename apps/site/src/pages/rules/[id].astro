@@ -1,0 +1,10 @@
+---
+import RulePage from "../../components/RulePage.astro";
+import { rules, type Rule } from "../../lib/rules";
+
+export function getStaticPaths() {
+  return rules.map((rule) => ({ params: { id: rule.id }, props: { rule } }));
+}
+const { rule } = Astro.props as { rule: Rule };
+---
+<RulePage lang="en" rule={rule} />

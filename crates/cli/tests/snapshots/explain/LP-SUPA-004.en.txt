@@ -1,0 +1,29 @@
+
+  ◆ HIGH      Supabase view bypasses Row Level Security
+              LP-SUPA-004 · data · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
+              personal data (LGPD)
+
+              WHAT IT MEANS
+              A shortcut table (a "view") in your database ignores your protection rules.
+              Through it, anyone can see data that should be private.
+
+              IN THE CODE
+              Postgres views run with the permissions of their creator, not of the person
+              asking. A view in the `public` schema is reachable through the Supabase API, so it
+              hands out rows from tables that RLS was supposed to protect.
+
+              HOW IT IS ATTACKED
+              Requests the view through /rest/v1/<view> with the anon key and receives rows that
+              RLS hides in the original tables.
+
+              HOW TO FIX IT
+              Recreate the view with `with (security_invoker = true)` (Postgres 15+), or run
+              `alter view <name> set (security_invoker = true);`, or move it to a schema that is
+              not exposed. Materialized views cannot use RLS: revoke access with `revoke select
+              on <name> from anon, authenticated;`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-004
+              more   https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
+

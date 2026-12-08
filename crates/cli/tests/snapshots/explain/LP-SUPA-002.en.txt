@@ -1,0 +1,29 @@
+
+  ◆ HIGH      Supabase RLS policy that allows everyone (using true)
+              LP-SUPA-002 · data · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
+              personal data (LGPD)
+
+              WHAT IT MEANS
+              A protection rule on your database says "let everyone in". Depending on the rule,
+              anyone can see or change your users' data.
+
+              IN THE CODE
+              RLS is on, but this policy's condition is simply `true`, so it matches every row
+              for every caller. AI tools often write it to "make the error go away". For writes
+              (insert, update, delete) it means anyone can change or wipe your data; for reads,
+              anyone can download the whole table.
+
+              HOW IT IS ATTACKED
+              Uses the public anon key (or any free account) to read or change rows that belong
+              to other users; the `true` policy lets it through.
+
+              HOW TO FIX IT
+              Replace `true` with a real condition, usually ownership: `using ((select
+              auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for
+              SELECT on data that is meant to be public.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-002
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+

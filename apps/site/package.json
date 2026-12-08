@@ -12,7 +12,6 @@
     "typecheck:worker": "tsc -p worker/tsconfig.json",
     "deploy": "npm run build && wrangler deploy",
     "capture-cli": "node scripts/capture-cli.mjs",
-    "capture-rules": "node scripts/capture-rules.mjs",
     "build-logos": "node scripts/build-logos.mjs",
     "build-og": "node scripts/build-og.mjs"
   },

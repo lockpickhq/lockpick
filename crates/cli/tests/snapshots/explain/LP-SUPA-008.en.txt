@@ -1,0 +1,32 @@
+
+  ◆ HIGH      Supabase policy lets any logged-in user see other users' rows
+              LP-SUPA-008 · data · supabase · postgres · CWE-639 · CWE-863 · OWASP A01:2021 ·
+              OWASP API1:2023 · personal data (LGPD)
+
+              WHAT IT MEANS
+              Your database checks that someone is logged in, but not that the data is theirs.
+              Anyone can create a free account in your app and then read (or change) what every
+              other customer saved.
+
+              IN THE CODE
+              The table has an owner column (`user_id`, `owner_id`, ...), but this policy's
+              condition is `true` for the `authenticated` role, or only asks for a session
+              (`auth.role() = 'authenticated'`, `auth.uid() is not null`). Signing up is open,
+              so "logged in" is not a permission. Compare the owner column with `(select
+              auth.uid())`.
+
+              HOW IT IS ATTACKED
+              Creates a free account, then queries the table through the REST API with the
+              public anon key and their own session: every customer's rows come back.
+
+              HOW TO FIX IT
+              Scope the policy to the owner: `using ((select auth.uid()) = user_id)` (and the
+              same in `with check` for writes). For shared data, check membership: `using
+              (team_id in (select team_id from members where user_id = (select auth.uid())))`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-008
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security#authenticated-and-unauthenticated-roles
+

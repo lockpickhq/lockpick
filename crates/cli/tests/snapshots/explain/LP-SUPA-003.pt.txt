@@ -1,0 +1,29 @@
+
+  ■ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
+              LP-SUPA-003 · dados · supabase · CWE-602 · CWE-798 · OWASP A01:2021 · OWASP
+              A07:2021 · dados pessoais (LGPD)
+
+              O QUE É
+              Uma parte do seu site que roda no computador do visitante está usando a
+              chave-mestra do seu banco. Isso entrega a chave para todo visitante.
+
+              NO CÓDIGO
+              Este arquivo roda no navegador do visitante, mas cria um cliente Supabase com a
+              chave service_role ou chama `auth.admin`. Tudo o que este código faz, qualquer
+              visitante também faz: a chave vai junto com a página e ignora todas as policies de
+              RLS.
+
+              COMO ATACAM
+              Abre o DevTools, pega a chave service_role da página e a usa para ler e alterar
+              tudo, como admin.
+
+              COMO CORRIGIR
+              Use a chave anon/publishable no navegador e proteja os dados com RLS. Mova as
+              operações de administrador para uma rota de servidor ou Edge Function do Supabase
+              que confere o usuário antes, e troque a chave service_role.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-003
+              mais   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+

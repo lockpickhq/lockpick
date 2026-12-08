@@ -1,0 +1,30 @@
+
+  ◆ HIGH      Stripe webhook signing secret exposed
+              LP-SEC-003 · secrets · stripe · CWE-798 · CWE-345 · OWASP A07:2021 · OWASP
+              A08:2021
+
+              WHAT IT MEANS
+              The secret that proves a payment notice really came from Stripe was found where
+              others can see it. With it, someone can fake a "paid" notice and get things for
+              free.
+
+              IN THE CODE
+              The webhook signing secret (whsec_) is what proves an event really came from
+              Stripe. With it, anyone can forge "payment succeeded" events and unlock paid
+              features or orders for free.
+
+              HOW IT IS ATTACKED
+              Signs a fake "payment succeeded" event with the secret and posts it to your
+              webhook, which accepts it as real.
+
+              HOW TO FIX IT
+              Roll the signing secret for this endpoint in the Stripe dashboard (Developers >
+              Webhooks) and keep the new one only in the server-side STRIPE_WEBHOOK_SECRET
+              environment variable.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SEC-003 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SEC-003
+              more   https://docs.stripe.com/webhooks#verify-events
+

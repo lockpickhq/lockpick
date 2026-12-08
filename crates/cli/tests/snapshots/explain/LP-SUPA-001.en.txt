@@ -1,0 +1,33 @@
+
+  ■ CRITICAL  Supabase table without Row Level Security
+              LP-SUPA-001 · data · supabase · postgres · CWE-284 · CWE-862 · OWASP A01:2021 ·
+              personal data (LGPD)
+
+              WHAT IT MEANS
+              One of your database tables is open: anyone who visits your site can download,
+              change or delete everything in it.
+
+              IN THE CODE
+              Supabase exposes every table in the `public` schema through its REST API. The anon
+              key that your frontend uses is public on purpose; RLS is the only thing deciding
+              which rows it may touch. With RLS off, anyone can download, edit or delete the
+              whole table with one HTTP request. This is the hole behind most Lovable/Supabase
+              data leaks.
+
+              HOW IT IS ATTACKED
+              Copies the anon key from your site's JavaScript and requests
+              /rest/v1/<table>?select=*: the API returns every row, and the same key can edit or
+              delete them.
+
+              HOW TO FIX IT
+              Run `alter table <table> enable row level security;` and add policies that only
+              let users reach their own rows, e.g. `using ((select auth.uid()) = user_id)`.
+              `lockpick fix` writes this migration for you.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SUPA-001 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SUPA-001
+              more   https://supabase.com/docs/guides/database/postgres/row-level-security
+              more   https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
+

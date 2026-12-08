@@ -1,0 +1,31 @@
+
+  ■ CRÍTICA   Webhook da Stripe não confere a assinatura
+              LP-STRIPE-001 · pagamentos · stripe · CWE-345 · CWE-347 · OWASP A08:2021
+
+              O QUE É
+              A parte do seu app que recebe o aviso de "pagamento aprovado" da Stripe acredita
+              em qualquer mensagem. Alguém pode mandar um aviso falso e levar o produto sem
+              pagar.
+
+              NO CÓDIGO
+              Este endpoint confia em qualquer JSON que recebe como evento da Stripe. Qualquer
+              pessoa pode enviar um `checkout.session.completed` falso e ganhar o pedido, os
+              créditos ou a assinatura sem pagar. A Stripe assina todo evento; o código precisa
+              conferir essa assinatura antes de agir.
+
+              COMO ATACAM
+              Envia um POST com um checkout.session.completed falso para a URL do seu webhook e
+              recebe o pedido ou a assinatura de graça.
+
+              COMO CORRIGIR
+              Leia o corpo bruto (`await req.text()`), chame
+              `stripe.webhooks.constructEvent(body, req.headers.get("stripe-signature"),
+              process.env.STRIPE_WEBHOOK_SECRET)` e devolva 400 se der erro. O `lockpick fix`
+              reescreve handlers do App Router para você.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-STRIPE-001 --dry-run
+
+              página https://getlockpick.com/rules/LP-STRIPE-001
+              mais   https://docs.stripe.com/webhooks#verify-official-libraries
+

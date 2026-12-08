@@ -1,0 +1,39 @@
+
+  ■ CRÍTICA   Edge Function usa a chave service_role sem conferir quem está chamando
+              LP-SUPA-005 · rotas e auth · supabase · deno · CWE-306 · CWE-862 · OWASP A01:2021
+              · OWASP API5:2023 · dados pessoais (LGPD)
+
+              O QUE É
+              Uma parte do seu app que roda no Supabase tem poder total sobre o seu banco e faz
+              o que qualquer pessoa pedir. Um estranho pode usá-la para ler, alterar ou apagar
+              os dados dos seus usuários, ou até apagar as contas deles.
+
+              NO CÓDIGO
+              Esta Edge Function cria um cliente Supabase com a chave service_role, que ignora
+              todas as policies de RLS, mas nunca olha quem está chamando: nada de
+              `supabase.auth.getUser()` / `getClaims()`, checagem de JWT, assinatura de webhook
+              ou segredo compartilhado. A checagem de JWT do gateway não ajuda: a chave anon do
+              seu frontend é um JWT válido. Quando a função busca o usuário mas depois chama
+              `auth.admin.deleteUser` (ou outro método admin) com um id vindo da requisição,
+              qualquer usuário logado faz isso com qualquer conta.
+
+              COMO ATACAM
+              Copia a chave anon do seu site e chama
+              https://<projeto>.supabase.co/functions/v1/<função> com o id de outro usuário: a
+              função apaga ou altera essa conta com poder total de admin.
+
+              COMO CORRIGIR
+              No começo do handler, leia quem está chamando a partir da requisição: `const {
+              data: { user } } = await createClient(url, anonKey, { global: { headers: {
+              Authorization: req.headers.get("Authorization")! } } }).auth.getUser()`, e devolva
+              401 quando não houver. Antes de uma ação de admin, confira o papel de quem chama
+              (por exemplo uma tabela `user_roles` ou `app_metadata.role`) e devolva 403 caso
+              contrário. Use o cliente service_role só depois dessas checagens. Webhooks devem
+              conferir a assinatura do provedor no lugar disso.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-005
+              mais   https://supabase.com/docs/guides/functions/auth
+              mais   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+

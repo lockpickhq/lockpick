@@ -1,0 +1,31 @@
+
+  ◆ HIGH      Server Action writes data without validating input
+              LP-API-002 · routes and auth · nextjs · CWE-20 · CWE-862 · OWASP A01:2021 · OWASP
+              A03:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A form action in your app saves data and trusts whatever it receives. Anyone can
+              call it with made-up values, not only through your form.
+
+              IN THE CODE
+              Every exported function in a "use server" file becomes a public endpoint that
+              anyone can call with any arguments, not only your form. This file writes to the
+              database without validating what it receives (and, in the worst case, without
+              checking who is calling), so attackers can change other users' records or inject
+              unexpected fields.
+
+              HOW IT IS ATTACKED
+              Finds the action's id in the page's JavaScript, then sends it hand-crafted
+              arguments (another user's id, a negative price, a huge text) that your form would
+              never send.
+
+              HOW TO FIX IT
+              In each action, first get the current user and reject anonymous calls, then
+              validate the input with a schema (e.g. `const data = Schema.parse(input)` with
+              zod) and only write the fields you expect, scoped to that user.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-API-002
+              more   https://nextjs.org/docs/app/guides/data-security#server-actions
+

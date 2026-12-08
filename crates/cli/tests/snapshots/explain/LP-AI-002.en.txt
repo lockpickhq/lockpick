@@ -1,0 +1,33 @@
+
+  ■ CRITICAL  AI key shipped to the browser (anyone can spend on your account)
+              LP-AI-002 · ai cost · nextjs · vite · expo · nuxt · react · CWE-200 · CWE-798 ·
+              OWASP A05:2021 · OWASP API4:2023
+
+              WHAT IT MEANS
+              The key that pays for your AI features (OpenAI, Anthropic, Gemini...) goes inside
+              your website. Anyone can copy it and use the AI as much as they want, and the bill
+              comes to you.
+
+              IN THE CODE
+              A variable with a browser prefix (`NEXT_PUBLIC_`, `VITE_`, ...) holds an AI
+              provider's key, or the SDK is told `dangerouslyAllowBrowser: true`. The bundler
+              inlines it into the JavaScript every visitor downloads. Call the provider from a
+              server route that checks the user and limits usage, and keep the key in a variable
+              without the prefix.
+
+              HOW IT IS ATTACKED
+              Opens your site, copies the key from the JavaScript and runs a script against the
+              provider's API on your account until your card or your spending limit gives out.
+
+              HOW TO FIX IT
+              Rotate the key in the provider's dashboard (it is already public). Rename the
+              variable without the browser prefix, move the call to a server route that checks
+              the user and has a rate limit, and set a monthly spending limit at the provider.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-AI-002 --dry-run
+
+              page   https://getlockpick.com/rules/LP-AI-002
+              more   https://platform.openai.com/docs/guides/production-best-practices
+              more   https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+

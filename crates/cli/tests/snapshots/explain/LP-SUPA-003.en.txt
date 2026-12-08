@@ -1,0 +1,28 @@
+
+  ■ CRITICAL  Browser code uses the Supabase service_role / admin API
+              LP-SUPA-003 · data · supabase · CWE-602 · CWE-798 · OWASP A01:2021 · OWASP
+              A07:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A part of your site that runs on the visitor's computer is using the master key of
+              your database. That hands the key to every visitor.
+
+              IN THE CODE
+              This file runs in the visitor's browser but creates a Supabase client with the
+              service_role key or calls `auth.admin`. Whatever this code can do, any visitor can
+              do too: the key ships with the page and bypasses all RLS policies.
+
+              HOW IT IS ATTACKED
+              Opens DevTools, takes the service_role key from the page and uses it to read and
+              change everything, as an admin.
+
+              HOW TO FIX IT
+              Use the anon/publishable key in the browser and protect data with RLS. Move admin
+              operations to a server route or Supabase Edge Function that checks the user first,
+              and rotate the service_role key.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-003
+              more   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+

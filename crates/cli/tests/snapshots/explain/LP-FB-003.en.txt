@@ -1,0 +1,28 @@
+
+  ■ CRITICAL  Firebase Realtime Database open to everyone
+              LP-FB-003 · data · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · personal data
+              (LGPD)
+
+              WHAT IT MEANS
+              Your whole database can be downloaded, or wiped, by anyone with a single click on
+              a link.
+
+              IN THE CODE
+              `".read": true` or `".write": true` lets anyone on the internet dump or overwrite
+              your whole Realtime Database with a single request to
+              https://<project>.firebaseio.com/.json
+
+              HOW IT IS ATTACKED
+              Requests https://<project>.firebaseio.com/.json once and gets the whole database,
+              or sends a PUT that replaces it.
+
+              HOW TO FIX IT
+              Use auth-based rules, e.g. `".read": "auth != null && auth.uid === $uid"` under
+              `"users": { "$uid": { ... } }`, then deploy with `firebase deploy --only
+              database`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-FB-003
+              more   https://firebase.google.com/docs/database/security
+

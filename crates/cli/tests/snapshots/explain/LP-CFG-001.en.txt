@@ -1,0 +1,30 @@
+
+  ● LOW       Browser security headers are not configured
+              LP-CFG-001 · config · CWE-693 · CWE-1021 · OWASP A05:2021
+
+              WHAT IT MEANS
+              Your site does not ask the browser to turn on its built-in protections. On its own
+              this is not a hole, but it makes other attacks easier.
+
+              IN THE CODE
+              Security headers tell browsers to block common attacks: a Content-Security-Policy
+              limits which scripts may run (reducing the damage of XSS), X-Frame-Options stops
+              other sites from framing yours to trick clicks, and X-Content-Type-Options stops
+              file-type confusion.
+
+              HOW IT IS ATTACKED
+              Uses another weakness, such as an XSS or a page loaded inside an invisible frame
+              on their site, and nothing in the browser stops it.
+
+              HOW TO FIX IT
+              Add them where your host reads headers: `headers()` in next.config, `"headers"` in
+              vercel.json or firebase.json, or a `_headers` file on Netlify. Start with
+              `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` and a
+              Content-Security-Policy.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-CFG-001
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
+              more   https://owasp.org/www-project-secure-headers/
+

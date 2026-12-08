@@ -1,0 +1,34 @@
+
+  ▲ MEDIUM    SECURITY DEFINER function does not pin its search_path
+              LP-SUPA-007 · data · supabase · postgres · CWE-426 · CWE-269 · OWASP A01:2021 ·
+              OWASP A05:2021
+
+              WHAT IT MEANS
+              A database function runs with the powers of its owner instead of the person
+              calling it, and it does not say where to look up the tables it uses. Someone who
+              can create objects in the database could slip in a fake table or function and make
+              it run with those powers.
+
+              IN THE CODE
+              `SECURITY DEFINER` makes the function run as its owner (usually `postgres`, which
+              bypasses RLS). Without `set search_path`, every unqualified name inside it
+              (`profiles`, `now()`, `lower()`) is resolved with the caller's `search_path`, so a
+              schema the caller controls can shadow them. Add `set search_path = ''` and qualify
+              every name (`public.profiles`), or at least pin it to `public, pg_temp`.
+
+              HOW IT IS ATTACKED
+              Creates `pg_temp.lower()` or a table named like one the function reads in a schema
+              they control, then calls the function so it runs their object as the owner.
+
+              HOW TO FIX IT
+              Add `set search_path = ''` to the function definition (between the `security
+              definer` and `as $$`) and write every table and function inside it with its schema
+              (`public.profiles`, `pg_catalog.now()`). For an existing function, `alter function
+              public.name(args) set search_path = ''` in a new migration.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-007
+              more   https://www.postgresql.org/docs/current/sql-createfunction.html#SQL-CREATEFUNCTION-SECURITY
+              more   https://supabase.com/docs/guides/database/database-advisors?lint=0011_function_search_path_mutable
+

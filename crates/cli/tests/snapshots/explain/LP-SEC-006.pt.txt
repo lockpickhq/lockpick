@@ -1,0 +1,28 @@
+
+  ■ CRÍTICA   Chave privada do Firebase Admin (service account) no repositório
+              LP-SEC-006 · segredos · firebase · CWE-798 · OWASP A07:2021 · dados pessoais
+              (LGPD)
+
+              O QUE É
+              Um arquivo que dá controle total do seu projeto Firebase está salvo junto com o
+              código. Quem pegar esse arquivo vê e apaga tudo.
+
+              NO CÓDIGO
+              A chave de service account do Firebase/Google Cloud dá acesso de administrador ao
+              projeto inteiro: ignora as regras do Firestore e do Storage, lê todos os usuários
+              e pode apagar o banco.
+
+              COMO ATACAM
+              Carrega o arquivo da chave no SDK do Google Cloud e ganha acesso de admin: lê todo
+              usuário, todo documento e pode apagar o projeto.
+
+              COMO CORRIGIR
+              No Google Cloud Console > IAM > Contas de serviço, apague esta chave e crie outra.
+              Nunca coloque o arquivo JSON no git: carregue-o de uma variável de ambiente só do
+              servidor ou use as credenciais padrão da plataforma.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SEC-006
+              mais   https://firebase.google.com/docs/admin/setup
+

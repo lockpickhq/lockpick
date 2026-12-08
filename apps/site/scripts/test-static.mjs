@@ -39,6 +39,9 @@ const rules = parseHeaders(fs.readFileSync(path.join(dist, "_headers"), "utf8"))
 const all = rules.find((r) => r.path === "/*");
 check("_headers has a /* rule", Boolean(all));
 const dir = checkSecurityHeaders((h) => all?.headers[h], check, "_headers /*");
+// Cloudflare drops a _headers value longer than 2,000 characters, and with it
+// the whole policy: keep the inline hashes few.
+for (const r of rules) for (const [k, v] of Object.entries(r.headers)) check(`_headers ${r.path} ${k}: under 2,000 characters (${v.length})`, v.length <= 2000);
 const scriptHashes = new Set(dir["script-src"] ?? []);
 const styleHashes = new Set(dir["style-src"] ?? []);
 
@@ -116,6 +119,16 @@ for (const [f, page] of html) {
     const [p, frag] = u.replace("https://getlockpick.com", "").split("#");
     const target = resolve(p);
     check(`security.txt: ${k} points at a page of this site`, u.startsWith("https://getlockpick.com/") && Boolean(target) && (!frag || ids.get(target)?.has(frag)), u);
+  }
+}
+
+// ---- 5. one page per rule, in each language (SW4) ---------------------------
+{
+  const rulesDir = path.join(dist, "..", "..", "..", "crates", "engine", "rules");
+  const ids = fs.readdirSync(rulesDir).filter((f) => /^LP-.*\.ya?ml$/.test(f)).map((f) => f.replace(/\.ya?ml$/, ""));
+  check("rules: found the rule files", ids.length > 0, rulesDir);
+  for (const id of ids) {
+    for (const p of [`/rules/${id}`, `/pt/regras/${id}`]) check(`rules: ${p} exists`, Boolean(resolve(p)));
   }
 }
 

@@ -1,0 +1,28 @@
+
+  ◆ ALTA      Arquivo .env com segredos vai para o git
+              LP-SEC-010 · segredos · CWE-538 · CWE-798 · OWASP A05:2021 · OWASP A07:2021
+
+              O QUE É
+              Um arquivo com suas senhas e chaves está sendo salvo junto com o código. Quem
+              pegar uma cópia do código leva as chaves também.
+
+              NO CÓDIGO
+              Este arquivo .env guarda segredos e não está no .gitignore, então vai para o
+              repositório junto com o código. Quem tiver acesso ao repositório (ou a um fork
+              público, um zip exportado, um notebook perdido) leva todas as chaves. Apagar o
+              arquivo depois não o remove do histórico do git.
+
+              COMO ATACAM
+              Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado)
+              e lê todas as chaves do arquivo ou do histórico do git.
+
+              COMO CORRIGIR
+              Adicione `.env*` (e `!.env.example`) ao .gitignore, rode `git rm --cached
+              <arquivo>`, troque todas as chaves listadas e mantenha um .env.example com valores
+              vazios para documentar o que é preciso.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SEC-010
+              mais   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
+

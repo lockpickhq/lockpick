@@ -1,0 +1,28 @@
+
+  ◆ ALTA      Chave de API da OpenAI exposta
+              LP-SEC-004 · segredos · CWE-798 · OWASP A07:2021
+
+              O QUE É
+              A sua chave paga da OpenAI está num lugar onde outras pessoas podem vê-la. Quem
+              copiar usa o serviço e a conta vem para você.
+
+              NO CÓDIGO
+              Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem para você.
+              Robôs acham chaves vazadas em minutos e podem gastar milhares de dólares num dia.
+              Uma chave usada no navegador sempre vaza: basta abrir o DevTools e copiar.
+
+              COMO ATACAM
+              Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou
+              queima o seu crédito rodando modelos.
+
+              COMO CORRIGIR
+              Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa
+              variável só do servidor (OPENAI_API_KEY) e chame a OpenAI por uma rota de servidor
+              que confere quem está pedindo. Defina um limite de gasto mensal.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-SEC-004 --dry-run
+
+              página https://getlockpick.com/rules/LP-SEC-004
+              mais   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
+

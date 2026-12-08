@@ -1,0 +1,29 @@
+
+  ◆ ALTA      Dependência com falha conhecida
+              LP-DEP-001 · dependências · node · CWE-1395 · OWASP A06:2021
+
+              O QUE É
+              Uma das peças prontas que o seu app usa tem um problema de segurança conhecido e
+              público. Atacantes já têm as ferramentas para explorá-lo.
+
+              NO CÓDIGO
+              Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE /
+              alerta do GitHub). Atacantes varrem a internet atrás de apps com versões
+              vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está
+              pronto.
+
+              COMO ATACAM
+              Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o
+              aponta para o seu site.
+
+              COMO CORRIGIR
+              Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o
+              equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick
+              consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do
+              OSV para cobertura completa.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-DEP-001
+              mais   https://osv.dev
+

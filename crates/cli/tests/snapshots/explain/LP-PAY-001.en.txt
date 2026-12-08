@@ -1,0 +1,42 @@
+
+  ■ CRITICAL  Payment webhook does not check that the payment provider sent it
+              LP-PAY-001 · payments · CWE-345 · CWE-347 · OWASP A08:2021
+
+              WHAT IT MEANS
+              The address your payment provider calls to say "this order was paid" believes
+              anyone who calls it. A stranger can send a fake "paid" message and get your
+              product for free.
+
+              IN THE CODE
+              The handler reads the event (Mercado Pago, Asaas, Efí, PagSeguro / PagBank, Paddle
+              or Lemon Squeezy) from the request body and acts on it, but never checks where it
+              came from: no signature (`x-signature`, `paddle-signature`,
+              `x-authenticity-token`), no shared token (`asaas-access-token`), no mTLS or `hmac`
+              (Efí), and no fetch of the payment from the provider's API by id. Verify the
+              provider's signature over the raw body, or trust only the id and read the status
+              from the API.
+
+              HOW IT IS ATTACKED
+              POSTs a forged "payment approved" event for their own order to the webhook URL;
+              the app marks it paid and delivers.
+
+              HOW TO FIX IT
+              Mercado Pago: check `x-signature` (HMAC-SHA256 of
+              `id:<data.id>;request-id:<x-request-id>;ts:<ts>;` with your secret), or fetch the
+              payment with `new Payment(client).get({ id })`. Asaas: compare the
+              `asaas-access-token` header with your webhook token. Efí: keep mTLS on, or the
+              `hmac` query parameter, and read the charge with `pixDetail`. PagBank: check
+              `x-authenticity-token`, or fetch by `notificationCode`. Paddle:
+              `paddle.webhooks.unmarshal(rawBody, secret, signature)`. Lemon Squeezy:
+              HMAC-SHA256 of the raw body against `x-signature`, with `timingSafeEqual`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-PAY-001
+              more   https://www.mercadopago.com.br/developers/en/docs/your-integrations/notifications/webhooks
+              more   https://docs.asaas.com/docs/receba-eventos-do-asaas-no-seu-endpoint-de-webhook
+              more   https://dev.efipay.com.br/en/docs/api-pix/webhooks
+              more   https://developer.pagbank.com.br/docs/webhooks
+              more   https://developer.paddle.com/webhooks/signature-verification
+              more   https://docs.lemonsqueezy.com/help/webhooks/signing-requests
+

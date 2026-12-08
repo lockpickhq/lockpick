@@ -1,0 +1,31 @@
+
+  ▲ MEDIUM    Write access granted to anonymous visitors (GRANT ... TO anon)
+              LP-SUPA-009 · data · supabase · postgres · CWE-732 · CWE-284 · OWASP A01:2021 ·
+              personal data (LGPD)
+
+              WHAT IT MEANS
+              A database migration gives people who are not even logged in the right to add,
+              change or delete data. If nothing else stops them, a stranger can rewrite your
+              tables.
+
+              IN THE CODE
+              `GRANT ALL` / `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` to `anon` (or `PUBLIC`,
+              which includes it) is usually pasted to make a "permission denied" error go away.
+              The `anon` role is what the public anon key runs as. Without RLS on the table the
+              grant is the whole door; with RLS, only the policies stand in the way. Grant
+              writes to `authenticated` instead, and keep `anon` to `select` where it is needed.
+
+              HOW IT IS ATTACKED
+              Takes the anon key from your site and sends INSERT, UPDATE or DELETE requests to
+              the table through the REST API, without an account.
+
+              HOW TO FIX IT
+              `revoke insert, update, delete, truncate on table public.<table> from anon;` then
+              grant writes to `authenticated` only, with RLS on and owner policies.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SUPA-009
+              more   https://supabase.com/docs/guides/database/postgres/roles
+              more   https://www.postgresql.org/docs/current/sql-grant.html
+
