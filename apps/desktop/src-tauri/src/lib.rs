@@ -11,6 +11,7 @@ mod error;
 mod github;
 mod net;
 mod ops;
+mod remote;
 mod store;
 mod update;
 mod vault;
@@ -348,6 +349,21 @@ async fn github_disconnect(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubS
 #[tauri::command]
 async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
     Ok(gh.repos(&net).await?)
+}
+
+/// DK5: downloads the newest commit of a repository's default branch into
+/// a temporary folder of the app's (no git: its tarball, unpacked by hand)
+/// and grants that folder, for `scan_project`.
+#[tauri::command]
+async fn github_fetch(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    access: Granted<'_>,
+    full_name: String,
+) -> Res<FolderInfo> {
+    let (root, _) = remote::fetch(&gh, &net, &full_name).await?;
+    access.grant_remote(root.clone());
+    blocking(move || ops::folder_info(&root, false)).await
 }
 
 /// Opens one of GitHub's pages, by name: `device`, `install` or
@@ -828,6 +844,10 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             #[cfg(not(debug_assertions))]
             let secrets: Box<dyn github::Secrets> = Box::new(github::Keychain);
             let hub: github::Shared = Arc::new(github::Github::new(secrets));
+            // Repositories downloaded to scan (DK5) live in the app's cache
+            // folder; a crash may have left some behind.
+            remote::init(app.path().app_cache_dir()?.join("github"));
+            remote::clean_all();
             app.manage(hub);
             app.manage(Startup {
                 started,
@@ -878,6 +898,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             github_disconnect,
             github_repos,
             github_open,
+            github_fetch,
             fix_undo,
             tx_recover,
             watch_start,
@@ -916,6 +937,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Lockpick")
         .run(|_app, _event| {
+            // DK5: downloaded repositories go when the app closes.
+            if let tauri::RunEvent::Exit = _event {
+                remote::clean_all();
+            }
             // macOS hands folders dropped on the Dock icon as an event.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {

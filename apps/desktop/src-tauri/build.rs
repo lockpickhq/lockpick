@@ -27,6 +27,7 @@ const COMMANDS: &[&str] = &[
     "github_disconnect",
     "github_repos",
     "github_open",
+    "github_fetch",
     "fix_undo",
     "tx_recover",
     "watch_start",

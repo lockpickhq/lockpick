@@ -1,0 +1,489 @@
+// SPDX-License-Identifier: AGPL-3.0-only
+//! Scanning a repository on GitHub (DK5) without cloning it.
+//!
+//! The repository is downloaded as GitHub's tarball of one exact commit and
+//! unpacked by hand into a temporary folder: there is no git at all, so no
+//! hook, filter, `fsmonitor`, submodule or config of the repository can run
+//! or be read. Only plain files and folders are written; links, devices and
+//! any `.git` are skipped, and a path that leaves the folder stops the
+//! download. Sizes and counts are capped, so a hostile archive cannot fill
+//! the disk. The folders live in the app's own cache folder (per user,
+//! never a shared `/tmp`), and are deleted when the app closes and at the
+//! next start, after a crash.
+
+use crate::error::{localized, Code};
+use crate::github::{self, Github};
+use crate::net::Net;
+use anyhow::{anyhow, bail, Result};
+use lockpick_engine::safe_fs;
+use serde::Serialize;
+use std::collections::HashMap;
+use std::io::Read;
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, OnceLock};
+
+/// The compressed download.
+pub const MAX_DOWNLOAD: u64 = 300 << 20;
+/// Everything the archive says it holds, skipped files included.
+pub const MAX_UNPACKED: u64 = 2 << 30;
+pub const MAX_ENTRIES: usize = 200_000;
+/// Larger files are not written: the scan skips them anyway.
+pub const MAX_FILE: u64 = 64 << 20;
+
+/// Where a scanned folder came from.
+#[derive(Clone, Debug, Serialize, PartialEq, Eq)]
+pub struct RemoteInfo {
+    /// `owner/name`, as GitHub spells it.
+    pub full_name: String,
+    pub branch: String,
+    /// The commit downloaded: the one a fix's pull request starts from.
+    pub sha: String,
+    pub private: bool,
+}
+
+static REMOTES: Mutex<Option<HashMap<PathBuf, RemoteInfo>>> = Mutex::new(None);
+static BASE: OnceLock<PathBuf> = OnceLock::new();
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// The repository a downloaded folder holds, if it is one.
+pub fn of(root: &Path) -> Option<RemoteInfo> {
+    lock(&REMOTES).as_ref()?.get(root).cloned()
+}
+
+fn remember(root: PathBuf, info: RemoteInfo) {
+    lock(&REMOTES)
+        .get_or_insert_with(HashMap::new)
+        .insert(root, info);
+}
+
+/// Sets where repositories are downloaded: the app's cache folder.
+pub fn init(dir: PathBuf) {
+    let _ = BASE.set(dir);
+}
+
+pub fn base_dir() -> PathBuf {
+    BASE.get()
+        .cloned()
+        .unwrap_or_else(|| std::env::temp_dir().join("lockpick-github"))
+}
+
+/// The base folder, made if missing, refused if it is a link or not ours.
+fn ready_base() -> Result<PathBuf> {
+    let base = base_dir();
+    std::fs::create_dir_all(&base)?;
+    let m = std::fs::symlink_metadata(&base)?;
+    if !m.is_dir() || m.file_type().is_symlink() {
+        bail!("{} is not a plain folder", base.display());
+    }
+    crate::vault::owner_only(&base)?;
+    Ok(base)
+}
+
+/// Deletes every downloaded repository (app start and exit).
+pub fn clean_all() {
+    let _ = std::fs::remove_dir_all(base_dir());
+    if let Some(m) = lock(&REMOTES).as_mut() {
+        m.clear();
+    }
+}
+
+/// What unpacking did.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Unpacked {
+    pub files: usize,
+    pub bytes: u64,
+    /// Links, devices, `.git`, odd names and files over [`MAX_FILE`].
+    pub skipped: usize,
+}
+
+fn hostile(detail: impl std::fmt::Display) -> anyhow::Error {
+    localized(
+        Code::Other,
+        format!("The repository's archive was refused: {detail}. Nothing of it was kept."),
+        format!("O arquivo do repositório foi recusado: {detail}. Nada dele foi mantido."),
+    )
+}
+
+/// Windows device names, refused everywhere so a folder made here opens on
+/// any system.
+fn reserved(name: &str) -> bool {
+    let stem = name.split('.').next().unwrap_or("").to_ascii_uppercase();
+    matches!(stem.as_str(), "CON" | "PRN" | "AUX" | "NUL")
+        || ((stem.starts_with("COM") || stem.starts_with("LPT"))
+            && stem.len() == 4
+            && stem.as_bytes()[3].is_ascii_digit())
+}
+
+enum Name {
+    /// The archive's own top folder (`owner-repo-sha/`).
+    Top,
+    Keep(String),
+    /// A name this system cannot hold, or `.git`: left out.
+    Skip,
+}
+
+/// The path inside the project of one archive entry. A path that climbs out
+/// or is absolute is an error: GitHub never makes one.
+fn name_of(raw: &[u8]) -> Result<Name> {
+    let Ok(s) = std::str::from_utf8(raw) else {
+        return Ok(Name::Skip);
+    };
+    if s.starts_with('/') || s.contains('\0') {
+        return Err(hostile(format!("an absolute path ({s:?})")));
+    }
+    let mut parts = s.split('/').filter(|p| !p.is_empty());
+    if parts.next().is_none() {
+        return Ok(Name::Top);
+    }
+    let rest: Vec<&str> = parts.collect();
+    if rest.is_empty() {
+        return Ok(Name::Top);
+    }
+    let mut skip = false;
+    for p in &rest {
+        if *p == ".." || *p == "." {
+            return Err(hostile(format!("a path that leaves the folder ({s:?})")));
+        }
+        if p.eq_ignore_ascii_case(".git")
+            || p.contains(['\\', ':', '<', '>', '"', '|', '?', '*'])
+            || p.chars().any(|c| c.is_control())
+            || p.ends_with('.')
+            || p.ends_with(' ')
+            || reserved(p)
+            || p.len() > 255
+        {
+            skip = true;
+        }
+    }
+    let rel = rest.join("/");
+    if skip || rel.len() > 1024 {
+        return Ok(Name::Skip);
+    }
+    safe_fs::check_rel(&rel).map_err(|e| hostile(format!("{e:#}")))?;
+    Ok(Name::Keep(rel))
+}
+
+/// Unpacks a `.tar.gz` into `dest` (an empty folder): plain files and
+/// folders only, nothing executable kept as such, everything capped.
+pub fn unpack(gz: impl Read, dest: &Path) -> Result<Unpacked> {
+    let mut ar = tar::Archive::new(flate2::read::GzDecoder::new(gz));
+    let mut out = Unpacked::default();
+    let mut declared = 0u64;
+    for (n, entry) in ar.entries()?.enumerate() {
+        if n >= MAX_ENTRIES {
+            return Err(hostile(format!("more than {MAX_ENTRIES} entries")));
+        }
+        let mut e = entry?;
+        let size = e.header().size()?;
+        declared = declared.saturating_add(size);
+        if declared > MAX_UNPACKED {
+            return Err(hostile(format!(
+                "more than {} MB unpacked",
+                MAX_UNPACKED >> 20
+            )));
+        }
+        let rel = match name_of(&e.path_bytes())? {
+            Name::Top => continue,
+            Name::Skip => {
+                out.skipped += 1;
+                continue;
+            }
+            Name::Keep(rel) => rel,
+        };
+        let kind = e.header().entry_type();
+        if kind.is_dir() {
+            // Makes the folder (and its parents), never through a link.
+            safe_fs::target_for_write(dest, &format!("{rel}/.keep"))?;
+            continue;
+        }
+        if !kind.is_file() || size > MAX_FILE {
+            // Symlinks, hard links, devices, fifos: never made here.
+            out.skipped += 1;
+            continue;
+        }
+        let target = safe_fs::target_for_write(dest, &rel)?;
+        if std::fs::symlink_metadata(&target).is_ok() {
+            // Two entries with one name: the first one stays.
+            out.skipped += 1;
+            continue;
+        }
+        let mut bytes = Vec::with_capacity(size.min(1 << 20) as usize);
+        (&mut e).take(MAX_FILE + 1).read_to_end(&mut bytes)?;
+        if bytes.len() as u64 != size {
+            return Err(hostile("an entry shorter or longer than it says"));
+        }
+        // create_new: never through something already there.
+        let mut f = std::fs::OpenOptions::new()
+            .write(true)
+            .create_new(true)
+            .open(&target)?;
+        std::io::Write::write_all(&mut f, &bytes)?;
+        out.files += 1;
+        out.bytes += size;
+    }
+    Ok(out)
+}
+
+/// `owner/name` -> `<base>/<owner>/<name>`, the same folder every time so
+/// the project keeps its history.
+fn folder_for(full_name: &str) -> Result<PathBuf> {
+    if !github::valid_full_name(full_name) {
+        bail!("not a repository name");
+    }
+    let (owner, name) = full_name.split_once('/').expect("checked");
+    Ok(base_dir()
+        .join(owner.to_ascii_lowercase())
+        .join(name.to_ascii_lowercase()))
+}
+
+/// A branch name, for a URL path: GitHub's refs are printable ASCII, with
+/// `/` kept.
+fn ref_path(branch: &str) -> Result<String> {
+    let ok = !branch.is_empty()
+        && branch.len() <= 255
+        && !branch.contains("..")
+        && branch
+            .bytes()
+            .all(|c| c.is_ascii_graphic() && !matches!(c, b'?' | b'#' | b'%' | b'\\'));
+    if !ok {
+        bail!("an unusual branch name");
+    }
+    Ok(branch.to_string())
+}
+
+/// Downloads the newest commit of the default branch of `full_name` and
+/// unpacks it into its folder, replacing what was there.
+pub async fn fetch(gh: &Github, net: &Net, full_name: &str) -> Result<(PathBuf, RemoteInfo)> {
+    if !github::valid_full_name(full_name) {
+        bail!("not a repository name");
+    }
+    let meta = gh
+        .get(net, &format!("{}/repos/{full_name}", github::API))
+        .await?;
+    let canonical = meta
+        .get("full_name")
+        .and_then(|v| v.as_str())
+        .filter(|n| github::valid_full_name(n) && n.eq_ignore_ascii_case(full_name))
+        .ok_or_else(|| anyhow!("GitHub answered about another repository"))?
+        .to_string();
+    let branch = meta
+        .get("default_branch")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| anyhow!("the repository has no default branch"))?
+        .to_string();
+    let private = meta
+        .get("private")
+        .and_then(|v| v.as_bool())
+        .unwrap_or(true);
+    let commit = gh
+        .get(
+            net,
+            &format!(
+                "{}/repos/{canonical}/commits/{}",
+                github::API,
+                ref_path(&branch)?
+            ),
+        )
+        .await?;
+    let sha = commit
+        .get("sha")
+        .and_then(|v| v.as_str())
+        .filter(|s| s.len() == 40 && s.bytes().all(|c| c.is_ascii_hexdigit()))
+        .ok_or_else(|| anyhow!("the branch has no commit"))?
+        .to_ascii_lowercase();
+
+    let base = ready_base()?;
+    let tmp = base.join(format!(".download-{}", crate::store::new_id()));
+    let got = gh
+        .download(
+            net,
+            &format!("{}/repos/{canonical}/tarball/{sha}", github::API),
+            &tmp,
+            MAX_DOWNLOAD,
+        )
+        .await;
+    if let Err(e) = got {
+        let _ = std::fs::remove_file(&tmp);
+        return Err(e);
+    }
+
+    let dest = folder_for(&canonical)?;
+    let info = RemoteInfo {
+        full_name: canonical,
+        branch,
+        sha,
+        private,
+    };
+    let unpack_into = dest.clone();
+    tauri::async_runtime::spawn_blocking(move || -> Result<()> {
+        // A fresh folder each time: nothing of an older download stays.
+        let staging = unpack_into.with_extension("unpacking");
+        let _ = std::fs::remove_dir_all(&staging);
+        std::fs::create_dir_all(&staging)?;
+        let file = std::fs::File::open(&tmp)?;
+        let r = unpack(std::io::BufReader::new(file), &staging);
+        let _ = std::fs::remove_file(&tmp);
+        if let Err(e) = r {
+            let _ = std::fs::remove_dir_all(&staging);
+            return Err(e);
+        }
+        let _ = std::fs::remove_dir_all(&unpack_into);
+        std::fs::rename(&staging, &unpack_into)?;
+        Ok(())
+    })
+    .await
+    .map_err(|e| anyhow!("{e}"))??;
+    let root = crate::ops::folder(&dest.display().to_string())?;
+    remember(root.clone(), info.clone());
+    Ok((root, info))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Write;
+
+    /// A `.tar.gz` built entry by entry, raw: names and types a well
+    /// behaved tool would refuse to write.
+    fn archive(entries: &[(&str, tar::EntryType, &[u8], Option<&str>)]) -> Vec<u8> {
+        let mut b = tar::Builder::new(Vec::new());
+        for (name, kind, data, link) in entries {
+            let mut h = tar::Header::new_gnu();
+            {
+                let raw = h.as_old_mut();
+                raw.name[..name.len()].copy_from_slice(name.as_bytes());
+            }
+            h.set_entry_type(*kind);
+            h.set_size(data.len() as u64);
+            h.set_mode(0o755);
+            if let Some(l) = link {
+                h.set_link_name(l).unwrap();
+            }
+            h.set_cksum();
+            b.append(&h, *data).unwrap();
+        }
+        let tar = b.into_inner().unwrap();
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&tar).unwrap();
+        gz.finish().unwrap()
+    }
+
+    use tar::EntryType as T;
+
+    #[test]
+    fn plain_files_only() {
+        let gz = archive(&[
+            ("ana-app-abc123/", T::Directory, b"", None),
+            (
+                "ana-app-abc123/.env",
+                T::Regular,
+                b"STRIPE_SECRET_KEY=sk_live_x\n",
+                None,
+            ),
+            ("ana-app-abc123/src/", T::Directory, b"", None),
+            (
+                "ana-app-abc123/src/app.ts",
+                T::Regular,
+                b"export {};\n",
+                None,
+            ),
+            // A link to a file outside, and a hard link: never made.
+            (
+                "ana-app-abc123/passwd",
+                T::Symlink,
+                b"",
+                Some("/etc/passwd"),
+            ),
+            (
+                "ana-app-abc123/hard",
+                T::Link,
+                b"",
+                Some("ana-app-abc123/.env"),
+            ),
+            // A repository's own git folder, and its hooks: never written.
+            (
+                "ana-app-abc123/.git/hooks/post-checkout",
+                T::Regular,
+                b"#!/bin/sh\ntouch pwned\n",
+                None,
+            ),
+            (
+                "ana-app-abc123/.gitattributes",
+                T::Regular,
+                b"* filter=evil\n",
+                None,
+            ),
+            ("ana-app-abc123/CON.txt", T::Regular, b"x", None),
+            ("ana-app-abc123/a:b", T::Regular, b"x", None),
+        ]);
+        let dir = tempfile::tempdir().unwrap();
+        let u = unpack(&gz[..], dir.path()).unwrap();
+        assert_eq!(u.files, 3);
+        assert_eq!(u.skipped, 5);
+        let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
+        assert_eq!(read("src/app.ts"), "export {};\n");
+        assert_eq!(read(".gitattributes"), "* filter=evil\n");
+        for gone in ["passwd", "hard", ".git", "CON.txt", "a:b"] {
+            assert!(
+                std::fs::symlink_metadata(dir.path().join(gone)).is_err(),
+                "{gone}"
+            );
+        }
+    }
+
+    #[test]
+    fn a_path_that_leaves_the_folder_stops_everything() {
+        for evil in [
+            "ana-app-abc123/../../evil.txt",
+            "ana-app-abc123/src/../../x",
+            "/etc/cron.d/x",
+        ] {
+            let gz = archive(&[(evil, T::Regular, b"x", None)]);
+            let dir = tempfile::tempdir().unwrap();
+            let inner = dir.path().join("in");
+            std::fs::create_dir(&inner).unwrap();
+            assert!(unpack(&gz[..], &inner).is_err(), "{evil}");
+            assert!(!dir.path().join("evil.txt").exists());
+        }
+    }
+
+    #[test]
+    fn a_file_is_never_written_through_a_folder_link() {
+        // `src` is a symlink in the archive (skipped), then a file under it:
+        // the folder is made for real, inside.
+        let gz = archive(&[
+            ("r/src", T::Symlink, b"", Some("/tmp")),
+            ("r/src/x.ts", T::Regular, b"x", None),
+        ]);
+        let dir = tempfile::tempdir().unwrap();
+        let u = unpack(&gz[..], dir.path()).unwrap();
+        assert_eq!((u.files, u.skipped), (1, 1));
+        assert!(dir.path().join("src").is_dir());
+        assert!(!std::fs::symlink_metadata(dir.path().join("src"))
+            .unwrap()
+            .file_type()
+            .is_symlink());
+    }
+
+    #[test]
+    fn names_and_refs() {
+        assert!(folder_for("Ana/App")
+            .unwrap()
+            .ends_with(Path::new("ana").join("app")));
+        assert!(folder_for("ana/../x").is_err());
+        assert_eq!(ref_path("feature/x-1").unwrap(), "feature/x-1");
+        for bad in ["", "a..b", "a b", "a?b", "a#b", "a%2fb", "a\\b"] {
+            assert!(ref_path(bad).is_err(), "{bad}");
+        }
+        assert!(
+            reserved("con")
+                && reserved("COM1.txt")
+                && reserved("lpt9")
+                && !reserved("console.ts")
+                && !reserved("com10")
+        );
+    }
+}

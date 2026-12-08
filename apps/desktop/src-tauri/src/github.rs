@@ -290,20 +290,44 @@ async fn read_capped(mut resp: reqwest::Response, max: u64) -> Result<Vec<u8>> {
     Ok(out)
 }
 
-/// The client for every GitHub request: HTTPS, redirects only to GitHub's
-/// hosts, no version or anything else about this install.
-pub fn client() -> Result<reqwest::Client> {
-    // The same TLS stack as the updater and "Update base".
+/// The same TLS stack as the updater and "Update base" (rustls with ring).
+fn ensure_tls() {
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
+}
+
+/// The client for every GitHub request: HTTPS, redirects only to GitHub's
+/// hosts, no version or anything else about this install.
+pub fn client() -> Result<reqwest::Client> {
+    ensure_tls();
     Ok(
         net::configure(FeatureId::Github)(reqwest::Client::builder())
             .user_agent("lockpick-desktop")
             .connect_timeout(Duration::from_secs(30))
             .timeout(Duration::from_secs(120))
             .build()?,
+    )
+}
+
+/// Downloads of a whole repository take longer than an API call.
+fn client_for_downloads() -> Result<reqwest::Client> {
+    ensure_tls();
+    Ok(
+        net::configure(FeatureId::Github)(reqwest::Client::builder())
+            .user_agent("lockpick-desktop")
+            .connect_timeout(Duration::from_secs(30))
+            .timeout(Duration::from_secs(600))
+            .build()?,
+    )
+}
+
+fn too_large(max: u64) -> anyhow::Error {
+    localized(
+        Code::Other,
+        format!("The repository is larger than {} MB to download; scan it from a folder on this computer instead.", max >> 20),
+        format!("O repositório passa de {} MB para baixar; varra a partir de uma pasta deste computador.", max >> 20),
     )
 }
 
@@ -711,6 +735,65 @@ impl Github {
         let r = net
             .run(FeatureId::Github, async {
                 api_get(&client()?, &token, url).await
+            })
+            .await;
+        if let Err(e) = &r {
+            if e.downcast_ref::<crate::error::Localized>()
+                .is_some_and(|l| l.code == Code::GithubAuth)
+            {
+                self.forget()?;
+            }
+        }
+        r
+    }
+
+    /// Downloads `url` (an API URL that redirects to `codeload.github.com`)
+    /// into the new file `to`, at most `max` bytes. The token is sent to
+    /// the API only: the HTTP client drops it on a redirect to another host,
+    /// and GitHub's redirect carries its own short-lived access.
+    pub async fn download(
+        &self,
+        net: &Net,
+        url: &str,
+        to: &std::path::Path,
+        max: u64,
+    ) -> Result<u64> {
+        let token = self.access(net).await?;
+        let url = checked(url)?;
+        let to = to.to_path_buf();
+        let r = net
+            .run(FeatureId::Github, async move {
+                let mut resp = client_for_downloads()?
+                    .get(url)
+                    .bearer_auth(&token)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("X-GitHub-Api-Version", "2022-11-28")
+                    .send()
+                    .await
+                    .map_err(unreachable)?;
+                let status = resp.status();
+                if status.as_u16() == 401 {
+                    return Err(auth_lost());
+                }
+                if !status.is_success() {
+                    return Err(unreachable(format!("HTTP {}", status.as_u16())));
+                }
+                if resp.content_length().is_some_and(|n| n > max) {
+                    return Err(too_large(max));
+                }
+                let mut f = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&to)?;
+                let mut n = 0u64;
+                while let Some(chunk) = resp.chunk().await.map_err(unreachable)? {
+                    n += chunk.len() as u64;
+                    if n > max {
+                        return Err(too_large(max));
+                    }
+                    std::io::Write::write_all(&mut f, &chunk)?;
+                }
+                Ok(n)
             })
             .await;
         if let Err(e) = &r {
