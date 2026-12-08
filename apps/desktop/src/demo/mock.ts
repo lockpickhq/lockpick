@@ -16,6 +16,7 @@
 //   ?huge           the folder has 48,213 files
 //   ?history=N      N saved scans in the history (default 9)
 //   ?watchalert     turning the folder watch on raises an alert after 1.5 s
+//   ?github         GitHub is already connected (as @ana)
 
 import fixture from "./fixture.json";
 import { computeScorecard } from "../lib/score";
@@ -63,12 +64,14 @@ export const knobs = {
   huge: url.has("huge"),
   history: Number(url.get("history") ?? 9),
   watchalert: url.has("watchalert"),
+  github: url.has("github"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
   Object.assign(knobs, k);
   fixed = knobs.fixed;
   projects = knobs.fresh ? [] : allProjects;
+  ghLogin = knobs.github ? "ana" : null;
 }
 
 const DAY = 86_400_000;
@@ -149,6 +152,18 @@ function err(code: string) {
 
 let updates = false;
 let advisoryDb = false;
+
+// GitHub (DK4). The device flow waits until the user (or the catalog) cancels it.
+let ghLogin: string | null = knobs.github ? "ana" : null;
+let ghCancel: (() => void) | null = null;
+const ghHosts = ["github.com", "api.github.com", "codeload.github.com"];
+const ghStatus = () => ({ configured: true, login: ghLogin, enabled: ghLogin !== null, hosts: ghHosts });
+const ghRepos = [
+  { full_name: "ana/meu-saas", private: true, archived: false, default_branch: "main", pushed_at: "2026-12-07T18:00:00Z" },
+  { full_name: "ana/landing", private: false, archived: false, default_branch: "main", pushed_at: "2026-12-02T12:00:00Z" },
+  { full_name: "agencia/cliente-x", private: true, archived: false, default_branch: "master", pushed_at: "2026-11-20T09:30:00Z" },
+  { full_name: "ana/old-prototype", private: true, archived: true, default_branch: "main", pushed_at: "2025-03-14T16:00:00Z" },
+];
 const dbStatus = { source: "bundled", generated: 1_764_979_200, date: "2025-12-06", advisories: 1_284, age_days: 365, stale: true, broken: false };
 
 // Folder watch (D19). ?watchalert=1 raises an alert 1.5 s after the switch is turned on.
@@ -185,6 +200,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     case "privacy_set":
       if (cmd === "privacy_set" && args.id === "updates") updates = args.enabled === true;
       if (cmd === "privacy_set" && args.id === "advisory-db") advisoryDb = args.enabled === true;
+      if (cmd === "privacy_set" && args.id === "github" && args.enabled !== true) ghLogin = null;
       return r([
         {
           id: "updates",
@@ -202,6 +218,14 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
           hosts: ["github.com", "objects.githubusercontent.com", "release-assets.githubusercontent.com"],
           purpose: { en: "Download the newest advisory base (known vulnerable packages) when you click Update base. Never on its own.", pt: "Baixar a base de alertas mais nova (pacotes com falha conhecida) quando você clicar em Atualizar base. Nunca sozinho." },
           sends: { en: "Plain requests for two fixed files (the base and its signature). Nothing about you or your projects.", pt: "Pedidos simples de dois arquivos fixos (a base e a assinatura). Nada sobre você ou seus projetos." },
+        },
+        {
+          id: "github",
+          enabled: ghLogin !== null,
+          asked: ghLogin !== null,
+          hosts: ghHosts,
+          purpose: { en: "Connect your GitHub account, list the repositories you gave Lockpick, download one to scan, and open a pull request with a fix you reviewed.", pt: "Conectar a sua conta do GitHub, listar os repositórios que você deu ao Lockpick, baixar um para varrer e abrir um pull request com uma correção que você revisou." },
+          sends: { en: "To GitHub only, with your token (kept in this computer's keychain). Nothing goes to a Lockpick server.", pt: "Só para o GitHub, com o seu token (guardado no chaveiro deste computador). Nada vai para um servidor do Lockpick." },
         },
       ]);
     case "db_status":
@@ -295,6 +319,31 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       const verified = from.findings.filter((x) => kept.includes(x.rule_id)).map((x) => x.fingerprint);
       return r({ report, rule_id: preview.rules.join(","), backup_id: "1795826026410-0002", verified, still_open: [], checks: [], files: patches.map((p) => p.file) } satisfies FixResult);
     }
+    case "github_status":
+      return r(ghStatus());
+    case "github_connect":
+      await sleep(200);
+      return r({ user_code: "WDJB-MJHT", verification_uri: "https://github.com/login/device", expires_in: 900 });
+    case "github_wait":
+      // ?ghauto: the user "types the code" after 1.5 s.
+      await new Promise<void>((res, rej) => {
+        ghCancel = () => rej({ en: "Connection cancelled.", pt: "Conexão cancelada.", code: "cancelled" });
+        if (url.has("ghauto")) setTimeout(res, 1500);
+      });
+      ghLogin = "ana";
+      return r(ghStatus());
+    case "github_cancel":
+      ghCancel?.();
+      ghCancel = null;
+      return r(undefined);
+    case "github_disconnect":
+      ghLogin = null;
+      return r(ghStatus());
+    case "github_repos":
+      await sleep(250);
+      return r({ repos: ghRepos, truncated: false, install_url: "https://github.com/apps/lockpick-desktop/installations/new" });
+    case "github_open":
+      return r(undefined);
     case "fix_undo":
       fixed = false;
       return r(base);

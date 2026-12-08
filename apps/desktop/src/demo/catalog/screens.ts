@@ -118,6 +118,17 @@ export const screenSetups: Record<string, Setup> = {
     [...document.querySelectorAll<HTMLButtonElement>("dialog footer .btn")].at(-1)?.click();
     await until(".done .impact");
   } },
+  "screen-github-code": { knobs: { fresh: true }, run: async () => {
+    // DK4: the device flow's code, waiting for the user on github.com.
+    go("github");
+    (await until(".connect .btn")).click();
+    await until(".code .big");
+  } },
+  "screen-github": { knobs: { github: true }, run: async () => {
+    // DK4: connected, the repositories the App can read.
+    go("github");
+    await untilCount(".gh .list .tr", 4);
+  } },
   "screen-history": { run: async () => {
     await report();
     go("history");

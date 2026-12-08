@@ -25,6 +25,10 @@ pub enum Code {
     NetworkOff,
     /// The feature is on, but the connection failed.
     Offline,
+    /// No system keychain to keep a token in (DK4): it is never written to a file.
+    Keychain,
+    /// GitHub refused the token, or it expired: connect again (DK4).
+    GithubAuth,
     Other,
 }
 
@@ -56,6 +60,15 @@ pub fn network_off() -> anyhow::Error {
         Code::NetworkOff,
         "This feature is off in Settings > Privacy, so it does not connect.",
         "Este recurso está desligado em Configurações > Privacidade, então não conecta.",
+    )
+}
+
+/// The user stopped connecting GitHub (DK4).
+pub fn cancelled_connect() -> anyhow::Error {
+    localized(
+        Code::Cancelled,
+        "Connection cancelled.",
+        "Conexão cancelada.",
     )
 }
 

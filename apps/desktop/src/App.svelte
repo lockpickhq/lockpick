@@ -20,6 +20,7 @@
   import News from "./components/News.svelte";
   import Paths from "./components/Paths.svelte";
   import FixAll from "./components/FixAll.svelte";
+  import Github from "./components/Github.svelte";
   import WhatsNew from "./components/WhatsNew.svelte";
   import PrintReport from "./components/PrintReport.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
@@ -154,6 +155,8 @@
         <Settings />
       {:else if app.screen === "news"}
         <News />
+      {:else if app.screen === "github"}
+        <Github />
       {:else}
         <Home {dragging} />
       {/if}

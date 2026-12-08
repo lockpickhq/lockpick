@@ -6,7 +6,7 @@ import { noFilters, type Filters } from "./groups";
 import { systemLang, translate, type ArgsOf, type Key, type Lang } from "./i18n";
 import type { AppError, AppInfo, Finding, FixResult, FolderInfo, ProjectEntry, Progress, Report } from "./types";
 
-export type Screen = "home" | "scanning" | "overview" | "report" | "history" | "compare" | "settings" | "news" | "paths" | "fixall";
+export type Screen = "home" | "scanning" | "overview" | "report" | "history" | "compare" | "settings" | "news" | "paths" | "fixall" | "github";
 
 /** Screens about the open project: the sidebar's "Project" section and the title bar's path. */
 export function inProject(s: Screen): boolean {

@@ -6,7 +6,9 @@
 //! (D19, `watch`) is local too.
 
 mod advisories;
+mod browser;
 mod error;
+mod github;
 mod net;
 mod ops;
 mod store;
@@ -44,6 +46,7 @@ type Db<'a> = State<'a, Arc<Store>>;
 type Granted<'a> = State<'a, Arc<Access>>;
 type Network<'a> = State<'a, Arc<Net>>;
 type Watching<'a> = State<'a, Arc<Watchers>>;
+type Hub<'a> = State<'a, github::Shared>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -308,6 +311,50 @@ async fn fix_all_apply<R: Runtime>(
     .await?;
     rebase(&watchers, &res.report, &res.verified);
     Ok(res)
+}
+
+/// GitHub (DK4): connected or not, and as whom. No network.
+#[tauri::command]
+async fn github_status(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    let (gh, net) = (gh.inner().clone(), net.inner().clone());
+    blocking(move || Ok(gh.status(&net))).await
+}
+
+/// Starts the device flow: the code the user types on github.com. Turns
+/// the `github` switch on (the user asked to connect).
+#[tauri::command]
+async fn github_connect(gh: Hub<'_>, net: Network<'_>) -> Res<github::DeviceCode> {
+    Ok(gh.start(&net).await?)
+}
+
+/// Waits for the user to enter the code, then keeps the token in the
+/// keychain. Ends with `cancelled` on `github_cancel`.
+#[tauri::command]
+async fn github_wait(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    Ok(gh.wait(&net).await?)
+}
+
+#[tauri::command]
+fn github_cancel(gh: Hub<'_>) {
+    gh.cancel();
+}
+
+#[tauri::command]
+async fn github_disconnect(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    let (gh, net) = (gh.inner().clone(), net.inner().clone());
+    blocking(move || gh.disconnect(&net)).await
+}
+
+#[tauri::command]
+async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
+    Ok(gh.repos(&net).await?)
+}
+
+/// Opens one of GitHub's pages, by name: `device`, `install` or
+/// `authorizations`.
+#[tauri::command]
+async fn github_open(page: String) -> Res<()> {
+    blocking(move || browser::open(&github::page(&page)?)).await
 }
 
 #[tauri::command]
@@ -769,6 +816,19 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                 }
             });
             app.manage(Scans::default());
+            // Like the backup key: debug runs with their own data folder
+            // (the tests) keep the GitHub token in memory, not the keychain.
+            #[cfg(debug_assertions)]
+            let secrets: Box<dyn github::Secrets> =
+                if std::env::var_os("LOCKPICK_DATA_DIR").is_some() {
+                    Box::new(github::Memory::default())
+                } else {
+                    Box::new(github::Keychain)
+                };
+            #[cfg(not(debug_assertions))]
+            let secrets: Box<dyn github::Secrets> = Box::new(github::Keychain);
+            let hub: github::Shared = Arc::new(github::Github::new(secrets));
+            app.manage(hub);
             app.manage(Startup {
                 started,
                 ready: AtomicBool::new(false),
@@ -811,6 +871,13 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             fix_apply,
             fix_all_preview,
             fix_all_apply,
+            github_status,
+            github_connect,
+            github_wait,
+            github_cancel,
+            github_disconnect,
+            github_repos,
+            github_open,
             fix_undo,
             tx_recover,
             watch_start,

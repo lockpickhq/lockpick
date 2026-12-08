@@ -51,7 +51,7 @@
 
   const netOn = $derived(sys.net.filter((f) => f.enabled));
   const netText = $derived(
-    netOn.length === 0 ? t("side.netOff") : netOn.length === 1 ? t(netOn[0].id === "updates" ? "side.netUpdates" : "side.netDb") : t("side.netSome", { n: netOn.length }),
+    netOn.length === 0 ? t("side.netOff") : netOn.length === 1 ? t(netOn[0].id === "updates" ? "side.netUpdates" : netOn[0].id === "github" ? "side.netGithub" : "side.netDb") : t("side.netSome", { n: netOn.length }),
   );
 
   function toggle() {

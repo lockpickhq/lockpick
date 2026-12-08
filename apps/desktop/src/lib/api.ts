@@ -8,16 +8,19 @@ import type {
   AppInfo,
   DbStatus,
   DbUpdate,
+  DeviceCode,
   FixAllPreview,
   FixPreview,
   FixResult,
   FolderInfo,
+  GithubStatus,
   Loaded,
   NetFeature,
   NetFeatureId,
   ProjectEntry,
   Progress,
   Recovered,
+  RepoList,
   Report,
   ScanSummary,
   UpdateChannel,
@@ -77,6 +80,15 @@ export const api = {
   fixAllPreview: (path: string, rules?: string[]) => call<FixAllPreview>("fix_all_preview", { path, rules: rules ?? null }),
   fixAllApply: (path: string, rules: string[] | undefined, token: string) =>
     call<FixResult>("fix_all_apply", { path, rules: rules ?? null, token }),
+  /** GitHub (DK4): the device flow and the token are Rust's; the page sees the code and the login. */
+  githubStatus: () => call<GithubStatus>("github_status"),
+  githubConnect: () => call<DeviceCode>("github_connect"),
+  githubWait: () => call<GithubStatus>("github_wait"),
+  githubCancel: () => call<void>("github_cancel"),
+  githubDisconnect: () => call<GithubStatus>("github_disconnect"),
+  githubRepos: () => call<RepoList>("github_repos"),
+  /** GitHub's own pages, by name: the device page, the App's install page, the authorizations page. */
+  githubOpen: (page: "device" | "install" | "authorizations") => call<void>("github_open", { page }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

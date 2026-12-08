@@ -234,9 +234,14 @@ jobs:
           package-manager-cache: false
       - run: npm ci
         working-directory: apps/desktop
+      # The lockpick-desktop GitHub App's client id (DK4): public, a
+      # repository variable, never a secret; the App has no client secret
+      # in the build at all. Without it, the app says GitHub is unavailable.
       - name: tauri build
         shell: bash
         working-directory: apps/desktop
+        env:
+          LOCKPICK_GITHUB_CLIENT_ID: ${{ vars.LOCKPICK_GITHUB_CLIENT_ID }}
         run: |
           SOURCE_DATE_EPOCH="$(git log -1 --format=%ct)"
           export SOURCE_DATE_EPOCH

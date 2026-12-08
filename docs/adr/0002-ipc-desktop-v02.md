@@ -135,7 +135,7 @@ Cada backup é um arquivo `backups/<id>.lpb`: `LPB1` + nonce de 24 bytes + XChaC
 | `privacy_set` | `id: NetFeatureId`, `enabled: boolean` | `NetFeature[]` |
 
 ```ts
-type NetFeatureId = "updates";        // fase 3 acrescenta "github", "webhooks", "advisories", "live-proof"
+type NetFeatureId = "updates" | "advisory-db" | "github"; // depois: "webhooks", "live-proof"
 type NetFeature = {
   id: NetFeatureId;
   enabled: boolean;
@@ -150,6 +150,28 @@ type NetFeature = {
 `updates` pode conectar a `github.com`, `objects.githubusercontent.com` e `release-assets.githubusercontent.com` (onde o GitHub serve os arquivos das releases).
 
 `advisory-db` (F7, botão "Atualizar base") pode conectar aos mesmos três hosts, só quando o usuário clica; começa desligado como `updates`.
+
+`github` (DK4 a DK6) pode conectar a `github.com` (device flow), `api.github.com` (API) e `codeload.github.com` (download do repositório para varrer). Começa desligado; liga quando o usuário clica em Conectar e desliga ao desconectar.
+
+#### 3.5.1 GitHub (DK4)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `github_status` | — | `GithubStatus` | Sem rede. `configured` é falso num build sem `LOCKPICK_GITHUB_CLIENT_ID`; `login` é a conta conectada ou `null`. |
+| `github_connect` | — | `DeviceCode` | Liga o `github` e pede um código ao `github.com/login/device/code` com o client id do App `lockpick-desktop` (público; não existe client secret). O `device_code` fica no Rust; a página recebe o `user_code` e `verification_uri`, que é sempre `https://github.com/login/device` (outra resposta é recusada). |
+| `github_wait` | — | `GithubStatus` | Pergunta ao GitHub no intervalo que ele pediu (mínimo 5 s, `slow_down` respeitado) até o usuário digitar o código, recusar ou o código expirar. O token vai direto para o chaveiro do sistema (`com.getlockpick.desktop` / `github-token`); sem chaveiro, erro `keychain` e nada é gravado. Nunca em arquivo, nunca para a página. |
+| `github_cancel` | — | `void` | Encerra o `github_wait` em andamento com `cancelled`. |
+| `github_disconnect` | — | `GithubStatus` | Apaga o token do chaveiro e desliga o `github`. Revogar o App na conta é no GitHub (`github_open("authorizations")`). |
+| `github_repos` | — | `RepoList` | Repositórios de todas as instalações do App que o usuário vê (`/user/installations/{id}/repositories`), no máximo 2000, nomes conferidos (`owner/name`, só `[A-Za-z0-9._-]`). Um 401 apaga o token e dá `github-auth`. Um token prestes a expirar é renovado antes com o `refresh_token`; se o GitHub recusar, o token é apagado e o erro é `github-auth`. |
+| `github_open` | `page: "device" \| "install" \| "authorizations"` | `void` | Abre no navegador do sistema uma das três páginas fixas do GitHub. A página nunca dá uma URL. |
+
+```ts
+type GithubStatus = { configured: boolean; login: string | null; enabled: boolean; hosts: string[] };
+type DeviceCode = { user_code: string; verification_uri: "https://github.com/login/device"; expires_in: number };
+type RepoList = { repos: { full_name: string; private: boolean; archived: boolean; default_branch: string; pushed_at: string | null }[]; truncated: boolean; install_url: string };
+```
+
+Códigos de erro novos: `keychain` (sem chaveiro do sistema) e `github-auth` (o GitHub recusou ou expirou a conexão: conectar de novo).
 
 O painel "Privacidade" lista `privacy_list()` inteiro. Desligar um recurso fecha o que estiver em andamento.
 
