@@ -125,7 +125,7 @@ const Tag03 = has03 ? null : l.in03;
             </figure>
           </div>
           <div>
-            <b><Icon name="command" />{l.ways.agent.b}{Tag03 && <span class="tag">{Tag03}</span>}</b>
+            <b><Icon name="command" />{l.ways.agent.b}{l.ways.agent.soon ? <span class="tag">{l.soon}</span> : Tag03 && <span class="tag">{Tag03}</span>}</b>
             <p>{l.ways.agent.p}</p>
             <pre class="mini"><code><span class="ln"><span class="D">- uses:</span> lockpickhq/lockpick-action@v1</span><span class="ln"><span class="D">  with:</span></span><span class="ln">    fail-on: <span class="r">critical</span></span><span class="ln"> </span><span class="ln"><span class="D">$</span> claude mcp add lockpick -- lockpick mcp</span></code></pre>
           </div>

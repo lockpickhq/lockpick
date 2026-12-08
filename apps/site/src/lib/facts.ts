@@ -14,10 +14,10 @@ const baseline = JSON.parse(fs.readFileSync(path.join(repo, "bench/baseline.json
 };
 const synthetic = fs.readdirSync(path.join(repo, "bench/synthetic"), { withFileTypes: true }).filter((e) => e.isDirectory());
 
-// "F  28/100 · 16 problems in 21 places" and "Score  F  →  F   28 → 39/100".
+// "F   GRADE F · 36 of 100" and "Score  F  →  D   36 → 46/100".
 const scan = output("scan-vulnerable", "en").text.join("\n");
 const fix = output("fix-vulnerable", "en").text.join("\n");
-const grade = /^\s*([A-F])\s+(\d+)\/100/m.exec(scan);
+const grade = /^\s*([A-F])\s+GRADE [A-F] · (\d+) of 100/m.exec(scan);
 const fixed = /([A-F])\s+→\s+([A-F])\s+(\d+)\s+→\s+(\d+)\/100/.exec(fix);
 if (!grade || !fixed) throw new Error("facts: the recorded scan or fix output changed shape (src/data/cli)");
 
