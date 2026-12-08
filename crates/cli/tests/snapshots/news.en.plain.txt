@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.2.0 · new in 0.3 · nothing leaves this machine
+  ▚ lockpick 0.3.0 · new in 0.3 · nothing leaves this machine
 
   • Start screen: `lockpick` alone shows your recent folders and one key per next step.
     lockpick

@@ -66,7 +66,7 @@ lockpick:
   before_script:
     - apk add --no-cache curl cosign
     - curl --proto '=https' --tlsv1.2 -fsSL https://getlockpick.com/install
-        | LOCKPICK_VERSION=0.2.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
+        | LOCKPICK_VERSION=0.3.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
     - export PATH="$HOME/.local/bin:$PATH"
   script:
     - lockpick scan . --fail-on high --sarif -o lockpick.sarif
@@ -81,7 +81,7 @@ Barre um deploy com uma brecha crítica (fixe a versão, para um deploy nunca ro
 binário que você não escolheu):
 
 ```json
-{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.2.0 scan . --fail-on critical && next build" } }
+{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.3.0 scan . --fail-on critical && next build" } }
 ```
 
 ## Hook de pre-commit

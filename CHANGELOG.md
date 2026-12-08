@@ -7,23 +7,85 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-08
+
+Lockpick now shows how someone gets in, and fixes it with you. Every
+automatic fix can be reviewed and applied in one step, from the desktop app,
+`lockpick fix --all` or `lockpick ui`. The desktop app gains a project
+overview, GitHub (scan a repository, open the fix as a pull request) and a
+leaked key assistant; the terminal gains a start screen, clearer scans and
+`lockpick news`. New rules cover AI routes and keys, payment webhooks and
+Supabase policies.
+
 ### Added
 
+- **Fix everything at once.** Review every automatic fix file by file, keep
+  or drop each, see the grade before and after, and apply it in one step:
+  everything is written or nothing changes, and it can be undone. In the
+  desktop app, in `lockpick fix --all` and with `F` in `lockpick ui`. (#60,
+  #51, #54)
+- **GitHub in the desktop app.** Connect your account and scan a repository
+  straight from GitHub without cloning it; public repositories don't need a
+  connection. The token stays in the system keychain. (#61, #63)
+- **Fixes become a pull request.** On a GitHub repository, "Fix all" opens a
+  pull request with exactly the files you reviewed, on a new branch, never
+  overwriting an existing one. (#64)
+- **Attack paths.** Every serious finding shows how someone gets in, the
+  hole they use and the damage they can do, with where to break the path.
+  In the app, in `lockpick ui` and in the JSON report (`findings[].path`,
+  additive). (#59, #54, #34)
+- **Leaked key assistant.** Step-by-step revoke and replace for 10 providers
+  (Supabase, Stripe, OpenAI, Anthropic, Resend, Asaas, Mercado Pago, GitHub,
+  Google Cloud/Firebase and AWS), and a check of your files and git history
+  for copies left behind. (#62)
+- **Project overview in the app.** Your grade with its 30-day trend, the
+  score of each area and the 3 things to do now, each with the score it
+  leads to. New frame and sidebar, with a quick switcher for recent
+  projects. (#57)
 - **AI routes anyone can loop** (`LP-AI-001`): a server route that calls an
   AI model (OpenAI, Anthropic, Gemini, the AI SDK, ...) with no login check
   and no rate limit, quota or credits (high), or with a login check but no
-  limit (medium).
+  limit (medium). (#42)
 - **AI keys in the browser, with what they can cost** (`LP-AI-002`): AI
   provider keys in `NEXT_PUBLIC_` / `VITE_` / ... variables, and
   `dangerouslyAllowBrowser: true`. The finding estimates the bill an abuser
   can run up, with the assumption written out, and has the same automatic
-  fix as `LP-SEC-009` (rename the variable).
+  fix as `LP-SEC-009` (rename the variable). (#42)
+- **More new rules:** unverified payment webhooks (Mercado Pago, Asaas and
+  others); Supabase policies that only ask for a login on tables that have
+  an owner; write grants to anonymous users. (#40, #39)
+- **A start screen in the terminal:** `lockpick` on its own shows your
+  recent projects with grade and trend. (#48)
+- **A clearer scan in the terminal:** the real steps with the time each
+  took, and a card per area with a bar, the severity and the change since
+  the last scan. (#44, #46)
+- **`lockpick explain <rule>`** in sections (what it is, in your code, how
+  to fix) with a link to the rule's page. (#52)
+- **What's new:** the app shows it once after an update; in the terminal,
+  `lockpick news` and a one-line notice. (#58, #49)
+- **Update the advisory base from the app**, in Settings, behind its own
+  network switch, off until you turn it on. (#38)
+- **On the website:** docs at getlockpick.com/docs in English and
+  Portuguese, with search; a page for every rule; changelog and security
+  pages. (#55, #50, #47)
+
+### Fixed
+
+- The Stripe webhook rule no longer flags your own app's routes that check
+  the logged-in user. (#40)
+- In the app, fixing "table without RLS" no longer fails because the
+  preview went stale a second later. (#59)
 
 ### Changed
 
-- AI keys in browser variables moved from `LP-SEC-009` (category secrets)
-  to `LP-AI-002` (category ai-cost). Ignore entries for `LP-SEC-009` on them
-  need the new id.
+- Severity shapes in the terminal now match the app and the site:
+  ■ critical, ◆ high, ▲ medium, ● low, ○ info. (#53)
+- AI keys in browser variables are now reported as `LP-AI-002` (category
+  ai-cost) instead of `LP-SEC-009` (category secrets); ignore entries for
+  `LP-SEC-009` on them need the new id. (#42)
+- `LP-SUPA-002` no longer repeats what `LP-SUPA-008` already reports. (#39)
+- After a scan in the app you land on the project overview instead of the
+  report. (#57)
 
 ## [0.2.0] - 2026-12-06
 
@@ -344,7 +406,9 @@ First public release: a local, offline scanner for apps built with AI tools.
 - `cargo install lockpick-cli`.
 - Homebrew (`brew install lockpickhq/tap/lockpick`) and winget manifests.
 
-[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.1.2...HEAD
+[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.3.0
+[0.2.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.2.0
 [0.1.2]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.2
 [0.1.1]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.1
 [0.1.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.0

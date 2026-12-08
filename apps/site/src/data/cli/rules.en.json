@@ -1,6 +1,22 @@
 [
   {
     "autofix": null,
+    "category": "ai-cost",
+    "id": "LP-AI-001",
+    "name": "ai-route-without-auth-or-limit",
+    "severity": "high",
+    "title": "Route that calls an AI model without login or usage limit"
+  },
+  {
+    "autofix": "public-env-rename",
+    "category": "ai-cost",
+    "id": "LP-AI-002",
+    "name": "ai-key-in-browser",
+    "severity": "critical",
+    "title": "AI key shipped to the browser (anyone can spend on your account)"
+  },
+  {
+    "autofix": null,
     "category": "auth",
     "id": "LP-API-001",
     "name": "api-route-without-auth",
@@ -70,6 +86,14 @@
     "name": "realtime-database-rules-open",
     "severity": "critical",
     "title": "Firebase Realtime Database open to everyone"
+  },
+  {
+    "autofix": null,
+    "category": "payments",
+    "id": "LP-PAY-001",
+    "name": "payment-webhook-unverified",
+    "severity": "critical",
+    "title": "Payment webhook does not check that the payment provider sent it"
   },
   {
     "autofix": "secret-to-env",
@@ -214,5 +238,21 @@
     "name": "postgres-security-definer-without-search-path",
     "severity": "medium",
     "title": "SECURITY DEFINER function does not pin its search_path"
+  },
+  {
+    "autofix": null,
+    "category": "data",
+    "id": "LP-SUPA-008",
+    "name": "supabase-any-user-policy",
+    "severity": "high",
+    "title": "Supabase policy lets any logged-in user see other users' rows"
+  },
+  {
+    "autofix": null,
+    "category": "data",
+    "id": "LP-SUPA-009",
+    "name": "supabase-anon-grant",
+    "severity": "medium",
+    "title": "Write access granted to anonymous visitors (GRANT ... TO anon)"
   }
 ]

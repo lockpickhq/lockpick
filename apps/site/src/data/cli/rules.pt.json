@@ -1,6 +1,22 @@
 [
   {
     "autofix": null,
+    "category": "ai-cost",
+    "id": "LP-AI-001",
+    "name": "ai-route-without-auth-or-limit",
+    "severity": "high",
+    "title": "Rota que chama um modelo de IA sem login ou sem limite de uso"
+  },
+  {
+    "autofix": "public-env-rename",
+    "category": "ai-cost",
+    "id": "LP-AI-002",
+    "name": "ai-key-in-browser",
+    "severity": "critical",
+    "title": "Chave de IA enviada ao navegador (qualquer um gasta na sua conta)"
+  },
+  {
+    "autofix": null,
     "category": "auth",
     "id": "LP-API-001",
     "name": "api-route-without-auth",
@@ -70,6 +86,14 @@
     "name": "realtime-database-rules-open",
     "severity": "critical",
     "title": "Firebase Realtime Database aberto para todo mundo"
+  },
+  {
+    "autofix": null,
+    "category": "payments",
+    "id": "LP-PAY-001",
+    "name": "payment-webhook-unverified",
+    "severity": "critical",
+    "title": "Webhook de pagamento não confere se foi o provedor que enviou"
   },
   {
     "autofix": "secret-to-env",
@@ -214,5 +238,21 @@
     "name": "postgres-security-definer-without-search-path",
     "severity": "medium",
     "title": "Função SECURITY DEFINER sem search_path fixo"
+  },
+  {
+    "autofix": null,
+    "category": "data",
+    "id": "LP-SUPA-008",
+    "name": "supabase-any-user-policy",
+    "severity": "high",
+    "title": "Policy do Supabase deixa qualquer usuário logado ver as linhas dos outros"
+  },
+  {
+    "autofix": null,
+    "category": "data",
+    "id": "LP-SUPA-009",
+    "name": "supabase-anon-grant",
+    "severity": "medium",
+    "title": "Escrita liberada para visitantes anônimos (GRANT ... TO anon)"
   }
 ]

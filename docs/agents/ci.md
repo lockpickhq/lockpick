@@ -18,7 +18,7 @@ lockpick:
     # The script checks the SHA-256 and, with LOCKPICK_REQUIRE_SIGNATURE=1,
     # refuses to install without a valid Sigstore signature. Pin a version.
     - curl --proto '=https' --tlsv1.2 -fsSL https://getlockpick.com/install
-        | LOCKPICK_VERSION=0.2.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
+        | LOCKPICK_VERSION=0.3.0 LOCKPICK_REQUIRE_SIGNATURE=1 LOCKPICK_NO_MODIFY_PATH=1 sh
     - export PATH="$HOME/.local/bin:$PATH"
   script:
     - lockpick scan . --fail-on high --sarif -o lockpick.sarif
@@ -36,17 +36,17 @@ and the build fails, so the deploy does not happen, on a critical finding:
 {
   "scripts": {
     "build": "next build",
-    "vercel-build": "npx --yes @lockpickhq/cli@0.2.0 scan . --fail-on critical && next build"
+    "vercel-build": "npx --yes @lockpickhq/cli@0.3.0 scan . --fail-on critical && next build"
   }
 }
 ```
 
-Pin the version (`@0.2.0`) so a deploy never runs a binary you have not
+Pin the version (`@0.3.0`) so a deploy never runs a binary you have not
 chosen. `--fail-on critical` keeps deploys going for high findings, which
 the pull request checks already report; use `high` to be strict.
 
 ## Netlify, Render, any shell
 
 ```sh
-npx --yes @lockpickhq/cli@0.2.0 scan . --fail-on critical && npm run build
+npx --yes @lockpickhq/cli@0.3.0 scan . --fail-on critical && npm run build
 ```
