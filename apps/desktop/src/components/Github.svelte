@@ -18,6 +18,8 @@
   let loading = $state(false);
   let query = $state("");
   let copied = $state(false);
+  /** A public repository typed by hand (DK5): no connection needed. */
+  let typed = $state("");
 
   const shown = $derived.by(() => {
     const q = query.trim().toLowerCase();
@@ -105,6 +107,12 @@
 
   /** The last scan of a repository, from the projects list (DK5). */
   const lastOf = (fullName: string) => app.projects.find((p) => p.remote?.toLowerCase() === fullName.toLowerCase()) ?? null;
+
+  function scanTyped(e: SubmitEvent) {
+    e.preventDefault();
+    const repo = typed.trim();
+    if (repo) void scanRepo(repo);
+  }
 
   const ago = (iso: string | null) => (iso ? fmtAgo(app.lang, Date.parse(iso), clock.now()) : t("gh.never"));
 </script>
@@ -198,6 +206,33 @@
       {/if}
       <p class="foot"><Icon name="lock" />{t("gh.foot")} <button class="linkish" onclick={() => open("authorizations")}>{t("gh.revoke")}</button></p>
     {/if}
+
+    {#if status && !code}
+      <section class="public" aria-labelledby="gh-public">
+        <h2 id="gh-public" class="label">{t("gh.publicTitle")}</h2>
+        <p class="lead">{t("gh.publicLead")}</p>
+        {#if !status.enabled}
+          <p class="hint"><Icon name="info" />{t("gh.off")}</p>
+        {/if}
+        <form class="typed" onsubmit={scanTyped}>
+          <label class="search">
+            <Icon name="repo" />
+            <input
+              aria-label={t("gh.publicLabel")}
+              bind:value={typed}
+              placeholder={t("gh.publicPlaceholder")}
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              disabled={!status.enabled}
+            />
+          </label>
+          <button class="btn" type="submit" disabled={!status.enabled || !typed.trim() || !!app.fetching || scanning()}>
+            {#if app.fetching && app.fetching === typed.trim()}<span class="spin" aria-hidden="true"></span>{t("gh.downloading")}{:else}<Icon name="rescan" />{t("gh.scan")}{/if}
+          </button>
+        </form>
+      </section>
+    {/if}
   </div>
 </div>
 
@@ -228,4 +263,8 @@
   .linkish { color: var(--key); font: inherit; }
   .linkish:hover { text-decoration: underline; }
   .dim { color: var(--fg-3); }
+  .public { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-3); max-width: 64ch; }
+  .typed { display: flex; gap: var(--space-3); align-items: center; }
+  .typed .search { flex: 1; margin-top: 0; }
+  .typed .btn { height: 40px; }
 </style>

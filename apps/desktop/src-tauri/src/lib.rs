@@ -353,7 +353,9 @@ async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
 
 /// DK5: downloads the newest commit of a repository's default branch into
 /// a temporary folder of the app's (no git: its tarball, unpacked by hand)
-/// and grants that folder, for `scan_project`.
+/// and grants that folder, for `scan_project`. `full_name` is `owner/name`
+/// or the repository's github.com address; a public one needs no
+/// connection.
 #[tauri::command]
 async fn github_fetch(
     gh: Hub<'_>,
@@ -361,6 +363,7 @@ async fn github_fetch(
     access: Granted<'_>,
     full_name: String,
 ) -> Res<FolderInfo> {
+    let full_name = remote::parse_repo(&full_name).ok_or_else(remote::not_a_repo)?;
     let (root, _) = remote::fetch(&gh, &net, &full_name).await?;
     access.grant_remote(root.clone());
     blocking(move || ops::folder_info(&root, false)).await
@@ -403,6 +406,15 @@ async fn watch_start(
     );
     blocking(move || {
         let root = access.check(&store, &path)?;
+        // A downloaded repository (DK5) is a temporary copy: nothing edits
+        // it, and it is gone when the app closes.
+        if remote::of(&root).is_some() {
+            return Err(error::localized(
+                error::Code::NotAuthorized,
+                "A repository downloaded from GitHub is a temporary copy, so it is not watched. Scan it again to see new commits.",
+                "Um repositório baixado do GitHub é uma cópia temporária, então não é vigiado. Varra de novo para ver os commits novos.",
+            ));
+        }
         if let Some(l) = lang {
             watchers.set_lang(l);
             store.set_watch_lang(l)?;

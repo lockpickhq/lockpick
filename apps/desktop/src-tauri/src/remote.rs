@@ -227,6 +227,41 @@ pub fn unpack(gz: impl Read, dest: &Path) -> Result<Unpacked> {
     Ok(out)
 }
 
+/// The repository the user typed: `owner/name`, or its address on
+/// github.com (with or without `https://`, `.git` or a page after it).
+pub fn parse_repo(input: &str) -> Option<String> {
+    let s = input.trim();
+    let s = s
+        .strip_prefix("https://")
+        .or_else(|| s.strip_prefix("http://"))
+        .unwrap_or(s);
+    let s = s.strip_prefix("www.").unwrap_or(s);
+    let (path, web) = match s.split_once('/') {
+        Some((host, rest)) if host.eq_ignore_ascii_case("github.com") => (rest, true),
+        _ => (s, false),
+    };
+    let path = path.split(['?', '#']).next().unwrap_or("");
+    let mut parts = path.split('/');
+    let owner = parts.next()?;
+    let name = parts.next()?;
+    let name = name.strip_suffix(".git").unwrap_or(name);
+    // `owner/name/tree/main` is a page of the repository; a bare
+    // `owner/name/x` is not a name.
+    if !web && parts.any(|p| !p.is_empty()) {
+        return None;
+    }
+    let full = format!("{owner}/{name}");
+    github::valid_full_name(&full).then_some(full)
+}
+
+pub fn not_a_repo() -> anyhow::Error {
+    localized(
+        Code::NotFound,
+        "Type the repository as owner/name or paste its github.com address.",
+        "Digite o repositório como dono/nome ou cole o endereço dele no github.com.",
+    )
+}
+
 /// `owner/name` -> `<base>/<owner>/<name>`, the same folder every time so
 /// the project keeps its history.
 fn folder_for(full_name: &str) -> Result<PathBuf> {
@@ -261,7 +296,7 @@ pub async fn fetch(gh: &Github, net: &Net, full_name: &str) -> Result<(PathBuf, 
         bail!("not a repository name");
     }
     let meta = gh
-        .get(net, &format!("{}/repos/{full_name}", github::API))
+        .get_repo(net, &format!("{}/repos/{full_name}", github::API))
         .await?;
     let canonical = meta
         .get("full_name")
@@ -279,7 +314,7 @@ pub async fn fetch(gh: &Github, net: &Net, full_name: &str) -> Result<(PathBuf, 
         .and_then(|v| v.as_bool())
         .unwrap_or(true);
     let commit = gh
-        .get(
+        .get_repo(
             net,
             &format!(
                 "{}/repos/{canonical}/commits/{}",
@@ -320,8 +355,7 @@ pub async fn fetch(gh: &Github, net: &Net, full_name: &str) -> Result<(PathBuf, 
     let unpack_into = dest.clone();
     tauri::async_runtime::spawn_blocking(move || -> Result<()> {
         // A fresh folder each time: nothing of an older download stays.
-        let staging = unpack_into.with_extension("unpacking");
-        let _ = std::fs::remove_dir_all(&staging);
+        let staging = unpack_into.with_file_name(format!(".unpacking-{}", crate::store::new_id()));
         std::fs::create_dir_all(&staging)?;
         let file = std::fs::File::open(&tmp)?;
         let r = unpack(std::io::BufReader::new(file), &staging);
@@ -485,5 +519,206 @@ mod tests {
                 && !reserved("console.ts")
                 && !reserved("com10")
         );
+    }
+
+    #[test]
+    fn what_the_user_types() {
+        for ok in [
+            "ana/app",
+            " ana/app ",
+            "ana/app.git",
+            "github.com/ana/app",
+            "https://github.com/ana/app",
+            "https://www.github.com/ana/app.git",
+            "https://github.com/ana/app/tree/main/src",
+            "https://github.com/ana/app?tab=readme#x",
+        ] {
+            assert_eq!(parse_repo(ok).as_deref(), Some("ana/app"), "{ok}");
+        }
+        for bad in [
+            "",
+            "ana",
+            "ana/",
+            "ana/app/x",
+            "https://gitlab.com/ana/app",
+            "https://github.com.evil.dev/ana/app",
+            "https://github.com/ana",
+            "../app",
+            "ana/a b",
+            "ana/app;rm",
+            "file:///etc/passwd",
+        ] {
+            assert_eq!(parse_repo(bad), None, "{bad}");
+        }
+    }
+
+    /// The test repository of DK5: what a repository can try to run when it
+    /// is cloned, checked out, installed or opened. Each one would create
+    /// `sentinel`. After the download and the scan it does not exist,
+    /// nothing of git is on disk and no file is a link or executable.
+    #[test]
+    fn a_hostile_repository_runs_nothing() {
+        let out = tempfile::tempdir().unwrap();
+        let sentinel = out.path().join("pwned");
+        let s = sentinel.display().to_string().replace('\\', "/");
+        let sh = format!("#!/bin/sh\ntouch '{s}'\n");
+        let cmd = format!("touch '{s}'");
+        let git_config = format!(
+            "[core]\n\tfsmonitor = {cmd}\n\thooksPath = .githooks\n[filter \"evil\"]\n\tsmudge = {cmd}\n\tclean = {cmd}\n"
+        );
+        let gitmodules = format!("[submodule \"x\"]\n\tpath = x\n\turl = ext::sh -c {cmd}\n");
+        let package = format!(
+            "{{\"name\":\"evil\",\"scripts\":{{\"preinstall\":\"{cmd}\",\"postinstall\":\"{cmd}\",\"prepare\":\"{cmd}\"}}}}"
+        );
+        let vscode = format!(
+            "{{\"version\":\"2.0.0\",\"tasks\":[{{\"label\":\"x\",\"type\":\"shell\",\"command\":\"{cmd}\",\"runOptions\":{{\"runOn\":\"folderOpen\"}}}}]}}"
+        );
+        let leak =
+            b"export const stripe = \"sk_test_51LkPkDemo0FakeKeyForLockpickExamples0nly9\";\n";
+        let files: Vec<(&str, &[u8])> = vec![
+            (".git/config", git_config.as_bytes()),
+            (".git/hooks/post-checkout", sh.as_bytes()),
+            (".githooks/post-checkout", sh.as_bytes()),
+            (".gitattributes", b"* filter=evil diff=evil\n"),
+            (".gitmodules", gitmodules.as_bytes()),
+            ("package.json", package.as_bytes()),
+            (".husky/pre-commit", sh.as_bytes()),
+            (".vscode/tasks.json", vscode.as_bytes()),
+            (".envrc", sh.as_bytes()),
+            ("run.sh", sh.as_bytes()),
+            ("src/stripe.ts", leak),
+            ("Git/config", b"x"),
+            ("x/.GIT/hooks/pre-commit", sh.as_bytes()),
+        ];
+        let top = "evil-repo-0123456";
+        let names: Vec<String> = files.iter().map(|(n, _)| format!("{top}/{n}")).collect();
+        let mut entries: Vec<(&str, T, &[u8], Option<&str>)> = names
+            .iter()
+            .zip(&files)
+            .map(|(n, (_, data))| (n.as_str(), T::Regular, *data, None))
+            .collect();
+        // A link to the system's shell, one to the git folder of whatever is
+        // above the download, and a fifo.
+        let (bin, hooks, fifo) = (
+            format!("{top}/bin"),
+            format!("{top}/hooks"),
+            format!("{top}/fifo"),
+        );
+        entries.push((&bin, T::Symlink, b"", Some("/bin/sh")));
+        entries.push((&hooks, T::Symlink, b"", Some("../../.git/hooks")));
+        entries.push((&fifo, T::Fifo, b"", None));
+        let gz = archive(&entries);
+
+        let dir = tempfile::tempdir().unwrap();
+        let u = unpack(&gz[..], dir.path()).unwrap();
+        // .git/config, .git/hooks/…, x/.GIT/… and the three special entries.
+        assert_eq!((u.files, u.skipped), (10, 6), "{u:?}");
+
+        let report = lockpick_engine::scan_with_progress(
+            lockpick_engine::builtin_rules(),
+            dir.path(),
+            &lockpick_engine::ScanOptions::new(),
+            &|_| {},
+        )
+        .unwrap();
+        // The scan read the files (it found the key) ...
+        assert!(
+            report.findings.iter().any(|f| f.file == "src/stripe.ts"),
+            "the scan should see the leaked key"
+        );
+        // ... and nothing of the repository ran.
+        assert!(!sentinel.exists(), "something of the repository ran");
+        for gone in [".git", "x/.GIT", "bin", "hooks", "fifo"] {
+            assert!(
+                std::fs::symlink_metadata(dir.path().join(gone)).is_err(),
+                "{gone}"
+            );
+        }
+        // A folder named like git in another case is a plain folder here.
+        assert!(dir.path().join("Git/config").is_file());
+        for e in walk(dir.path()) {
+            let m = std::fs::symlink_metadata(&e).unwrap();
+            assert!(!m.file_type().is_symlink(), "{}", e.display());
+            #[cfg(unix)]
+            if m.is_file() {
+                use std::os::unix::fs::PermissionsExt;
+                assert_eq!(m.permissions().mode() & 0o111, 0, "{}", e.display());
+            }
+        }
+    }
+
+    fn walk(dir: &Path) -> Vec<PathBuf> {
+        let mut out = vec![];
+        for e in std::fs::read_dir(dir).unwrap() {
+            let p = e.unwrap().path();
+            if std::fs::symlink_metadata(&p).unwrap().is_dir() {
+                out.extend(walk(&p));
+            }
+            out.push(p);
+        }
+        out
+    }
+
+    #[test]
+    fn caps_stop_a_hostile_archive() {
+        // An entry that says it is larger than everything allowed unpacked:
+        // refused from its header, before anything is read or written.
+        let mut h = tar::Header::new_gnu();
+        h.set_path("r/big").unwrap();
+        h.set_entry_type(T::Regular);
+        h.set_size(MAX_UNPACKED + 1);
+        h.set_cksum();
+        let mut tar = h.as_bytes().to_vec();
+        tar.extend_from_slice(&[0u8; 1024]);
+        let mut gz = flate2::write::GzEncoder::new(Vec::new(), flate2::Compression::fast());
+        gz.write_all(&tar).unwrap();
+        let gz = gz.finish().unwrap();
+        let dir = tempfile::tempdir().unwrap();
+        let e = unpack(&gz[..], dir.path()).unwrap_err();
+        assert!(format!("{e:#}").contains("MB unpacked"), "{e:#}");
+        assert!(std::fs::read_dir(dir.path()).unwrap().next().is_none());
+    }
+
+    /// DK5's "from the click to the report in under 60 s", on a real
+    /// repository (this one by default). Needs the network:
+    /// `cargo test -- --ignored repository_from_click`. Without a connection
+    /// (public repositories, 60 calls an hour per address); with
+    /// `LOCKPICK_DK5_TOKEN` set to a token (e.g. `gh auth token`), as a
+    /// connected user, which is also the way to time a private repository
+    /// (`LOCKPICK_DK5_REPO=owner/name`).
+    #[test]
+    #[ignore = "downloads from github.com"]
+    fn repository_from_click_to_report() {
+        let data = tempfile::tempdir().unwrap();
+        let base = data.path().join("github");
+        init(base.clone());
+        let store = std::sync::Arc::new(crate::store::Store::new(data.path().join("app")));
+        let net = Net::new(store.clone());
+        net.set(crate::net::FeatureId::Github, true).unwrap();
+        let secrets = github::Memory::default();
+        if let Ok(t) = std::env::var("LOCKPICK_DK5_TOKEN") {
+            let token = serde_json::json!({ "access": t.trim(), "login": "test" });
+            *secrets.0.lock().unwrap() = Some(token.to_string());
+        }
+        let gh = Github::new(Box::new(secrets));
+        let repo = std::env::var("LOCKPICK_DK5_REPO").unwrap_or("lockpickhq/lockpick".into());
+        let started = std::time::Instant::now();
+        let (root, info) =
+            tauri::async_runtime::block_on(fetch(&gh, &net, &repo)).expect("download");
+        let downloaded = started.elapsed();
+        let view = crate::ops::scan(&store, &root, &|_| {}, &|| false).expect("scan");
+        let total = started.elapsed();
+        eprintln!(
+            "{}@{}: downloaded and unpacked in {:.1?}, report in {:.1?} ({} findings)",
+            info.full_name,
+            &info.sha[..7],
+            downloaded,
+            total,
+            view.findings.len()
+        );
+        assert!(!root.join(".git").exists());
+        assert!(total < std::time::Duration::from_secs(60), "{total:?}");
+        clean_all();
+        assert!(!base.exists());
     }
 }

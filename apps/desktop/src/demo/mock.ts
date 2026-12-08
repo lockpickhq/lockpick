@@ -347,7 +347,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     case "github_fetch":
       // DK5: the recorded project stands in for the downloaded repository.
       await sleep(400);
-      return r({ path: f.root, name: "meu-saas", project_id: f.projects[0].id, pending_tx: [], example: false, remote: { full_name: args.fullName as string, branch: "main", sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2", private: true } });
+      return r({ path: f.root, name: "meu-saas", project_id: f.projects[0].id, pending_tx: [], example: false, remote: { full_name: String(args.fullName).trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/\.git$/, "").split("/").slice(0, 2).join("/"), branch: "main", sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2", private: true } });
     case "fix_undo":
       fixed = false;
       return r(base);

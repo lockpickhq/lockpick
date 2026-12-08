@@ -385,22 +385,89 @@ pub async fn api_get(
     token: &str,
     url: &str,
 ) -> Result<serde_json::Value> {
-    let resp = client
+    api_get_as(client, Some(token), url, false).await
+}
+
+/// No such repository, or a private one GitHub will not show without a
+/// connection (it answers 404 for both).
+fn repo_not_found(connected: bool) -> anyhow::Error {
+    if connected {
+        localized(
+            Code::NotFound,
+            "GitHub has no repository by that name that Lockpick may read. Check the name, or choose it in the GitHub App's settings.",
+            "O GitHub não tem um repositório com esse nome que o Lockpick possa ler. Confira o nome ou escolha-o nas configurações do App do GitHub.",
+        )
+    } else {
+        localized(
+            Code::NotFound,
+            "GitHub has no public repository by that name. If it is private, connect GitHub first.",
+            "O GitHub não tem um repositório público com esse nome. Se ele for privado, conecte o GitHub antes.",
+        )
+    }
+}
+
+/// GitHub's hourly limit, which is low without a connection.
+fn rate_limited(connected: bool) -> anyhow::Error {
+    if connected {
+        localized(
+            Code::Offline,
+            "GitHub's hourly request limit was reached. Try again in a few minutes.",
+            "O limite de pedidos por hora do GitHub acabou. Tente de novo em alguns minutos.",
+        )
+    } else {
+        localized(
+            Code::Offline,
+            "GitHub's hourly limit for use without a connection was reached. Connect GitHub, or try again within the hour.",
+            "O limite por hora do GitHub para uso sem conexão acabou. Conecte o GitHub ou tente de novo dentro de uma hora.",
+        )
+    }
+}
+
+/// What a failed answer means. `repo`: a call about one repository (DK5),
+/// where 404 and the rate limit have their own message.
+fn status_error(resp: &reqwest::Response, connected: bool, repo: bool) -> anyhow::Error {
+    let status = resp.status().as_u16();
+    if !repo {
+        return if status == 401 {
+            auth_lost()
+        } else {
+            unreachable(format!("HTTP {status}"))
+        };
+    }
+    let out_of_calls = resp
+        .headers()
+        .get("x-ratelimit-remaining")
+        .is_some_and(|v| v.as_bytes() == b"0");
+    match status {
+        401 => auth_lost(),
+        404 => repo_not_found(connected),
+        429 => rate_limited(connected),
+        403 if out_of_calls => rate_limited(connected),
+        _ => unreachable(format!("HTTP {status}")),
+    }
+}
+
+/// A GET on the API, with the token when there is one: public repositories
+/// can be read without (DK5).
+async fn api_get_as(
+    client: &reqwest::Client,
+    token: Option<&str>,
+    url: &str,
+    repo: bool,
+) -> Result<serde_json::Value> {
+    let mut req = client
         .get(checked(url)?)
-        .bearer_auth(token)
         .header("Accept", "application/vnd.github+json")
-        .header("X-GitHub-Api-Version", "2022-11-28")
-        .send()
-        .await
-        .map_err(unreachable)?;
+        .header("X-GitHub-Api-Version", "2022-11-28");
+    if let Some(t) = token {
+        req = req.bearer_auth(t);
+    }
+    let resp = req.send().await.map_err(unreachable)?;
     let status = resp.status();
-    if status.as_u16() == 401 {
-        return Err(auth_lost());
+    if !status.is_success() {
+        return Err(status_error(&resp, token.is_some(), repo));
     }
     let bytes = read_capped(resp, MAX_JSON).await?;
-    if !status.is_success() {
-        return Err(unreachable(format!("HTTP {}", status.as_u16())));
-    }
     serde_json::from_slice(&bytes).map_err(|_| unreachable("an answer that is not JSON"))
 }
 
@@ -747,10 +814,45 @@ impl Github {
         r
     }
 
+    /// The token when GitHub is connected, none when it is not: public
+    /// repositories are read without one (DK5), at GitHub's lower limit.
+    async fn maybe_access(&self, net: &Net) -> Result<Option<String>> {
+        if self.token()?.is_none() {
+            return Ok(None);
+        }
+        self.access(net).await.map(Some)
+    }
+
+    /// Forgets a token GitHub no longer takes.
+    fn forget_on_auth_error<T>(&self, r: &Result<T>) -> Result<()> {
+        if let Err(e) = r {
+            if e.downcast_ref::<crate::error::Localized>()
+                .is_some_and(|l| l.code == Code::GithubAuth)
+            {
+                self.forget()?;
+            }
+        }
+        Ok(())
+    }
+
+    /// A call about one repository (DK5): with the token when connected,
+    /// without when not (public repositories only).
+    pub async fn get_repo(&self, net: &Net, url: &str) -> Result<serde_json::Value> {
+        let token = self.maybe_access(net).await?;
+        let r = net
+            .run(FeatureId::Github, async {
+                api_get_as(&client()?, token.as_deref(), url, true).await
+            })
+            .await;
+        self.forget_on_auth_error(&r)?;
+        r
+    }
+
     /// Downloads `url` (an API URL that redirects to `codeload.github.com`)
-    /// into the new file `to`, at most `max` bytes. The token is sent to
-    /// the API only: the HTTP client drops it on a redirect to another host,
-    /// and GitHub's redirect carries its own short-lived access.
+    /// into the new file `to`, at most `max` bytes, with the token when
+    /// connected. The token is sent to the API only: the HTTP client drops
+    /// it on a redirect to another host, and GitHub's redirect carries its
+    /// own short-lived access.
     pub async fn download(
         &self,
         net: &Net,
@@ -758,25 +860,21 @@ impl Github {
         to: &std::path::Path,
         max: u64,
     ) -> Result<u64> {
-        let token = self.access(net).await?;
+        let token = self.maybe_access(net).await?;
         let url = checked(url)?;
         let to = to.to_path_buf();
         let r = net
             .run(FeatureId::Github, async move {
-                let mut resp = client_for_downloads()?
+                let mut req = client_for_downloads()?
                     .get(url)
-                    .bearer_auth(&token)
                     .header("Accept", "application/vnd.github+json")
-                    .header("X-GitHub-Api-Version", "2022-11-28")
-                    .send()
-                    .await
-                    .map_err(unreachable)?;
-                let status = resp.status();
-                if status.as_u16() == 401 {
-                    return Err(auth_lost());
+                    .header("X-GitHub-Api-Version", "2022-11-28");
+                if let Some(t) = &token {
+                    req = req.bearer_auth(t);
                 }
-                if !status.is_success() {
-                    return Err(unreachable(format!("HTTP {}", status.as_u16())));
+                let mut resp = req.send().await.map_err(unreachable)?;
+                if !resp.status().is_success() {
+                    return Err(status_error(&resp, token.is_some(), true));
                 }
                 if resp.content_length().is_some_and(|n| n > max) {
                     return Err(too_large(max));
@@ -796,13 +894,7 @@ impl Github {
                 Ok(n)
             })
             .await;
-        if let Err(e) = &r {
-            if e.downcast_ref::<crate::error::Localized>()
-                .is_some_and(|l| l.code == Code::GithubAuth)
-            {
-                self.forget()?;
-            }
-        }
+        self.forget_on_auth_error(&r)?;
         r
     }
 
