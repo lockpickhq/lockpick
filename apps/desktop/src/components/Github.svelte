@@ -258,6 +258,7 @@
   .tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 180px 120px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nm .tag { margin-left: var(--space-2); }
   .when { color: var(--fg-3); font: var(--type-body) / 1 var(--font-mono); white-space: nowrap; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); color: var(--fg-3); font: var(--type-label) / 1.5 var(--font-mono); }
   .linkish { color: var(--key); font: inherit; }
