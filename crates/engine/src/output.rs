@@ -118,7 +118,7 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                 fix: rule.map(|r| text(&r.fix)).unwrap_or_default(),
                 autofix: rule.and_then(|r| r.autofix.clone()),
                 references: rule.map(|r| r.references.clone()).unwrap_or_default(),
-                path: crate::attack_path::get(f)
+                path: crate::attack_path::of(f, rule)
                     .into_iter()
                     .map(|s| {
                         let here = s.file.as_deref().zip(s.line);
@@ -465,15 +465,22 @@ mod tests {
                 assert_eq!(f.path[1].finding.as_deref(), Some(f.fingerprint.as_str()));
             }
         }
-        // Rules that do not link findings leave it out of the JSON.
+        // A rule with a path in its file gets it around the finding (DK2);
+        // a rule with neither leaves it out of the JSON.
         let v = serde_json::to_value(&r).unwrap();
-        let stripe = v["findings"]
-            .as_array()
-            .unwrap()
-            .iter()
-            .find(|f| f["rule_id"] == "LP-STRIPE-001")
-            .unwrap();
-        assert!(stripe.get("path").is_none());
+        let of = |id: &str| {
+            v["findings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .find(|f| f["rule_id"] == id)
+                .unwrap()
+                .clone()
+        };
+        let stripe = of("LP-STRIPE-001");
+        assert_eq!(stripe["path"].as_array().map(Vec::len), Some(4));
+        assert_eq!(stripe["path"][2]["finding"], stripe["fingerprint"]);
+        assert!(of("LP-CFG-001").get("path").is_none());
         // The texts follow the report language; the steps are the same.
         let pt = report_of(&example("next-supabase-vulnerable"), Lang::Pt);
         let rls_pt = pt

@@ -66,6 +66,15 @@ fix:
     service_role.
 references:
   - https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
+path:
+  entry:
+    - en: "Opens DevTools on any page of your site"
+      pt: "Abre o DevTools em qualquer página do seu site"
+    - en: "Takes the service_role key the page loads"
+      pt: "Pega a chave service_role que a página carrega"
+  impact:
+    - en: "Acts as an admin: reads and changes every user's data"
+      pt: "Age como administrador: lê e altera os dados de todos os usuários"
 detect:
   - kind: regex
     scope: client

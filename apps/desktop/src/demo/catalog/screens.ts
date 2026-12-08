@@ -6,6 +6,7 @@
 import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
 import { app, startScan, openExample, go } from "../../lib/state.svelte";
+import { entries, news } from "../../lib/whatsnew.svelte";
 import type { Lang } from "../../lib/i18n";
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -55,10 +56,33 @@ export const screenSetups: Record<string, Setup> = {
     await overview();
     await until(".spark path");
   } },
+  "screen-paths": { run: async () => {
+    await overview();
+    go("paths");
+    await until(".route .stop.fail");
+  } },
+  "screen-fixall": { run: async () => {
+    await overview();
+    go("fixall");
+    await until(".fa .files li");
+    // The second file rejected: the plan is made again without its rule.
+    (await until(".fa .files li:nth-child(2) input")).click();
+    await until(".fa .files li.off");
+    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+  } },
   "screen-switcher": { run: async () => {
     await overview();
     (await until(".switcher")).click();
     await until("#project-menu");
+  } },
+  "screen-whats-new": { run: async () => {
+    await until(".recent .tr:not(.th)");
+    news.open = entries[0];
+    await until("dialog.wn[open]");
+  } },
+  "screen-news": { run: async () => {
+    go("news");
+    await until(".ver .notes");
   } },
   "screen-scanning": { knobs: { hold: "4" }, run: async () => {
     void startScan((await api.pickFolder())!);
@@ -142,6 +166,8 @@ export const screenSetups: Record<string, Setup> = {
 /** Sets the mock and the app's language and theme; call before mounting the App. */
 export function prepareScreen(id: string, lang: Lang, theme: "dark" | "light") {
   configure(screenSetups[id].knobs ?? {});
+  // Every state starts without the "What's new" dialog; screen-whats-new opens it.
+  news.skip = true;
   app.lang = lang;
   app.theme = theme;
 }

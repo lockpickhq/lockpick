@@ -1,0 +1,57 @@
+{
+  "$comment": "What's new (DK0): one entry per minor version, newest first. The app shows the entry of its own version once, on the first start after an update, and lists them all under What's new. Plain text only: it is rendered as text, never as HTML.",
+  "versions": [
+    {
+      "version": "0.3",
+      "date": "2026-12",
+      "title": {
+        "pt": "Agora o Lockpick mostra o caminho e corrige com você.",
+        "en": "Lockpick now shows you the way in, and fixes it with you."
+      },
+      "lead": {
+        "pt": "A sua base e os seus laudos continuam aqui, do mesmo jeito. Mudou a forma de ver e de agir.",
+        "en": "Your projects and reports are all still here, unchanged. What changed is how you see them and act on them."
+      },
+      "cards": [
+        {
+          "picture": "overview",
+          "title": { "pt": "Painel do projeto", "en": "Project overview" },
+          "body": {
+            "pt": "A nota, o que mudou e as 3 coisas que mais sobem a nota, na primeira tela.",
+            "en": "The grade, what changed and the 3 things that raise it most, on the first screen."
+          }
+        },
+        {
+          "picture": "path",
+          "title": { "pt": "Caminho do invasor", "en": "Attack path" },
+          "body": {
+            "pt": "Do primeiro passo ao estrago, e o ponto onde uma correção quebra o caminho inteiro.",
+            "en": "From the first step to the damage, and the one spot where a fix breaks the whole path."
+          }
+        },
+        {
+          "picture": "fix",
+          "title": { "pt": "Corrigir tudo e GitHub", "en": "Fix all, and GitHub" },
+          "body": {
+            "pt": "Revise arquivo por arquivo, aplique de uma vez ou abra como pull request no repositório.",
+            "en": "Review file by file, apply in one go, or open it as a pull request on the repository."
+          }
+        }
+      ],
+      "notes": {
+        "pt": [
+          "Moldura nova: barra de título própria e barra lateral com o projeto aberto, a base de alertas e a rede.",
+          "Tela inicial com dois caminhos: escolher uma pasta ou conectar o GitHub.",
+          "Painel do projeto com a nota, a tendência de 30 dias, a nota de cada área e as 3 coisas para fazer agora.",
+          "Cores, tipos e grade do sistema visual v2, iguais no site, no app e na CLI."
+        ],
+        "en": [
+          "New frame: the app's own title bar and a sidebar with the open project, the advisory base and the network.",
+          "Start screen with two ways in: choose a folder or connect GitHub.",
+          "Project overview with the grade, the 30-day trend, each area's score and the 3 things to do now.",
+          "Colors, type and grid from visual system v2, the same in the site, the app and the CLI."
+        ]
+      }
+    }
+  ]
+}

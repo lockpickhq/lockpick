@@ -10,6 +10,7 @@
 
 use crate::i18n::L;
 use crate::model::Finding;
+use crate::rule_spec::Rule;
 use serde::{Deserialize, Serialize};
 
 /// The `meta` key that holds the steps, as JSON.
@@ -70,6 +71,41 @@ pub fn get(f: &Finding) -> Vec<Step> {
         .unwrap_or_default()
 }
 
+/// The path of `f`: the one its rule attached while scanning, else the one
+/// its rule declares (`path` in the rule file) around the finding itself.
+/// Read at output time, so a report saved before the rule had a path shows
+/// it once read again.
+pub fn of(f: &Finding, rule: Option<&Rule>) -> Vec<Step> {
+    let own = get(f);
+    if !own.is_empty() {
+        return own;
+    }
+    let (Some(rule), Some(p)) = (rule, rule.and_then(|r| r.path.as_ref())) else {
+        return Vec::new();
+    };
+    // The rule's title, not the finding's message: a message can list dozens
+    // of advisories, and the finding itself has it.
+    let hole = Step::new(StepKind::Weakness, rule.title.clone());
+    let hole = if f.line > 0 {
+        hole.at(&f.file, f.line)
+    } else {
+        Step {
+            file: Some(f.file.clone()),
+            ..hole
+        }
+    };
+    p.entry
+        .iter()
+        .map(|t| Step::new(StepKind::Entry, t.clone()))
+        .chain([hole])
+        .chain(
+            p.impact
+                .iter()
+                .map(|t| Step::new(StepKind::Impact, t.clone())),
+        )
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -100,5 +136,46 @@ mod tests {
         assert!(!f.meta.contains_key(META_KEY));
         f.meta.insert(META_KEY.into(), "not json".into());
         assert!(get(&f).is_empty());
+    }
+
+    #[test]
+    fn a_rule_path_goes_around_the_finding() {
+        let rules = crate::builtin_rules();
+        let rule = &rules.get("LP-STRIPE-001").expect("rule").rule;
+        let f = Finding {
+            rule_id: "LP-STRIPE-001".into(),
+            severity: crate::Severity::Critical,
+            file: "app/api/webhooks/stripe/route.ts".into(),
+            line: 7,
+            column: 1,
+            snippet: vec![],
+            message: None,
+            evidence: None,
+            client_exposed: false,
+            fingerprint: String::new(),
+            meta: Default::default(),
+        };
+        let steps = of(&f, Some(rule));
+        let kinds: Vec<_> = steps.iter().map(|s| s.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                StepKind::Entry,
+                StepKind::Entry,
+                StepKind::Weakness,
+                StepKind::Impact
+            ]
+        );
+        assert_eq!(steps[2].text, rule.title);
+        assert_eq!(
+            (steps[2].file.as_deref(), steps[2].line),
+            (Some(f.file.as_str()), Some(7))
+        );
+        // A path the rule attached while scanning wins.
+        let own = vec![Step::new(StepKind::Impact, L::new("x", "x"))];
+        let mut g = f.clone();
+        set(&mut g, &own);
+        assert_eq!(of(&g, Some(rule)), own);
+        assert!(of(&f, None).is_empty());
     }
 }

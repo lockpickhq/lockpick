@@ -12,7 +12,7 @@ mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ channel: process.env.CHANNEL ?? "chrome" });
 async function page(lang, theme, query = "") {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 820 }, deviceScaleFactor: 2, colorScheme: theme });
-  await ctx.addInitScript(([l]) => localStorage.setItem("lp.lang", l), [lang]);
+  await ctx.addInitScript(([l]) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.3")), [lang]);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => console.error("pageerror", e.message));
   p.on("console", (m) => m.type() === "error" && console.error("console", m.text()));

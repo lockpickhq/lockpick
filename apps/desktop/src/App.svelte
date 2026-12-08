@@ -5,6 +5,7 @@
   import { errorText } from "./lib/edge";
   import { app, t, fail, refreshProjects, startScan, scanning } from "./lib/state.svelte";
   import { refreshSys } from "./lib/sys.svelte";
+  import { checkNews, news } from "./lib/whatsnew.svelte";
   import { initWatch } from "./lib/watch.svelte";
   import { Icon } from "./components/icons";
   import TitleBar from "./components/TitleBar.svelte";
@@ -16,6 +17,10 @@
   import History from "./components/History.svelte";
   import Compare from "./components/Compare.svelte";
   import Settings from "./components/Settings.svelte";
+  import News from "./components/News.svelte";
+  import Paths from "./components/Paths.svelte";
+  import FixAll from "./components/FixAll.svelte";
+  import WhatsNew from "./components/WhatsNew.svelte";
   import PrintReport from "./components/PrintReport.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
   import Shortcuts from "./components/Shortcuts.svelte";
@@ -67,12 +72,15 @@
   );
 
   onMount(() => {
-    refreshProjects();
+    const projects = refreshProjects();
     refreshSys();
     api
       .info()
-      .then((i) => {
+      .then(async (i) => {
         app.info = i;
+        // DK0: after an update, the new version's news, once.
+        await projects;
+        checkNews(i.version, app.projects.length > 0);
       })
       .catch(fail);
     // D29: the window starts hidden and shows after the first real paint.
@@ -132,6 +140,10 @@
         <Scanning />
       {:else if app.screen === "overview" && app.report}
         <Overview report={app.report} />
+      {:else if app.screen === "fixall" && app.report && app.folder}
+        <FixAll />
+      {:else if app.screen === "paths" && app.report}
+        <Paths report={app.report} />
       {:else if app.screen === "report" && app.report}
         <ReportView bind:this={reportView} report={app.report} {narrow} />
       {:else if app.screen === "history" && app.folder}
@@ -140,6 +152,8 @@
         <Compare />
       {:else if app.screen === "settings"}
         <Settings />
+      {:else if app.screen === "news"}
+        <News />
       {:else}
         <Home {dragging} />
       {/if}
@@ -163,6 +177,7 @@
   <Tour />
 </div>
 
+{#if news.open}<WhatsNew entry={news.open} />{/if}
 {#if app.palette}<CommandPalette />{/if}
 {#if app.shortcuts}<Shortcuts />{/if}
 

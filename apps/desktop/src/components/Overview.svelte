@@ -16,6 +16,7 @@
   import { Icon } from "./icons";
   import GradeTile from "./v2/GradeTile.svelte";
   import Sev from "./v2/Sev.svelte";
+  import { breakAt, pathsOf, rolesOf } from "../lib/paths";
 
   let { report }: { report: Report } = $props();
 
@@ -27,6 +28,8 @@
   const cats = $derived(byScore(card.categories));
   const stacks = $derived([...new Set(report.findings.flatMap((f) => stacksOf(f)))].map(stackLabel));
   const worst = $derived(list[0] ?? null);
+  const paths = $derived(pathsOf(report));
+  const route = $derived(paths[0] ?? null);
 
   let history = $state<ScanSummary[]>([]);
   $effect(() => {
@@ -119,7 +122,7 @@
     </div>
 
     <div class="cols top">
-      <section class="now" aria-labelledby="ov-now-h">
+      <section class="now" class:split={!!route} aria-labelledby="ov-now-h">
         <div class="section-head">
           <h2 class="label strong" id="ov-now-h">{t("ov.now", { n: list.length })}</h2>
           <button class="label linkish" onclick={() => go("report")}>{t("ov.seeAllLink", { n: report.findings.length })}</button>
@@ -142,10 +145,37 @@
               </li>
             {/each}
           </ol>
+          {#if fixable && !app.historic}
+            <div class="cta"><button class="btn" onclick={() => go("fixall")}><Icon name="fix" />{t("fa.cta", { n: fixable })}</button></div>
+          {/if}
         {:else}
           <div class="todo empty"><Icon name="verified" size={20} /><p>{t("ov.nothing")}</p></div>
         {/if}
       </section>
+      {#if route}
+        {@const cut = breakAt(route)}
+        {@const roles = rolesOf(route.steps)}
+        <section class="side-route" aria-labelledby="ov-route-h">
+          <div class="section-head">
+            <h2 class="label strong" id="ov-route-h">{t("ap.eyebrow")}</h2>
+            <span class="label">1 / {paths.length}</span>
+          </div>
+          <div class="panel2 rpanel">
+            <ol class="hops">
+              {#each route.steps as s, i (i)}
+                <li class="hop" class:fail={i === cut} class:impact={roles[i] === "damage"}>
+                  <span class="pin" aria-hidden="true"></span>
+                  <div><b>{s.text[app.lang]}</b><small>{i === cut ? t("ap.breakHere") : t(`ap.role.${roles[i]}`)}</small></div>
+                </li>
+              {/each}
+            </ol>
+            <div class="rfoot">
+              <Sev sev={route.finding.severity} />
+              <button class="full" onclick={() => { app.pathAt = 0; go("paths"); }}>{t("ap.full")}<Icon name="arrow" /></button>
+            </div>
+          </div>
+        </section>
+      {/if}
     </div>
   </div>
 </div>
@@ -183,6 +213,27 @@
   .legend i { display: inline-block; width: 2px; height: 10px; background: var(--key); }
 
   .now { grid-column: 1 / -1; }
+  .cta { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
+  .now.split { grid-column: span 8; }
+  .side-route { grid-column: span 4; min-width: 0; }
+  .hops { list-style: none; margin: 0; padding: 0; }
+  .rpanel { padding: var(--space-4); }
+  .hop { position: relative; display: grid; grid-template-columns: 20px 1fr; gap: var(--space-3); padding-bottom: var(--space-4); }
+  .hop:last-of-type { padding-bottom: 0; }
+  .hop .pin { width: 10px; height: 10px; margin: 4px 5px 0; background: var(--bg-1); border: 1.5px solid var(--fg-3); }
+  .hop::after { content: ""; position: absolute; left: 9.25px; top: 18px; bottom: 0; width: 1.5px; background: var(--line-2); }
+  .hop:last-of-type::after { display: none; }
+  .hop.fail .pin { border-color: var(--sev-critical); background: var(--sev-critical); }
+  .hop.impact .pin { border-color: var(--sev-critical); }
+  .hop b { font-weight: var(--weight-medium); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .hop small { display: block; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
+  .hop.fail b, .hop.fail small { color: var(--sev-critical); }
+  .rfoot { display: flex; justify-content: space-between; align-items: center; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+  .full { color: var(--key); display: inline-flex; align-items: center; gap: 6px; font-family: var(--font-mono); }
+  .full:hover { text-decoration: underline; }
+  @media (max-width: 1100px) {
+    .now.split, .side-route { grid-column: 1 / -1; }
+  }
   .todo { border: 1px solid var(--line); background: var(--bg-1); margin: 0; padding: 0; list-style: none; }
   .todo li { display: grid; grid-template-columns: 32px minmax(0, 1fr) 176px auto; gap: var(--space-4); align-items: start; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
   .todo li:first-child { border-top: 0; }
