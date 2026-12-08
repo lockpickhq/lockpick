@@ -11,6 +11,7 @@ mod error;
 mod github;
 mod net;
 mod ops;
+mod remote;
 mod store;
 mod update;
 mod vault;
@@ -350,6 +351,24 @@ async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
     Ok(gh.repos(&net).await?)
 }
 
+/// DK5: downloads the newest commit of a repository's default branch into
+/// a temporary folder of the app's (no git: its tarball, unpacked by hand)
+/// and grants that folder, for `scan_project`. `full_name` is `owner/name`
+/// or the repository's github.com address; a public one needs no
+/// connection.
+#[tauri::command]
+async fn github_fetch(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    access: Granted<'_>,
+    full_name: String,
+) -> Res<FolderInfo> {
+    let full_name = remote::parse_repo(&full_name).ok_or_else(remote::not_a_repo)?;
+    let (root, _) = remote::fetch(&gh, &net, &full_name).await?;
+    access.grant_remote(root.clone());
+    blocking(move || ops::folder_info(&root, false)).await
+}
+
 /// Opens one of GitHub's pages, by name: `device`, `install` or
 /// `authorizations`.
 #[tauri::command]
@@ -387,6 +406,15 @@ async fn watch_start(
     );
     blocking(move || {
         let root = access.check(&store, &path)?;
+        // A downloaded repository (DK5) is a temporary copy: nothing edits
+        // it, and it is gone when the app closes.
+        if remote::of(&root).is_some() {
+            return Err(error::localized(
+                error::Code::NotAuthorized,
+                "A repository downloaded from GitHub is a temporary copy, so it is not watched. Scan it again to see new commits.",
+                "Um repositório baixado do GitHub é uma cópia temporária, então não é vigiado. Varra de novo para ver os commits novos.",
+            ));
+        }
         if let Some(l) = lang {
             watchers.set_lang(l);
             store.set_watch_lang(l)?;
@@ -828,6 +856,10 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             #[cfg(not(debug_assertions))]
             let secrets: Box<dyn github::Secrets> = Box::new(github::Keychain);
             let hub: github::Shared = Arc::new(github::Github::new(secrets));
+            // Repositories downloaded to scan (DK5) live in the app's cache
+            // folder; a crash may have left some behind.
+            remote::init(app.path().app_cache_dir()?.join("github"));
+            remote::clean_all();
             app.manage(hub);
             app.manage(Startup {
                 started,
@@ -878,6 +910,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             github_disconnect,
             github_repos,
             github_open,
+            github_fetch,
             fix_undo,
             tx_recover,
             watch_start,
@@ -916,6 +949,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Lockpick")
         .run(|_app, _event| {
+            // DK5: downloaded repositories go when the app closes.
+            if let tauri::RunEvent::Exit = _event {
+                remote::clean_all();
+            }
             // macOS hands folders dropped on the Dock icon as an event.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {

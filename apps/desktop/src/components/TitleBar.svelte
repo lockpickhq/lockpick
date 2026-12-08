@@ -5,7 +5,7 @@
   // so the buttons and the drag are Windows and macOS only.
   import { api, inTauri } from "../lib/api";
   import { keyLabel } from "../lib/commands";
-  import { app, t, chrome, inProject } from "../lib/state.svelte";
+  import { app, t, chrome, inProject, folderWhere } from "../lib/state.svelte";
   import { Icon } from "./icons";
   import Logo from "./Logo.svelte";
 
@@ -33,7 +33,7 @@
   </div>
   <div class="crumbs">
     {#if project && app.folder}
-      <b>{app.folder.name}</b><span class="sep" aria-hidden="true">/</span><span class="where" title={app.folder.path}>{app.folder.path}</span>
+      <b>{app.folder.name}</b><span class="sep" aria-hidden="true">/</span><span class="where" title={folderWhere(app.folder)}>{folderWhere(app.folder)}</span>
     {:else}
       <b>Lockpick</b><span class="sep" aria-hidden="true">/</span><span>{here}</span>
     {/if}

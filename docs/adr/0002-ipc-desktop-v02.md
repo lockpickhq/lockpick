@@ -173,6 +173,14 @@ type RepoList = { repos: { full_name: string; private: boolean; archived: boolea
 
 Códigos de erro novos: `keychain` (sem chaveiro do sistema) e `github-auth` (o GitHub recusou ou expirou a conexão: conectar de novo).
 
+#### 3.5.2 Varrer um repositório do GitHub (DK5)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `github_fetch` | `fullName` (`owner/name` ou o endereço no github.com) | `FolderInfo` | Precisa só do recurso `github` ligado em Privacidade: com o GitHub conectado usa o token; sem conexão lê repositórios públicos (limite menor do GitHub por hora). Erros: `not-found` (não existe, ou é privado e não há conexão / o App não tem acesso), `offline` (inclusive o limite por hora). Baixa o commit mais novo do branch padrão como o tarball do GitHub (`api.github.com/repos/{owner}/{name}/tarball/{sha}`, que redireciona para `codeload.github.com`; o token não segue o redirecionamento) e desempacota à mão numa pasta do cache do app (`<cache>/github/<owner>/<name>`, por usuário, nunca um `/tmp` compartilhado). Sem git: nenhum hook, filtro, `fsmonitor`, submódulo ou config do repositório roda ou é lido. Só arquivos e pastas comuns são escritos; links, hard links, dispositivos, `.git` e nomes que o Windows não aceita ficam de fora; um caminho que sai da pasta ou absoluto recusa o download inteiro. Limites: 300 MB baixados, 2 GB desempacotados, 200 mil entradas, 64 MB por arquivo. A pasta é concedida (como a do exemplo) e a página chama `scan_project` com ela. As pastas são apagadas quando o app fecha e no início seguinte. `FolderInfo.remote = { full_name, branch, sha, private }`; o histórico do projeto guarda `remote` (o `owner/name`) para "varrer de novo" baixar outra vez. |
+
+Uma pasta baixada é uma cópia temporária: `watch_start` a recusa (`not-authorized`) e a página não mostra a vigia nela.
+
 O painel "Privacidade" lista `privacy_list()` inteiro. Desligar um recurso fecha o que estiver em andamento.
 
 ### 3.6 Atualização (D23, novo)

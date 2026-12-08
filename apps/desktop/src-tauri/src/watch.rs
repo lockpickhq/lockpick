@@ -834,6 +834,7 @@ impl Job {
                 rule_id: None,
                 verified: vec![],
                 backup_id: None,
+                remote: crate::remote::of(root).map(|r| r.full_name),
                 report,
             };
             if let Err(e) = self.store.save_scan(root, &s) {

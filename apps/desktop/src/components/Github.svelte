@@ -7,7 +7,8 @@
   import { fmtAgo } from "../lib/i18n";
   import { clock } from "../lib/clock";
   import { refreshSys } from "../lib/sys.svelte";
-  import { app, t, fail } from "../lib/state.svelte";
+  import { app, t, fail, scanRepo, scanning } from "../lib/state.svelte";
+  import GradeTile from "./v2/GradeTile.svelte";
   import type { DeviceCode, GithubStatus, RepoList } from "../lib/types";
   import { Icon } from "./icons";
 
@@ -17,6 +18,8 @@
   let loading = $state(false);
   let query = $state("");
   let copied = $state(false);
+  /** A public repository typed by hand (DK5): no connection needed. */
+  let typed = $state("");
 
   const shown = $derived.by(() => {
     const q = query.trim().toLowerCase();
@@ -102,6 +105,15 @@
     if (code) void api.githubCancel().catch(() => {});
   });
 
+  /** The last scan of a repository, from the projects list (DK5). */
+  const lastOf = (fullName: string) => app.projects.find((p) => p.remote?.toLowerCase() === fullName.toLowerCase()) ?? null;
+
+  function scanTyped(e: SubmitEvent) {
+    e.preventDefault();
+    const repo = typed.trim();
+    if (repo) void scanRepo(repo);
+  }
+
   const ago = (iso: string | null) => (iso ? fmtAgo(app.lang, Date.parse(iso), clock.now()) : t("gh.never"));
 </script>
 
@@ -177,11 +189,15 @@
         {:else if repos}
           <ul class="list" aria-label={t("gh.listLabel")}>
             {#each shown as r (r.full_name)}
+              {@const last = lastOf(r.full_name)}
               <li class="tr">
-                <span class="nm mono">{r.full_name}</span>
+                <GradeTile grade={last?.last_grade ?? null} size="sm" />
+                <span class="nm mono">{r.full_name}{#if r.archived} <span class="tag">{t("gh.archived")}</span>{/if}</span>
                 <span class="tag">{r.private ? t("gh.private") : t("gh.public")}</span>
-                <span class="when">{t("gh.pushed", { when: ago(r.pushed_at) })}</span>
-                {#if r.archived}<span class="tag">{t("gh.archived")}</span>{:else}<span></span>{/if}
+                <span class="when">{last ? t("gh.scanned", { when: fmtAgo(app.lang, last.last_scan_at, clock.now()) }) : t("gh.pushed", { when: ago(r.pushed_at) })}</span>
+                <button class="btn ghost sm" onclick={() => scanRepo(r.full_name)} disabled={!!app.fetching || scanning()} aria-label={t("gh.scanOne", { repo: r.full_name })}>
+                  {#if app.fetching === r.full_name}<span class="spin" aria-hidden="true"></span>{t("gh.downloading")}{:else}<Icon name="rescan" />{t("gh.scan")}{/if}
+                </button>
               </li>
             {/each}
           </ul>
@@ -189,6 +205,33 @@
         {/if}
       {/if}
       <p class="foot"><Icon name="lock" />{t("gh.foot")} <button class="linkish" onclick={() => open("authorizations")}>{t("gh.revoke")}</button></p>
+    {/if}
+
+    {#if status && !code}
+      <section class="public" aria-labelledby="gh-public">
+        <h2 id="gh-public" class="label">{t("gh.publicTitle")}</h2>
+        <p class="lead">{t("gh.publicLead")}</p>
+        {#if !status.enabled}
+          <p class="hint"><Icon name="info" />{t("gh.off")}</p>
+        {/if}
+        <form class="typed" onsubmit={scanTyped}>
+          <label class="search">
+            <Icon name="repo" />
+            <input
+              aria-label={t("gh.publicLabel")}
+              bind:value={typed}
+              placeholder={t("gh.publicPlaceholder")}
+              autocomplete="off"
+              autocapitalize="off"
+              spellcheck="false"
+              disabled={!status.enabled}
+            />
+          </label>
+          <button class="btn" type="submit" disabled={!status.enabled || !typed.trim() || !!app.fetching || scanning()}>
+            {#if app.fetching && app.fetching === typed.trim()}<span class="spin" aria-hidden="true"></span>{t("gh.downloading")}{:else}<Icon name="rescan" />{t("gh.scan")}{/if}
+          </button>
+        </form>
+      </section>
     {/if}
   </div>
 </div>
@@ -212,12 +255,17 @@
   .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--fg); font: var(--type-body) / 1 var(--font-mono); outline: none; }
   .search:focus-within { border-color: var(--key); }
   .list { margin-top: var(--space-3); border: 1px solid var(--line); }
-  .tr { display: grid; grid-template-columns: minmax(0, 1fr) auto 180px 72px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
+  .tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 180px 120px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nm .tag { margin-left: var(--space-2); }
   .when { color: var(--fg-3); font: var(--type-body) / 1 var(--font-mono); white-space: nowrap; }
   .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); color: var(--fg-3); font: var(--type-label) / 1.5 var(--font-mono); }
   .linkish { color: var(--key); font: inherit; }
   .linkish:hover { text-decoration: underline; }
   .dim { color: var(--fg-3); }
+  .public { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-3); max-width: 64ch; }
+  .typed { display: flex; gap: var(--space-3); align-items: center; }
+  .typed .search { flex: 1; margin-top: 0; }
+  .typed .btn { height: 40px; }
 </style>

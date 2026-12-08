@@ -128,7 +128,7 @@
       <span class="ppath" title={report.root}>{report.root}</span>
     </div>
     <div class="acts">
-      {#if app.folder && app.folder.project_id === report.project_id}<WatchToggle folder={app.folder} />{/if}
+      {#if app.folder && app.folder.project_id === report.project_id && !app.folder.remote}<WatchToggle folder={app.folder} />{/if}
       <button class="btn ghost sm" onclick={rescan} disabled={!app.folder} title="{keyLabel('Mod')} R">
         <Icon name="rescan" /><span class="lbl">{t("report.rescan")}</span>
       </button>

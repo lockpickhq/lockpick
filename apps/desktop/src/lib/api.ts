@@ -89,6 +89,8 @@ export const api = {
   githubRepos: () => call<RepoList>("github_repos"),
   /** GitHub's own pages, by name: the device page, the App's install page, the authorizations page. */
   githubOpen: (page: "device" | "install" | "authorizations") => call<void>("github_open", { page }),
+  /** DK5: the newest commit of the default branch, downloaded (no git) into a temporary folder, ready to scan. */
+  githubFetch: (fullName: string) => call<FolderInfo>("github_fetch", { fullName }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

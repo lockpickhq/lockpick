@@ -81,6 +81,8 @@ export const app = $state({
   toured: stored<"0" | "1">("lp.toured", "0", ["0", "1"]) === "1",
   screen: "home" as Screen,
   folder: null as FolderInfo | null,
+  /** The GitHub repository being downloaded to scan (DK5), if any. */
+  fetching: null as string | null,
   report: null as Report | null,
   /** The scan before the one shown, of the same project: deltas (D3) and "new" (D2). */
   baseline: null as Report | null,
@@ -350,7 +352,7 @@ export async function openProject(p: ProjectEntry) {
       app.resolved = [];
       app.filters = noFilters();
     }
-    app.folder = { path: p.path, name: p.name, project_id: p.id };
+    app.folder = { path: p.path, name: p.remote ?? p.name, project_id: p.id, ...(p.remote ? { remote: { full_name: p.remote, branch: "", sha: "", private: true } } : {}) };
     showReport(loaded.report);
   } catch (e) {
     fail(e);
@@ -358,7 +360,32 @@ export async function openProject(p: ProjectEntry) {
 }
 
 export async function rescan() {
-  if (app.folder) await startScan(app.folder);
+  if (!app.folder) return;
+  // A GitHub repository's folder is temporary (DK5): download it again first.
+  if (app.folder.remote) await scanRepo(app.folder.remote.full_name);
+  else await startScan(app.folder);
+}
+
+/** Where a project is, for the title bar and the sidebar: a downloaded repository (DK5) shows its address and commit, not the temporary folder. */
+export function folderWhere(f: FolderInfo): string {
+  if (!f.remote) return f.path;
+  const at = f.remote.sha ? ` @ ${f.remote.sha.slice(0, 7)}` : "";
+  return `github.com/${f.remote.full_name}${at}`;
+}
+
+/** DK5: downloads a GitHub repository (Rust, no git) and scans it like a folder. */
+export async function scanRepo(fullName: string) {
+  if (scanning() || app.fetching) return;
+  app.fetching = fullName;
+  try {
+    const folder = await api.githubFetch(fullName);
+    app.fetching = null;
+    await startScan(folder);
+  } catch (e) {
+    fail(e);
+  } finally {
+    app.fetching = null;
+  }
 }
 
 /** Opens one finding of the report (the overview's "View"). */

@@ -123,6 +123,11 @@ impl Access {
         Some(root)
     }
 
+    /// A repository downloaded from GitHub (DK5): its folder, made by the app.
+    pub fn grant_remote(&self, root: PathBuf) {
+        lock(&self.granted).insert(root);
+    }
+
     fn grant_example(&self, root: PathBuf) {
         lock(&self.examples).insert(root.clone());
         lock(&self.granted).insert(root);
@@ -167,17 +172,29 @@ pub struct FolderInfo {
     pub pending_tx: Vec<String>,
     /// The copy of the bundled example made by `open_example`.
     pub example: bool,
+    /// A repository downloaded from GitHub (DK5): which one, and the commit.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remote: Option<crate::remote::RemoteInfo>,
+}
+
+/// A project's name on screen: a downloaded repository's `owner/name`
+/// (DK5), else its folder's name.
+pub fn display_name(root: &Path) -> String {
+    crate::remote::of(root)
+        .map(|r| r.full_name)
+        .unwrap_or_else(|| store::project_name(root))
 }
 
 pub fn folder_info(root: &Path, example: bool) -> Result<FolderInfo> {
     let root = folder(&root.display().to_string())?;
     Ok(FolderInfo {
         path: root.display().to_string(),
-        name: store::project_name(&root),
+        name: display_name(&root),
         project_id: store::project_id(&root),
         // A project we cannot list is no reason to refuse opening it.
         pending_tx: fix::pending(&root).unwrap_or_default(),
         example,
+        remote: crate::remote::of(&root),
     })
 }
 
@@ -225,7 +242,7 @@ pub fn to_view(s: &StoredScan, root: &Path) -> ReportView {
         view::Meta {
             scan_id: &s.id,
             project_id: &s.project_id,
-            project_name: &store::project_name(root),
+            project_name: &display_name(root),
             scanned_at: s.scanned_at,
             kind: s.kind,
         },
@@ -248,6 +265,7 @@ fn record(store: &Store, root: &Path, report: Report, r: Record) -> Result<Store
         rule_id: r.rule_id.map(str::to_string),
         verified: r.verified,
         backup_id: r.backup_id,
+        remote: crate::remote::of(root).map(|r| r.full_name),
         report,
     };
     store.save_scan(root, &s)?;
