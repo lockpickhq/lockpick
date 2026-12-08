@@ -1,0 +1,57 @@
+---
+title: Primeiros passos
+description: A primeira varredura com o Lockpick, como ler o laudo e como corrigir e reconferir.
+---
+
+## 1. Varra
+
+Rode na pasta do seu app (a que tem o `package.json`):
+
+```sh
+cd meu-app
+lockpick scan
+```
+
+O Lockpick lê os arquivos, repassa as migrations SQL, procura chaves e confere as
+dependências contra uma cópia embutida dos alertas do OSV. Nada sai da sua máquina.
+
+## 2. Leia o laudo
+
+O laudo começa com uma nota (A a F) e uma pontuação de 0 a 100, e depois um bloco por
+problema, do pior para o menor. Cada bloco mostra:
+
+- a **gravidade**, com forma e palavra (crítico, alto, médio, baixo);
+- o **arquivo e a linha**, com o código em volta (chaves aparecem mascaradas);
+- a **prova**: o que alguém conseguiria fazer, em linguagem simples;
+- **como** corrigir.
+
+Quer a explicação completa de uma regra? `lockpick explain LP-SUPA-001`, ou abra a
+página dela em [Regras](/pt/regras).
+
+Prefere navegar? `lockpick ui` abre uma tela interativa no terminal.
+
+## 3. Corrija e reconfira
+
+```sh
+lockpick fix --dry-run    # mostra os patches e o que a nova varredura diz
+lockpick fix              # grava, depois que você confirma
+lockpick undo             # desfaz
+```
+
+O `lockpick fix` só grava um patch depois de varrer o projeto de novo com ele aplicado
+em memória e ver o achado fechar. Algumas correções dependem de você, como trocar uma
+chave que já foi publicada; a correção lista esses passos.
+
+## 4. Mantenha fechado
+
+- `lockpick watch` varre de novo a cada arquivo salvo, inclusive o que o seu agente de IA escreve.
+- `lockpick hook install` barra um commit que traz um achado crítico ou alto.
+- Na CI, `lockpick ci` falha só com achados novos. Veja [CI](/pt/docs/ci).
+
+## Códigos de saída
+
+| Código | Significado |
+|---|---|
+| `0` | Nada no nível de `--fail-on` (padrão `high`) ou acima |
+| `1` | Achados no nível de `--fail-on` ou acima |
+| `2` | Um erro, com um [código `LP-E0xx`](/pt/docs/errors) |

@@ -1,0 +1,13 @@
+---
+// The docs' title: the site's lockup (back to the home page in the page's
+// language) and "docs" (back to the docs' first page).
+const pt = Astro.locals.starlightRoute.lang === "pt-BR";
+---
+<span class="lp-docs-title">
+  <a class="lp-docs-brand" href={pt ? "/pt/" : "/"}>
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z" /></svg>
+    <span>Lockpick</span>
+  </a>
+  <span class="lp-docs-sep" aria-hidden="true">/</span>
+  <a class="lp-docs-home" href={pt ? "/pt/docs" : "/docs"}>docs</a>
+</span>

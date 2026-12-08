@@ -82,6 +82,13 @@ for (const p of ["'inline-script-hashes'", "'inline-style-hashes'"]) {
 headers = headers
   .replaceAll(" 'inline-script-hashes'", [...scripts].sort().map((h) => ` ${h}`).join(""))
   .replaceAll(" 'inline-style-hashes'", [...styles].sort().map((h) => ` ${h}`).join(""));
+// The docs' policy is the site's with one addition (see public/_headers).
+const sitePolicy = /^\/\*\n(?:[ \t]+.*\n)*?[ \t]+Content-Security-Policy: (.+)$/m.exec(headers)?.[1];
+if (!sitePolicy) throw new Error("dist/_headers: no Content-Security-Policy under /*");
+headers = headers.replaceAll(
+  "Content-Security-Policy: 'site-policy' 'wasm-unsafe-eval'",
+  `Content-Security-Policy: ${sitePolicy.replace("script-src 'self'", "script-src 'self' 'wasm-unsafe-eval'")}`,
+);
 writeFileSync(headersFile, headers);
 console.log(
   `postbuild: ${scripts.size} inline script hash(es), ${styles.size} inline style hash(es), ` +

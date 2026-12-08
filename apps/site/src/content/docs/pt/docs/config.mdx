@@ -1,0 +1,60 @@
+---
+title: lockpick.toml
+description: Configure o Lockpick por projeto. Nível de falha, idioma, regras desligadas ou com outra gravidade, caminhos ignorados e a base da CI.
+---
+
+O `lockpick init` escreve um `lockpick.toml` comentado para a stack que detectar (abaixo, o que ele escreve num app Next.js com Supabase e Stripe). Tudo é
+opcional, e cada chave está descrita num JSON Schema em
+[`/schema/lockpick.toml.json`](/schema/lockpick.toml.json): editores que leem `#:schema`
+completam e conferem enquanto você digita.
+
+```toml
+#:schema https://getlockpick.com/schema/lockpick.toml.json
+# Configuração do Lockpick. Detectado: Next.js, Supabase, Stripe.
+# Todas as opções: https://getlockpick.com/schema/lockpick.toml.json
+
+lang = "pt"
+fail-on = "high"
+
+[rules]
+# Desligue regras ou mude a gravidade (lockpick rules lista todas).
+# O que for desligado aqui aparece no topo de todo laudo.
+disable = []
+# severity = { "LP-CFG-001" = "medium" }
+
+[paths]
+# Achados nestes arquivos não entram no laudo (globs). Para nem ler os
+# arquivos, liste-os no .lockpickignore.
+ignore = []
+
+[ci]
+# `lockpick ci` mostra só o que é novo em relação a esta base:
+# uma ref do git, ou um arquivo gravado por `lockpick ci --write-baseline`.
+# baseline = "origin/main"
+```
+
+## Opções
+
+| Chave | O que faz |
+|---|---|
+| `lang` | Idioma do laudo: `en` ou `pt` |
+| `fail-on` | Sai com código 1 num achado desta gravidade ou pior: `critical`, `high`, `medium`, `low` |
+| `min-severity` | Esconde no laudo do terminal os achados abaixo desta gravidade |
+| `[rules] only` | Roda só estas regras |
+| `[rules] disable` | Regras desligadas. Elas aparecem no topo de todo laudo, para ninguém esconder uma regra sem querer |
+| `[rules] severity` | Outra gravidade para uma regra neste projeto |
+| `[paths] ignore` | Globs cujos achados não são mostrados. Os arquivos continuam sendo lidos |
+| `[ci] baseline` | Com o que o `lockpick ci` compara: uma ref do git ou um arquivo de base |
+
+As opções da linha de comando valem mais que o arquivo.
+
+## .lockpickignore
+
+Arquivos e pastas que o Lockpick nem lê, na sintaxe do `.gitignore`. Use para código
+gerado e pastas de terceiros; use `[paths] ignore` quando o arquivo ainda deve contar
+para as checagens do projeto inteiro (como o replay das migrations).
+
+## Erros
+
+Uma chave que não existe ou um valor do tipo errado para a execução com
+[`LP-E015`](/pt/docs/errors#lp-e015), indicando arquivo, linha e coluna.

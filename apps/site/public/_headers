@@ -43,3 +43,17 @@
 /.well-known/security.txt
   Content-Type: text/plain; charset=utf-8
   Cache-Control: public, max-age=3600
+
+# The docs search (Pagefind, built at deploy, runs in the browser) compiles WebAssembly,
+# which needs 'wasm-unsafe-eval' (it does not allow eval). Only the docs get it: the site
+# policy is detached and put back with that one addition by scripts/postbuild.mjs. /pagefind/*
+# too: the search runs in a Web Worker from there, under that response's own policy.
+/docs*
+  ! Content-Security-Policy
+  Content-Security-Policy: 'site-policy' 'wasm-unsafe-eval'
+/pt/docs*
+  ! Content-Security-Policy
+  Content-Security-Policy: 'site-policy' 'wasm-unsafe-eval'
+/pagefind/*
+  ! Content-Security-Policy
+  Content-Security-Policy: 'site-policy' 'wasm-unsafe-eval'

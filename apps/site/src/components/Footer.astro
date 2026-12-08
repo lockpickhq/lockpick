@@ -1,5 +1,5 @@
 ---
-import { dict, paths, GITHUB, DOCS, type Lang } from "../i18n";
+import { dict, paths, GITHUB, type Lang } from "../i18n";
 
 interface Props { lang: Lang; home?: boolean; other?: string }
 const { lang, other } = Astro.props;
@@ -7,7 +7,7 @@ const t = dict[lang];
 const links: [string, string][] = [
   [paths.download[lang], t.nav.download],
   [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
-  [DOCS, t.nav.docs],
+  [paths.docs[lang], t.nav.docs],
   [GITHUB, "GitHub"],
   [paths.changelog[lang], "Changelog"],
   [paths.security[lang], t.footer.security],

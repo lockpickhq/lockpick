@@ -1,0 +1,41 @@
+---
+title: MCP for AI agents
+description: Let Claude Code, Cursor and other AI agents scan, explain and fix with Lockpick over MCP, with your approval before anything is written.
+---
+
+:::note[Arrives in 0.3]
+The MCP server is in the code, but `lockpick mcp` is not in the current release
+(0.2.0). This page describes how it works in 0.3 and will say when it ships.
+:::
+
+`lockpick mcp` serves the [Model Context Protocol](https://modelcontextprotocol.io)
+over stdio for the project in the current folder (or `--root <folder>`). It runs on
+your machine and never opens a socket.
+
+## Tools
+
+| Tool | Writes? | What the agent gets |
+|---|---|---|
+| `scan` | no | Findings grouped by rule, worst first, with locations, whether a verified fix exists and the score |
+| `explain` | no | Why it is a hole, the attack, the manual fix and references, at `plain`, `dev` or `audit` level |
+| `fix_preview` | no | The diff (secrets masked), findings before and after a re-scan with the patch in memory, manual steps, and a `token` |
+| `fix_apply` | **yes** | Writes exactly the previewed plan, with a backup. Needs the `token` and `confirm: true` |
+| `verify` | no | `ok: true` only when nothing at or above `fail_on` (default `high`) is left |
+| `diff_since` | no | Findings that are new since a commit, branch or tag |
+
+A typical session: `scan` → `explain` → `fix_preview` → *you approve the diff* →
+`fix_apply` → `verify`.
+
+## Claude Code
+
+```sh
+claude mcp add --scope project lockpick -- lockpick mcp
+```
+
+or in `.mcp.json` at the project root:
+
+```json
+{ "mcpServers": { "lockpick": { "command": "lockpick", "args": ["mcp"] } } }
+```
+
+Any MCP client that speaks stdio works the same way: the command is `lockpick mcp`.

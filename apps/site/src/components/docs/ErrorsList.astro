@@ -1,0 +1,17 @@
+---
+// Every LP-E0xx code with the message and the hint the CLI prints, read from
+// crates/cli/src/errors.rs (src/lib/errors.ts). The CLI links each error to
+// /docs/errors#lp-e0xx: each block carries that id.
+import { cliErrors } from "../../lib/errors";
+
+interface Props { lang: "en" | "pt" }
+const { lang } = Astro.props;
+const l = lang === "pt" ? { says: "A CLI diz", todo: "O que fazer" } : { says: "The CLI says", todo: "What to do" };
+---
+{cliErrors.map((e) => (
+  <section class="lp-error">
+    <h2 id={e.id}>{e.code}</h2>
+    <p><strong>{l.says}:</strong> {e.message[lang]}</p>
+    {e.hint && <p><strong>{l.todo}:</strong> {e.hint[lang]}</p>}
+  </section>
+))}

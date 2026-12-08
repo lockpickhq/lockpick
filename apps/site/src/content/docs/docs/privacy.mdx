@@ -1,0 +1,36 @@
+---
+title: Privacy and what goes to the cloud
+description: What Lockpick sends over the network (nothing during a scan), what can connect and when, and what the paid cloud will receive.
+---
+
+## A scan sends nothing
+
+The CLI and the desktop app scan on your computer. A scan makes **no network
+connection**: no account, no telemetry, no upload of your code, your findings or
+your reports. Keys shown in a report are masked.
+
+## What can connect, and only when you ask
+
+| Feature | Connects to | Sends |
+|---|---|---|
+| `lockpick update` | GitHub (the release files) | A plain request for fixed files; GitHub sees your IP address, as with any download |
+| `lockpick db update` | GitHub (the signed advisory base) | The same: a fixed file |
+| Desktop: check for updates | GitHub | Off until you turn it on in Settings > Privacy and network |
+| GitHub Action | GitHub | Runs inside your own workflow; SARIF goes to your own code scanning |
+
+The desktop app connects only through one module of its Rust core, with fixed hosts
+per feature and a switch for each; the window itself cannot open a connection.
+
+## The paid cloud (not live yet)
+
+Pro and Team will add history, alerts and scans on every push. When they open:
+
+- your **code stays on your machine or in your CI**: only a sanitized report is
+  uploaded, and the report type has no field for code, secrets or proofs;
+- the database keeps only numbers (scores, counts, dates, the commit SHA); the detail
+  of each finding is stored encrypted per organization;
+- the token that writes to your repository (to open a pull request) stays on your
+  machine or in your own CI, never on our servers.
+
+The site's [privacy policy](/privacy) covers the forms and, later, accounts and
+payments.

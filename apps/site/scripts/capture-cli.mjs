@@ -36,6 +36,23 @@ for (const lang of ["en", "pt"]) {
   }
 }
 for (const lang of ["en", "pt"]) fs.writeFileSync(path.join(out, `rules.${lang}.json`), run(["rules", "--json", "--lang", lang]));
+
+// `--help` of every command (and of the commands with subcommands, like db and
+// hook) for the command reference in the docs. clap prints help in English.
+const commandsOf = (help) =>
+  [...(help.split(/\nCommands:\n/)[1] ?? "").split(/\n\n/)[0].matchAll(/^ {2}([a-z][\w-]*)\s+(.+)$/gm)]
+    .map((m) => ({ name: m[1], about: m[2].trim() }))
+    .filter((c) => c.name !== "help");
+// No colors (CLICOLOR_FORCE is on for the captures above), no ".exe", LF only.
+const clean = (s) => s.replace(/\x1b\[[0-9;]*m/g, "").replace(/lockpick\.exe/g, "lockpick").replace(/\r\n/g, "\n").trimEnd();
+const top = clean(run(["--help"]));
+const help = { top, commands: [] };
+for (const c of commandsOf(top)) {
+  const text = clean(run([c.name, "--help"]));
+  const subs = commandsOf(text).map((s) => ({ ...s, help: clean(run([c.name, s.name, "--help"])) }));
+  help.commands.push({ ...c, help: text, subs });
+}
+fs.writeFileSync(path.join(out, "help.json"), JSON.stringify(help, null, 2) + "\n");
 fs.writeFileSync(
   path.join(out, "meta.json"),
   JSON.stringify({ version, capturedAt: new Date().toISOString().slice(0, 10), commands: runs }, null, 2) + "\n",

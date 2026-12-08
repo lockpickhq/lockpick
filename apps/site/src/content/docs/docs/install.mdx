@@ -1,0 +1,66 @@
+---
+title: Install
+description: Install the Lockpick desktop app or the CLI on Windows, macOS and Linux, and check what you downloaded.
+---
+
+import { Tabs, TabItem } from "@astrojs/starlight/components";
+
+## Desktop app
+
+Get the installer for Windows, macOS or Linux from the [download page](/download).
+It runs the same engine and rules as the CLI.
+
+The installers are not code-signed yet, so your system warns you the first time
+you open the app; the download page shows how to get past the warning and the
+SHA-256 of every file. Signed installers are planned for 0.3.
+
+## Command line
+
+One binary with no dependencies. The install scripts check the SHA-256 (and the
+Sigstore signature when `cosign` is installed) and need no admin rights.
+
+<Tabs syncKey="os">
+  <TabItem label="macOS / Linux">
+    ```sh
+    curl -fsSL https://getlockpick.com/install | sh
+    ```
+    Installs to `~/.local/bin`. On macOS you can also use Homebrew:
+    `brew install lockpickhq/tap/lockpick`.
+  </TabItem>
+  <TabItem label="Windows">
+    ```powershell
+    irm https://getlockpick.com/install.ps1 | iex
+    ```
+    Installs to `%LOCALAPPDATA%\lockpick\bin` and adds it to your `PATH`.
+  </TabItem>
+  <TabItem label="npm">
+    ```sh
+    npx @lockpickhq/cli scan          # run without installing
+    npm install -g @lockpickhq/cli    # or keep it
+    ```
+    Needs Node.js 18 or newer.
+  </TabItem>
+  <TabItem label="cargo">
+    ```sh
+    cargo install lockpick-cli
+    ```
+    Builds from source.
+  </TabItem>
+</Tabs>
+
+Check the install:
+
+```sh
+lockpick --version
+lockpick doctor     # version, copies on the PATH, config, terminal, permissions
+```
+
+## Updating
+
+```sh
+lockpick update
+```
+
+A copy installed by the script is replaced in place, only after its signature
+checks out. A copy from npm, Homebrew or cargo prints the package manager's command
+instead. To check that a download is really ours, see [Verify a download](/docs/verify).

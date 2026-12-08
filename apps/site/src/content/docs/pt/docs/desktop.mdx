@@ -1,0 +1,45 @@
+---
+title: App desktop
+description: O app desktop do Lockpick para Windows, macOS e Linux. Varra uma pasta, leia o laudo, corrija com reconferência, vigie brechas novas.
+---
+
+O app desktop é para quem prefere não abrir o terminal. Ele roda o mesmo motor e as
+mesmas regras da CLI, na sua máquina. [Baixe aqui](/pt/download).
+
+## Varrer e ler o laudo
+
+Escolha a pasta do projeto (ou arraste para a janela). O laudo agrupa os achados por
+regra, do pior para o menor, com notas por categoria. Busque com `/`, filtre por
+gravidade, categoria, stack, "tem correção" ou "novo desde a última varredura", e
+compare duas varreduras (novos, corrigidos, ainda lá). `Ctrl/⌘ K` abre a paleta de
+comandos; `?` lista os atalhos. "Experimente o exemplo (30 s)" varre um app de exemplo
+com um tour de três passos.
+
+## Corrigir com reconferência
+
+Um achado com correção verificada mostra o patch. Aplicar varre de novo com o patch no
+lugar antes de gravar qualquer coisa, e guarda um backup cifrado para você desfazer.
+
+## Vigiar uma pasta
+
+Um botão no topo do laudo vigia a pasta com as notificações de mudança do sistema e
+lista os achados que apareceram desde a última varredura, correção ou desfazer. Uma
+notificação (regra, arquivo e linha, nunca código) pode aparecer com a janela em
+segundo plano.
+
+## Exportar
+
+Laudos em HTML e PDF pelo menu Exportar, além de SARIF e JSON.
+
+## Rede e privacidade
+
+O app só se conecta à rede para funções que você liga, cada uma com endereços fixos e um
+interruptor próprio em Configurações > Privacidade e rede. Hoje é a procura de
+atualizações (desligada até você ligar). Veja [Privacidade](/pt/docs/privacy).
+
+## Na 0.3
+
+O desenho aprovado da 0.3 traz um painel do projeto ("3 coisas para fazer agora"), o
+caminho do invasor por trás de cada achado crítico, "Corrigir tudo" com revisão por
+arquivo, e o GitHub: conectar a conta, varrer um repositório e abrir a correção como
+pull request. Isso ainda não está na versão atual; esta página vai dizer quando estiver.

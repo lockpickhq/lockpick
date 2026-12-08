@@ -1,0 +1,146 @@
+{
+  "$defs": {
+    "Ci": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "description": "`lockpick ci` reports only findings that are not in this baseline: a\nreport or baseline file, or a git ref such as \"origin/main\".",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
+    "FailOn": {
+      "oneOf": [
+        {
+          "enum": [
+            "critical",
+            "high",
+            "medium",
+            "low",
+            "info"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "none",
+          "description": "Never fail on findings.",
+          "type": "string"
+        }
+      ]
+    },
+    "LangName": {
+      "enum": [
+        "en",
+        "pt"
+      ],
+      "type": "string"
+    },
+    "Level": {
+      "enum": [
+        "critical",
+        "high",
+        "medium",
+        "low",
+        "info"
+      ],
+      "type": "string"
+    },
+    "Paths": {
+      "additionalProperties": false,
+      "properties": {
+        "ignore": {
+          "default": [],
+          "description": "Findings in files matching these globs are not reported, e.g.\n[\"examples/**\", \"**/*.test.ts\"]. To skip reading files at all, use\n.lockpickignore (gitignore syntax).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "type": "object"
+    },
+    "Rules": {
+      "additionalProperties": false,
+      "properties": {
+        "disable": {
+          "default": [],
+          "description": "Rules that do not run, e.g. [\"LP-CFG-003\"].",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "only": {
+          "default": [],
+          "description": "Only these rules run (empty: all).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "severity": {
+          "additionalProperties": {
+            "$ref": "#/$defs/Level"
+          },
+          "description": "A different severity for a rule, e.g. { \"LP-CFG-001\" = \"medium\" }.",
+          "type": "object"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$id": "https://getlockpick.com/schema/lockpick.toml.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "A Lockpick project configuration.",
+  "properties": {
+    "ci": {
+      "$ref": "#/$defs/Ci"
+    },
+    "fail-on": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FailOn"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Exit with code 1 when a finding of this severity or worse is found."
+    },
+    "lang": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/LangName"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Language of the report."
+    },
+    "min-severity": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Level"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "description": "Hide problems below this severity in the terminal report."
+    },
+    "paths": {
+      "$ref": "#/$defs/Paths"
+    },
+    "rules": {
+      "$ref": "#/$defs/Rules"
+    }
+  },
+  "title": "lockpick.toml",
+  "type": "object"
+}

@@ -1,0 +1,122 @@
+{
+  "top": "Lockpick scans an app folder on your machine for the security holes AI-built apps ship with (leaked keys, Supabase tables without RLS, open Firebase rules, unverified Stripe webhooks, vulnerable packages...), shows the proof, and suggests verified fixes.\n\nEverything runs locally: no code, findings or telemetry leave your machine.\n\nUsage: lockpick [OPTIONS] <COMMAND>\n\nCommands:\n  scan     Scan a project folder and print the report\n  watch    Scan, then scan again on every save and print only what changed\n  ui       Browse the findings in the terminal and fix them one by one.\n  ci       The check for a CI pipeline: with a baseline, fails only on new findings.\n  init     Write a lockpick.toml for this project (and, if asked, a .lockpickignore and a GitHub workflow)\n  hook     The pre-commit hook: blocks a commit with a critical or high finding in staged files\n  show     Print a saved report (`lockpick scan --json`) like `lockpick scan` does\n  report   Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF\n  fix      Suggest patches for common findings and prove they close them\n  undo     Put back the files changed by the last `lockpick fix`\n  doctor   Check this install: version, copies on the PATH, config, terminal, permissions\n  update   Update lockpick: verified in place for the install script, or the package manager's command\n  db       The OSV advisory base dependencies are checked against\n  rules    List the rules\n  explain  Explain a rule in plain language\n  help     Print this message or the help of the given subcommand(s)\n\nOptions:\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')\n\n  -V, --version\n          Print version\n\nExit codes: 0 nothing at or above --fail-on, 1 findings at or above --fail-on, 2 error (the message has an LP-E0xx code; see https://getlockpick.com/docs/errors).",
+  "commands": [
+    {
+      "name": "scan",
+      "about": "Scan a project folder and print the report",
+      "help": "Scan a project folder and print the report\n\nUsage: lockpick scan [OPTIONS] [PATH]\n\nArguments:\n  [PATH]\n          Folder to scan\n          \n          [default: .]\n\nOptions:\n      --json\n          Print the report as JSON (lockpick.report.v1)\n\n      --sarif\n          Print the report as SARIF 2.1.0 (GitHub code scanning)\n\n      --format <FORMAT>\n          Write the report as a document to hand over (pdf needs -o)\n\n          Possible values:\n          - html: One self-contained HTML file (no scripts, fonts and images inside)\n          - md:   GitHub-flavored Markdown, for pull requests and issues\n          - pdf:  PDF, tagged for screen readers\n\n  -o, --output <FILE>\n          Write the report to a file instead of stdout\n\n      --agency <NAME>\n          Agency that signs the report (html, md, pdf)\n\n      --client <NAME>\n          Client the report is for (needs --agency)\n\n      --logo <FILE>\n          Agency logo: PNG, JPEG or SVG up to 512 KB (needs --agency)\n\n      --accent <COLOR>\n          Accent color, #rrggbb (needs --agency)\n\n      --white-label\n          Leave Lockpick's mark off the cover and header (needs --agency)\n\n      --project <NAME>\n          Project name on the cover [default: the folder's name]\n\n      --date <DATE>\n          Date on the cover, YYYY-MM-DD [default: the scan's date]\n\n      --fail-on <FAIL_ON>\n          Exit with code 1 when a finding of this severity or worse exists [default: high]\n          \n          [possible values: critical, high, medium, low, info, none]\n\n      --min-severity <SEVERITY>\n          Hide problems below this severity in the terminal report\n\n      --rule <ID>\n          Only run these rules (repeatable)\n\n      --osv-db <DIR>\n          Extra OSV advisories (folder of OSV JSON files, e.g. an export from osv.dev)\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n  -v, --verbose\n          Show every place, the proof and the plain-language explanation\n\n      --allow-empty\n          A folder with nothing to scan is not an error (exit 0 instead of 2)\n\n      --no-color\n          Disable colors\n\n  -w, --watch\n          Keep watching: scan again on every save and print only what changed (same as `lockpick watch`). Ctrl-C stops\n\n  -i, --interactive\n          Browse the findings and fix them interactively (same as `lockpick ui`)\n\n      --config <FILE>\n          Settings file [default: lockpick.toml in the folder, if any]\n\n      --no-config\n          Ignore lockpick.toml\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "watch",
+      "about": "Scan, then scan again on every save and print only what changed",
+      "help": "Scan, then scan again on every save and print only what changed.\n\nRespects .lockpickignore and lockpick.toml (editing them reloads them). Read only: nothing is written to the project. Ctrl-C stops.\n\nUsage: lockpick watch [OPTIONS] [PATH]\n\nArguments:\n  [PATH]\n          Folder to watch\n          \n          [default: .]\n\nOptions:\n      --min-severity <SEVERITY>\n          Hide problems below this severity\n\n      --rule <ID>\n          Only run these rules (repeatable)\n\n      --osv-db <DIR>\n          Extra OSV advisories (folder of OSV JSON files)\n\n  -v, --verbose\n          Show what an attacker could do with each new problem\n\n      --config <FILE>\n          Settings file [default: lockpick.toml in the folder, if any]\n\n      --no-config\n          Ignore lockpick.toml\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "ui",
+      "about": "Browse the findings in the terminal and fix them one by one.",
+      "help": "Browse the findings in the terminal and fix them one by one.\n\nPanels for the list, the detail and the fix's diff; vim keys (j/k,\ng/G, Tab, ? for help). `f` previews a fix and proves it with a\nre-scan, `y` writes it with a backup and scans again, `u` undoes it.\nKeyboard only; works without colors (--no-color, NO_COLOR).\n\nUsage: lockpick ui [OPTIONS] [PATH]\n\nArguments:\n  [PATH]\n          Folder to scan\n          \n          [default: .]\n\nOptions:\n      --fail-on <FAIL_ON>\n          Exit with code 1 when a finding of this severity or worse is left [default: high]\n          \n          [possible values: critical, high, medium, low, info, none]\n\n      --rule <ID>\n          Only run these rules (repeatable)\n\n      --osv-db <DIR>\n          Extra OSV advisories (folder of OSV JSON files)\n\n      --config <FILE>\n          Settings file [default: lockpick.toml in the folder, if any]\n\n      --no-config\n          Ignore lockpick.toml\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "ci",
+      "about": "The check for a CI pipeline: with a baseline, fails only on new findings.",
+      "help": "The check for a CI pipeline: with a baseline, fails only on new findings.\n\nWrites a Markdown summary to $GITHUB_STEP_SUMMARY when it is set.\nExit codes: 0 nothing new at or above --fail-on, 1 new findings at or\nabove it, 2 error.\n\nUsage: lockpick ci [OPTIONS] [PATH]\n\nArguments:\n  [PATH]\n          Folder to scan\n          \n          [default: .]\n\nOptions:\n      --staged\n          Check only what is staged for commit (the pre-commit check): findings in staged files, with their staged content, and a patch block an agent can apply\n\n      --baseline <FILE|REF>\n          Only report findings not in this baseline: a git ref (origin/main) or a file from `lockpick ci --write-baseline` or `lockpick scan --json` [default: [ci] baseline in lockpick.toml]\n\n      --diff <BASE>\n          Only report findings new since this branch forked off <BASE> (merge base)\n\n      --write-baseline <FILE>\n          Write the fingerprints of every finding to FILE, to use as --baseline later\n\n      --sarif <FILE>\n          Also write the new findings as SARIF 2.1.0 to FILE\n\n      --json <FILE>\n          Also write the new findings as JSON (lockpick.report.v1) to FILE\n\n      --comment\n          Post the summary on the pull request, updating Lockpick's earlier comment (GitHub Actions; needs GITHUB_TOKEN with pull-requests: write)\n\n      --fail-on <FAIL_ON>\n          Exit with code 1 when a new finding of this severity or worse exists [default: high]\n          \n          [possible values: critical, high, medium, low, info, none]\n\n      --osv-db <DIR>\n          Extra OSV advisories (folder of OSV JSON files)\n\n      --config <FILE>\n          Settings file [default: lockpick.toml in the folder, if any]\n\n      --no-config\n          Ignore lockpick.toml\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "init",
+      "about": "Write a lockpick.toml for this project (and, if asked, a .lockpickignore and a GitHub workflow)",
+      "help": "Write a lockpick.toml for this project (and, if asked, a .lockpickignore and a GitHub workflow)\n\nUsage: lockpick init [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  Project folder [default: .]\n\nOptions:\n      --workflow      Also write .github/workflows/lockpick.yml\n      --ignore        Also write a .lockpickignore\n      --hook          Also install the pre-commit hook (`lockpick hook install`)\n  -y, --yes           Write lockpick.toml, .lockpickignore and the workflow without asking (the hook only with --hook)\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": []
+    },
+    {
+      "name": "hook",
+      "about": "The pre-commit hook: blocks a commit with a critical or high finding in staged files",
+      "help": "The pre-commit hook: blocks a commit with a critical or high finding in staged files\n\nUsage: lockpick hook [OPTIONS] <COMMAND>\n\nCommands:\n  install    Install it in this repository (git hooks or Husky; prints the lefthook snippet)\n  uninstall  Remove what `lockpick hook install` added, and nothing else\n  run        What the hook runs: `lockpick ci --staged`\n  help       Print this message or the help of the given subcommand(s)\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": [
+        {
+          "name": "install",
+          "about": "Install it in this repository (git hooks or Husky; prints the lefthook snippet)",
+          "help": "Install it in this repository (git hooks or Husky; prints the lefthook snippet)\n\nUsage: lockpick hook install [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  A folder inside the repository [default: .]\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help"
+        },
+        {
+          "name": "uninstall",
+          "about": "Remove what `lockpick hook install` added, and nothing else",
+          "help": "Remove what `lockpick hook install` added, and nothing else\n\nUsage: lockpick hook uninstall [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  A folder inside the repository [default: .]\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help"
+        },
+        {
+          "name": "run",
+          "about": "What the hook runs: `lockpick ci --staged`",
+          "help": "What the hook runs: `lockpick ci --staged`\n\nUsage: lockpick hook run [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  A folder inside the repository [default: .]\n\nOptions:\n      --fail-on <FAIL_ON>  Block the commit on a staged finding of this severity or worse [default: high] [possible values: critical, high, medium, low, info, none]\n      --config <FILE>      Settings file [default: lockpick.toml in the folder, if any]\n      --no-config          Ignore lockpick.toml\n      --lang <pt|en>       Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color           Disable colors\n  -h, --help               Print help"
+        }
+      ]
+    },
+    {
+      "name": "show",
+      "about": "Print a saved report (`lockpick scan --json`) like `lockpick scan` does",
+      "help": "Print a saved report (`lockpick scan --json`) like `lockpick scan` does\n\nUsage: lockpick show [OPTIONS] <FILE>\n\nArguments:\n  <FILE>  The report file (lockpick.report.v1 JSON)\n\nOptions:\n      --min-severity <SEVERITY>  Hide problems below this severity\n  -v, --verbose                  Show every place, the proof and the plain-language explanation\n      --lang <pt|en>             Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color                 Disable colors\n  -h, --help                     Print help",
+      "subs": []
+    },
+    {
+      "name": "report",
+      "about": "Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF",
+      "help": "Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF\n\nUsage: lockpick report [OPTIONS] <FILE>\n\nArguments:\n  <FILE>\n          The report file (lockpick.report.v1 JSON)\n\nOptions:\n      --format <FORMAT>\n          Document format\n\n          Possible values:\n          - html: One self-contained HTML file (no scripts, fonts and images inside)\n          - md:   GitHub-flavored Markdown, for pull requests and issues\n          - pdf:  PDF, tagged for screen readers\n          \n          [default: html]\n\n  -o, --output <FILE>\n          Where to write it (stdout for html and md when left out)\n\n      --agency <NAME>\n          Agency that signs the report (html, md, pdf)\n\n      --client <NAME>\n          Client the report is for (needs --agency)\n\n      --logo <FILE>\n          Agency logo: PNG, JPEG or SVG up to 512 KB (needs --agency)\n\n      --accent <COLOR>\n          Accent color, #rrggbb (needs --agency)\n\n      --white-label\n          Leave Lockpick's mark off the cover and header (needs --agency)\n\n      --project <NAME>\n          Project name on the cover [default: the folder's name]\n\n      --date <DATE>\n          Date on the cover, YYYY-MM-DD [default: the scan's date]\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "fix",
+      "about": "Suggest patches for common findings and prove they close them",
+      "help": "Suggest patches for common findings and prove they close them\n\nUsage: lockpick fix [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  Folder to fix [default: .]\n\nOptions:\n      --dry-run       Show the diff and the re-scan result without writing anything\n  -y, --yes           Write without asking (required when not running in a terminal)\n      --undo          Put back the files changed by the last `lockpick fix` (same as `lockpick undo`)\n  -p, --patch         Ask about each patch (y/n/a/d/q), also when stdin is not a terminal [default in a terminal]\n      --rule <ID>     Only fix these rules (repeatable)\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": []
+    },
+    {
+      "name": "undo",
+      "about": "Put back the files changed by the last `lockpick fix`",
+      "help": "Put back the files changed by the last `lockpick fix`.\n\nRefuses when a file was edited after the fix, so no work is lost.\n\nUsage: lockpick undo [OPTIONS] [PATH]\n\nArguments:\n  [PATH]\n          Project folder\n          \n          [default: .]\n\nOptions:\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "doctor",
+      "about": "Check this install: version, copies on the PATH, config, terminal, permissions",
+      "help": "Check this install: version, copies on the PATH, config, terminal, permissions\n\nUsage: lockpick doctor [OPTIONS] [PATH]\n\nArguments:\n  [PATH]  Project folder whose lockpick.toml is checked [default: .]\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": []
+    },
+    {
+      "name": "update",
+      "about": "Update lockpick: verified in place for the install script, or the package manager's command",
+      "help": "Update lockpick: verified in place for the install script, or the package manager's command.\n\nWith `lockpick db update`, the only command that goes online. A copy from the install script is replaced only after the release's SHA256SUMS checks out against the signing key built into this binary, and the archive against it.\n\nUsage: lockpick update [OPTIONS]\n\nOptions:\n      --check\n          Only say whether there is a newer release\n\n      --version <VERSION>\n          Install this version instead of the latest (e.g. 0.2.1)\n\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": []
+    },
+    {
+      "name": "db",
+      "about": "The OSV advisory base dependencies are checked against",
+      "help": "The OSV advisory base dependencies are checked against.\n\nA base of the most used packages is built in; `lockpick db update` installs the full one (npm and PyPI, published daily), only after its signature checks out against the key built into this binary.\n\nUsage: lockpick db [OPTIONS] <COMMAND>\n\nCommands:\n  update  Download the latest full base, verify its signature and install it\n  status  Show which base scans use and how old it is\n  help    Print this message or the help of the given subcommand(s)\n\nOptions:\n      --lang <pt|en>\n          Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n\n      --no-color\n          Disable colors\n\n  -h, --help\n          Print help (see a summary with '-h')",
+      "subs": [
+        {
+          "name": "update",
+          "about": "Download the latest full base, verify its signature and install it",
+          "help": "Download the latest full base, verify its signature and install it\n\nUsage: lockpick db update [OPTIONS]\n\nOptions:\n      --file <FILE>   Install this base file instead of downloading (its signature is FILE.minisig unless --sig says otherwise)\n      --sig <FILE>    Signature of --file\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help"
+        },
+        {
+          "name": "status",
+          "about": "Show which base scans use and how old it is",
+          "help": "Show which base scans use and how old it is\n\nUsage: lockpick db status [OPTIONS]\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help"
+        }
+      ]
+    },
+    {
+      "name": "rules",
+      "about": "List the rules",
+      "help": "List the rules\n\nUsage: lockpick rules [OPTIONS]\n\nOptions:\n      --json          Print as JSON\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": []
+    },
+    {
+      "name": "explain",
+      "about": "Explain a rule in plain language",
+      "help": "Explain a rule in plain language\n\nUsage: lockpick explain [OPTIONS] <ID>\n\nArguments:\n  <ID>  Rule id, e.g. LP-SUPA-001\n\nOptions:\n      --lang <pt|en>  Language of the report [default: from LOCKPICK_LANG, LANG or the system]\n      --no-color      Disable colors\n  -h, --help          Print help",
+      "subs": []
+    }
+  ]
+}

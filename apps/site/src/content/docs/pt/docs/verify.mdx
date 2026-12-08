@@ -1,0 +1,48 @@
+---
+title: Verificar um download
+description: Confira que uma versão do Lockpick é a que o workflow de release do Lockpick construiu. Assinatura Sigstore, SHA-256, proveniência SLSA e SBOM.
+---
+
+Toda versão é construída pelo workflow de release do Lockpick a partir de uma tag `v*`
+na `main`, depois de uma aprovação manual, e sai com:
+
+- o `SHA256SUMS`, assinado com Sigstore sem chave (`SHA256SUMS.sigstore.json`);
+- proveniência SLSA de cada arquivo;
+- SBOMs CycloneDX, atestados contra os arquivos que descrevem;
+- pacotes npm com proveniência, publicados por trusted publishing.
+
+## Conferir a assinatura e o checksum
+
+O certificado do Sigstore diz que o arquivo foi assinado pelo `.github/workflows/release.yml`
+do `lockpickhq/lockpick` numa tag `v*`, e a assinatura fica no registro público Rekor.
+Não existe chave privada para vazar.
+
+```sh
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/lockpickhq/lockpick/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+Os scripts de instalação sempre conferem o SHA-256, e conferem também a assinatura quando
+o `cosign` está instalado; `LOCKPICK_REQUIRE_SIGNATURE=1` torna isso obrigatório.
+
+## Proveniência e SBOM
+
+```sh
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick \
+  --signer-workflow lockpickhq/lockpick/.github/workflows/release.yml
+
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick --predicate-type https://cyclonedx.org/bom
+```
+
+Para os pacotes npm, `npm audit signatures` confere a proveniência.
+
+## Build reproduzível
+
+A CLI para Linux x86_64 é reproduzível: a CI compila duas vezes, em máquinas e pastas
+diferentes, e os bytes têm de ser iguais. Mais no
+[RELEASING.md](https://github.com/lockpickhq/lockpick/blob/main/docs/RELEASING.md#verifying-a-release)
+e na [página de segurança](/pt/seguranca).

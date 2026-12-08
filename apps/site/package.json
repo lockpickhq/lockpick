@@ -16,6 +16,7 @@
     "build-og": "node scripts/build-og.mjs"
   },
   "dependencies": {
+    "@astrojs/starlight": "^0.43.2",
     "@fontsource-variable/geist": "^5.3.0",
     "@fontsource-variable/geist-mono": "^5.3.0",
     "@lockpick/tokens": "file:../../packages/tokens",

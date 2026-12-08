@@ -1,0 +1,14 @@
+---
+title: Errors
+description: Every LP-E0xx error code the Lockpick CLI prints, what it means and what to do.
+tableOfContents: false
+---
+
+import ErrorsList from "../../../components/docs/ErrorsList.astro";
+
+When something stops a run, the CLI prints a code (`LP-E0xx`), a message, the next
+thing to try and a link to its section here, and exits with code `2` (code `1` means
+findings, `0` means clean). `…` stands for the path, rule or value in your message.
+The texts below are read from the CLI's source code, so they match what you see.
+
+<ErrorsList lang="en" />

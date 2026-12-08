@@ -1,0 +1,29 @@
+---
+// One section per command with its real `--help` (src/data/cli/help.json,
+// recorded by scripts/capture-cli.mjs). clap prints help in English only.
+import help from "../../data/cli/help.json";
+import meta from "../../data/cli/meta.json";
+
+interface Props { lang: "en" | "pt"; about: Record<string, string> }
+const { lang, about } = Astro.props;
+const l = lang === "pt"
+  ? { full: "Ajuda completa (em inglês, como a CLI imprime)", sub: "Subcomando", rec: `Gravado de ${meta.version}.` }
+  : { full: "Full help, as the CLI prints it", sub: "Subcommand", rec: `Recorded from ${meta.version}.` };
+---
+<p><em>{l.rec}</em></p>
+{help.commands.map((c) => (
+  <section class="lp-cmd">
+    <h2 id={c.name}><code>lockpick {c.name}</code></h2>
+    <p>{about[c.name] ?? c.about}</p>
+    <details>
+      <summary>{l.full}</summary>
+      <pre class="lp-help"><code>{c.help}</code></pre>
+      {c.subs.map((s) => (
+        <>
+          <h3 id={`${c.name}-${s.name}`}><code>lockpick {c.name} {s.name}</code></h3>
+          <pre class="lp-help"><code>{s.help}</code></pre>
+        </>
+      ))}
+    </details>
+  </section>
+))}

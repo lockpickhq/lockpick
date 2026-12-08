@@ -94,6 +94,15 @@ try {
   for (const p of ["/", "/pt/download", "/privacidade", "/no-such-page"]) {
     const r = await fetch(`${b}${p}`);
     checkSecurityHeaders((h) => r.headers.get(h), check, `served ${p}`);
+    check(`served ${p}: no 'wasm-unsafe-eval' outside the docs`, !(r.headers.get("content-security-policy") ?? "").includes("wasm-unsafe-eval"));
+  }
+  // The docs get exactly one policy, the site's plus 'wasm-unsafe-eval' (Pagefind).
+  for (const p of ["/docs", "/docs/errors", "/pt/docs/install"]) {
+    const r = await fetch(`${b}${p}`);
+    const csp = r.headers.get("content-security-policy") ?? "";
+    check(`served ${p}: 200`, r.status === 200, r.status);
+    check(`served ${p}: one CSP, with 'wasm-unsafe-eval'`, csp.includes("'wasm-unsafe-eval'") && !csp.includes(","), csp.slice(0, 200));
+    checkSecurityHeaders((h) => r.headers.get(h), check, `served ${p}`, { wasm: true });
   }
   const dlr = await fetch(`${b}/dl/latest/download/lockpick-desktop-windows-x64-setup.exe`, { redirect: "manual" });
   check("_redirects applied (/dl/ -> lockpick-releases)", dlr.status === 302 && dlr.headers.get("location") === "https://github.com/lockpickhq/lockpick-releases/releases/latest/download/lockpick-desktop-windows-x64-setup.exe", `${dlr.status} ${dlr.headers.get("location")}`);

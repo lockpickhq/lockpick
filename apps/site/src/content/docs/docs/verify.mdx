@@ -1,0 +1,48 @@
+---
+title: Verify a download
+description: Check that a Lockpick release is the one built by Lockpick's release workflow. Sigstore signature, SHA-256, SLSA provenance and SBOM.
+---
+
+Every release is built by Lockpick's release workflow from a `v*` tag on `main`,
+after a manual approval, and ships with:
+
+- `SHA256SUMS`, signed with Sigstore keyless signing (`SHA256SUMS.sigstore.json`);
+- SLSA build provenance for every file;
+- CycloneDX SBOMs, attested against the files they describe;
+- npm packages with npm provenance, published by trusted publishing.
+
+## Check the signature and the checksum
+
+The Sigstore certificate says the file was signed by `.github/workflows/release.yml`
+of `lockpickhq/lockpick` on a `v*` tag, and the signature is in the public Rekor log.
+There is no private key to leak.
+
+```sh
+cosign verify-blob --bundle SHA256SUMS.sigstore.json \
+  --certificate-identity-regexp '^https://github\.com/lockpickhq/lockpick/\.github/workflows/release\.yml@refs/tags/v' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com SHA256SUMS
+sha256sum --ignore-missing -c SHA256SUMS
+```
+
+The install scripts always check the SHA-256, and check the signature too when
+`cosign` is installed; `LOCKPICK_REQUIRE_SIGNATURE=1` makes it mandatory.
+
+## Provenance and SBOM
+
+```sh
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick \
+  --signer-workflow lockpickhq/lockpick/.github/workflows/release.yml
+
+gh attestation verify lockpick-x86_64-unknown-linux-musl.tar.gz \
+  --repo lockpickhq/lockpick --predicate-type https://cyclonedx.org/bom
+```
+
+For the npm packages, `npm audit signatures` checks their provenance.
+
+## Reproducible build
+
+The Linux x86_64 CLI is reproducible: CI builds it twice, on different machines and
+folders, and the bytes must match. More in
+[RELEASING.md](https://github.com/lockpickhq/lockpick/blob/main/docs/RELEASING.md#verifying-a-release)
+and on the [security page](/security).
