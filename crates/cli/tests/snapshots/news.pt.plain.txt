@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.2.0 · novo na 0.3 · nada sai desta máquina
+  ▚ lockpick 0.3.0 · novo na 0.3 · nada sai desta máquina
 
   • Tela inicial: `lockpick` sozinho mostra as pastas recentes e uma tecla para cada próximo
     passo.

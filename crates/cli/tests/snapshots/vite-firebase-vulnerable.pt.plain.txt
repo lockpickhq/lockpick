@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.2.0 · varredura local · nada sai desta máquina
+  ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
   Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms
 
    D   NOTA D · 44 de 100

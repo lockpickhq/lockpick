@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.2.0 · local scan · nothing leaves this machine
+  ▚ lockpick 0.3.0 · local scan · nothing leaves this machine
   Checked   15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms
 
    F   GRADE F · 28 of 100

@@ -1,5 +1,5 @@
 
-  [1m▚ lockpick[0m [38;5;245m0.2.0 · local scan · nothing leaves this machine[0m
+  [1m▚ lockpick[0m [38;5;245m0.3.0 · local scan · nothing leaves this machine[0m
   [38;5;245mChecked   [0m[38;5;245m15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms[0m
 
   [1m[7m[38;5;203m F [0m  [1mGRADE F · 28 of 100[0m
