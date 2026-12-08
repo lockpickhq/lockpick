@@ -11,6 +11,7 @@
   import { Icon, type IconName } from "./icons";
   import GradeTile from "./v2/GradeTile.svelte";
   import { pathsOf } from "../lib/paths";
+  import { fixableCount } from "../lib/overview";
 
   let { narrow = false }: { narrow?: boolean } = $props();
 
@@ -22,6 +23,7 @@
   const grade = $derived(app.report && app.folder && app.report.project_id === app.folder.project_id ? app.report.grade : (current?.last_grade ?? null));
   const findings = $derived(app.report?.status === "empty" ? 0 : (app.report?.findings.length ?? 0));
   const paths = $derived(app.report ? pathsOf(app.report).length : 0);
+  const fixable = $derived(app.report && !app.historic ? fixableCount(app.report) : 0);
   const watching = $derived(Object.keys(watch.states).length);
 
   type Item = { id: Screen; label: string; icon: IconName; count?: number; hot?: boolean };
@@ -30,6 +32,7 @@
       ? [
           { id: "overview", label: t("nav.overview"), icon: "home" },
           ...(paths ? [{ id: "paths", label: t("nav.paths"), icon: "path", count: paths, hot: true } satisfies Item] : []),
+          ...(fixable ? [{ id: "fixall", label: t("nav.fixAll"), icon: "fix", count: fixable } satisfies Item] : []),
           { id: "report", label: t("nav.findings"), icon: "report", count: findings },
           { id: "history", label: t("nav.history"), icon: "history" },
         ]

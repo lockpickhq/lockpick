@@ -61,6 +61,15 @@ export const screenSetups: Record<string, Setup> = {
     go("paths");
     await until(".route .stop.fail");
   } },
+  "screen-fixall": { run: async () => {
+    await overview();
+    go("fixall");
+    await until(".fa .files li");
+    // The second file rejected: the plan is made again without its rule.
+    (await until(".fa .files li:nth-child(2) input")).click();
+    await until(".fa .files li.off");
+    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+  } },
   "screen-switcher": { run: async () => {
     await overview();
     (await until(".switcher")).click();

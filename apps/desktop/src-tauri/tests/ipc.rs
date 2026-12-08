@@ -24,6 +24,8 @@ const COMMANDS: &[&str] = &[
     "forget_project",
     "fix_preview",
     "fix_apply",
+    "fix_all_preview",
+    "fix_all_apply",
     "fix_undo",
     "tx_recover",
     "watch_start",
@@ -136,6 +138,7 @@ fn listed_commands_reach_rust() {
             "print_report",
             "scan_project",
             "fix_apply",
+            "fix_all_apply",
             "update_install",
         ]
         .contains(cmd)
@@ -215,6 +218,17 @@ fn never_chosen_folders_are_refused() {
     )
     .unwrap_err();
     assert_eq!(e["code"], "not-authorized", "{e}");
+    // So do the "Fix all" commands (DK3).
+    for (cmd, args) in [
+        ("fix_all_preview", json!({ "path": path })),
+        (
+            "fix_all_apply",
+            json!({ "path": path, "token": "0".repeat(32) }),
+        ),
+    ] {
+        let e = invoke(&h.window, cmd, args).unwrap_err();
+        assert_eq!(e["code"], "not-authorized", "{cmd}: {e}");
+    }
     assert!(!dir.path().join(".lockpick").exists());
 }
 

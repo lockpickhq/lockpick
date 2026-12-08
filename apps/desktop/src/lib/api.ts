@@ -8,6 +8,7 @@ import type {
   AppInfo,
   DbStatus,
   DbUpdate,
+  FixAllPreview,
   FixPreview,
   FixResult,
   FolderInfo,
@@ -72,6 +73,10 @@ export const api = {
   fixPreview: (path: string, ruleId: string) => call<FixPreview>("fix_preview", { path, ruleId }),
   fixApply: (path: string, ruleId: string, token: string) =>
     call<FixResult>("fix_apply", { path, ruleId, token }),
+  /** "Fix all" (DK3): `rules` are the ones kept; none for every rule with a fix. */
+  fixAllPreview: (path: string, rules?: string[]) => call<FixAllPreview>("fix_all_preview", { path, rules: rules ?? null }),
+  fixAllApply: (path: string, rules: string[] | undefined, token: string) =>
+    call<FixResult>("fix_all_apply", { path, rules: rules ?? null, token }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),
   /** Rendered and saved in Rust, where the user picks the path. */
   exportReport: (projectId: string, scanId: string, format: "html" | "pdf" | "sarif" | "json", lang: string) =>

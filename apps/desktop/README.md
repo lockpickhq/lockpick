@@ -30,6 +30,10 @@ machine.
   from. The overview shows the worst one. Rules that link findings write
   the steps while scanning; the others declare them in their rule file
   (`path:`).
+- **Fix all** (0.3): every automatic fix planned together, reviewed file by
+  file (rejecting a file leaves out its rule, and the plan is made again),
+  the grade the re-scan in memory predicts, what is left to the user, and
+  one button that writes it all in one transaction (all or nothing).
 - **What's new** (0.3): on the first start after an update, the new
   version's 3 cards, once; every version's notes stay under What's new in
   the sidebar. The text is `src/lib/whats-new.json`, built into the app.

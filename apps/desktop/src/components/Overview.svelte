@@ -145,6 +145,9 @@
               </li>
             {/each}
           </ol>
+          {#if fixable && !app.historic}
+            <div class="cta"><button class="btn" onclick={() => go("fixall")}><Icon name="fix" />{t("fa.cta", { n: fixable })}</button></div>
+          {/if}
         {:else}
           <div class="todo empty"><Icon name="verified" size={20} /><p>{t("ov.nothing")}</p></div>
         {/if}
@@ -210,6 +213,7 @@
   .legend i { display: inline-block; width: 2px; height: 10px; background: var(--key); }
 
   .now { grid-column: 1 / -1; }
+  .cta { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-4); }
   .now.split { grid-column: span 8; }
   .side-route { grid-column: span 4; min-width: 0; }
   .hops { list-style: none; margin: 0; padding: 0; }

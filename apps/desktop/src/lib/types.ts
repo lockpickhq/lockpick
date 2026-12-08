@@ -200,6 +200,25 @@ export interface PatchView {
   removed: number;
 }
 
+/** "Fix all" (DK3): every automatic fix of the project, or the rules kept, checked by a re-scan in memory. */
+export interface FixAllPreview {
+  /** Empty when there is nothing to write. */
+  token: string;
+  rules: string[];
+  patches: (PatchView & { rules: string[] })[];
+  notes: { rule_id: string; text: L }[];
+  before: Scorecard;
+  /** The score of the re-scan with the plan written: not an estimate. */
+  predicted: Scorecard;
+  closes: number;
+  manual: number;
+  still_open: string[];
+  introduced: string[];
+  conflicts: { file: string; rules: string[] }[];
+  /** Something to write, no conflict, and the re-scan closes every targeted finding. */
+  ready: boolean;
+}
+
 export interface RuleCheck {
   rule_id: string;
   before: number;
