@@ -155,6 +155,8 @@ let advisoryDb = false;
 
 // GitHub (DK4). The device flow waits until the user (or the catalog) cancels it.
 let ghLogin: string | null = knobs.github ? "ana" : null;
+/** The repository the last `github_fetch` downloaded (DK5): its scans carry its name. */
+let fetched: string | null = null;
 let ghCancel: (() => void) | null = null;
 const ghHosts = ["github.com", "api.github.com", "codeload.github.com"];
 const ghStatus = () => ({ configured: true, login: ghLogin, enabled: ghLogin !== null, hosts: ghHosts });
@@ -243,8 +245,10 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r(projects);
     case "pick_folder":
     case "inspect_folder":
+      fetched = null;
       return r({ path: f.root, name: "shop", project_id: base.project_id, example: false, pending_tx: [] });
     case "open_example":
+      fetched = null;
       return r({ path: "%TEMP%/lockpick-example-7f3a/next-supabase-vulnerable", name: "next-supabase-vulnerable", project_id: base.project_id, example: true, pending_tx: [] });
     case "scan_project": {
       const onProgress = args.onProgress as (p: Progress) => void;
@@ -269,7 +273,8 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       if (knobs.empty) {
         return r({ ...base, findings: [], status: "empty", scorecard: { overall: null, grade: null, categories: [] }, score: 0, grade: "—", files_scanned: 0, counts: { critical: 0, high: 0, medium: 0, low: 0, info: 0 } });
       }
-      return r(fixed ? afterFix : base);
+      const shown = fixed ? afterFix : base;
+      return r(fetched ? { ...shown, project_name: fetched } : shown);
     }
     case "cancel_scan":
       cancel?.();
@@ -344,10 +349,13 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r({ repos: ghRepos, truncated: false, install_url: "https://github.com/apps/lockpick-desktop/installations/new" });
     case "github_open":
       return r(undefined);
-    case "github_fetch":
+    case "github_fetch": {
       // DK5: the recorded project stands in for the downloaded repository.
       await sleep(400);
-      return r({ path: f.root, name: "meu-saas", project_id: f.projects[0].id, pending_tx: [], example: false, remote: { full_name: String(args.fullName).trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/\.git$/, "").split("/").slice(0, 2).join("/"), branch: "main", sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2", private: true } });
+      const full_name = String(args.fullName).trim().replace(/^(https?:\/\/)?(www\.)?github\.com\//i, "").replace(/\.git$/, "").split("/").slice(0, 2).join("/");
+      fetched = full_name;
+      return r({ path: f.root, name: full_name, project_id: f.projects[0].id, pending_tx: [], example: false, remote: { full_name, branch: "main", sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2", private: true } });
+    }
     case "fix_undo":
       fixed = false;
       return r(base);

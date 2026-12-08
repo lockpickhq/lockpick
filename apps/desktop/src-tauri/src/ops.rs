@@ -177,11 +177,19 @@ pub struct FolderInfo {
     pub remote: Option<crate::remote::RemoteInfo>,
 }
 
+/// A project's name on screen: a downloaded repository's `owner/name`
+/// (DK5), else its folder's name.
+pub fn display_name(root: &Path) -> String {
+    crate::remote::of(root)
+        .map(|r| r.full_name)
+        .unwrap_or_else(|| store::project_name(root))
+}
+
 pub fn folder_info(root: &Path, example: bool) -> Result<FolderInfo> {
     let root = folder(&root.display().to_string())?;
     Ok(FolderInfo {
         path: root.display().to_string(),
-        name: store::project_name(&root),
+        name: display_name(&root),
         project_id: store::project_id(&root),
         // A project we cannot list is no reason to refuse opening it.
         pending_tx: fix::pending(&root).unwrap_or_default(),
@@ -234,7 +242,7 @@ pub fn to_view(s: &StoredScan, root: &Path) -> ReportView {
         view::Meta {
             scan_id: &s.id,
             project_id: &s.project_id,
-            project_name: &store::project_name(root),
+            project_name: &display_name(root),
             scanned_at: s.scanned_at,
             kind: s.kind,
         },

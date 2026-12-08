@@ -277,7 +277,7 @@ impl Store {
         let entry = ProjectEntry {
             id: scan.project_id.clone(),
             path: root.display().to_string(),
-            name: project_name(root),
+            name: scan.remote.clone().unwrap_or_else(|| project_name(root)),
             last_scan_id: scan.id.clone(),
             last_scan_at: scan.scanned_at,
             last_grade: grade.to_string(),

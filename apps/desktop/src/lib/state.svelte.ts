@@ -366,6 +366,13 @@ export async function rescan() {
   else await startScan(app.folder);
 }
 
+/** Where a project is, for the title bar and the sidebar: a downloaded repository (DK5) shows its address and commit, not the temporary folder. */
+export function folderWhere(f: FolderInfo): string {
+  if (!f.remote) return f.path;
+  const at = f.remote.sha ? ` @ ${f.remote.sha.slice(0, 7)}` : "";
+  return `github.com/${f.remote.full_name}${at}`;
+}
+
 /** DK5: downloads a GitHub repository (Rust, no git) and scans it like a folder. */
 export async function scanRepo(fullName: string) {
   if (scanning() || app.fetching) return;

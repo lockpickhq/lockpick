@@ -522,6 +522,23 @@ mod tests {
     }
 
     #[test]
+    fn a_downloaded_folder_is_named_after_its_repository() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("app");
+        std::fs::create_dir(&root).unwrap();
+        assert_eq!(crate::ops::display_name(&root), "app");
+        let info = RemoteInfo {
+            full_name: "Ana/App".into(),
+            branch: "main".into(),
+            sha: "4f2c1d0e9b8a7f6e5d4c3b2a1908f7e6d5c4b3a2".into(),
+            private: false,
+        };
+        remember(root.clone(), info.clone());
+        assert_eq!(of(&root), Some(info));
+        assert_eq!(crate::ops::display_name(&root), "Ana/App");
+    }
+
+    #[test]
     fn what_the_user_types() {
         for ok in [
             "ana/app",
