@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Chave service_role do Supabase exposta
+  ■ CRÍTICA   Chave service_role do Supabase exposta
               LP-SEC-001 · segredos · supabase · CWE-798 · CWE-200 · OWASP A07:2021 · dados
               pessoais (LGPD)
 

@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Chave secreta da Stripe exposta
+  ■ CRÍTICA   Chave secreta da Stripe exposta
               LP-SEC-002 · segredos · stripe · CWE-798 · OWASP A07:2021 · dados pessoais (LGPD)
 
               O QUE É

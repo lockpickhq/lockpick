@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Webhook da Stripe não confere a assinatura
+  ■ CRÍTICA   Webhook da Stripe não confere a assinatura
               LP-STRIPE-001 · pagamentos · stripe · CWE-345 · CWE-347 · OWASP A08:2021
 
               O QUE É

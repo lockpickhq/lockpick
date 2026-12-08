@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
+  ■ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
               LP-SUPA-003 · dados · supabase · CWE-602 · CWE-798 · OWASP A01:2021 · OWASP
               A07:2021 · dados pessoais (LGPD)
 

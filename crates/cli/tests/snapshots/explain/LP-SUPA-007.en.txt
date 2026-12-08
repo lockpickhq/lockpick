@@ -1,5 +1,5 @@
 
-  ▬ MEDIUM    SECURITY DEFINER function does not pin its search_path
+  ▲ MEDIUM    SECURITY DEFINER function does not pin its search_path
               LP-SUPA-007 · data · supabase · postgres · CWE-426 · CWE-269 · OWASP A01:2021 ·
               OWASP A05:2021
 

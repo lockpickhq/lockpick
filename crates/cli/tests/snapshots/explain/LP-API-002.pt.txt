@@ -1,5 +1,5 @@
 
-  ● ALTA      Server Action grava dados sem validar a entrada
+  ◆ ALTA      Server Action grava dados sem validar a entrada
               LP-API-002 · rotas e auth · nextjs · CWE-20 · CWE-862 · OWASP A01:2021 · OWASP
               A03:2021 · dados pessoais (LGPD)
 

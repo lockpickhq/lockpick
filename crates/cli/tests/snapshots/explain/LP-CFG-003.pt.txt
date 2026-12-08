@@ -1,5 +1,5 @@
 
-  ■ BAIXA     Source maps publicados em produção
+  ● BAIXA     Source maps publicados em produção
               LP-CFG-003 · configuração · nextjs · vite · CWE-540 · OWASP A05:2021
 
               O QUE É

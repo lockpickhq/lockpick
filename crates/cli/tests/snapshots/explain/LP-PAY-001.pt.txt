@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Webhook de pagamento não confere se foi o provedor que enviou
+  ■ CRÍTICA   Webhook de pagamento não confere se foi o provedor que enviou
               LP-PAY-001 · pagamentos · CWE-345 · CWE-347 · OWASP A08:2021
 
               O QUE É

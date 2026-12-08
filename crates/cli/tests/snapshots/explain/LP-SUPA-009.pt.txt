@@ -1,5 +1,5 @@
 
-  ▬ MÉDIA     Escrita liberada para visitantes anônimos (GRANT ... TO anon)
+  ▲ MÉDIA     Escrita liberada para visitantes anônimos (GRANT ... TO anon)
               LP-SUPA-009 · dados · supabase · postgres · CWE-732 · CWE-284 · OWASP A01:2021 ·
               dados pessoais (LGPD)
 

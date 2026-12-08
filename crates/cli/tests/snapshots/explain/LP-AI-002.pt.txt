@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Chave de IA enviada ao navegador (qualquer um gasta na sua conta)
+  ■ CRÍTICA   Chave de IA enviada ao navegador (qualquer um gasta na sua conta)
               LP-AI-002 · custo de ia · nextjs · vite · expo · nuxt · react · CWE-200 · CWE-798
               · OWASP A05:2021 · OWASP API4:2023
 

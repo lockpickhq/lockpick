@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Supabase table without Row Level Security
+  ■ CRITICAL  Supabase table without Row Level Security
               LP-SUPA-001 · data · supabase · postgres · CWE-284 · CWE-862 · OWASP A01:2021 ·
               personal data (LGPD)
 

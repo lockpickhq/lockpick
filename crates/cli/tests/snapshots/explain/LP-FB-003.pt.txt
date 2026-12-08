@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Firebase Realtime Database aberto para todo mundo
+  ■ CRÍTICA   Firebase Realtime Database aberto para todo mundo
               LP-FB-003 · dados · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · dados pessoais
               (LGPD)
 

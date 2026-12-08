@@ -1,5 +1,5 @@
 
-  ● ALTA      Arquivo .env com segredos vai para o git
+  ◆ ALTA      Arquivo .env com segredos vai para o git
               LP-SEC-010 · segredos · CWE-538 · CWE-798 · OWASP A05:2021 · OWASP A07:2021
 
               O QUE É

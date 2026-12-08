@@ -1,5 +1,5 @@
 
-  ● ALTA      Rota de API mexe em dados sem conferir quem está chamando
+  ◆ ALTA      Rota de API mexe em dados sem conferir quem está chamando
               LP-API-001 · rotas e auth · nextjs · CWE-306 · CWE-862 · OWASP A01:2021 · OWASP
               A07:2021 · dados pessoais (LGPD)
 

@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)
+  ■ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)
               LP-SEC-009 · segredos · nextjs · vite · expo · nuxt · CWE-200 · CWE-798 · OWASP
               A05:2021 · OWASP A07:2021
 

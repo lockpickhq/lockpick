@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
+  ■ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
               LP-SUPA-001 · dados · supabase · postgres · CWE-284 · CWE-862 · OWASP A01:2021 ·
               dados pessoais (LGPD)
 

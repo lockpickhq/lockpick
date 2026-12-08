@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Stripe webhook does not verify the signature
+  ■ CRITICAL  Stripe webhook does not verify the signature
               LP-STRIPE-001 · payments · stripe · CWE-345 · CWE-347 · OWASP A08:2021
 
               WHAT IT MEANS

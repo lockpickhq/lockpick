@@ -1,5 +1,5 @@
 
-  ● HIGH      Firebase Storage rules open to everyone
+  ◆ HIGH      Firebase Storage rules open to everyone
               LP-FB-002 · data · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · personal data
               (LGPD)
 

@@ -1,5 +1,5 @@
 
-  ● HIGH      Route that calls an AI model without login or usage limit
+  ◆ HIGH      Route that calls an AI model without login or usage limit
               LP-AI-001 · ai cost · CWE-770 · CWE-306 · OWASP API4:2023 · OWASP API6:2023
 
               WHAT IT MEANS

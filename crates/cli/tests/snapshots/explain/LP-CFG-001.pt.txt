@@ -1,5 +1,5 @@
 
-  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados
+  ● BAIXA     Cabeçalhos de segurança do navegador não configurados
               LP-CFG-001 · configuração · CWE-693 · CWE-1021 · OWASP A05:2021
 
               O QUE É

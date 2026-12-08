@@ -1,5 +1,5 @@
 
-  ● HIGH      Edge Function deployed without JWT verification and without its own check
+  ◆ HIGH      Edge Function deployed without JWT verification and without its own check
               LP-SUPA-006 · routes and auth · supabase · deno · CWE-306 · CWE-345 · OWASP
               A01:2021 · OWASP A07:2021 · personal data (LGPD)
 

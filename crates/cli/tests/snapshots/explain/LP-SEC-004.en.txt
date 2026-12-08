@@ -1,5 +1,5 @@
 
-  ● HIGH      OpenAI API key exposed
+  ◆ HIGH      OpenAI API key exposed
               LP-SEC-004 · secrets · CWE-798 · OWASP A07:2021
 
               WHAT IT MEANS

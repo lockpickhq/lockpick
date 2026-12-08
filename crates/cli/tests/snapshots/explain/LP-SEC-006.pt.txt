@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Chave privada do Firebase Admin (service account) no repositório
+  ■ CRÍTICA   Chave privada do Firebase Admin (service account) no repositório
               LP-SEC-006 · segredos · firebase · CWE-798 · OWASP A07:2021 · dados pessoais
               (LGPD)
 

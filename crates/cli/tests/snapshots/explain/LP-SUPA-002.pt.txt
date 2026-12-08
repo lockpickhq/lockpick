@@ -1,5 +1,5 @@
 
-  ● ALTA      Policy de RLS do Supabase que libera geral (using true)
+  ◆ ALTA      Policy de RLS do Supabase que libera geral (using true)
               LP-SUPA-002 · dados · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
               dados pessoais (LGPD)
 

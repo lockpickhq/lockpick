@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Supabase service_role key exposed
+  ■ CRITICAL  Supabase service_role key exposed
               LP-SEC-001 · secrets · supabase · CWE-798 · CWE-200 · OWASP A07:2021 · personal
               data (LGPD)
 

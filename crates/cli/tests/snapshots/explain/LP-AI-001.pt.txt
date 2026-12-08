@@ -1,5 +1,5 @@
 
-  ● ALTA      Rota que chama um modelo de IA sem login ou sem limite de uso
+  ◆ ALTA      Rota que chama um modelo de IA sem login ou sem limite de uso
               LP-AI-001 · custo de ia · CWE-770 · CWE-306 · OWASP API4:2023 · OWASP API6:2023
 
               O QUE É

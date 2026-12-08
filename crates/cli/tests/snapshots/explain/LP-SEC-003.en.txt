@@ -1,5 +1,5 @@
 
-  ● HIGH      Stripe webhook signing secret exposed
+  ◆ HIGH      Stripe webhook signing secret exposed
               LP-SEC-003 · secrets · stripe · CWE-798 · CWE-345 · OWASP A07:2021 · OWASP
               A08:2021
 
