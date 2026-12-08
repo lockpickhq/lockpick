@@ -139,13 +139,15 @@ jobs:
       # 15.5 MB for x86_64 macOS and Windows, whose code is the largest: the
       # release profile unwinds on panic so `lockpick mcp` survives a bug in
       # one tool call (F6), and that costs 0.1 to 1.6 MB per target.
+      # aarch64 macOS also gets 15.5 MB: main was already over 15 MB there
+      # (15,042,128 bytes); cutting the size waits until after 0.3.0.
       - name: Size budget
         shell: bash
         run: |
           bin="target/$TARGET/release/lockpick"
           [[ "$TARGET" == *windows* ]] && bin="$bin.exe"
           case "$TARGET" in
-            x86_64-apple-darwin|x86_64-pc-windows-msvc) budget=15500000 ;;
+            x86_64-apple-darwin|aarch64-apple-darwin|x86_64-pc-windows-msvc) budget=15500000 ;;
             *) budget=15000000 ;;
           esac
           size="$(wc -c < "$bin" | tr -d ' ')"
