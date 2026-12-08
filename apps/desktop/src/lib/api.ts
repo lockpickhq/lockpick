@@ -8,17 +8,21 @@ import type {
   AppInfo,
   DbStatus,
   DbUpdate,
+  DeviceCode,
   FixAllPreview,
   FixPreview,
   FixResult,
   FolderInfo,
+  GithubStatus,
   LeakCheck,
   Loaded,
   NetFeature,
   NetFeatureId,
   ProjectEntry,
+  PullResult,
   Progress,
   Recovered,
+  RepoList,
   Report,
   ScanSummary,
   UpdateChannel,
@@ -78,6 +82,22 @@ export const api = {
   fixAllPreview: (path: string, rules?: string[]) => call<FixAllPreview>("fix_all_preview", { path, rules: rules ?? null }),
   fixAllApply: (path: string, rules: string[] | undefined, token: string) =>
     call<FixResult>("fix_all_apply", { path, rules: rules ?? null, token }),
+  /** GitHub (DK4): the device flow and the token are Rust's; the page sees the code and the login. */
+  githubStatus: () => call<GithubStatus>("github_status"),
+  githubConnect: () => call<DeviceCode>("github_connect"),
+  githubWait: () => call<GithubStatus>("github_wait"),
+  githubCancel: () => call<void>("github_cancel"),
+  githubDisconnect: () => call<GithubStatus>("github_disconnect"),
+  githubRepos: () => call<RepoList>("github_repos"),
+  /** GitHub's own pages, by name: the device page, the App's install page, the authorizations page. */
+  githubOpen: (page: "device" | "install" | "authorizations") => call<void>("github_open", { page }),
+  /** DK6: a pull request's page; Rust builds the URL from the repository and the number. */
+  githubOpenPull: (repo: string, number: number) => call<void>("github_open", { page: "pull", repo, number }),
+  /** DK6: the reviewed "Fix all" (same rules and token as fix_all_apply) as a pull request on GitHub. */
+  githubOpenPr: (path: string, rules: string[] | undefined, token: string, lang: string) =>
+    call<PullResult>("github_open_pr", { path, rules: rules ?? null, token, lang }),
+  /** DK5: the newest commit of the default branch, downloaded (no git) into a temporary folder, ready to scan. */
+  githubFetch: (fullName: string) => call<FolderInfo>("github_fetch", { fullName }),
   /** DK10: is the leaked value of this finding still in the files and in the git history? */
   leakCheck: (path: string, fingerprint: string) => call<LeakCheck>("leak_check", { path, fingerprint }),
   /** DK10: the provider's key page, in the system browser. Rust holds the URLs; the page names the provider. */

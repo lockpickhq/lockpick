@@ -6,10 +6,14 @@
 //! (D19, `watch`) is local too.
 
 mod advisories;
+mod browser;
 mod error;
+mod github;
 mod leak;
 mod net;
 mod ops;
+mod pull;
+mod remote;
 mod store;
 mod update;
 mod vault;
@@ -45,6 +49,7 @@ type Db<'a> = State<'a, Arc<Store>>;
 type Granted<'a> = State<'a, Arc<Access>>;
 type Network<'a> = State<'a, Arc<Net>>;
 type Watching<'a> = State<'a, Arc<Watchers>>;
+type Hub<'a> = State<'a, github::Shared>;
 type Leaks<'a> = State<'a, Arc<leak::Seen>>;
 
 /// Runs blocking work (scans, disk) off the UI thread.
@@ -312,6 +317,100 @@ async fn fix_all_apply<R: Runtime>(
     Ok(res)
 }
 
+/// GitHub (DK4): connected or not, and as whom. No network.
+#[tauri::command]
+async fn github_status(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    let (gh, net) = (gh.inner().clone(), net.inner().clone());
+    blocking(move || Ok(gh.status(&net))).await
+}
+
+/// Starts the device flow: the code the user types on github.com. Turns
+/// the `github` switch on (the user asked to connect).
+#[tauri::command]
+async fn github_connect(gh: Hub<'_>, net: Network<'_>) -> Res<github::DeviceCode> {
+    Ok(gh.start(&net).await?)
+}
+
+/// Waits for the user to enter the code, then keeps the token in the
+/// keychain. Ends with `cancelled` on `github_cancel`.
+#[tauri::command]
+async fn github_wait(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    Ok(gh.wait(&net).await?)
+}
+
+#[tauri::command]
+fn github_cancel(gh: Hub<'_>) {
+    gh.cancel();
+}
+
+#[tauri::command]
+async fn github_disconnect(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatus> {
+    let (gh, net) = (gh.inner().clone(), net.inner().clone());
+    blocking(move || gh.disconnect(&net)).await
+}
+
+#[tauri::command]
+async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
+    Ok(gh.repos(&net).await?)
+}
+
+/// DK5: downloads the newest commit of a repository's default branch into
+/// a temporary folder of the app's (no git: its tarball, unpacked by hand)
+/// and grants that folder, for `scan_project`. `full_name` is `owner/name`
+/// or the repository's github.com address; a public one needs no
+/// connection.
+#[tauri::command]
+async fn github_fetch(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    access: Granted<'_>,
+    full_name: String,
+) -> Res<FolderInfo> {
+    let full_name = remote::parse_repo(&full_name).ok_or_else(remote::not_a_repo)?;
+    let (root, _) = remote::fetch(&gh, &net, &full_name).await?;
+    access.grant_remote(root.clone());
+    blocking(move || ops::folder_info(&root, false)).await
+}
+
+/// Opens one of GitHub's pages, by name: `device`, `install`,
+/// `authorizations`, or `pull` with the repository and the number.
+#[tauri::command]
+async fn github_open(page: String, repo: Option<String>, number: Option<u64>) -> Res<()> {
+    blocking(move || browser::open(&github::page(&page, repo.as_deref(), number)?)).await
+}
+
+/// DK6: the "Fix all" plan the user reviewed on a downloaded repository,
+/// checked like `fix_all_apply` (same rules, same `token`, no conflict, the
+/// re-scan passed), opened as a pull request on GitHub instead of written
+/// to the folder.
+#[tauri::command]
+#[allow(clippy::too_many_arguments)]
+async fn github_open_pr(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rules: Option<Vec<String>>,
+    token: String,
+    lang: Lang,
+) -> Res<pull::PullResult> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    let (all, info) = blocking(move || {
+        let root = access.check(&store, &path)?;
+        let info = remote::of(&root).ok_or_else(|| {
+            error::localized(
+                error::Code::Other,
+                "This project is not a repository downloaded from GitHub in this session. Scan it from the GitHub screen first.",
+                "Este projeto não é um repositório baixado do GitHub nesta sessão. Varra pela tela do GitHub primeiro.",
+            )
+        })?;
+        Ok((ops::reviewed_plan(&root, rules, &token)?, info))
+    })
+    .await?;
+    Ok(pull::open(&gh, &net, &info, &all, lang).await?)
+}
+
 /// Leaked key assistant (DK10): is the value of the finding `fingerprint`
 /// still in the project's files and git history? The value stays in Rust.
 #[tauri::command]
@@ -371,6 +470,15 @@ async fn watch_start(
     );
     blocking(move || {
         let root = access.check(&store, &path)?;
+        // A downloaded repository (DK5) is a temporary copy: nothing edits
+        // it, and it is gone when the app closes.
+        if remote::of(&root).is_some() {
+            return Err(error::localized(
+                error::Code::NotAuthorized,
+                "A repository downloaded from GitHub is a temporary copy, so it is not watched. Scan it again to see new commits.",
+                "Um repositório baixado do GitHub é uma cópia temporária, então não é vigiado. Varra de novo para ver os commits novos.",
+            ));
+        }
         if let Some(l) = lang {
             watchers.set_lang(l);
             store.set_watch_lang(l)?;
@@ -800,6 +908,23 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                 }
             });
             app.manage(Scans::default());
+            // Like the backup key: debug runs with their own data folder
+            // (the tests) keep the GitHub token in memory, not the keychain.
+            #[cfg(debug_assertions)]
+            let secrets: Box<dyn github::Secrets> =
+                if std::env::var_os("LOCKPICK_DATA_DIR").is_some() {
+                    Box::new(github::Memory::default())
+                } else {
+                    Box::new(github::Keychain)
+                };
+            #[cfg(not(debug_assertions))]
+            let secrets: Box<dyn github::Secrets> = Box::new(github::Keychain);
+            let hub: github::Shared = Arc::new(github::Github::new(secrets));
+            // Repositories downloaded to scan (DK5) live in the app's cache
+            // folder; a crash may have left some behind.
+            remote::init(app.path().app_cache_dir()?.join("github"));
+            remote::clean_all();
+            app.manage(hub);
             app.manage(Arc::new(leak::Seen::default()));
             app.manage(Startup {
                 started,
@@ -843,6 +968,15 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             fix_apply,
             fix_all_preview,
             fix_all_apply,
+            github_status,
+            github_connect,
+            github_wait,
+            github_cancel,
+            github_disconnect,
+            github_repos,
+            github_open,
+            github_fetch,
+            github_open_pr,
             leak_check,
             open_provider,
             fix_undo,
@@ -883,6 +1017,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building Lockpick")
         .run(|_app, _event| {
+            // DK5: downloaded repositories go when the app closes.
+            if let tauri::RunEvent::Exit = _event {
+                remote::clean_all();
+            }
             // macOS hands folders dropped on the Dock icon as an event.
             #[cfg(target_os = "macos")]
             if let tauri::RunEvent::Opened { urls } = _event {

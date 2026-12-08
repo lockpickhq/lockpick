@@ -24,6 +24,9 @@ anyhow = "1"
 base64 = "0.22"
 chacha20poly1305 = "0.10"
 # lockpick.toml `[paths] ignore` and .lockpickignore, for the folder watcher (D19).
+# Scanning a GitHub repository (DK5): its tarball, unpacked by hand (no
+# git, no hooks, no filters, no links).
+flate2 = "1"
 globset = "0.4"
 ignore = "0.4"
 keyring = "4"
@@ -43,6 +46,7 @@ reqwest = { version = "0.13", default-features = false, features = ["rustls-no-p
 rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+tar = { version = "0.4", default-features = false }
 tauri = { version = "2", features = ["isolation"] }
 tauri-plugin-dialog = "2"
 # Called only from Rust (watch.rs); the page has no notification permission.

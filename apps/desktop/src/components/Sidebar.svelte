@@ -3,7 +3,7 @@
   // app's screens, and at the foot what this copy of Lockpick is using (plan, advisory
   // base, network). In a narrow window only the icons stay.
   import { api } from "../lib/api";
-  import { app, t, go, openProject, startScan, fail, inProject, scanning, type Screen } from "../lib/state.svelte";
+  import { app, t, go, openProject, startScan, fail, inProject, scanning, folderWhere, type Screen } from "../lib/state.svelte";
   import { sys, shortDate } from "../lib/sys.svelte";
   import { watch } from "../lib/watch.svelte";
   import { fmtNum } from "../lib/i18n";
@@ -51,7 +51,7 @@
 
   const netOn = $derived(sys.net.filter((f) => f.enabled));
   const netText = $derived(
-    netOn.length === 0 ? t("side.netOff") : netOn.length === 1 ? t(netOn[0].id === "updates" ? "side.netUpdates" : "side.netDb") : t("side.netSome", { n: netOn.length }),
+    netOn.length === 0 ? t("side.netOff") : netOn.length === 1 ? t(netOn[0].id === "updates" ? "side.netUpdates" : netOn[0].id === "github" ? "side.netGithub" : "side.netDb") : t("side.netSome", { n: netOn.length }),
   );
 
   function toggle() {
@@ -110,13 +110,13 @@
       aria-controls="project-menu"
       disabled={scanning()}
       onclick={toggle}
-      title={app.folder?.path}
+      title={app.folder ? folderWhere(app.folder) : undefined}
     >
       <GradeTile grade={app.folder ? grade : null} />
       {#if !narrow}
         <span class="who">
           {#if app.folder}
-            <b>{app.folder.name}</b><span>{app.folder.path}</span>
+            <b>{app.folder.name}</b><span>{folderWhere(app.folder)}</span>
           {:else}
             <b>{t("side.noProject")}</b><span>{t("side.pick")}</span>
           {/if}

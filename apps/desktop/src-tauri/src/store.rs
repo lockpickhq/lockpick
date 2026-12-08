@@ -48,6 +48,10 @@ pub struct ProjectEntry {
     pub last_worst: Option<Severity>,
     #[serde(default)]
     pub last_worst_count: usize,
+    /// `owner/name` of a GitHub repository scanned from its download (DK5):
+    /// its folder is temporary, so opening it again downloads it again.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote: Option<String>,
 }
 
 #[derive(Serialize, Deserialize)]
@@ -65,6 +69,9 @@ pub struct StoredScan {
     /// Backup that can undo the fix (kind = fix).
     #[serde(default)]
     pub backup_id: Option<String>,
+    /// See [`ProjectEntry::remote`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote: Option<String>,
     pub report: Report,
 }
 
@@ -270,7 +277,7 @@ impl Store {
         let entry = ProjectEntry {
             id: scan.project_id.clone(),
             path: root.display().to_string(),
-            name: project_name(root),
+            name: scan.remote.clone().unwrap_or_else(|| project_name(root)),
             last_scan_id: scan.id.clone(),
             last_scan_at: scan.scanned_at,
             last_grade: grade.to_string(),
@@ -283,6 +290,7 @@ impl Store {
                 .iter()
                 .filter(|f| Some(f.severity) == last_worst)
                 .count(),
+            remote: scan.remote.clone(),
         };
         match projects.iter_mut().find(|p| p.id == entry.id) {
             Some(p) => *p = entry,

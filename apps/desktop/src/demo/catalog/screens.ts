@@ -118,6 +118,34 @@ export const screenSetups: Record<string, Setup> = {
     [...document.querySelectorAll<HTMLButtonElement>("dialog footer .btn")].at(-1)?.click();
     await until(".done .impact");
   } },
+  "screen-github-code": { knobs: { fresh: true }, run: async () => {
+    // DK4: the device flow's code, waiting for the user on github.com.
+    go("github");
+    (await until(".connect .btn")).click();
+    await until(".code .big");
+  } },
+  "screen-github": { knobs: { github: true }, run: async () => {
+    // DK4: connected, the repositories the App can read.
+    go("github");
+    await untilCount(".gh .list .tr", 4);
+  } },
+  "screen-github-scanned": { knobs: { github: true }, run: async () => {
+    // DK5: a repository downloaded and scanned, back on its overview.
+    go("github");
+    (await until(".gh .list .tr .btn")).click();
+    await until(".overview");
+  } },
+  "screen-github-pr": { knobs: { github: true }, run: async () => {
+    // DK6: "Fix all" on a downloaded repository opens a pull request.
+    go("github");
+    (await until(".gh .list .tr .btn")).click();
+    await until(".overview");
+    go("fixall");
+    await until(".fa .files li");
+    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    (await until(".fa .bar .btn.lg:not(:disabled)")).click();
+    await until(".fa .bar .done");
+  } },
   "screen-leak": { run: async () => {
     // DK10: the Supabase service_role key, its steps and the check of the files and the history.
     await report();

@@ -159,6 +159,22 @@ export interface FolderInfo {
   example?: boolean;
   /** Fix transactions interrupted in this project (crash); tx_recover undoes them. */
   pending_tx?: string[];
+  /** A repository downloaded from GitHub to scan (DK5): which one, and the exact commit. */
+  remote?: RemoteInfo;
+}
+
+/** DK6: the pull request opened with the reviewed fixes. */
+export interface PullResult {
+  url: string;
+  number: number;
+  branch: string;
+}
+
+export interface RemoteInfo {
+  full_name: string;
+  branch: string;
+  sha: string;
+  private: boolean;
 }
 
 export interface Recovered {
@@ -180,6 +196,8 @@ export interface ProjectEntry {
   /** Worst severity of the last scan and how many findings have it (0.3; absent in older entries). */
   last_worst?: Sev | null;
   last_worst_count?: number;
+  /** `owner/name` of a GitHub repository (DK5): its folder is temporary, so a re-scan downloads it again. */
+  remote?: string;
 }
 
 export interface ScanSummary {
@@ -269,7 +287,7 @@ export interface Loaded {
 }
 
 /** docs/adr/0002 3.5: something the app can connect for, and where. */
-export type NetFeatureId = "updates" | "advisory-db";
+export type NetFeatureId = "updates" | "advisory-db" | "github";
 export interface NetFeature {
   id: NetFeatureId;
   enabled: boolean;
@@ -335,6 +353,7 @@ export type ErrorCode =
   | "network-off"
   | "offline"
   | "keychain"
+  | "github-auth"
   | "other";
 
 export interface AppError {
@@ -342,4 +361,35 @@ export interface AppError {
   pt: string;
   /** Lets a screen pick its own text and action (D7). */
   code?: ErrorCode | string;
+}
+
+/** GitHub (DK4): connected or not, and as whom. The token never reaches the page. */
+export interface GithubStatus {
+  /** False in a build without the App's client id. */
+  configured: boolean;
+  login: string | null;
+  /** The `github` switch of Privacy and network. */
+  enabled: boolean;
+  hosts: string[];
+}
+
+/** The device flow's code, typed by the user at `verification_uri` (always github.com/login/device). */
+export interface DeviceCode {
+  user_code: string;
+  verification_uri: string;
+  expires_in: number;
+}
+
+export interface GithubRepo {
+  full_name: string;
+  private: boolean;
+  archived: boolean;
+  default_branch: string;
+  pushed_at: string | null;
+}
+
+export interface RepoList {
+  repos: GithubRepo[];
+  truncated: boolean;
+  install_url: string;
 }

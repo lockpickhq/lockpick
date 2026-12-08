@@ -5,7 +5,7 @@
   import { api } from "../lib/api";
   import { fmtAgo, fmtDate } from "../lib/i18n";
   import { trend } from "../lib/overview";
-  import { app, t, fail, startScan, openProject, refreshProjects, openExample } from "../lib/state.svelte";
+  import { app, t, fail, go, startScan, openProject, refreshProjects, openExample } from "../lib/state.svelte";
   import { clock } from "../lib/clock";
   import { forgetWatch, watch } from "../lib/watch.svelte";
   import type { ProjectEntry } from "../lib/types";
@@ -82,15 +82,14 @@
         </span>
         <span class="go"><span>{t("home.dropHere")}</span><span class="kbd">{keyLabel("Mod")} O</span></span>
       </button>
-      <div class="way off" aria-describedby="way-gh-d">
+      <button class="way" onclick={() => go("github")} aria-describedby="way-gh-d">
         <span class="ic"><Icon name="repo" size={20} /></span>
-        <span class="corner tag">{t("home.soon")}</span>
         <span class="body">
           <span class="title">{t("home.github")}</span>
           <span class="p" id="way-gh-d">{t("home.githubBody")}</span>
         </span>
         <span class="go"><span>{t("home.githubKey")}</span></span>
-      </div>
+      </button>
     </div>
 
     <p class="example">
@@ -162,15 +161,12 @@
   }
   button.way:hover:not(:disabled), .way.focus { border-color: var(--key); }
   .way.focus { box-shadow: inset 0 0 0 1px var(--key); }
-  .way.off { color: var(--fg-2); }
-  .way.off .title { color: var(--fg-2); }
   .ic { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); }
   .body { display: block; }
   .body .title { display: block; margin-top: var(--space-3); }
   .body .p { display: block; margin-top: var(--space-2); color: var(--fg-2); max-width: 44ch; }
   .go { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line-2); font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); }
   .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); color: var(--fg-3); white-space: nowrap; }
-  .corner { position: absolute; top: var(--space-5); right: var(--space-5); }
 
   .example { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); color: var(--fg-2); }
   .example :global(.icon) { color: var(--fg-3); }

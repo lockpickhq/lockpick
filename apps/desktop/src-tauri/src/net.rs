@@ -22,6 +22,9 @@ pub enum FeatureId {
     Updates,
     /// The "Update base" button (F7): the signed advisory base.
     AdvisoryDb,
+    /// Connecting GitHub and what it does (DK4 to DK6): the device flow,
+    /// the list of repositories, downloading one to scan, opening a PR.
+    Github,
 }
 
 /// Where the update check and download go: the release file on GitHub and
@@ -41,13 +44,19 @@ pub const ADVISORY_DB_HOSTS: &[&str] = &[
     "release-assets.githubusercontent.com",
 ];
 
+/// GitHub (DK4 to DK6): the device flow on github.com, the API, and the
+/// host GitHub sends repository downloads to. Nothing else of GitHub's.
+pub const GITHUB_HOSTS: &[&str] = &["github.com", "api.github.com", "codeload.github.com"];
+
 impl FeatureId {
-    pub const ALL: &'static [FeatureId] = &[FeatureId::Updates, FeatureId::AdvisoryDb];
+    pub const ALL: &'static [FeatureId] =
+        &[FeatureId::Updates, FeatureId::AdvisoryDb, FeatureId::Github];
 
     pub fn key(self) -> &'static str {
         match self {
             FeatureId::Updates => "updates",
             FeatureId::AdvisoryDb => "advisory-db",
+            FeatureId::Github => "github",
         }
     }
 
@@ -55,6 +64,7 @@ impl FeatureId {
         match self {
             FeatureId::Updates => UPDATE_HOSTS,
             FeatureId::AdvisoryDb => ADVISORY_DB_HOSTS,
+            FeatureId::Github => GITHUB_HOSTS,
         }
     }
 
@@ -68,6 +78,10 @@ impl FeatureId {
                 "Download the newest advisory base (known vulnerable packages) when you click Update base. Never on its own.",
                 "Baixar a base de alertas mais nova (pacotes com falha conhecida) quando você clicar em Atualizar base. Nunca sozinho.",
             ),
+            FeatureId::Github => L::new(
+                "Connect your GitHub account, list the repositories you gave Lockpick, download one to scan, and open a pull request with a fix you reviewed. Only when you ask; turns on when you connect.",
+                "Conectar a sua conta do GitHub, listar os repositórios que você deu ao Lockpick, baixar um para varrer e abrir um pull request com uma correção que você revisou. Só quando você pede; liga quando você conecta.",
+            ),
         }
     }
 
@@ -80,6 +94,10 @@ impl FeatureId {
             FeatureId::AdvisoryDb => L::new(
                 "Plain requests for two fixed files (the base, about 10 MB, and its signature). No version, system, id or anything about your projects; GitHub sees your IP address, as with any download.",
                 "Pedidos simples de dois arquivos fixos (a base, cerca de 10 MB, e a assinatura). Sem versão, sistema, id ou nada dos seus projetos; o GitHub vê seu endereço IP, como em qualquer download.",
+            ),
+            FeatureId::Github => L::new(
+                "To GitHub only, with your token (kept in this computer's keychain): the device code, requests for your repositories and, when you open a pull request, the fixed files. Nothing goes to a Lockpick server.",
+                "Só para o GitHub, com o seu token (guardado no chaveiro deste computador): o código do aparelho, pedidos dos seus repositórios e, quando você abre um pull request, os arquivos corrigidos. Nada vai para um servidor do Lockpick.",
             ),
         }
     }
@@ -223,6 +241,20 @@ mod tests {
     }
 
     #[test]
+    fn github_hosts_only() {
+        let ok = |u: &str| allowed(FeatureId::Github, &u.parse().unwrap());
+        assert!(ok("https://github.com/login/device/code"));
+        assert!(ok("https://api.github.com/user/installations"));
+        assert!(ok(
+            "https://codeload.github.com/ana/x/legacy.tar.gz/refs/heads/main"
+        ));
+        assert!(!ok("https://objects.githubusercontent.com/x"));
+        assert!(!ok("https://gist.github.com/x"));
+        assert!(!ok("http://api.github.com/user"));
+        assert!(!ok("https://api.github.com.evil.example/user"));
+    }
+
+    #[test]
     fn only_listed_https_hosts() {
         let ok = |u: &str| allowed(FeatureId::Updates, &u.parse().unwrap());
         assert!(ok(
@@ -247,6 +279,7 @@ mod tests {
         }
         assert!(!net.enabled(FeatureId::Updates));
         assert!(!net.enabled(FeatureId::AdvisoryDb));
+        assert!(!net.enabled(FeatureId::Github));
         net.set(FeatureId::Updates, true).unwrap();
         assert!(net.enabled(FeatureId::Updates));
         // Each switch is its own.
