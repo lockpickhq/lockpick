@@ -18,6 +18,7 @@ import type {
   NetFeature,
   NetFeatureId,
   ProjectEntry,
+  PullResult,
   Progress,
   Recovered,
   RepoList,
@@ -89,6 +90,11 @@ export const api = {
   githubRepos: () => call<RepoList>("github_repos"),
   /** GitHub's own pages, by name: the device page, the App's install page, the authorizations page. */
   githubOpen: (page: "device" | "install" | "authorizations") => call<void>("github_open", { page }),
+  /** DK6: a pull request's page; Rust builds the URL from the repository and the number. */
+  githubOpenPull: (repo: string, number: number) => call<void>("github_open", { page: "pull", repo, number }),
+  /** DK6: the reviewed "Fix all" (same rules and token as fix_all_apply) as a pull request on GitHub. */
+  githubOpenPr: (path: string, rules: string[] | undefined, token: string, lang: string) =>
+    call<PullResult>("github_open_pr", { path, rules: rules ?? null, token, lang }),
   /** DK5: the newest commit of the default branch, downloaded (no git) into a temporary folder, ready to scan. */
   githubFetch: (fullName: string) => call<FolderInfo>("github_fetch", { fullName }),
   fixUndo: (backupId: string) => call<Report>("fix_undo", { backupId }),

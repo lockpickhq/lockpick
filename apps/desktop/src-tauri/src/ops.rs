@@ -762,6 +762,46 @@ pub fn preview_all(root: &Path, rules: Option<Vec<String>>) -> Result<FixAllPrev
     })
 }
 
+/// The "Fix all" plan the user reviewed, made again for the same rules and
+/// checked: the same token, no conflict, the re-scan in memory passed.
+/// Before it is written to disk ([`apply_all`]) or sent to GitHub as a pull
+/// request (DK6).
+pub fn reviewed_plan(
+    root: &Path,
+    rules: Option<Vec<String>>,
+    expected: &str,
+) -> Result<fix::FixAll> {
+    if expected.len() != 32
+        || !expected
+            .bytes()
+            .all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+    {
+        return Err(stale());
+    }
+    let (_, all) = plan_all_for(root, rules)?;
+    let Some(all) = all.filter(|a| !a.plan.is_empty()) else {
+        return Err(localized(
+            Code::StalePlan,
+            "Nothing left to change. Scan again to refresh the report.",
+            "Não há mais nada a mudar. Varra de novo para atualizar o laudo.",
+        ));
+    };
+    if all.plan.token() != expected {
+        return Err(stale());
+    }
+    if let Some(e) = conflict_error(&all.plan) {
+        return Err(e);
+    }
+    if !all.ready() {
+        return Err(localized(
+            Code::Other,
+            "The check before writing did not pass: a fix would leave its problem open or open a new one. Fix those rules one at a time.",
+            "A conferência antes de gravar não passou: uma correção deixaria o problema aberto ou abriria outro. Corrija essas regras uma por vez.",
+        ));
+    }
+    Ok(all)
+}
+
 /// Writes the "Fix all" plan the user reviewed (the same rules, still with
 /// `expected` as its token) in one engine transaction: all of it or, if
 /// anything fails or the app is killed on the way, none of it (the journal
@@ -783,28 +823,8 @@ pub fn apply_all(
     }
     let root = root.to_path_buf();
     pending_error(&root)?;
-    let (_, all) = plan_all_for(&root, rules)?;
-    let Some(all) = all.filter(|a| !a.plan.is_empty()) else {
-        return Err(localized(
-            Code::StalePlan,
-            "Nothing left to change. Scan again to refresh the report.",
-            "Não há mais nada a mudar. Varra de novo para atualizar o laudo.",
-        ));
-    };
+    let all = reviewed_plan(&root, rules, expected)?;
     let plan = &all.plan;
-    if plan.token() != expected {
-        return Err(stale());
-    }
-    if let Some(e) = conflict_error(plan) {
-        return Err(e);
-    }
-    if !all.ready() {
-        return Err(localized(
-            Code::Other,
-            "The check before writing did not pass: a fix would leave its problem open or open a new one. Fix those rules one at a time.",
-            "A conferência antes de gravar não passou: uma correção deixaria o problema aberto ou abriria outro. Corrija essas regras uma por vez.",
-        ));
-    }
     let label = plan
         .patches
         .iter()

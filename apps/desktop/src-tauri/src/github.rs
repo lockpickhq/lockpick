@@ -806,6 +806,50 @@ impl Github {
         r
     }
 
+    /// A write to the API (DK6) with the token: the status and the answer,
+    /// for the caller to tell "already exists" from a refusal. A 401
+    /// forgets the token.
+    pub async fn send(
+        &self,
+        net: &Net,
+        method: reqwest::Method,
+        url: &str,
+        body: &serde_json::Value,
+    ) -> Result<(u16, serde_json::Value)> {
+        let token = self.access(net).await?;
+        let url = checked(url)?;
+        let body = serde_json::to_vec(body)?;
+        let r = net
+            .run(FeatureId::Github, async move {
+                let resp = client()?
+                    .request(method, url)
+                    .bearer_auth(&token)
+                    .header("Accept", "application/vnd.github+json")
+                    .header("X-GitHub-Api-Version", "2022-11-28")
+                    .header("Content-Type", "application/json")
+                    .body(body)
+                    .send()
+                    .await
+                    .map_err(unreachable)?;
+                let status = resp.status().as_u16();
+                if status == 401 {
+                    return Err(auth_lost());
+                }
+                let bytes = read_capped(resp, MAX_JSON).await?;
+                let v = serde_json::from_slice(&bytes).unwrap_or(serde_json::Value::Null);
+                Ok((status, v))
+            })
+            .await;
+        if let Err(e) = &r {
+            if e.downcast_ref::<crate::error::Localized>()
+                .is_some_and(|l| l.code == Code::GithubAuth)
+            {
+                self.forget()?;
+            }
+        }
+        r
+    }
+
     /// The repositories the user gave the App, in every installation.
     pub async fn repos(&self, net: &Net) -> Result<RepoList> {
         let mut repos = Vec::new();
@@ -866,12 +910,22 @@ fn expired() -> anyhow::Error {
     )
 }
 
-/// The pages the app may open for GitHub, by name.
-pub fn page(which: &str) -> Result<String> {
+/// A pull request's page (DK6), from a checked name and a number.
+pub fn pull_page(repo: &str, number: u64) -> Result<String> {
+    if !valid_full_name(repo) || number == 0 {
+        return Err(anyhow!("not a pull request"));
+    }
+    Ok(format!("https://github.com/{repo}/pull/{number}"))
+}
+
+/// The pages the app may open for GitHub, by name; `pull` with the
+/// repository and the number.
+pub fn page(which: &str, repo: Option<&str>, number: Option<u64>) -> Result<String> {
     Ok(match which {
         "device" => DEVICE_PAGE.to_string(),
         "install" => install_page(),
         "authorizations" => AUTHORIZATIONS_PAGE.to_string(),
+        "pull" => pull_page(repo.unwrap_or(""), number.unwrap_or(0))?,
         _ => return Err(anyhow!("unknown page")),
     })
 }
@@ -1047,11 +1101,17 @@ mod tests {
 
     #[test]
     fn pages_by_name_only() {
-        assert_eq!(page("device").unwrap(), DEVICE_PAGE);
-        assert!(page("install")
+        assert_eq!(page("device", None, None).unwrap(), DEVICE_PAGE);
+        assert!(page("install", None, None)
             .unwrap()
             .starts_with("https://github.com/apps/"));
-        assert!(page("https://evil.example").is_err());
+        assert!(page("https://evil.example", None, None).is_err());
+        assert_eq!(
+            page("pull", Some("ana/app"), Some(7)).unwrap(),
+            "https://github.com/ana/app/pull/7"
+        );
+        assert!(page("pull", Some("ana/../x"), Some(7)).is_err());
+        assert!(page("pull", None, Some(7)).is_err());
     }
 
     #[test]

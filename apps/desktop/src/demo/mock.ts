@@ -344,6 +344,9 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r({ repos: ghRepos, truncated: false, install_url: "https://github.com/apps/lockpick-desktop/installations/new" });
     case "github_open":
       return r(undefined);
+    case "github_open_pr":
+      await sleep(500);
+      return r({ url: "https://github.com/ana/meu-saas/pull/12", number: 12, branch: "lockpick/fix-all" });
     case "github_fetch":
       // DK5: the recorded project stands in for the downloaded repository.
       await sleep(400);

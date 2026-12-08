@@ -7,7 +7,7 @@
   import { api } from "../lib/api";
   import { catLabel } from "../lib/labels";
   import { app, t, go, fail, applyFixResult, toast } from "../lib/state.svelte";
-  import type { FixAllPreview } from "../lib/types";
+  import type { FixAllPreview, PullResult } from "../lib/types";
   import { keyLabel } from "../lib/commands";
   import { Icon } from "./icons";
   import Diff from "./Diff.svelte";
@@ -19,9 +19,12 @@
   let kept = $state<string[]>([]);
   let at = $state(0);
   let busy = $state<"loading" | "planning" | "applying" | null>("loading");
+  /** DK6: on a repository downloaded from GitHub, "Fix all" opens a pull request instead. */
+  let pull = $state<PullResult | null>(null);
   let seq = 0;
 
   const folder = app.folder;
+  const remote = folder?.remote?.sha ? folder.remote : null;
   const files = $derived(full?.patches ?? []);
   const accepted = (rules: string[]) => rules.every((r) => kept.includes(r));
   const nAccepted = $derived(files.filter((p) => accepted(p.rules)).length);
@@ -74,7 +77,21 @@
     replan();
   }
 
+  async function openPr() {
+    if (!folder || !remote || !current || !canApply) return;
+    busy = "applying";
+    try {
+      pull = await api.githubOpenPr(folder.path, keptAll ? undefined : kept, current.token, app.lang);
+      busy = null;
+    } catch (e) {
+      fail(e);
+      busy = null;
+      replan();
+    }
+  }
+
   async function apply() {
+    if (remote) return openPr();
     if (!folder || !current || !canApply) return;
     const before = app.report?.findings ?? [];
     const from = current.before.overall;
@@ -214,12 +231,25 @@
   {/if}
 
   <footer class="bar">
-    <button class="btn lg" onclick={apply} disabled={!canApply}>
-      {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="check" />{/if}
-      {t("fa.apply", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
-    </button>
-    <button class="btn ghost lg" onclick={() => go("overview")} disabled={busy === "applying"}>{t("fa.cancel")}</button>
-    <p class="fine">{busy === "applying" ? t("fa.applying") : t("fa.allOrNothing")}<br />{t("fa.backup")}</p>
+    {#if pull && remote}
+      <p class="done" role="status"><Icon name="pr" />{t("fa.prOpened", { n: pull.number, branch: pull.branch })}</p>
+      <button class="btn lg" onclick={() => api.githubOpenPull(remote.full_name, pull!.number).catch(fail)}><Icon name="external" />{t("fa.prView")}</button>
+      <button class="btn ghost lg" onclick={() => go("overview")}>{t("fa.prBack")}</button>
+    {:else if remote}
+      <button class="btn lg" onclick={apply} disabled={!canApply}>
+        {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="pr" />{/if}
+        {t("fa.pr", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
+      </button>
+      <button class="btn ghost lg" onclick={() => go("overview")} disabled={busy === "applying"}>{t("fa.cancel")}</button>
+      <p class="fine">{busy === "applying" ? t("fa.prOpening") : t("fa.prWhere", { repo: remote.full_name, branch: remote.branch })}<br />{t("fa.prExact")}</p>
+    {:else}
+      <button class="btn lg" onclick={apply} disabled={!canApply}>
+        {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="check" />{/if}
+        {t("fa.apply", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
+      </button>
+      <button class="btn ghost lg" onclick={() => go("overview")} disabled={busy === "applying"}>{t("fa.cancel")}</button>
+      <p class="fine">{busy === "applying" ? t("fa.applying") : t("fa.allOrNothing")}<br />{t("fa.backup")}</p>
+    {/if}
   </footer>
 </div>
 

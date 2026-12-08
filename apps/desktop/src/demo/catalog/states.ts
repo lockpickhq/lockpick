@@ -60,6 +60,7 @@ export const states: State[] = [
   { id: "screen-github-code", group: "screens", title: { pt: "GitHub: o código para digitar no github.com (DK4)", en: "GitHub: the code to type on github.com (DK4)" } },
   { id: "screen-github", group: "screens", title: { pt: "GitHub conectado, lista de repositórios (DK4)", en: "GitHub connected, the repository list (DK4)" } },
   { id: "screen-github-scanned", group: "screens", title: { pt: "Repositório do GitHub baixado e varrido (DK5)", en: "GitHub repository downloaded and scanned (DK5)" } },
+  { id: "screen-github-pr", group: "screens", title: { pt: "Corrigir tudo num repositório do GitHub: pull request aberto (DK6)", en: "Fix all on a GitHub repository: pull request opened (DK6)" } },
   { id: "screen-switcher", group: "screens", title: { pt: "Trocar de projeto (DK1)", en: "Switch project (DK1)" } },
   { id: "screen-whats-new", group: "screens", title: { pt: "O que há de novo, depois de atualizar (DK0)", en: "What's new, after an update (DK0)" } },
   { id: "screen-news", group: "screens", title: { pt: "Novidades, todas as versões (DK0)", en: "What's new, every version (DK0)" } },

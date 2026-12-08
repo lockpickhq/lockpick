@@ -11,6 +11,7 @@ mod error;
 mod github;
 mod net;
 mod ops;
+mod pull;
 mod remote;
 mod store;
 mod update;
@@ -366,11 +367,42 @@ async fn github_fetch(
     blocking(move || ops::folder_info(&root, false)).await
 }
 
-/// Opens one of GitHub's pages, by name: `device`, `install` or
-/// `authorizations`.
+/// Opens one of GitHub's pages, by name: `device`, `install`,
+/// `authorizations`, or `pull` with the repository and the number.
 #[tauri::command]
-async fn github_open(page: String) -> Res<()> {
-    blocking(move || browser::open(&github::page(&page)?)).await
+async fn github_open(page: String, repo: Option<String>, number: Option<u64>) -> Res<()> {
+    blocking(move || browser::open(&github::page(&page, repo.as_deref(), number)?)).await
+}
+
+/// DK6: the "Fix all" plan the user reviewed on a downloaded repository,
+/// checked like `fix_all_apply` (same rules, same `token`, no conflict, the
+/// re-scan passed), opened as a pull request on GitHub instead of written
+/// to the folder.
+#[tauri::command]
+async fn github_open_pr(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rules: Option<Vec<String>>,
+    token: String,
+    lang: Lang,
+) -> Res<pull::PullResult> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    let (all, info) = blocking(move || {
+        let root = access.check(&store, &path)?;
+        let info = remote::of(&root).ok_or_else(|| {
+            error::localized(
+                error::Code::Other,
+                "This project is not a repository downloaded from GitHub in this session. Scan it from the GitHub screen first.",
+                "Este projeto não é um repositório baixado do GitHub nesta sessão. Varra pela tela do GitHub primeiro.",
+            )
+        })?;
+        Ok((ops::reviewed_plan(&root, rules, &token)?, info))
+    })
+    .await?;
+    Ok(pull::open(&gh, &net, &info, &all, lang).await?)
 }
 
 #[tauri::command]
@@ -899,6 +931,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             github_repos,
             github_open,
             github_fetch,
+            github_open_pr,
             fix_undo,
             tx_recover,
             watch_start,
