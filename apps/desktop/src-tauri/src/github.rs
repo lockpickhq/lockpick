@@ -1211,4 +1211,26 @@ mod tests {
         assert_eq!(enc("urn:ietf:params"), "urn%3Aietf%3Aparams");
         assert_eq!(enc("a&b=c"), "a%26b%3Dc");
     }
+
+    /// The device flow's first step against github.com with the registered
+    /// App: `LOCKPICK_GITHUB_CLIENT_ID=<id> cargo test -- --ignored
+    /// device_flow_starts`. It asks for a code and cancels; nobody types it.
+    #[test]
+    #[ignore = "talks to github.com"]
+    fn device_flow_starts_on_github() {
+        assert!(
+            client_id().is_some(),
+            "build with LOCKPICK_GITHUB_CLIENT_ID"
+        );
+        let data = tempfile::tempdir().unwrap();
+        let store = std::sync::Arc::new(crate::store::Store::new(data.path().to_path_buf()));
+        let net = Net::new(store);
+        let gh = Github::new(Box::new(Memory::default()));
+        let code = tauri::async_runtime::block_on(gh.start(&net)).expect("device code");
+        assert_eq!(code.verification_uri, DEVICE_PAGE);
+        assert_eq!(code.user_code.len(), 9, "{}", code.user_code);
+        assert!(code.expires_in > 0);
+        gh.cancel();
+        assert!(gh.status(&net).login.is_none());
+    }
 }
