@@ -395,6 +395,33 @@ fn theme_ascii_and_palettes() {
     assert!(dark.contains("38;5;203") && light.contains("38;5;160"));
 }
 
+/// CL8: `lockpick explain` for every rule, pt and en, without color (and
+/// one with color). A new or edited rule needs
+/// `LOCKPICK_BLESS=1 cargo test -p lockpick-cli --test output explain_every_rule`.
+#[test]
+fn explain_every_rule() {
+    let o = run(&["rules", "--json"], false, &here());
+    let rules: Vec<serde_json::Value> = serde_json::from_slice(&o.stdout).unwrap();
+    assert!(!rules.is_empty());
+    for r in &rules {
+        let id = r["id"].as_str().unwrap();
+        for lang in ["en", "pt"] {
+            let o = run(&["explain", id, "--lang", lang], false, &here());
+            assert!(o.status.success(), "{id}");
+            let out = text(&o);
+            assert!(
+                out.contains(&format!("https://getlockpick.com/rules/{id}")),
+                "{out}"
+            );
+            check_snapshot(&format!("explain/{id}.{lang}.txt"), &out);
+        }
+    }
+    for lang in ["en", "pt"] {
+        let o = run(&["explain", "LP-SUPA-001", "--lang", lang], true, &here());
+        check_snapshot(&format!("explain/LP-SUPA-001.{lang}.color.txt"), &text(&o));
+    }
+}
+
 /// CL9: `lockpick news`, pt and en, with and without color. Piped, no
 /// command prints the "new in" line.
 #[test]

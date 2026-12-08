@@ -1,0 +1,27 @@
+
+  ◆ CRITICAL  .env or .git published with the website
+              LP-CFG-002 · config · CWE-538 · CWE-527 · OWASP A05:2021
+
+              WHAT IT MEANS
+              A file with your passwords and keys, or your whole code history, is published
+              together with your website. Anyone can download it by typing its address.
+
+              IN THE CODE
+              Files inside public/, static/ or the build output are served to anyone who asks
+              for them. A `.env` there hands out your keys at https://your-site/.env; a `.git`
+              folder lets attackers download your whole source code and history. Bots request
+              these paths on every site.
+
+              HOW IT IS ATTACKED
+              Runs a bot that requests /.env and /.git/config on every site it finds. Yours
+              answers with the file: keys first, then the whole source code.
+
+              HOW TO FIX IT
+              Delete the file or folder from the served directory, make sure your static server
+              denies dotfiles, redeploy, and rotate any key that was in it.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-CFG-002
+              more   https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
+

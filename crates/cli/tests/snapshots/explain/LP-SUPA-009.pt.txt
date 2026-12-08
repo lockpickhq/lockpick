@@ -1,0 +1,30 @@
+
+  ▬ MÉDIA     Escrita liberada para visitantes anônimos (GRANT ... TO anon)
+              LP-SUPA-009 · dados · supabase · postgres · CWE-732 · CWE-284 · OWASP A01:2021 ·
+              dados pessoais (LGPD)
+
+              O QUE É
+              Uma migration do banco dá a quem nem está logado o direito de criar, alterar ou
+              apagar dados. Se nada mais impedir, um estranho reescreve suas tabelas.
+
+              NO CÓDIGO
+              `GRANT ALL` / `INSERT` / `UPDATE` / `DELETE` / `TRUNCATE` para `anon` (ou
+              `PUBLIC`, que o inclui) costuma ser colado para sumir com um erro de "permission
+              denied". O papel `anon` é o da chave anon pública. Sem RLS na tabela, o grant é a
+              porta inteira; com RLS, só as policies seguram. Libere escrita para
+              `authenticated` e deixe `anon` só com `select` onde precisar.
+
+              COMO ATACAM
+              Pega a chave anon do seu site e manda INSERT, UPDATE ou DELETE para a tabela pela
+              API REST, sem conta nenhuma.
+
+              COMO CORRIGIR
+              `revoke insert, update, delete, truncate on table public.<tabela> from anon;` e
+              libere escrita só para `authenticated`, com RLS ligado e policies de dono.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SUPA-009
+              mais   https://supabase.com/docs/guides/database/postgres/roles
+              mais   https://www.postgresql.org/docs/current/sql-grant.html
+

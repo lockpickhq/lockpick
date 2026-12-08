@@ -1,0 +1,33 @@
+
+  ◆ CRÍTICA   Chave de IA enviada ao navegador (qualquer um gasta na sua conta)
+              LP-AI-002 · custo de ia · nextjs · vite · expo · nuxt · react · CWE-200 · CWE-798
+              · OWASP A05:2021 · OWASP API4:2023
+
+              O QUE É
+              A chave que paga as funções de IA do seu app (OpenAI, Anthropic, Gemini...) vai
+              dentro do seu site. Qualquer pessoa copia e usa a IA o quanto quiser, e a conta
+              chega para você.
+
+              NO CÓDIGO
+              Uma variável com prefixo de navegador (`NEXT_PUBLIC_`, `VITE_`, ...) guarda a
+              chave de um provedor de IA, ou o SDK recebe `dangerouslyAllowBrowser: true`. O
+              bundler embute isso no JavaScript que todo visitante baixa. Chame o provedor de
+              uma rota de servidor que confira o usuário e limite o uso, e guarde a chave numa
+              variável sem o prefixo.
+
+              COMO ATACAM
+              Abre o seu site, copia a chave do JavaScript e roda um script na API do provedor
+              na sua conta até o cartão ou o limite de gastos acabar.
+
+              COMO CORRIGIR
+              Troque a chave no painel do provedor (ela já está pública). Renomeie a variável
+              sem o prefixo de navegador, leve a chamada para uma rota de servidor que confira o
+              usuário e tenha limite de taxa, e defina um limite mensal de gastos no provedor.
+
+              ✓ O Lockpick corrige isto e confere com uma nova varredura:
+                lockpick fix --rule LP-AI-002 --dry-run
+
+              página https://getlockpick.com/rules/LP-AI-002
+              mais   https://platform.openai.com/docs/guides/production-best-practices
+              mais   https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
+

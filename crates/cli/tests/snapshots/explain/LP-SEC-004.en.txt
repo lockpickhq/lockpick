@@ -1,0 +1,28 @@
+
+  ● HIGH      OpenAI API key exposed
+              LP-SEC-004 · secrets · CWE-798 · OWASP A07:2021
+
+              WHAT IT MEANS
+              Your paid OpenAI key was found where others can see it. Anyone who copies it uses
+              the service and the bill comes to you.
+
+              IN THE CODE
+              With your OpenAI key, anyone can run models on your bill. Bots find leaked keys
+              within minutes and can burn thousands of dollars in a day. A key used from the
+              browser is always leaked: anyone can open DevTools and copy it.
+
+              HOW IT IS ATTACKED
+              A bot scraping GitHub and websites picks up the key within minutes and resells it
+              or burns your credit running models.
+
+              HOW TO FIX IT
+              Revoke the key at platform.openai.com/api-keys, create a new one, keep it in a
+              server-only OPENAI_API_KEY variable and call OpenAI from a server route that
+              checks who is asking. Set a monthly spending limit.
+
+              ✓ Lockpick can fix this and prove it with a re-scan:
+                lockpick fix --rule LP-SEC-004 --dry-run
+
+              page   https://getlockpick.com/rules/LP-SEC-004
+              more   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
+

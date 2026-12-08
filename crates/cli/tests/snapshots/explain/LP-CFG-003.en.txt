@@ -1,0 +1,28 @@
+
+  ■ LOW       Source maps published in production
+              LP-CFG-003 · config · nextjs · vite · CWE-540 · OWASP A05:2021
+
+              WHAT IT MEANS
+              Your published site also ships the readable original code. That makes it much
+              easier for someone to study your app and find the next weakness.
+
+              IN THE CODE
+              Source maps rebuild your original, readable source code in the browser's DevTools,
+              with comments, internal API routes and business logic. That makes it much easier
+              to find the next hole.
+
+              HOW IT IS ATTACKED
+              Opens DevTools > Sources and reads your original code, comments included, looking
+              for hidden routes, admin checks and keys.
+
+              HOW TO FIX IT
+              Turn them off for production (`productionBrowserSourceMaps: false` in next.config,
+              `build.sourcemap: false` or `"hidden"` in vite.config) and upload maps privately
+              to your error tracker if you need them.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-CFG-003
+              more   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
+              more   https://vite.dev/config/build-options#build-sourcemap
+

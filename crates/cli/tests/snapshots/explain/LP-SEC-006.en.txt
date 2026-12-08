@@ -1,0 +1,27 @@
+
+  ◆ CRITICAL  Firebase Admin (service account) private key committed
+              LP-SEC-006 · secrets · firebase · CWE-798 · OWASP A07:2021 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A file that gives full control of your Firebase project was saved with your code.
+              Whoever gets it can see and erase everything.
+
+              IN THE CODE
+              A Firebase/Google Cloud service account key gives admin access to your whole
+              project: it ignores Firestore and Storage security rules, can read every user and
+              can delete the database.
+
+              HOW IT IS ATTACKED
+              Loads the key file into the Google Cloud SDK and gets admin access: reads every
+              user, every document and can delete the project.
+
+              HOW TO FIX IT
+              In Google Cloud Console > IAM > Service accounts, delete this key and create a new
+              one. Never commit the JSON file: load it from a server-only environment variable
+              or use the platform's default credentials.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-SEC-006
+              more   https://firebase.google.com/docs/admin/setup
+

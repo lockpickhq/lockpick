@@ -1,0 +1,27 @@
+
+  ● ALTA      Segredo de JWT / sessão escrito no código
+              LP-SEC-008 · segredos · CWE-798 · CWE-321 · OWASP A02:2021 · OWASP A07:2021
+
+              O QUE É
+              O segredo que protege o login dos seus usuários está escrito no código. Quem o ler
+              consegue entrar como qualquer usuário, inclusive você.
+
+              NO CÓDIGO
+              Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê (no git,
+              num zip vazado, num print) consegue assinar o próprio token e entrar como qualquer
+              usuário, inclusive administradores.
+
+              COMO ATACAM
+              Usa o segredo para assinar um token de sessão próprio dizendo "sou o admin", e o
+              seu servidor confia.
+
+              COMO CORRIGIR
+              Gere um segredo longo e aleatório (`openssl rand -base64 32`), guarde-o numa
+              variável de ambiente só do servidor (JWT_SECRET / AUTH_SECRET) e leia com
+              process.env. Trocar o segredo desloga todo mundo, que é o desejado.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-SEC-008
+              mais   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
+

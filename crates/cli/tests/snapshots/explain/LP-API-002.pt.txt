@@ -1,0 +1,31 @@
+
+  ● ALTA      Server Action grava dados sem validar a entrada
+              LP-API-002 · rotas e auth · nextjs · CWE-20 · CWE-862 · OWASP A01:2021 · OWASP
+              A03:2021 · dados pessoais (LGPD)
+
+              O QUE É
+              Uma ação de formulário do seu app grava dados e confia em tudo o que recebe.
+              Qualquer pessoa pode chamá-la com valores inventados, não só pelo seu formulário.
+
+              NO CÓDIGO
+              Toda função exportada num arquivo "use server" vira um endpoint público que
+              qualquer pessoa pode chamar com quaisquer argumentos, não só o seu formulário.
+              Este arquivo grava no banco sem validar o que recebe (e, no pior caso, sem
+              conferir quem chama), então atacantes alteram registros de outros usuários ou
+              injetam campos inesperados.
+
+              COMO ATACAM
+              Encontra o id da action no JavaScript da página e envia argumentos montados à mão
+              (o id de outro usuário, um preço negativo, um texto gigante) que o seu formulário
+              nunca enviaria.
+
+              COMO CORRIGIR
+              Em cada action, primeiro pegue o usuário atual e recuse chamadas anônimas, depois
+              valide a entrada com um schema (ex.: `const data = Schema.parse(input)` com zod) e
+              grave só os campos esperados, sempre restritos àquele usuário.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-API-002
+              mais   https://nextjs.org/docs/app/guides/data-security#server-actions
+
