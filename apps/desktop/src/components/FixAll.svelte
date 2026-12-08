@@ -301,6 +301,7 @@
   .note p { color: var(--fg-2); }
   .note .linkish { justify-self: start; font-size: var(--type-label); }
   .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--grid-margin); border-top: 1px solid var(--line); background: var(--bg-1); }
+  .done { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); color: var(--fg); }
   .fine { margin-left: auto; text-align: right; font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
   @media (max-width: 1100px) {
     .cols3 { grid-template-columns: 220px minmax(0, 1fr); }
