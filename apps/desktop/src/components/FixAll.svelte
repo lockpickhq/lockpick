@@ -234,7 +234,7 @@
   .files, .center, .right { min-height: 0; overflow: auto; }
   .files { border-right: 1px solid var(--line); padding: var(--space-4) 0; }
   .files .label { padding: 0 var(--space-4) var(--space-3); }
-  .files li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-left: 2px solid transparent; }
+  .files li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; border-left: 2px solid transparent; }
   .files li.sel { background: var(--key-bg); border-left-color: var(--key); }
   .files input { margin: 12px 0 0 var(--space-4); accent-color: var(--key); width: 14px; height: 14px; }
   .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
