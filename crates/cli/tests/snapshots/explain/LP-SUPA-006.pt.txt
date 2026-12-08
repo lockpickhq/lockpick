@@ -1,5 +1,5 @@
 
-  ● ALTA      Edge Function publicada sem verificação de JWT e sem checagem própria
+  ◆ ALTA      Edge Function publicada sem verificação de JWT e sem checagem própria
               LP-SUPA-006 · rotas e auth · supabase · deno · CWE-306 · CWE-345 · OWASP A01:2021
               · OWASP A07:2021 · dados pessoais (LGPD)
 

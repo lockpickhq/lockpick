@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Secret stored in a public (browser) environment variable
+  ■ CRITICAL  Secret stored in a public (browser) environment variable
               LP-SEC-009 · secrets · nextjs · vite · expo · nuxt · CWE-200 · CWE-798 · OWASP
               A05:2021 · OWASP A07:2021
 

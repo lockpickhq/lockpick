@@ -1,5 +1,5 @@
 
-  ● ALTA      Chave de acesso da AWS exposta
+  ◆ ALTA      Chave de acesso da AWS exposta
               LP-SEC-007 · segredos · CWE-798 · OWASP A07:2021
 
               O QUE É

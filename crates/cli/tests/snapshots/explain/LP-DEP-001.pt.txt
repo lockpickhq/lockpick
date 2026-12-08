@@ -1,5 +1,5 @@
 
-  ● ALTA      Dependência com falha conhecida
+  ◆ ALTA      Dependência com falha conhecida
               LP-DEP-001 · dependências · node · CWE-1395 · OWASP A06:2021
 
               O QUE É

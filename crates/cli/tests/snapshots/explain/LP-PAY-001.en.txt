@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Payment webhook does not check that the payment provider sent it
+  ■ CRITICAL  Payment webhook does not check that the payment provider sent it
               LP-PAY-001 · payments · CWE-345 · CWE-347 · OWASP A08:2021
 
               WHAT IT MEANS

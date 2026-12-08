@@ -1,5 +1,5 @@
 
-  ■ LOW       Source maps published in production
+  ● LOW       Source maps published in production
               LP-CFG-003 · config · nextjs · vite · CWE-540 · OWASP A05:2021
 
               WHAT IT MEANS

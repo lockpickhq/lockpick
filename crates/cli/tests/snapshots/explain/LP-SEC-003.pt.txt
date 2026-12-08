@@ -1,5 +1,5 @@
 
-  ● ALTA      Segredo de assinatura de webhook da Stripe exposto
+  ◆ ALTA      Segredo de assinatura de webhook da Stripe exposto
               LP-SEC-003 · segredos · stripe · CWE-798 · CWE-345 · OWASP A07:2021 · OWASP
               A08:2021
 

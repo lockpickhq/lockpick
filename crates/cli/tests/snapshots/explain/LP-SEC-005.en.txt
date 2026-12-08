@@ -1,5 +1,5 @@
 
-  ● HIGH      Anthropic or other AI provider key exposed
+  ◆ HIGH      Anthropic or other AI provider key exposed
               LP-SEC-005 · secrets · CWE-798 · OWASP A07:2021
 
               WHAT IT MEANS

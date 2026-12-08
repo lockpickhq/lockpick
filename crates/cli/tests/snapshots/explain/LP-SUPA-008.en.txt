@@ -1,5 +1,5 @@
 
-  ● HIGH      Supabase policy lets any logged-in user see other users' rows
+  ◆ HIGH      Supabase policy lets any logged-in user see other users' rows
               LP-SUPA-008 · data · supabase · postgres · CWE-639 · CWE-863 · OWASP A01:2021 ·
               OWASP API1:2023 · personal data (LGPD)
 

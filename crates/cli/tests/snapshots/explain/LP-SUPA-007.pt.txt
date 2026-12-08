@@ -1,5 +1,5 @@
 
-  ▬ MÉDIA     Função SECURITY DEFINER sem search_path fixo
+  ▲ MÉDIA     Função SECURITY DEFINER sem search_path fixo
               LP-SUPA-007 · dados · supabase · postgres · CWE-426 · CWE-269 · OWASP A01:2021 ·
               OWASP A05:2021
 

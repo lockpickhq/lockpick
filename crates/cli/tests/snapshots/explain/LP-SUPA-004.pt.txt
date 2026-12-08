@@ -1,5 +1,5 @@
 
-  ● ALTA      View do Supabase ignora o Row Level Security
+  ◆ ALTA      View do Supabase ignora o Row Level Security
               LP-SUPA-004 · dados · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
               dados pessoais (LGPD)
 

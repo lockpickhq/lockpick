@@ -1,5 +1,5 @@
 
-  ● HIGH      JWT / session secret written in the code
+  ◆ HIGH      JWT / session secret written in the code
               LP-SEC-008 · secrets · CWE-798 · CWE-321 · OWASP A02:2021 · OWASP A07:2021
 
               WHAT IT MEANS

@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Edge Function usa a chave service_role sem conferir quem está chamando
+  ■ CRÍTICA   Edge Function usa a chave service_role sem conferir quem está chamando
               LP-SUPA-005 · rotas e auth · supabase · deno · CWE-306 · CWE-862 · OWASP A01:2021
               · OWASP API5:2023 · dados pessoais (LGPD)
 

@@ -5,14 +5,14 @@
    F   GRADE F · 28 of 100
        16 problems in 21 places
 
-  Secrets          ██░░░░░░░░   16  ◆ critical Secret stored in a public (browser) environment…
-  Data             ██░░░░░░░░   20  ◆ critical Browser code uses the Supabase service_role / ad…
-  Dependencies     ███░░░░░░░   31  ◆ critical Dependency with a known vulnerability
-  Config           ████░░░░░░   38  ◆ critical .env or .git published with the website
-  Payments         ████░░░░░░   40  ◆ critical Stripe webhook does not verify the signature
-  Routes and auth  █████░░░░░   46  ● high     Server Action writes data without validating inp…
+  Secrets          ██░░░░░░░░   16  ■ critical Secret stored in a public (browser) environment…
+  Data             ██░░░░░░░░   20  ■ critical Browser code uses the Supabase service_role / ad…
+  Dependencies     ███░░░░░░░   31  ■ critical Dependency with a known vulnerability
+  Config           ████░░░░░░   38  ■ critical .env or .git published with the website
+  Payments         ████░░░░░░   40  ■ critical Stripe webhook does not verify the signature
+  Routes and auth  █████░░░░░   46  ◆ high     Server Action writes data without validating inp…
 
-  ◆ CRITICAL  .env or .git published with the website: `public/.env.production` is published
+  ■ CRITICAL  .env or .git published with the website: `public/.env.production` is published
               with your site.
               LP-CFG-002
               public/.env.production:1
@@ -29,7 +29,7 @@
                      server denies dotfiles, redeploy, and rotate any key that was in it.
               more   https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information
 
-  ◆ CRITICAL  Dependency with a known vulnerability  ×2
+  ■ CRITICAL  Dependency with a known vulnerability  ×2
               LP-DEP-001
               package.json:10
               next@14.1.0 has 3 known vulnerabilities: CVE-2025-29927 (critical): Authorization
@@ -60,7 +60,7 @@
                      OSV export for full coverage.
               more   https://osv.dev
 
-  ◆ CRITICAL  Supabase service_role key exposed
+  ■ CRITICAL  Supabase service_role key exposed
               LP-SEC-001
               .env:4
               ! visible to anyone: this ships to every visitor's browser
@@ -80,7 +80,7 @@
                      key plus RLS policies.
               more   https://supabase.com/docs/guides/api/api-keys
 
-  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×4
+  ■ CRITICAL  Secret stored in a public (browser) environment variable  ×4
               LP-SEC-009
               .env:4
               NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every
@@ -119,7 +119,7 @@
               more   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
               more   https://vite.dev/guide/env-and-mode
 
-  ◆ CRITICAL  Stripe webhook does not verify the signature
+  ■ CRITICAL  Stripe webhook does not verify the signature
               LP-STRIPE-001
               app/api/webhooks/stripe/route.ts:9
                  8 │ 
@@ -137,7 +137,7 @@
                      fix` rewrites App Router handlers for you.
               more   https://docs.stripe.com/webhooks#verify-official-libraries
 
-  ◆ CRITICAL  Supabase table without Row Level Security: Table `public.orders` has Row Level
+  ■ CRITICAL  Supabase table without Row Level Security: Table `public.orders` has Row Level
               Security turned off.
               LP-SUPA-001
               supabase/migrations/20240501120000_init.sql:11
@@ -164,7 +164,7 @@
               more   https://supabase.com/docs/guides/database/postgres/row-level-security
               more   https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public
 
-  ◆ CRITICAL  Supabase RLS policy that allows everyone (using true)  ×2
+  ■ CRITICAL  Supabase RLS policy that allows everyone (using true)  ×2
               LP-SUPA-002
               supabase/migrations/20240501120000_init.sql:27
               Policy "Enable all access" on `notes` lets anyone on the internet change or delete
@@ -191,7 +191,7 @@
                      only for SELECT on data that is meant to be public.
               more   https://supabase.com/docs/guides/database/postgres/row-level-security#policies
 
-  ◆ CRITICAL  Browser code uses the Supabase service_role / admin API
+  ■ CRITICAL  Browser code uses the Supabase service_role / admin API
               LP-SUPA-003
               app/dashboard/page.tsx:8
                 7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -208,7 +208,7 @@
                      the user first, and rotate the service_role key.
               more   https://supabase.com/docs/guides/api/api-keys#the-servicerole-key
 
-  ● HIGH      API route touches data without checking who is calling: The GET handler never
+  ◆ HIGH      API route touches data without checking who is calling: The GET handler never
               checks the logged-in user.
               LP-API-001
               app/api/admin/users/route.ts:9
@@ -230,7 +230,7 @@
               more   https://nextjs.org/docs/app/guides/authentication
               more   https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/
 
-  ● HIGH      Server Action writes data without validating input: Actions in this file (starting
+  ◆ HIGH      Server Action writes data without validating input: Actions in this file (starting
               with updateOrderAddress) neither check the user nor validate input.
               LP-API-002
               app/actions.ts:5
@@ -250,7 +250,7 @@
                      with zod) and only write the fields you expect, scoped to that user.
               more   https://nextjs.org/docs/app/guides/data-security#server-actions
 
-  ● HIGH      JWT / session secret written in the code: The signing secret is the literal
+  ◆ HIGH      JWT / session secret written in the code: The signing secret is the literal
               "my-super-secret-jwt-key-2024".
               LP-SEC-008
               lib/auth.ts:4
@@ -267,7 +267,7 @@
                      with process.env. Changing it logs everyone out, which is what you want.
               more   https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html
 
-  ● HIGH      .env file with secrets goes into git: `.env` is committed to git with:
+  ◆ HIGH      .env file with secrets goes into git: `.env` is committed to git with:
               NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.
               LP-SEC-010
               .env:4
@@ -285,7 +285,7 @@
                      to document what is needed.
               more   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
 
-  ● HIGH      Supabase view bypasses Row Level Security: View `public.order_totals` runs with
+  ◆ HIGH      Supabase view bypasses Row Level Security: View `public.order_totals` runs with
               its owner's rights, bypassing the RLS of the tables it reads.
               LP-SUPA-004
               supabase/migrations/20240501120000_init.sql:30
@@ -303,7 +303,7 @@
                      access with `revoke select on <name> from anon, authenticated;`.
               more   https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view
 
-  ▬ MEDIUM    Stripe secret key exposed
+  ▲ MEDIUM    Stripe secret key exposed
               LP-SEC-002
               lib/stripe.ts:3
                 2 │ 
@@ -321,7 +321,7 @@
                      key (pk_).
               more   https://docs.stripe.com/keys
 
-  ■ LOW       Browser security headers are not configured: Missing headers:
+  ● LOW       Browser security headers are not configured: Missing headers:
               Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
               LP-CFG-001
               next.config.js:1
@@ -340,7 +340,7 @@
               more   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
               more   https://owasp.org/www-project-secure-headers/
 
-  ■ LOW       Source maps published in production
+  ● LOW       Source maps published in production
               LP-CFG-003
               next.config.js:5
                 4 │   // easier debugging in production
@@ -357,7 +357,7 @@
               more   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
               more   https://vite.dev/config/build-options#build-sourcemap
 
-  Found     ◆ 11 critical · ● 6 high · ▬ 2 medium · ■ 2 low
+  Found     ■ 11 critical · ◆ 6 high · ▲ 2 medium · ● 2 low
             Lockpick is an automated check of common holes. It does not prove that an app is secure.
   Next      lockpick fix . --dry-run   # fixes 8 places and re-checks
 

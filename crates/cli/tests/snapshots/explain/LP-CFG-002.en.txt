@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  .env or .git published with the website
+  ■ CRITICAL  .env or .git published with the website
               LP-CFG-002 · config · CWE-538 · CWE-527 · OWASP A05:2021
 
               WHAT IT MEANS

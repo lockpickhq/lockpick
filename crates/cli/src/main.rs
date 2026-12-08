@@ -194,7 +194,9 @@ enum Command {
     /// Panels for the list, the detail and the fix's diff; vim keys (j/k,
     /// g/G, Tab, ? for help). `f` previews a fix and proves it with a
     /// re-scan, `y` writes it with a backup and scans again, `u` undoes it.
-    /// Keyboard only; works without colors (--no-color, NO_COLOR).
+    /// `F` fixes everything at once (with the grade it leads to), `c`/`C`
+    /// narrow the list to a category, and the detail shows the attacker's
+    /// path. Keyboard only; works without colors (--no-color, NO_COLOR).
     #[command(verbatim_doc_comment)]
     Ui {
         /// Folder to scan.
@@ -549,6 +551,10 @@ fn env(key: &str) -> Option<String> {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    render::set_theme(
+        lockpick_tui::theme::Palette::detect(&env),
+        lockpick_tui::theme::ascii(&env),
+    );
     render::set_width(columns());
     if cli.no_color || std::env::var_os("NO_COLOR").is_some() {
         anstream::ColorChoice::Never.write_global();

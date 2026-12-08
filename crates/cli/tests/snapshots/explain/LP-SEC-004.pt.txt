@@ -1,5 +1,5 @@
 
-  ● ALTA      Chave de API da OpenAI exposta
+  ◆ ALTA      Chave de API da OpenAI exposta
               LP-SEC-004 · segredos · CWE-798 · OWASP A07:2021
 
               O QUE É

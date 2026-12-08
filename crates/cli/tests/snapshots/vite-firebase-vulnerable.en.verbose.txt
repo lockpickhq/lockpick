@@ -5,14 +5,14 @@
    D   GRADE D · 44 of 100
        9 problems in 13 places
 
-  Secrets          ██░░░░░░░░   19  ◆ critical Secret stored in a public (browser) environment…
-  Data             ██░░░░░░░░   21  ◆ critical Firebase Realtime Database open to everyone
-  Dependencies     █████░░░░░   49  ● high     Dependency with a known vulnerability
-  Config           █████████░   86  ■ low      Source maps published in production
+  Secrets          ██░░░░░░░░   19  ■ critical Secret stored in a public (browser) environment…
+  Data             ██░░░░░░░░   21  ■ critical Firebase Realtime Database open to everyone
+  Dependencies     █████░░░░░   49  ◆ high     Dependency with a known vulnerability
+  Config           █████████░   86  ● low      Source maps published in production
   Routes and auth  ██████████  100  ✓ nothing found
   Payments         ██████████  100  ✓ nothing found
 
-  ◆ CRITICAL  Firestore security rules open to everyone: Anyone can read, write these documents.
+  ■ CRITICAL  Firestore security rules open to everyone: Anyone can read, write these documents.
               LP-FB-001
               firestore.rules:5
                 4 │     match /{document=**} {
@@ -29,7 +29,7 @@
                      /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
               more   https://firebase.google.com/docs/firestore/security/insecure-rules
 
-  ◆ CRITICAL  Firebase Realtime Database open to everyone  ×2
+  ■ CRITICAL  Firebase Realtime Database open to everyone  ×2
               LP-FB-003
               database.rules.json:3
               Anyone can read the database.
@@ -51,7 +51,7 @@
                      --only database`.
               more   https://firebase.google.com/docs/database/security
 
-  ◆ CRITICAL  OpenAI API key exposed  ×2
+  ■ CRITICAL  OpenAI API key exposed  ×2
               LP-SEC-004
               .env:3
               ! visible to anyone: this ships to every visitor's browser
@@ -72,7 +72,7 @@
                      route that checks who is asking. Set a monthly spending limit.
               more   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
 
-  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×2
+  ■ CRITICAL  Secret stored in a public (browser) environment variable  ×2
               LP-SEC-009
               .env:3
               VITE_OPENAI_API_KEY is inlined into the JavaScript sent to every browser.
@@ -97,7 +97,7 @@
               more   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
               more   https://vite.dev/guide/env-and-mode
 
-  ● HIGH      Dependency with a known vulnerability  ×2
+  ◆ HIGH      Dependency with a known vulnerability  ×2
               LP-DEP-001
               package.json:13
               axios@1.6.0 has 1 known vulnerability: CVE-2025-27152 (high): axios sends requests
@@ -127,7 +127,7 @@
                      OSV export for full coverage.
               more   https://osv.dev
 
-  ● HIGH      Firebase Storage rules open to everyone: Anyone can read, write these files.
+  ◆ HIGH      Firebase Storage rules open to everyone: Anyone can read, write these files.
               LP-FB-002
               storage.rules:5
                 4 │     match /{allPaths=**} {
@@ -143,7 +143,7 @@
                      size and type with `request.resource.size` and `contentType`.
               more   https://firebase.google.com/docs/storage/security
 
-  ● HIGH      .env file with secrets goes into git: `.env` is committed to git with:
+  ◆ HIGH      .env file with secrets goes into git: `.env` is committed to git with:
               VITE_OPENAI_API_KEY.
               LP-SEC-010
               .env:3
@@ -161,7 +161,7 @@
                      to document what is needed.
               more   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
 
-  ■ LOW       Browser security headers are not configured: Missing headers:
+  ● LOW       Browser security headers are not configured: Missing headers:
               Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
               LP-CFG-001
               firebase.json:1
@@ -180,7 +180,7 @@
               more   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
               more   https://owasp.org/www-project-secure-headers/
 
-  ■ LOW       Source maps published in production
+  ● LOW       Source maps published in production
               LP-CFG-003
               vite.config.ts:6
                 5 │   plugins: [react()],
@@ -197,7 +197,7 @@
               more   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
               more   https://vite.dev/config/build-options#build-sourcemap
 
-  Found     ◆ 7 critical · ● 3 high · ▬ 1 medium · ■ 2 low
+  Found     ■ 7 critical · ◆ 3 high · ▲ 1 medium · ● 2 low
             Lockpick is an automated check of common holes. It does not prove that an app is secure.
   Next      lockpick fix . --dry-run   # fixes 4 places and re-checks
 

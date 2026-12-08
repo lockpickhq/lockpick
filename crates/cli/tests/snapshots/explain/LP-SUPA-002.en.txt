@@ -1,5 +1,5 @@
 
-  ● HIGH      Supabase RLS policy that allows everyone (using true)
+  ◆ HIGH      Supabase RLS policy that allows everyone (using true)
               LP-SUPA-002 · data · supabase · postgres · CWE-284 · CWE-863 · OWASP A01:2021 ·
               personal data (LGPD)
 

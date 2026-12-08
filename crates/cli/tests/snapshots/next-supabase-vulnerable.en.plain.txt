@@ -5,78 +5,78 @@
    F   GRADE F · 28 of 100
        16 problems in 21 places
 
-  Secrets          ██░░░░░░░░   16  ◆ critical Secret stored in a public (browser) environment…
-  Data             ██░░░░░░░░   20  ◆ critical Browser code uses the Supabase service_role / ad…
-  Dependencies     ███░░░░░░░   31  ◆ critical Dependency with a known vulnerability
-  Config           ████░░░░░░   38  ◆ critical .env or .git published with the website
-  Payments         ████░░░░░░   40  ◆ critical Stripe webhook does not verify the signature
-  Routes and auth  █████░░░░░   46  ● high     Server Action writes data without validating inp…
+  Secrets          ██░░░░░░░░   16  ■ critical Secret stored in a public (browser) environment…
+  Data             ██░░░░░░░░   20  ■ critical Browser code uses the Supabase service_role / ad…
+  Dependencies     ███░░░░░░░   31  ■ critical Dependency with a known vulnerability
+  Config           ████░░░░░░   38  ■ critical .env or .git published with the website
+  Payments         ████░░░░░░   40  ■ critical Stripe webhook does not verify the signature
+  Routes and auth  █████░░░░░   46  ◆ high     Server Action writes data without validating inp…
 
-  ◆ CRITICAL  .env or .git published with the website
+  ■ CRITICAL  .env or .git published with the website
               LP-CFG-002 · public/.env.production:1
               ▶ 1 │ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com
               fix    Delete the file or folder from the served directory, make sure your static…
 
-  ◆ CRITICAL  Dependency with a known vulnerability  ×2
+  ■ CRITICAL  Dependency with a known vulnerability  ×2
               LP-DEP-001 · package.json:10 · package.json:15
               ▶ 10 │     "next": "14.1.0",
               fix    Upgrade to the fixed version shown (`npm install <package>@<version>`, or…
 
-  ◆ CRITICAL  Supabase service_role key exposed
+  ■ CRITICAL  Supabase service_role key exposed
               LP-SEC-001 · .env:4  ! in every visitor's browser
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
               fix    1) In Supabase, go to Project Settings > API keys and roll (rotate) the…
 
-  ◆ CRITICAL  Secret stored in a public (browser) environment variable  ×4
+  ■ CRITICAL  Secret stored in a public (browser) environment variable  ×4
               LP-SEC-009 · .env:4 · app/api/admin/users/route.ts:6 · +2 more
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
               fix    Rename the variable without the public prefix (lockpick fix does it),…
 
-  ◆ CRITICAL  Stripe webhook does not verify the signature
+  ■ CRITICAL  Stripe webhook does not verify the signature
               LP-STRIPE-001 · app/api/webhooks/stripe/route.ts:9
               ▶  9 │ export async function POST(req: Request) {
               fix    Read the raw body (`await req.text()`), then call…
 
-  ◆ CRITICAL  Supabase table without Row Level Security
+  ■ CRITICAL  Supabase table without Row Level Security
               LP-SUPA-001 · supabase/migrations/20240501120000_init.sql:11
               ▶ 11 │ create table public.orders (
               fix    Run `alter table <table> enable row level security;` and add policies that…
 
-  ◆ CRITICAL  Supabase RLS policy that allows everyone (using true)  ×2
+  ■ CRITICAL  Supabase RLS policy that allows everyone (using true)  ×2
               LP-SUPA-002 · supabase/migrations/20240501120000_init.sql:27 · +1 more
               ▶ 27 │ create policy "Enable all access" on public.notes
               fix    Replace `true` with a real condition, usually ownership: `using ((select…
 
-  ◆ CRITICAL  Browser code uses the Supabase service_role / admin API
+  ■ CRITICAL  Browser code uses the Supabase service_role / admin API
               LP-SUPA-003 · app/dashboard/page.tsx:8
               ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
               fix    Use the anon/publishable key in the browser and protect data with RLS.
 
-  ● HIGH      API route touches data without checking who is calling
+  ◆ HIGH      API route touches data without checking who is calling
               LP-API-001 · app/api/admin/users/route.ts:9
               ▶  9 │ export async function GET() {
 
-  ● HIGH      Server Action writes data without validating input
+  ◆ HIGH      Server Action writes data without validating input
               LP-API-002 · app/actions.ts:5
               ▶ 5 │ export async function updateOrderAddress(orderId: number, address: string) {
 
-  ● HIGH      JWT / session secret written in the code
+  ◆ HIGH      JWT / session secret written in the code
               LP-SEC-008 · lib/auth.ts:4
               ▶ 4 │   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });
 
-  ● HIGH      .env file with secrets goes into git
+  ◆ HIGH      .env file with secrets goes into git
               LP-SEC-010 · .env:4
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
 
-  ● HIGH      Supabase view bypasses Row Level Security
+  ◆ HIGH      Supabase view bypasses Row Level Security
               LP-SUPA-004 · supabase/migrations/20240501120000_init.sql:30
               ▶ 30 │ create view public.order_totals as
 
-  ▬ MEDIUM    Stripe secret key exposed · lib/stripe.ts:3  LP-SEC-002
-  ■ LOW       Browser security headers are not configured · next.config.js:1  LP-CFG-001
-  ■ LOW       Source maps published in production · next.config.js:5  LP-CFG-003
+  ▲ MEDIUM    Stripe secret key exposed · lib/stripe.ts:3  LP-SEC-002
+  ● LOW       Browser security headers are not configured · next.config.js:1  LP-CFG-001
+  ● LOW       Source maps published in production · next.config.js:5  LP-CFG-003
 
-  Found     ◆ 11 critical · ● 6 high · ▬ 2 medium · ■ 2 low   all details: --verbose
+  Found     ■ 11 critical · ◆ 6 high · ▲ 2 medium · ● 2 low   all details: --verbose
             Lockpick is an automated check of common holes. It does not prove that an app is secure.
   Next      lockpick fix . --dry-run   # fixes 8 places and re-checks
 

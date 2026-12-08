@@ -1,5 +1,5 @@
 
-  ● HIGH      Dependency with a known vulnerability
+  ◆ HIGH      Dependency with a known vulnerability
               LP-DEP-001 · dependencies · node · CWE-1395 · OWASP A06:2021
 
               WHAT IT MEANS

@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Stripe secret key exposed
+  ■ CRITICAL  Stripe secret key exposed
               LP-SEC-002 · secrets · stripe · CWE-798 · OWASP A07:2021 · personal data (LGPD)
 
               WHAT IT MEANS

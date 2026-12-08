@@ -1,5 +1,5 @@
 
-  ● ALTA      Segredo de JWT / sessão escrito no código
+  ◆ ALTA      Segredo de JWT / sessão escrito no código
               LP-SEC-008 · segredos · CWE-798 · CWE-321 · OWASP A02:2021 · OWASP A07:2021
 
               O QUE É

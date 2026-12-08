@@ -1,5 +1,5 @@
 
-  ● ALTA      Policy do Supabase deixa qualquer usuário logado ver as linhas dos outros
+  ◆ ALTA      Policy do Supabase deixa qualquer usuário logado ver as linhas dos outros
               LP-SUPA-008 · dados · supabase · postgres · CWE-639 · CWE-863 · OWASP A01:2021 ·
               OWASP API1:2023 · dados pessoais (LGPD)
 

@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Browser code uses the Supabase service_role / admin API
+  ■ CRITICAL  Browser code uses the Supabase service_role / admin API
               LP-SUPA-003 · data · supabase · CWE-602 · CWE-798 · OWASP A01:2021 · OWASP
               A07:2021 · personal data (LGPD)
 

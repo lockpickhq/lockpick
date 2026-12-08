@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  Edge Function uses the service_role key without checking who is calling
+  ■ CRITICAL  Edge Function uses the service_role key without checking who is calling
               LP-SUPA-005 · routes and auth · supabase · deno · CWE-306 · CWE-862 · OWASP
               A01:2021 · OWASP API5:2023 · personal data (LGPD)
 

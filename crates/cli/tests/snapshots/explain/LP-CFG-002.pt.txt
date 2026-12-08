@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   .env ou .git publicado junto com o site
+  ■ CRÍTICA   .env ou .git publicado junto com o site
               LP-CFG-002 · configuração · CWE-538 · CWE-527 · OWASP A05:2021
 
               O QUE É

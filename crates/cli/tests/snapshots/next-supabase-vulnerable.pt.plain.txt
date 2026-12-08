@@ -5,78 +5,78 @@
    F   NOTA F · 28 de 100
        16 problemas em 21 lugares
 
-  Segredos         ██░░░░░░░░   16  ◆ crítica  Segredo guardado numa variável de ambiente públi…
-  Dados            ██░░░░░░░░   20  ◆ crítica  Código de navegador usa a service_role / API adm…
-  Dependências     ███░░░░░░░   31  ◆ crítica  Dependência com falha conhecida
-  Configuração     ████░░░░░░   38  ◆ crítica  .env ou .git publicado junto com o site
-  Pagamentos       ████░░░░░░   40  ◆ crítica  Webhook da Stripe não confere a assinatura
-  Rotas e auth     █████░░░░░   46  ● alta     Server Action grava dados sem validar a entrada
+  Segredos         ██░░░░░░░░   16  ■ crítica  Segredo guardado numa variável de ambiente públi…
+  Dados            ██░░░░░░░░   20  ■ crítica  Código de navegador usa a service_role / API adm…
+  Dependências     ███░░░░░░░   31  ■ crítica  Dependência com falha conhecida
+  Configuração     ████░░░░░░   38  ■ crítica  .env ou .git publicado junto com o site
+  Pagamentos       ████░░░░░░   40  ■ crítica  Webhook da Stripe não confere a assinatura
+  Rotas e auth     █████░░░░░   46  ◆ alta     Server Action grava dados sem validar a entrada
 
-  ◆ CRÍTICA   .env ou .git publicado junto com o site
+  ■ CRÍTICA   .env ou .git publicado junto com o site
               LP-CFG-002 · public/.env.production:1
               ▶ 1 │ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com
               como   Apague o arquivo ou a pasta do diretório publicado, garanta que o servidor…
 
-  ◆ CRÍTICA   Dependência com falha conhecida  ×2
+  ■ CRÍTICA   Dependência com falha conhecida  ×2
               LP-DEP-001 · package.json:10 · package.json:15
               ▶ 10 │     "next": "14.1.0",
               como   Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>`…
 
-  ◆ CRÍTICA   Chave service_role do Supabase exposta
+  ■ CRÍTICA   Chave service_role do Supabase exposta
               LP-SEC-001 · .env:4  ! no navegador de todo visitante
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
               como   1) No Supabase, vá em Project Settings > API keys e gere uma nova chave…
 
-  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×4
+  ■ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×4
               LP-SEC-009 · .env:4 · app/api/admin/users/route.ts:6 · +2 outros
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
               como   Renomeie a variável sem o prefixo público (o lockpick fix faz isso),…
 
-  ◆ CRÍTICA   Webhook da Stripe não confere a assinatura
+  ■ CRÍTICA   Webhook da Stripe não confere a assinatura
               LP-STRIPE-001 · app/api/webhooks/stripe/route.ts:9
               ▶  9 │ export async function POST(req: Request) {
               como   Leia o corpo bruto (`await req.text()`), chame…
 
-  ◆ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
+  ■ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
               LP-SUPA-001 · supabase/migrations/20240501120000_init.sql:11
               ▶ 11 │ create table public.orders (
               como   Rode `alter table <tabela> enable row level security;` e crie policies que…
 
-  ◆ CRÍTICA   Policy de RLS do Supabase que libera geral (using true)  ×2
+  ■ CRÍTICA   Policy de RLS do Supabase que libera geral (using true)  ×2
               LP-SUPA-002 · supabase/migrations/20240501120000_init.sql:27 · +1 outro
               ▶ 27 │ create policy "Enable all access" on public.notes
               como   Troque `true` por uma condição de verdade, normalmente de dono: `using…
 
-  ◆ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
+  ■ CRÍTICA   Código de navegador usa a service_role / API admin do Supabase
               LP-SUPA-003 · app/dashboard/page.tsx:8
               ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
               como   Use a chave anon/publishable no navegador e proteja os dados com RLS.
 
-  ● ALTA      Rota de API mexe em dados sem conferir quem está chamando
+  ◆ ALTA      Rota de API mexe em dados sem conferir quem está chamando
               LP-API-001 · app/api/admin/users/route.ts:9
               ▶  9 │ export async function GET() {
 
-  ● ALTA      Server Action grava dados sem validar a entrada
+  ◆ ALTA      Server Action grava dados sem validar a entrada
               LP-API-002 · app/actions.ts:5
               ▶ 5 │ export async function updateOrderAddress(orderId: number, address: string) {
 
-  ● ALTA      Segredo de JWT / sessão escrito no código
+  ◆ ALTA      Segredo de JWT / sessão escrito no código
               LP-SEC-008 · lib/auth.ts:4
               ▶ 4 │   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });
 
-  ● ALTA      Arquivo .env com segredos vai para o git
+  ◆ ALTA      Arquivo .env com segredos vai para o git
               LP-SEC-010 · .env:4
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
 
-  ● ALTA      View do Supabase ignora o Row Level Security
+  ◆ ALTA      View do Supabase ignora o Row Level Security
               LP-SUPA-004 · supabase/migrations/20240501120000_init.sql:30
               ▶ 30 │ create view public.order_totals as
 
-  ▬ MÉDIA     Chave secreta da Stripe exposta · lib/stripe.ts:3  LP-SEC-002
-  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados · next.config.js:1  LP-CFG-001
-  ■ BAIXA     Source maps publicados em produção · next.config.js:5  LP-CFG-003
+  ▲ MÉDIA     Chave secreta da Stripe exposta · lib/stripe.ts:3  LP-SEC-002
+  ● BAIXA     Cabeçalhos de segurança do navegador não configurados · next.config.js:1  LP-CFG-001
+  ● BAIXA     Source maps publicados em produção · next.config.js:5  LP-CFG-003
 
-  Achados   ◆ 11 críticas · ● 6 altas · ▬ 2 médias · ■ 2 baixas   detalhes: --verbose
+  Achados   ■ 11 críticas · ◆ 6 altas · ▲ 2 médias · ● 2 baixas   detalhes: --verbose
             O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
   Próximo   lockpick fix . --dry-run   # corrige 8 lugares e reconfere
 

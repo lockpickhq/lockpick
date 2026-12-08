@@ -5,14 +5,14 @@
    D   NOTA D · 44 de 100
        9 problemas em 13 lugares
 
-  Segredos         ██░░░░░░░░   19  ◆ crítica  Segredo guardado numa variável de ambiente públi…
-  Dados            ██░░░░░░░░   21  ◆ crítica  Firebase Realtime Database aberto para todo mundo
-  Dependências     █████░░░░░   49  ● alta     Dependência com falha conhecida
-  Configuração     █████████░   86  ■ baixa    Source maps publicados em produção
+  Segredos         ██░░░░░░░░   19  ■ crítica  Segredo guardado numa variável de ambiente públi…
+  Dados            ██░░░░░░░░   21  ■ crítica  Firebase Realtime Database aberto para todo mundo
+  Dependências     █████░░░░░   49  ◆ alta     Dependência com falha conhecida
+  Configuração     █████████░   86  ● baixa    Source maps publicados em produção
   Rotas e auth     ██████████  100  ✓ nada encontrado
   Pagamentos       ██████████  100  ✓ nada encontrado
 
-  ◆ CRÍTICA   Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read,
+  ■ CRÍTICA   Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read,
               write nestes documentos.
               LP-FB-001
               firestore.rules:5
@@ -31,7 +31,7 @@
                      /users/{userId}`. Publique com `firebase deploy --only firestore:rules`.
               mais   https://firebase.google.com/docs/firestore/security/insecure-rules
 
-  ◆ CRÍTICA   Firebase Realtime Database aberto para todo mundo  ×2
+  ■ CRÍTICA   Firebase Realtime Database aberto para todo mundo  ×2
               LP-FB-003
               database.rules.json:3
               Qualquer pessoa pode fazer read no banco.
@@ -53,7 +53,7 @@
                      com `firebase deploy --only database`.
               mais   https://firebase.google.com/docs/database/security
 
-  ◆ CRÍTICA   Chave de API da OpenAI exposta  ×2
+  ■ CRÍTICA   Chave de API da OpenAI exposta  ×2
               LP-SEC-004
               .env:3
               ! visível para qualquer um: isto vai para o navegador de todo visitante
@@ -75,7 +75,7 @@
                      servidor que confere quem está pedindo. Defina um limite de gasto mensal.
               mais   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
 
-  ◆ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×2
+  ■ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×2
               LP-SEC-009
               .env:3
               VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador.
@@ -100,7 +100,7 @@
               mais   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
               mais   https://vite.dev/guide/env-and-mode
 
-  ● ALTA      Dependência com falha conhecida  ×2
+  ◆ ALTA      Dependência com falha conhecida  ×2
               LP-DEP-001
               package.json:13
               axios@1.6.0 tem 1 falha conhecida: CVE-2025-27152 (high): axios sends requests
@@ -130,7 +130,7 @@
                      um export do OSV para cobertura completa.
               mais   https://osv.dev
 
-  ● ALTA      Regras do Firebase Storage abertas para todo mundo: Qualquer pessoa pode fazer
+  ◆ ALTA      Regras do Firebase Storage abertas para todo mundo: Qualquer pessoa pode fazer
               read, write nestes arquivos.
               LP-FB-002
               storage.rules:5
@@ -147,7 +147,7 @@
                      e limite tamanho e tipo com `request.resource.size` e `contentType`.
               mais   https://firebase.google.com/docs/storage/security
 
-  ● ALTA      Arquivo .env com segredos vai para o git: `.env` vai para o git com:
+  ◆ ALTA      Arquivo .env com segredos vai para o git: `.env` vai para o git com:
               VITE_OPENAI_API_KEY.
               LP-SEC-010
               .env:3
@@ -165,7 +165,7 @@
                      valores vazios para documentar o que é preciso.
               mais   https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository
 
-  ■ BAIXA     Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes:
+  ● BAIXA     Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes:
               Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.
               LP-CFG-001
               firebase.json:1
@@ -185,7 +185,7 @@
               mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/headers
               mais   https://owasp.org/www-project-secure-headers/
 
-  ■ BAIXA     Source maps publicados em produção
+  ● BAIXA     Source maps publicados em produção
               LP-CFG-003
               vite.config.ts:6
                 5 │   plugins: [react()],
@@ -202,7 +202,7 @@
               mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
               mais   https://vite.dev/config/build-options#build-sourcemap
 
-  Achados   ◆ 7 críticas · ● 3 altas · ▬ 1 média · ■ 2 baixas
+  Achados   ■ 7 críticas · ◆ 3 altas · ▲ 1 média · ● 2 baixas
             O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
   Próximo   lockpick fix . --dry-run   # corrige 4 lugares e reconfere
 

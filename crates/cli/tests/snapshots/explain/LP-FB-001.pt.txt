@@ -1,5 +1,5 @@
 
-  ◆ CRÍTICA   Regras do Firestore abertas para todo mundo
+  ■ CRÍTICA   Regras do Firestore abertas para todo mundo
               LP-FB-001 · dados · firebase · CWE-284 · CWE-862 · OWASP A01:2021 · dados pessoais
               (LGPD)
 

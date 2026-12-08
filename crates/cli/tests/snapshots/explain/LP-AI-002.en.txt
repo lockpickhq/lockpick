@@ -1,5 +1,5 @@
 
-  ◆ CRITICAL  AI key shipped to the browser (anyone can spend on your account)
+  ■ CRITICAL  AI key shipped to the browser (anyone can spend on your account)
               LP-AI-002 · ai cost · nextjs · vite · expo · nuxt · react · CWE-200 · CWE-798 ·
               OWASP A05:2021 · OWASP API4:2023
 

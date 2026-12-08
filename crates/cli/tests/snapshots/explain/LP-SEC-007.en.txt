@@ -1,5 +1,5 @@
 
-  ● HIGH      AWS access key exposed
+  ◆ HIGH      AWS access key exposed
               LP-SEC-007 · secrets · CWE-798 · OWASP A07:2021
 
               WHAT IT MEANS

@@ -12,6 +12,7 @@
 //! and magnifiers follow it.
 
 mod app;
+pub mod theme;
 mod view;
 
 pub use app::{App, Job, Pane};

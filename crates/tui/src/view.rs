@@ -4,6 +4,7 @@
 
 use crate::app::{App, Pane, Preview};
 use crate::t;
+use crate::theme::{Glyph, Palette, Role};
 use lockpick_engine::{builtin_rules, Finding, Lang, Severity};
 use ratatui::layout::{Position, Rect};
 use ratatui::style::{Color, Modifier, Style};
@@ -15,9 +16,12 @@ use ratatui::Frame;
 
 /// Below this width the panels stack.
 const WIDE: u16 = 100;
+/// Width of the category sidebar.
+const SIDEBAR: u16 = 26;
 
 struct Paint {
     on: bool,
+    palette: Palette,
 }
 
 impl Paint {
@@ -33,6 +37,11 @@ impl Paint {
         self.style(Style::default().fg(c))
     }
 
+    /// The color of a role of the shared theme (packages/tokens).
+    fn role(&self, r: Role) -> Style {
+        self.fg(Color::Indexed(self.palette.index(r)))
+    }
+
     fn bold(&self) -> Style {
         self.style(Style::default().add_modifier(Modifier::BOLD))
     }
@@ -42,24 +51,28 @@ impl Paint {
     }
 
     fn severity(&self, s: Severity) -> Style {
-        self.fg(match s {
-            Severity::Critical | Severity::High => Color::Red,
-            Severity::Medium => Color::Yellow,
-            Severity::Low => Color::Blue,
-            Severity::Info => Color::Gray,
-        })
+        self.role(Role::of(s))
     }
 }
 
 pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
-    let paint = Paint { on: app.color };
+    let paint = Paint {
+        on: app.color,
+        palette: app.palette,
+    };
     // Plain arithmetic instead of ratatui's Layout: its constraint solver
     // costs more binary size than these few rectangles are worth (C15).
     let area = f.area();
     let rows = stack(area, &[1, 0, 2, 1]);
     header(f, rows[0], app, &paint);
 
-    let body = rows[1];
+    let mut body = rows[1];
+    // The category sidebar, on screens wide enough for it.
+    if body.width >= WIDE + SIDEBAR {
+        let side = Rect::new(body.x, body.y, SIDEBAR, body.height);
+        sidebar(f, side, app, &paint);
+        body = Rect::new(body.x + SIDEBAR, body.y, body.width - SIDEBAR, body.height);
+    }
     let (list, detail, diff) = if body.width >= WIDE {
         let (left, right) = split_h(body, 40);
         let (top, bottom) = split_v(right, 55);
@@ -90,7 +103,7 @@ pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
     );
 
     let status_style = if app.alert {
-        paint.fg(Color::Yellow).add_modifier(Modifier::BOLD)
+        paint.role(Role::Medium).add_modifier(Modifier::BOLD)
     } else {
         Style::default()
     };
@@ -172,6 +185,57 @@ fn header(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) {
     f.render_widget(Paragraph::new(line), area);
 }
 
+/// The categories, worst first, with their score; the filter (`c`) is
+/// marked with `>` so it shows without color.
+fn sidebar(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) {
+    let lang = app.lang;
+    let filter = app.filter();
+    let mut lines = vec![Line::from(vec![
+        Span::styled(
+            if filter.is_none() { "> " } else { "  " },
+            paint.role(Role::Key),
+        ),
+        Span::styled(
+            format!(
+                "{:<14}{:>4}",
+                t(lang, "All", "Todas"),
+                app.report.findings.len()
+            ),
+            if filter.is_none() {
+                paint.bold()
+            } else {
+                Style::default()
+            },
+        ),
+    ])];
+    for r in app.categories() {
+        let on = filter == Some(r.category);
+        let role = match r.score {
+            90.. => Role::Ok,
+            75.. => Role::Info,
+            60.. => Role::Medium,
+            40.. => Role::High,
+            _ => Role::Critical,
+        };
+        let mut name: String = r.category.label().get(lang).chars().take(13).collect();
+        name = format!("{name:<14}");
+        lines.push(Line::from(vec![
+            Span::styled(if on { "> " } else { "  " }, paint.role(Role::Key)),
+            Span::styled(name, if on { paint.bold() } else { Style::default() }),
+            Span::styled(format!("{:>4}", r.score), paint.role(role)),
+        ]));
+    }
+    lines.push(Line::default());
+    lines.push(Line::from(Span::styled(
+        t(lang, "c / C category", "c / C categoria"),
+        paint.dim(),
+    )));
+    let b = Block::default()
+        .borders(Borders::ALL)
+        .title(format!(" {} ", t(lang, "Categories", "Categorias")));
+    f.render_widget(Paragraph::new(lines).block(b), area);
+}
+
 /// A panel's frame: heavier border and a `*` when focused, so the focus
 /// shows without color.
 fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
@@ -190,7 +254,7 @@ fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
     let b = Block::default().borders(Borders::ALL).title(title);
     if focused {
         b.border_type(BorderType::Thick)
-            .border_style(paint.fg(Color::Cyan))
+            .border_style(paint.role(Role::Key))
             .title_style(paint.bold())
     } else {
         b.border_type(BorderType::Plain)
@@ -217,7 +281,11 @@ fn findings(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) -> Posi
         .map(|x| {
             ListItem::new(Line::from(vec![
                 Span::styled(
-                    format!("{:<8} ", x.severity.label().get(lang)),
+                    format!(
+                        "{} {:<8} ",
+                        Glyph::of(x.severity).text(false),
+                        x.severity.label().get(lang)
+                    ),
                     paint.severity(x.severity),
                 ),
                 Span::raw(format!("{}:{} ", x.file, x.line)),
@@ -282,7 +350,11 @@ fn detail_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
     out.push(heading(title, paint));
     out.push(Line::from(vec![
         Span::styled(
-            x.severity.label().get(lang).to_string(),
+            format!(
+                "{} {}",
+                Glyph::of(x.severity).text(false),
+                x.severity.label().get(lang)
+            ),
             paint.severity(x.severity).add_modifier(Modifier::BOLD),
         ),
         Span::raw(format!(
@@ -303,6 +375,7 @@ fn detail_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
         out.push(heading(t(lang, "Proof", "Prova"), paint));
         out.push(Line::from(e.get(lang).to_string()));
     }
+    attack_path(&mut out, x, app, paint);
     if let Some(r) = rule {
         out.push(Line::default());
         out.push(heading(
@@ -333,6 +406,52 @@ fn detail_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
         }));
     }
     out
+}
+
+/// The attacker's path of the report (`findings[].path`), in words: one
+/// numbered step per line, the hole marked, and where to break it.
+fn attack_path(out: &mut Vec<Line<'static>>, x: &Finding, app: &App<'_>, paint: &Paint) {
+    use lockpick_engine::attack_path::{get, StepKind};
+    let lang = app.lang;
+    let steps = get(x);
+    if steps.is_empty() {
+        return;
+    }
+    out.push(Line::default());
+    out.push(heading(t(lang, "Attack path", "Caminho do invasor"), paint));
+    for (i, s) in steps.iter().enumerate() {
+        let (word, style) = match s.kind {
+            StepKind::Entry => (t(lang, "entry", "entrada"), Style::default()),
+            StepKind::Weakness => (
+                t(lang, "hole", "brecha"),
+                paint.severity(x.severity).add_modifier(Modifier::BOLD),
+            ),
+            StepKind::Impact => (t(lang, "impact", "impacto"), Style::default()),
+        };
+        let place = match (&s.file, s.line) {
+            (Some(f), Some(l)) => format!("  ({f}:{l})"),
+            (Some(f), None) => format!("  ({f})"),
+            _ => String::new(),
+        };
+        out.push(Line::from(vec![
+            Span::styled(format!("{}. {word:<9}", i + 1), paint.dim()),
+            Span::styled(s.text.get(lang).to_string(), style),
+            Span::styled(place, paint.dim()),
+        ]));
+    }
+    let fixable = builtin_rules()
+        .get(&x.rule_id)
+        .is_some_and(|r| r.rule.autofix.is_some());
+    if fixable {
+        out.push(Line::from(Span::styled(
+            t(
+                lang,
+                "Break it at the hole: f previews the fix.",
+                "Quebre na brecha: f mostra a correção.",
+            ),
+            paint.role(Role::Key),
+        )));
+    }
 }
 
 fn snippet(out: &mut Vec<Line<'static>>, x: &Finding, paint: &Paint) {
@@ -387,7 +506,17 @@ fn diff_lines(app: &App<'_>, paint: &Paint) -> Vec<Line<'static>> {
 }
 
 fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
-    let mut out = vec![heading(
+    let mut out = Vec::new();
+    if let Some((before, after)) = &p.grades {
+        out.push(heading(
+            format!(
+                "{} {before} → {after}",
+                t(lang, "Fix everything: grade", "Corrigir tudo: nota")
+            ),
+            paint,
+        ));
+    }
+    out.push(heading(
         format!(
             "{} {}/{}",
             t(
@@ -399,7 +528,7 @@ fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
             p.targeted
         ),
         paint,
-    )];
+    ));
     if p.new > 0 {
         out.push(Line::from(Span::styled(
             format!(
@@ -411,7 +540,7 @@ fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
                     "achado(s) novo(s) apareceria(m)."
                 )
             ),
-            paint.fg(Color::Yellow),
+            paint.role(Role::Medium),
         )));
     }
     for n in &p.plan.notes {
@@ -432,11 +561,11 @@ fn preview_lines(p: &Preview, lang: Lang, paint: &Paint) -> Vec<Line<'static>> {
             let style = if l.starts_with("+++") || l.starts_with("---") {
                 paint.bold()
             } else if l.starts_with('+') {
-                paint.fg(Color::Green)
+                paint.role(Role::Ok)
             } else if l.starts_with('-') {
-                paint.fg(Color::Red)
+                paint.role(Role::Del)
             } else if l.starts_with("@@") {
-                paint.fg(Color::Cyan)
+                paint.role(Role::Dim)
             } else {
                 Style::default()
             };
@@ -464,8 +593,8 @@ fn hints(app: &App<'_>) -> String {
     }
     t(
         lang,
-        "j/k move · Tab panel · f fix · u undo · r rescan · ? help · q quit",
-        "j/k mover · Tab painel · f corrigir · u desfazer · r revarrer · ? ajuda · q sair",
+        "j/k move · Tab panel · f fix · F fix all · c category · u undo · ? help · q quit",
+        "j/k mover · Tab painel · f corrigir · F tudo · c categoria · u desfazer · ? ajuda · q sair",
     )
 }
 
@@ -488,6 +617,16 @@ const KEYS: &[(&str, &str, &str)] = &[
         "f",
         "preview the fix: diff and re-scan, nothing written",
         "prévia da correção: diff e revarredura, nada gravado",
+    ),
+    (
+        "F",
+        "fix everything: every fix in one plan, with the grade it leads to",
+        "corrigir tudo: todas as correções num plano, com a nota prevista",
+    ),
+    (
+        "c C",
+        "next / previous category (the sidebar)",
+        "próxima / anterior categoria (a lateral)",
     ),
     (
         "y / n",

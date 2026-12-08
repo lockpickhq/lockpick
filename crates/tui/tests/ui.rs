@@ -106,7 +106,7 @@ fn three_panels_with_words_not_only_colors() {
     assert!(screen.contains(" 3 Fix "), "{screen}");
     // Severity is a word, and the selection is marked with text.
     assert!(
-        screen.contains("> CRITICAL") || screen.contains("> HIGH"),
+        screen.contains("> ■ CRITICAL") || screen.contains("> ◆ HIGH"),
         "{screen}"
     );
     assert!(screen.contains("? help"), "{screen}");
@@ -245,4 +245,77 @@ fn a_file_edited_during_the_preview_is_not_overwritten() {
         std::fs::read_to_string(&file).unwrap(),
         "edited meanwhile\n"
     );
+}
+
+/// CL7: the category sidebar on a wide screen, `c` / `C` narrow the list to
+/// one category and back, announced on the status line.
+#[test]
+fn categories_sidebar_and_filter() {
+    let tmp = project();
+    let mut a = app(tmp.path(), Lang::En, false);
+    let all = a.findings().len();
+    let screen = render_to_text(&a, 140, 30);
+    assert!(screen.contains(" Categories "), "{screen}");
+    assert!(screen.contains("> All"), "{screen}");
+    assert!(!render_to_text(&a, 100, 30).contains(" Categories "));
+
+    press(&mut a, KeyCode::Char('c'));
+    let c = a.filter().expect("a category");
+    assert!(a.status().starts_with("Category: "), "{}", a.status());
+    let some = a.findings().len();
+    assert!(some > 0 && some < all, "{some} of {all}");
+    let screen = render_to_text(&a, 140, 30);
+    assert!(
+        screen.contains(&format!("> {}", c.label().get(Lang::En))),
+        "{screen}"
+    );
+    press(&mut a, KeyCode::Char('C'));
+    assert_eq!(a.filter(), None);
+    assert_eq!(a.findings().len(), all);
+    assert!(a.status().starts_with("All categories"), "{}", a.status());
+}
+
+/// CL7: the attacker's path of a finding, in words, in the detail panel.
+#[test]
+fn attack_path_in_the_detail() {
+    let tmp = project();
+    let mut a = app(tmp.path(), Lang::Pt, false);
+    let with_path = a
+        .findings()
+        .iter()
+        .position(|f| !lockpick_engine::attack_path::get(f).is_empty())
+        .expect("the example has an attack path");
+    for _ in 0..with_path {
+        press(&mut a, KeyCode::Char('n'));
+    }
+    let screen = render_to_text(&a, 160, 60);
+    assert!(screen.contains("Caminho do invasor"), "{screen}");
+    assert!(screen.contains("1. entrada"), "{screen}");
+    assert!(screen.contains("brecha"), "{screen}");
+}
+
+/// CL7: `F` previews every fix with the grade it leads to; `n` writes
+/// nothing, `y` writes it all and scans again.
+#[test]
+fn fix_everything_with_capital_f() {
+    let tmp = project();
+    let before = snapshot(tmp.path());
+    let mut a = app(tmp.path(), Lang::En, false);
+    let n = a.findings().len();
+    assert_eq!(a.key(key(KeyCode::Char('F'))), Some(Job::PreviewAll));
+    press(&mut a, KeyCode::Char('F'));
+    assert!(a.previewing(), "{}", a.status());
+    assert!(a.status().starts_with("Fix everything:"), "{}", a.status());
+    assert!(a.status().contains(" → "), "{}", a.status());
+    let screen = render_to_text(&a, 120, 40);
+    assert!(screen.contains("Fix everything: grade"), "{screen}");
+    press(&mut a, KeyCode::Char('n'));
+    assert_eq!(snapshot(tmp.path()), before);
+
+    press(&mut a, KeyCode::Char('F'));
+    press(&mut a, KeyCode::Char('y'));
+    assert!(!a.previewing());
+    assert!(a.findings().len() < n, "{}", a.status());
+    assert_ne!(snapshot(tmp.path()), before);
+    assert_eq!(a.outcome().fixes, 1);
 }

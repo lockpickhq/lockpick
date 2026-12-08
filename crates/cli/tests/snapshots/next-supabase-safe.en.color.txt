@@ -1,17 +1,17 @@
 
-  [1m▚ lockpick[0m [2m0.2.0 · local scan · nothing leaves this machine[0m
-  [2mChecked   [0m[2m15 files · 1 SQL file (2 tables) · 7 packages · 27 rules · 0 ms[0m
+  [1m▚ lockpick[0m [38;5;245m0.2.0 · local scan · nothing leaves this machine[0m
+  [38;5;245mChecked   [0m[38;5;245m15 files · 1 SQL file (2 tables) · 7 packages · 27 rules · 0 ms[0m
 
-  [1m[7m[32m A+ [0m  [1mGRADE A+ · 100 of 100[0m
+  [1m[7m[38;5;77m A+ [0m  [1mGRADE A+ · 100 of 100[0m
        no way in found by 27 rules
 
-  Data             [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
-  Secrets          [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
-  Routes and auth  [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
-  Payments         [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
-  Dependencies     [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
-  Config           [32m██████████[0m  [32m100[0m  [32m✓ nothing found[0m
+  Data             [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Secrets          [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Routes and auth  [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Payments         [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Dependencies     [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  Config           [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
 
-  [2mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
-  [2mNext      [0m[38;5;179mlockpick scan . --sarif -o lockpick.sarif   # run it in CI[0m
+  [38;5;245mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
+  [38;5;245mNext      [0m[38;5;105mlockpick scan . --sarif -o lockpick.sarif   # run it in CI[0m
 

@@ -52,14 +52,14 @@ fn exit_codes_for_ci() {
 fn terminal_report_in_both_languages() {
     let vuln = examples().join("vite-firebase-vulnerable");
     let en = stdout(&lockpick(&["scan", vuln.to_str().unwrap(), "--lang", "en"]));
-    assert!(en.contains("◆ CRITICAL"), "{en}");
+    assert!(en.contains("■ CRITICAL"), "{en}");
     assert!(en.contains("firestore.rules:5"));
     assert!(en.contains("nothing leaves this machine"));
     assert!(en.contains("lockpick fix"));
     assert!(!en.contains('\u{1b}'), "NO_COLOR must strip colors");
 
     let pt = stdout(&lockpick(&["scan", vuln.to_str().unwrap(), "--lang", "pt"]));
-    assert!(pt.contains("◆ CRÍTICA"), "{pt}");
+    assert!(pt.contains("■ CRÍTICA"), "{pt}");
     assert!(pt.contains("nada sai desta máquina"));
 }
 

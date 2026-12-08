@@ -1,5 +1,5 @@
 
-  ▬ MEDIUM    Write access granted to anonymous visitors (GRANT ... TO anon)
+  ▲ MEDIUM    Write access granted to anonymous visitors (GRANT ... TO anon)
               LP-SUPA-009 · data · supabase · postgres · CWE-732 · CWE-284 · OWASP A01:2021 ·
               personal data (LGPD)
 
