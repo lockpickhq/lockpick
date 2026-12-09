@@ -123,7 +123,11 @@ detect:
       - *ai_call
       - *auth
       - *byo_key
-      - '(?i)\b(?:process\.env|import\.meta\.env|env)\.\w*api_?key\b|\bDeno\.env\.get\(\s*["'']\w*api_?key'
+      # A server key read anywhere when its name says AI (OPENAI_KEY,
+      # ANTHROPIC_SECRET, *_API_KEY), with dots or brackets; any *_KEY,
+      # *_SECRET or *_TOKEN when it is the fallback itself (`?? env.X`).
+      # Not a bare SUPABASE_SERVICE_ROLE_KEY read for the database.
+      - '(?i)(?:(?:process\.env|import\.meta\.env|\benv)(?:\.\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))\b|\[\s*["''`]\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))["''`]\s*\])|\bDeno\.env\.get\(\s*["''`]\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))["''`])|(?:\?\?|\|\|)\s*(?:(?:process\.env|import\.meta\.env|\benv)(?:\.\w*_(?:key|secret|token)\b|\[\s*["''`]\w*_(?:key|secret|token)["''`]\s*\])|\bDeno\.env\.get\(\s*["''`]\w*_(?:key|secret|token)["''`])'
     file_must_not_match:
       - *limit
     pattern: *handler
@@ -178,6 +182,34 @@ tests:
             const openai = new OpenAI({ apiKey: settings.x_api_key ?? process.env.OPENAI_API_KEY });
             return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
           }
+    - name: the fallback read with brackets
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          export async function POST(req: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key || process.env["OPENAI_API_KEY"] });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: a fallback key named without API
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          const serverKey = process.env.OPENAI_KEY;
+          export async function POST(req: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key ?? serverKey });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: a fallback secret from the Workers env
+      files:
+        server/chat.ts: |
+          import Anthropic from "@anthropic-ai/sdk";
+          export default async function handler(req, env) {
+            const user = await requireUser(req);
+            const anthropic = new Anthropic({ apiKey: user.anthropic_api_key || env.MODEL_SECRET });
+            return Response.json(await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages: [] }));
+          }
   negative:
     - name: login and rate limit
       files:
@@ -223,6 +255,18 @@ tests:
             const anthropic = new Anthropic({ apiKey: profile.anthropic_api_key || "" });
             const { messages } = await request.json();
             return Response.json(await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages }));
+          }
+    - name: the user's own key, the server key read only for the database
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          import { createClient } from "@supabase/supabase-js";
+          const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key });
+            await admin.from("logs").insert({ user_id: profile.user_id });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
           }
     - name: a route that does not call AI
       files:

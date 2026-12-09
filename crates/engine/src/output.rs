@@ -267,6 +267,7 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                 expires: h.expires.clone(),
                 count: h.count as u64,
                 worst: h.worst.map(sev),
+                critical: h.critical as u64,
             })
             .collect(),
         score,

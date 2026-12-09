@@ -167,6 +167,10 @@ enum Command {
         /// changed). A key that was deleted is still readable there.
         #[arg(long, conflicts_with_all = ["watch", "interactive"])]
         git_history: bool,
+        /// Stop reading the git history after this many seconds (the oldest
+        /// versions are the ones left out, and the report says so).
+        #[arg(long, value_name = "SECONDS", requires = "git_history", default_value_t = githistory::DEFAULT_TIMEOUT_SECS)]
+        git_history_timeout: u64,
         /// Skip files that were clean in an earlier scan with the same bytes,
         /// rules and Lockpick binary. Same result, faster on big projects. The
         /// cache keeps only keyed hashes, never code or findings
@@ -688,6 +692,34 @@ fn write_out(output: Option<&Path>, text: impl AsRef<[u8]>) -> Result<()> {
     }
 }
 
+/// The scan cache folder, or `None` (with one line on stderr) when it holds
+/// files Lockpick did not write: the scan then runs without a cache.
+pub(crate) fn cache_dir(lang: Lang) -> Option<PathBuf> {
+    let dir = lockpick_engine::cache::default_dir()?;
+    if let Some(warning) = cache_warning(&dir, lang) {
+        let _ = writeln!(anstream::stderr(), "  ! {warning}");
+        return None;
+    }
+    Some(dir)
+}
+
+fn cache_warning(dir: &Path, lang: Lang) -> Option<String> {
+    lockpick_engine::cache::holds_other_files(dir).then(|| {
+        let shown = dir.display().to_string();
+        let d = render::clean(&shown);
+        match lang {
+            Lang::Pt => format!(
+                "A pasta do cache ({d}) tem arquivos que não são do Lockpick, então a varredura segue sem cache. \
+                 Aponte LOCKPICK_CACHE_DIR para uma pasta só dele."
+            ),
+            _ => format!(
+                "The cache folder ({d}) holds files that are not Lockpick's, so the scan runs without a cache. \
+                 Point LOCKPICK_CACHE_DIR at a folder of its own."
+            ),
+        }
+    })
+}
+
 /// Reads and checks a saved `lockpick.report.v1` file.
 fn read_report(file: &Path) -> Result<schema::Report> {
     let text = std::fs::read_to_string(file).map_err(|e| {
@@ -1047,6 +1079,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             verbose: false,
             allow_empty: false,
             git_history: false,
+            git_history_timeout: githistory::DEFAULT_TIMEOUT_SECS,
             incremental: false,
             watch: false,
             interactive: false,
@@ -1110,6 +1143,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             verbose,
             allow_empty,
             git_history,
+            git_history_timeout,
             incremental,
             watch,
             interactive,
@@ -1159,9 +1193,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 lang,
             );
             let control = lockpick_engine::ScanControl {
-                cache_dir: incremental
-                    .then(lockpick_engine::cache::default_dir)
-                    .flatten(),
+                cache_dir: if incremental { cache_dir(lang) } else { None },
                 cancel: None,
             };
             let mut report =
@@ -1171,7 +1203,11 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             steps.finish(&report);
             report.root = path.display().to_string();
             if git_history {
-                let h = githistory::scan_history(&path, rules, &report.findings)
+                let limits = githistory::Limits {
+                    time: std::time::Duration::from_secs(git_history_timeout),
+                    ..Default::default()
+                };
+                let h = githistory::scan_history(&path, rules, &report.findings, limits)
                     .map_err(|e| CliError::git_history_failed(format!("{e:#}")))?;
                 if !(json || sarif || format.is_some()) {
                     let _ = writeln!(
@@ -1205,8 +1241,8 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 if h.truncated {
                     report.notices.push(lockpick_engine::Notice::new(
                         "history-truncated",
-                        format!("The git history is too large for one scan: only the first {} old file versions were read.", h.versions),
-                        format!("O histórico do git é grande demais para uma varredura: só as primeiras {} versões antigas de arquivos foram lidas.", h.versions),
+                        format!("The git history is too large for one scan: only the {} most recent old file versions were read; older ones were not checked. Raise --git-history-timeout to read more.", h.versions),
+                        format!("O histórico do git é grande demais para uma varredura: só as {} versões antigas de arquivos mais recentes foram lidas; as mais antigas não foram conferidas. Aumente --git-history-timeout para ler mais.", h.versions),
                     ));
                 }
                 // Also on stderr, where a CI log shows it whatever the format.
@@ -1344,6 +1380,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 verbose: false,
                 allow_empty: false,
                 git_history: false,
+                git_history_timeout: githistory::DEFAULT_TIMEOUT_SECS,
                 incremental: false,
                 watch: false,
                 interactive: true,
@@ -1753,5 +1790,27 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             }
             Ok(ExitCode::SUCCESS)
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cache_folder_with_other_files_is_not_refused_in_silence() {
+        // QA: LOCKPICK_CACHE_DIR at a folder of other files ran without a
+        // cache and said nothing.
+        let tmp = tempfile::tempdir().unwrap();
+        assert_eq!(cache_warning(tmp.path(), Lang::En), None);
+        std::fs::write(tmp.path().join("notes.txt"), "mine").unwrap();
+        let en = cache_warning(tmp.path(), Lang::En).unwrap();
+        assert!(
+            en.contains("without a cache") && en.contains("LOCKPICK_CACHE_DIR"),
+            "{en}"
+        );
+        let pt = cache_warning(tmp.path(), Lang::Pt).unwrap();
+        assert!(pt.contains("sem cache"), "{pt}");
+        assert!(tmp.path().join("notes.txt").exists());
     }
 }

@@ -302,17 +302,19 @@ fn read_entries(file: &Path, key: &[u8; 32], ctx: &[u8; 32]) -> Option<HashSet<F
     )
 }
 
+/// Whether `dir` holds files Lockpick did not write. Such a folder is not
+/// used as a cache (the scan runs without one): callers say so to the user.
+pub fn holds_other_files(dir: &Path) -> bool {
+    fs::read_dir(dir).is_ok_and(|entries| entries.flatten().any(|e| !is_ours(&e.path())))
+}
+
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {
     // A folder that already holds other files is not ours to take over
     // (QA: `LOCKPICK_CACHE_DIR=$HOME` would have become mode 0700).
-    if let Ok(entries) = fs::read_dir(dir) {
-        for e in entries.flatten() {
-            if !is_ours(&e.path()) {
-                return Err(std::io::Error::other(
-                    "the cache folder holds files Lockpick did not write",
-                ));
-            }
-        }
+    if holds_other_files(dir) {
+        return Err(std::io::Error::other(
+            "the cache folder holds files Lockpick did not write",
+        ));
     }
     fs::create_dir_all(dir)?;
     #[cfg(unix)]

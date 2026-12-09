@@ -25,9 +25,30 @@ use std::process::Stdio;
 const MAX_BLOB: u64 = 1024 * 1024;
 /// Ceilings for one history scan (about 5 ms per version): past any of
 /// them the scan stops reading, and the report says the history was cut.
-const MAX_VERSIONS: usize = 20_000;
-const MAX_BYTES: u64 = 256 * 1024 * 1024;
-const MAX_TIME: std::time::Duration = std::time::Duration::from_secs(300);
+/// Versions are read newest first (`rev-list` order), so a cut drops the
+/// oldest ones.
+#[derive(Clone, Copy, Debug)]
+pub struct Limits {
+    /// Old file versions read.
+    pub versions: usize,
+    /// Bytes read from git: file versions, and the `log --raw` listing.
+    pub bytes: u64,
+    /// Wall time for the whole history scan (`--git-history-timeout`).
+    pub time: std::time::Duration,
+}
+
+/// Default of `--git-history-timeout`, in seconds: short enough for a CI job.
+pub const DEFAULT_TIMEOUT_SECS: u64 = 120;
+
+impl Default for Limits {
+    fn default() -> Self {
+        Limits {
+            versions: 20_000,
+            bytes: 256 * 1024 * 1024,
+            time: std::time::Duration::from_secs(DEFAULT_TIMEOUT_SECS),
+        }
+    }
+}
 
 /// Paths whose history is noise for secrets: lockfiles, vendored and built
 /// code, and ignore files (a historical .gitignore must not hide a
@@ -57,8 +78,8 @@ pub struct History {
     pub commits: usize,
     /// A shallow clone (`fetch-depth: 1`): most of the history is not here.
     pub shallow: bool,
-    /// A ceiling ([`MAX_VERSIONS`], [`MAX_BYTES`], [`MAX_TIME`]) stopped the
-    /// scan before every old version was read.
+    /// A ceiling of [`Limits`] stopped the scan before every old version
+    /// was read: the oldest ones were left out.
     pub truncated: bool,
 }
 
@@ -89,7 +110,12 @@ fn flagged(f: &Finding) -> String {
         .unwrap_or_default()
 }
 
-pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<History> {
+pub fn scan_history(
+    dir: &Path,
+    rules: &RuleSet,
+    current: &[Finding],
+    limits: Limits,
+) -> Result<History> {
     // Where `dir` sits in the repository (also: is it one at all).
     let prefix = String::from_utf8(
         output(
@@ -146,6 +172,7 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
     // path is noise (node_modules, a lockfile...), the same content may
     // also live at a path that is not: look those up below.
     let mut noise_only: HashSet<String> = HashSet::new();
+    let mut truncated = false;
     for l in lines(&listing) {
         let Some((oid, path)) = l.split_once(' ') else {
             continue;
@@ -165,7 +192,10 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         }
     }
     if !noise_only.is_empty() {
-        for (oid, rel) in other_paths(dir, &prefix, &noise_only)? {
+        let deadline = started + limits.time;
+        let (more, cut) = other_paths(dir, &prefix, &noise_only, limits.bytes, deadline)?;
+        truncated |= cut;
+        for (oid, rel) in more {
             if seen.insert(oid.clone()) {
                 candidates.push((oid, rel));
             }
@@ -232,10 +262,11 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
     });
     let mut out = BufReader::new(child.stdout.take().context("git stdout")?);
     let mut bytes = 0u64;
-    let mut truncated = false;
+    let mut cut = false;
     for (oid, rel) in &blobs {
-        if versions >= MAX_VERSIONS || bytes >= MAX_BYTES || started.elapsed() >= MAX_TIME {
-            truncated = true;
+        if versions >= limits.versions || bytes >= limits.bytes || started.elapsed() >= limits.time
+        {
+            cut = true;
             break;
         }
         let mut header = String::new();
@@ -269,7 +300,8 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         versions += 1;
         bytes += size;
     }
-    if truncated {
+    truncated |= cut;
+    if cut {
         // Stop git instead of draining the rest of the answer.
         drop(out);
         let _ = child.kill();
@@ -359,12 +391,15 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
 
 /// For blobs `rev-list --objects` named only at a noise path: another path
 /// in the history that holds the same content, if any. One `git log --raw`
-/// over every ref, merges included.
+/// over every ref, merges included, read as it comes: it stops (and says so)
+/// past `max_bytes` of listing or at `deadline`.
 fn other_paths(
     dir: &Path,
     prefix: &str,
     wanted: &HashSet<String>,
-) -> Result<Vec<(String, String)>> {
+    max_bytes: u64,
+    deadline: std::time::Instant,
+) -> Result<(Vec<(String, String)>, bool)> {
     let mut c = git(dir);
     c.args([
         "log",
@@ -378,25 +413,49 @@ fn other_paths(
         "-z",
         "--format=",
     ]);
-    let raw = output(c, "log --raw")?;
+    let mut child = c
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null())
+        .spawn()
+        .context("running git log --raw; is git installed?")?;
+    let mut out = BufReader::new(child.stdout.take().context("git stdout")?);
     let mut found = Vec::new();
     let mut left: HashSet<&str> = wanted.iter().map(String::as_str).collect();
+    let mut read = 0u64;
+    let mut cut = false;
+    let field = |out: &mut BufReader<_>, read: &mut u64| -> Result<Option<Vec<u8>>> {
+        let mut buf = Vec::new();
+        let n = out.read_until(0, &mut buf)?;
+        *read += n as u64;
+        if buf.last() == Some(&0) {
+            buf.pop();
+        }
+        Ok((n > 0).then_some(buf))
+    };
     // Records: ":<mode> <mode> <src> <dst> <status>" NUL "<path>" NUL.
-    let mut parts = raw.split(|b| *b == 0);
-    while let Some(meta) = parts.next() {
-        let meta = String::from_utf8_lossy(meta);
+    while !left.is_empty() {
+        if read >= max_bytes || std::time::Instant::now() >= deadline {
+            cut = true;
+            break;
+        }
+        let Some(meta) = field(&mut out, &mut read)? else {
+            break;
+        };
+        let meta = String::from_utf8_lossy(&meta);
         let meta = meta.trim_start_matches(['\n', '\r']);
         if !meta.starts_with(':') {
             continue;
         }
-        let Some(path) = parts.next() else { break };
+        let Some(path) = field(&mut out, &mut read)? else {
+            break;
+        };
         let Some(dst) = meta.split(' ').nth(3) else {
             continue;
         };
         if !left.contains(dst) {
             continue;
         }
-        let path = String::from_utf8_lossy(path);
+        let path = String::from_utf8_lossy(&path);
         let Some(rel) = path.strip_prefix(prefix) else {
             continue;
         };
@@ -405,7 +464,11 @@ fn other_paths(
             found.push((dst.to_string(), rel.to_string()));
         }
     }
-    Ok(found)
+    // Done early (every blob placed, or a ceiling): stop git.
+    drop(out);
+    let _ = child.kill();
+    let _ = child.wait();
+    Ok((found, cut))
 }
 
 #[cfg(test)]
@@ -457,7 +520,7 @@ mod tests {
         std::fs::write(r.join("README.md"), "hi\n").unwrap();
         sh(r, &["add", "-A"]);
         sh(r, &["commit", "-qm", "gone"]);
-        let h = scan_history(r, lockpick_engine::builtin_rules(), &[]).unwrap();
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[], Limits::default()).unwrap();
         assert!(
             h.findings
                 .iter()
@@ -466,6 +529,75 @@ mod tests {
             h.findings.iter().map(|f| &f.file).collect::<Vec<_>>()
         );
         assert!(!h.shallow && !h.truncated);
+        // The `git log --raw` lookup stops at the deadline too, and says so.
+        let none = Limits {
+            time: std::time::Duration::ZERO,
+            ..Limits::default()
+        };
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[], none).unwrap();
+        assert!(h.truncated && h.findings.is_empty());
+        let (found, cut) = other_paths(
+            r,
+            "",
+            &HashSet::from(["0".repeat(40)]),
+            0,
+            std::time::Instant::now() + std::time::Duration::from_secs(60),
+        )
+        .unwrap();
+        assert!(
+            cut && found.is_empty(),
+            "a byte ceiling of 0 stops the listing"
+        );
+    }
+
+    #[test]
+    fn a_cut_history_keeps_the_newest_versions() {
+        // QA: which versions does a ceiling leave out? The oldest: git lists
+        // the newest first, and the notice says so.
+        if Command::new("git").arg("--version").output().is_err() {
+            return;
+        }
+        let repo = tempfile::tempdir().unwrap();
+        let r = repo.path();
+        sh(r, &["init", "-q"]);
+        let old = format!("const k = \"{}\";\n", stripe_key());
+        let newer = format!("const k = \"{}\";\n", stripe_key().replace("4eC3", "9xQ7"));
+        for body in [
+            old.as_str(),
+            newer.as_str(),
+            "const k = process.env.STRIPE;\n",
+        ] {
+            std::fs::write(r.join("pay.ts"), body).unwrap();
+            sh(r, &["add", "-A"]);
+            sh(r, &["commit", "-qm", "c"]);
+        }
+        let all =
+            scan_history(r, lockpick_engine::builtin_rules(), &[], Limits::default()).unwrap();
+        assert_eq!(
+            (all.versions, all.truncated, all.findings.len()),
+            (2, false, 2)
+        );
+        let one = Limits {
+            versions: 1,
+            ..Limits::default()
+        };
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[], one).unwrap();
+        assert!(h.truncated && h.versions == 1);
+        assert_eq!(h.findings.len(), 1);
+        let newest = Command::new("git")
+            .current_dir(r)
+            .args(["rev-parse", "HEAD~1:pay.ts"])
+            .output()
+            .unwrap();
+        let newest = String::from_utf8_lossy(&newest.stdout);
+        assert_eq!(h.findings[0].meta["git_blob"], newest.trim());
+        // A deadline already past cuts before the first version.
+        let none = Limits {
+            time: std::time::Duration::ZERO,
+            ..Limits::default()
+        };
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[], none).unwrap();
+        assert!(h.truncated && h.versions == 0);
     }
 
     #[test]
@@ -493,10 +625,17 @@ mod tests {
             &tmp.path().join("shallow"),
             lockpick_engine::builtin_rules(),
             &[],
+            Limits::default(),
         )
         .unwrap();
         assert!(h.shallow);
-        let h = scan_history(&src, lockpick_engine::builtin_rules(), &[]).unwrap();
+        let h = scan_history(
+            &src,
+            lockpick_engine::builtin_rules(),
+            &[],
+            Limits::default(),
+        )
+        .unwrap();
         assert!(!h.shallow);
     }
 
@@ -544,7 +683,7 @@ mod tests {
         sh(r, &["config", "core.fsmonitor", &cmd]);
 
         let rules = lockpick_engine::builtin_rules();
-        let h = scan_history(r, rules, &[]).unwrap();
+        let h = scan_history(r, rules, &[], Limits::default()).unwrap();
         assert_eq!(h.commits, 2);
         assert!(h.versions >= 1);
         let f = h
@@ -566,7 +705,7 @@ mod tests {
 
         // Outside a repository: a clear error.
         let plain = tempfile::tempdir().unwrap();
-        assert!(scan_history(plain.path(), rules, &[]).is_err());
+        assert!(scan_history(plain.path(), rules, &[], Limits::default()).is_err());
     }
 
     #[test]
@@ -622,7 +761,7 @@ mod tests {
             sh(r, &["config", k, &slash(&script)]);
         }
 
-        let h = scan_history(r, lockpick_engine::builtin_rules(), &[]).unwrap();
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[], Limits::default()).unwrap();
         assert!(h.findings.iter().any(|f| f.rule_id == "LP-SEC-002"));
         assert!(!marker.exists(), "the repository's gpg.program ran");
     }

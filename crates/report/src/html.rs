@@ -306,6 +306,9 @@ fn hero(h: &mut String, v: &View) {
                 s.tone,
                 cells(s.overall)
             );
+            if let Some(note) = &s.note {
+                let _ = writeln!(h, "<p class=\"grade-note s-critical\">{}</p>", esc(note));
+            }
         }
         None => {
             let _ = writeln!(

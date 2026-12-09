@@ -302,7 +302,12 @@ fn scorecard(out: &mut String, r: &schema::Report, score: &schema::Score, v: &Re
             )
         })
         .unwrap_or_default();
-    // The grade is spelled out next to its colored badge.
+    // The grade is spelled out next to its colored badge, with what an
+    // exception hides right after it.
+    let note = r
+        .grade_note(lang == Lang::Pt)
+        .map(|x| format!(" {x}"))
+        .unwrap_or_default();
     let _ = writeln!(
         out,
         "
@@ -312,8 +317,8 @@ fn scorecard(out: &mut String, r: &schema::Report, score: &schema::Score, v: &Re
             bold(),
             &t(
                 lang,
-                &format!("GRADE {} · {} of 100", score.grade, score.overall),
-                &format!("NOTA {} · {} de 100", score.grade, score.overall),
+                &format!("GRADE {}{note} · {} of 100", score.grade, score.overall),
+                &format!("NOTA {}{note} · {} de 100", score.grade, score.overall),
             )
         ),
         overall_delta
@@ -651,8 +656,8 @@ fn footer(out: &mut String, r: &schema::Report, v: &ReportView, hidden: usize) {
                         plural(hidden, "problem", "problems")
                     ),
                     &format!(
-                        "{} ocultos por --min-severity",
-                        plural(hidden, "problema", "problemas")
+                        "{} por --min-severity",
+                        plural(hidden, "problema oculto", "problemas ocultos")
                     )
                 )
             )
@@ -684,8 +689,8 @@ fn hidden_by_config(out: &mut String, r: &schema::Report, lang: Lang) {
             plural(n, "problem", "problems")
         ),
         Lang::Pt => format!(
-            "! {} ocultos pelo lockpick.toml (pior: {worst_word}): veja as exceções no topo",
-            plural(n, "problema", "problemas")
+            "! {} pelo lockpick.toml (pior: {worst_word}): veja as exceções no topo",
+            plural(n, "problema oculto", "problemas ocultos")
         ),
     };
     let _ = writeln!(out, "{}", paint(style, &text));

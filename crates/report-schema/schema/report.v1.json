@@ -330,6 +330,12 @@
           "minimum": 0,
           "type": "integer"
         },
+        "critical": {
+          "description": "How many of them were critical (absent when none).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
         "expires": {
           "description": "The last day an exception holds, `YYYY-MM-DD` (UTC).",
           "type": [

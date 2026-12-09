@@ -575,6 +575,7 @@ impl Loaded {
             expires: Some(x.expires.get_ref().clone()),
             count: 0,
             worst: None,
+            critical: 0,
         });
         let ignores = self.config.paths.ignore.iter().map(|g| Hidden {
             kind: HiddenKind::Ignore,
@@ -585,6 +586,7 @@ impl Loaded {
             expires: None,
             count: 0,
             worst: None,
+            critical: 0,
         });
         exceptions.chain(ignores).collect()
     }
@@ -609,6 +611,9 @@ impl Loaded {
 
     fn note(slot: &mut Hidden, severity: Severity) {
         slot.count += 1;
+        if severity == Severity::Critical {
+            slot.critical += 1;
+        }
         slot.worst = Some(slot.worst.map_or(severity, |w| w.max(severity)));
     }
 
@@ -1168,6 +1173,42 @@ baseline = "origin/main"
         let text = crate::render::report(&doc, &view);
         assert!(
             text.contains("1 problem hidden by lockpick.toml (worst: critical)"),
+            "{text}"
+        );
+
+        // QA2: the grade itself carries the hidden critical, in every format.
+        assert_eq!(r.hidden[0].critical, 1);
+        assert!(json.contains("\"critical\":1"), "{json}");
+        let note = "(with 1 critical finding hidden by an exception)";
+        let grade = &doc.score.as_ref().unwrap().grade;
+        // Markdown escapes the parentheses.
+        let md_note = note.replace('(', r"\(").replace(')', r"\)");
+        assert!(md.contains(&format!("{grade} {md_note} · 100/100")), "{md}");
+        assert!(html.contains(note), "html");
+        let head = text.lines().find(|l| l.contains("GRADE")).unwrap();
+        assert!(head.contains(&format!("GRADE {grade} {note}")), "{head}");
+
+        // QA2: Portuguese agrees with one hidden finding.
+        let pt = lockpick_engine::output::to_report(&r, rules(), Lang::Pt);
+        let md = lockpick_report::markdown(&pt, &opts).unwrap();
+        assert!(
+            md.contains(&format!(r"{grade} \(com 1 crítica ocultada por exceção\)")),
+            "{md}"
+        );
+        assert!(md.contains("1 oculto, pior crítica"), "{md}");
+        assert!(!md.contains("1 ocultos") && !md.contains("1 foram"), "{md}");
+        let view = crate::render::ReportView {
+            lang: Lang::Pt,
+            config: l.summary(Lang::Pt),
+            ..view
+        };
+        let text = crate::render::report(&pt, &view);
+        assert!(
+            text.contains("1 problema oculto pelo lockpick.toml (pior: crítica)"),
+            "{text}"
+        );
+        assert!(
+            text.contains("(com 1 crítica ocultada por exceção)"),
             "{text}"
         );
     }

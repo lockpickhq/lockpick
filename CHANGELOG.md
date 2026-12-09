@@ -19,8 +19,11 @@ Most of this release follows a community user's suggestion.
   there; the finding says which commit added it. Git is only read, with
   every setting that could run a command turned off (`core.fsmonitor`,
   `gpg.program` with `log.showSignature`...). A shallow clone, or a
-  history past 20,000 versions, 256 MiB or 5 minutes, is said in the
-  report and on stderr (`fetch-depth: 0` in CI).
+  history past 20,000 versions, 256 MiB or 2 minutes
+  (`--git-history-timeout <seconds>` changes the time), is said in the
+  report (JSON `notices` too) and on stderr (`fetch-depth: 0` in CI): the
+  newest versions are read first, and the notice says how many were read
+  and that older ones were not checked.
 - **Exceptions that expire**: `[[exceptions]]` in `lockpick.toml` with a
   reason and an `expires` date, at most a year away. The report and
   `lockpick doctor` warn two weeks before one ends; after that the finding
@@ -29,6 +32,9 @@ Most of this release follows a community user's suggestion.
   findings it hid, is in every output (terminal, JSON `hidden`, SARIF,
   Markdown, HTML, PDF): a report with hidden findings never reads as clean,
   and `lockpick ci` warns that a pull request can edit `lockpick.toml`.
+  When an exception hides a critical finding, the grade itself says so in
+  every format: `A+ (with 1 critical finding hidden by an exception)`
+  (JSON: `hidden[].critical`).
 - **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
   is attacked, how to fix it and what to do about a false positive, from
   the rule itself, offline.
@@ -40,7 +46,7 @@ Most of this release follows a community user's suggestion.
   The cache's key sits in its folder, so treat that folder as trusted (in
   CI, never restore it from a fork's pull request). `cache clear` deletes
   only files Lockpick wrote, and `LOCKPICK_CACHE_DIR` pointing at a folder
-  with other files is not used.
+  with other files is not used (a warning on stderr says why).
 - **A report says when a check did not run**: SQL with no sign of Supabase
   skips the SUPA checks, and the report now says so, with
   `[project] supabase = true` in `lockpick.toml` to run them (JSON
@@ -61,10 +67,14 @@ Most of this release follows a community user's suggestion.
   - login callbacks (`exchangeCodeForSession`, `verifyOtp`) and routes that
     check the user through a helper such as `getServerProfile()` or
     `requireUser()` are no longer "routes without auth". A callback skips
-    only its own handler, and helpers like `getProfile()` or `checkAuth()`
-    do not count;
+    only its own handler, in `app/` and in `pages/api`; a mention in a
+    comment or a string does not count. A helper counts only when its
+    result is tested or used (`const session = await checkAuth(); if
+    (!session) throw ...`), not when it is called and thrown away;
   - "AI route without a usage limit" skips routes where each user brings
-    their own API key, unless the server's key is the fallback;
+    their own API key, unless the server's key is the fallback (also read
+    as `process.env["..."]`, or any `*_KEY`, `*_SECRET` or `*_TOKEN` after
+    `??` or `||`);
   - the fixed local keys printed by `supabase start` (checked by their
     signature, not only their issuer) are not reported as a
     leaked `service_role` key;
@@ -91,6 +101,8 @@ Most of this release follows a community user's suggestion.
 
 ### Changed
 
+- Rules can drop a match with `unless:`, a second query run inside the
+  matched handler (see `CONTRIBUTING.md`).
 - The Rust crate is `lockpick-cli`: install it with
   `cargo install lockpick-cli`.
 - Dependency updates arrive through Dependabot, dependencies are audited
