@@ -7,6 +7,8 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-09
+
 ### Added
 
 Most of this release follows a community user's suggestion.
@@ -527,7 +529,8 @@ First public release: a local, offline scanner for apps built with AI tools.
 - `cargo install lockpick-cli`.
 - Homebrew (`brew install lockpickhq/tap/lockpick`) and winget manifests.
 
-[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/lockpickhq/lockpick/releases/tag/v0.3.1
 [0.3.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.3.0
 [0.2.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.2.0
 [0.1.2]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.2
