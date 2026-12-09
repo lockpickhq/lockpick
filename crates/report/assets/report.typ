@@ -457,7 +457,22 @@
     rule()
   }
 }
-#if d.groups.len() == 0 and not d.empty {
+#if d.hidden.len() > 0 {
+  sub(w.hidden)
+  text(size: 8.5pt, fill: fg2, w.hidden_note)
+  v(4pt)
+  rule()
+  for x in d.hidden {
+    block(above: 0pt, below: 0pt, inset: (y: 5pt), grid(
+      columns: (1fr, auto),
+      text(font: mono, size: 8pt, x.what),
+      text(size: 8.5pt, fill: fg3, x.count),
+    ))
+    if x.why != "" { block(above: 0pt, below: 4pt, text(size: 8.5pt, fill: fg2, x.why)) }
+    rule()
+  }
+}
+#if d.groups.len() == 0 and not d.empty and d.hidden_total == 0 {
   v(12pt)
   text(size: 8.5pt, fill: fg2, w.clean_note)
 }

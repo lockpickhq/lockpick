@@ -54,6 +54,11 @@ pub struct Report {
     /// Files the scan could not look at, and why.
     #[serde(default)]
     pub skipped: Vec<Skipped>,
+    /// What the project's settings (`lockpick.toml`) hid from this report:
+    /// every exception in force, and each `[paths] ignore` glob that hid
+    /// something. `summary.hidden` is the total. Left out when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<Hidden>,
     /// `null` when `status` is `empty`: a folder with no project gets no grade.
     pub score: Option<Score>,
     /// Every count shown anywhere comes from here.
@@ -135,6 +140,44 @@ pub enum AdvisorySource {
     Bundled,
     /// The full base, installed with `lockpick db update` (signature verified).
     Downloaded,
+    #[serde(other)]
+    Other,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Hidden {
+    pub kind: HiddenKind,
+    /// The rule an exception applies to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    /// The exception's `path` glob, or the ignore glob.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// The one finding an exception names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    /// Why the risk is accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The last day an exception holds, `YYYY-MM-DD` (UTC).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Findings it hid in this scan.
+    pub count: u64,
+    /// The worst of them, `null` when it hid none.
+    #[serde(default)]
+    pub worst: Option<Severity>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum HiddenKind {
+    /// An `[[exceptions]]` entry (accepted risk with an end date).
+    Exception,
+    /// A `[paths] ignore` glob.
+    Ignore,
     #[serde(other)]
     Other,
 }
@@ -238,6 +281,10 @@ pub struct Summary {
     pub by_severity: BySeverity,
     /// Locations with an automatic fix.
     pub fixable: u64,
+    /// Findings the project's settings hid (not in `findings`): a report
+    /// with hidden findings is never "clean". Left out when 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub hidden: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -248,6 +295,10 @@ pub struct BySeverity {
     pub medium: u64,
     pub low: u64,
     pub info: u64,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 impl BySeverity {
@@ -415,6 +466,10 @@ impl Report {
                 s.groups,
                 self.groups.len()
             ));
+        }
+        let hidden: u64 = self.hidden.iter().map(|h| h.count).sum();
+        if s.hidden != hidden {
+            return Err(format!("summary.hidden is {}, not {hidden}", s.hidden));
         }
         if s.fixable > n {
             return Err("summary.fixable is larger than summary.findings".into());

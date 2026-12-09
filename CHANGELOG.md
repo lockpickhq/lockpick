@@ -19,8 +19,13 @@ Most of this release follows a community user's suggestion.
   there; the finding says which commit added it. Git is only read, with
   every setting that could run a command turned off.
 - **Exceptions that expire**: `[[exceptions]]` in `lockpick.toml` with a
-  reason and an `expires` date. The report and `lockpick doctor` warn two
-  weeks before one ends; after that the finding is back.
+  reason and an `expires` date, at most a year away. The report and
+  `lockpick doctor` warn two weeks before one ends; after that the finding
+  is back. A critical or secret rule can only be waived for a `path` or a
+  `fingerprint`, never for the whole project. Every exception, and how many
+  findings it hid, is in every output (terminal, JSON `hidden`, SARIF,
+  Markdown, HTML, PDF): a report with hidden findings never reads as clean,
+  and `lockpick ci` warns that a pull request can edit `lockpick.toml`.
 - **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
   is attacked, how to fix it and what to do about a false positive, from
   the rule itself, offline.

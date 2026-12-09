@@ -658,7 +658,37 @@ fn footer(out: &mut String, r: &schema::Report, v: &ReportView, hidden: usize) {
             )
         );
     }
+    if r.summary.hidden > 0 {
+        let _ = write!(out, "  {blank}");
+        hidden_by_config(out, r, lang);
+    }
     let _ = writeln!(out, "  {blank}{}", paint(dim(), &disclaimer(lang)));
+}
+
+/// What `lockpick.toml` hid: never silent, so a quiet report cannot pass
+/// for a clean one.
+fn hidden_by_config(out: &mut String, r: &schema::Report, lang: Lang) {
+    let n = r.summary.hidden as usize;
+    let worst = r.hidden.iter().filter_map(|h| h.worst).max();
+    let style = match worst {
+        Some(schema::Severity::Critical) => sev_style(Severity::Critical),
+        Some(schema::Severity::High) => sev_style(Severity::High),
+        _ => sev_style(Severity::Medium),
+    };
+    let worst_word = worst
+        .map(|w| sev(w).label().get(lang).to_lowercase())
+        .unwrap_or_default();
+    let text = match lang {
+        Lang::En => format!(
+            "! {} hidden by lockpick.toml (worst: {worst_word}): see the exceptions at the top",
+            plural(n, "problem", "problems")
+        ),
+        Lang::Pt => format!(
+            "! {} ocultos pelo lockpick.toml (pior: {worst_word}): veja as exceções no topo",
+            plural(n, "problema", "problemas")
+        ),
+    };
+    let _ = writeln!(out, "{}", paint(style, &text));
 }
 
 /// "critical" / "crítica", "críticas": the severity word agreeing with a count.
@@ -781,7 +811,12 @@ pub fn report(r: &schema::Report, v: &ReportView) -> String {
         group_block(&mut out, r, g, v);
     }
     if r.findings.is_empty() {
-        let _ = writeln!(out, "\n  {}", paint(dim(), &disclaimer(lang)));
+        let _ = writeln!(out);
+        if r.summary.hidden > 0 {
+            let _ = write!(out, "  ");
+            hidden_by_config(&mut out, r, lang);
+        }
+        let _ = writeln!(out, "  {}", paint(dim(), &disclaimer(lang)));
     } else {
         footer(&mut out, r, v, hidden);
     }

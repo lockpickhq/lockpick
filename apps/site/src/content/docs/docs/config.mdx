@@ -45,7 +45,7 @@ ignore = []
 | `[rules] severity` | Change a rule's severity for this project |
 | `[paths] ignore` | Globs whose findings are not reported. The files are still read |
 | `[ci] baseline` | What `lockpick ci` compares with: a git ref or a baseline file |
-| `[[exceptions]]` | An accepted risk with an end date: `rule`, optional `path` (glob) or `fingerprint`, a `reason` and `expires` (YYYY-MM-DD). Hides what it matches until that day, then the findings come back. Every exception, and how long it has left, is listed at the top of every report |
+| `[[exceptions]]` | An accepted risk with an end date: `rule`, optional `path` (glob) or `fingerprint`, a `reason` and `expires` (YYYY-MM-DD). Hides what it matches until that day, then the findings come back. `expires` is at most a year away; a critical or secret rule needs a `path` or a `fingerprint`. Every exception, and how many findings it hid, is listed in every output (terminal, JSON, SARIF, Markdown, HTML, PDF), so a quiet report never passes for a clean one |
 
 ```toml
 # Accepted until 1 March 2027, then reported again.
@@ -57,6 +57,12 @@ expires = "2027-03-01"
 ```
 
 Flags on the command line win over the file.
+
+:::caution[In CI, the file comes from the pull request]
+`lockpick ci` reads `lockpick.toml` from the checkout it scans, so a pull request
+that edits the file can waive its own findings. `lockpick ci` warns whenever the
+file hid something; protect `lockpick.toml` with a CODEOWNERS review.
+:::
 
 ## .lockpickignore
 

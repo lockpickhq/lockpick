@@ -198,6 +198,48 @@ pub struct Report {
     /// run, and in reports saved before v0.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub advisory_db: Option<AdvisoryDbInfo>,
+    /// What the project's settings (`lockpick.toml`) hid from this report,
+    /// so no output can look clean when something was left out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<Hidden>,
+}
+
+/// One setting that hides findings: an exception or a `[paths] ignore` glob.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Hidden {
+    pub kind: HiddenKind,
+    /// The rule an exception applies to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    /// The exception's `path`, or the ignore glob.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Last day an exception holds (YYYY-MM-DD).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Findings it hid in this scan.
+    pub count: usize,
+    /// The worst of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worst: Option<Severity>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HiddenKind {
+    Exception,
+    Ignore,
+}
+
+impl Report {
+    /// Findings the project's settings hid.
+    pub fn hidden_count(&self) -> usize {
+        self.hidden.iter().map(|h| h.count).sum()
+    }
 }
 
 /// Which OSV base a scan matched packages against, and how old it is.

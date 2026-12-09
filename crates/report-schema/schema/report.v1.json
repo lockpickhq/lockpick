@@ -322,6 +322,91 @@
       ],
       "type": "object"
     },
+    "Hidden": {
+      "properties": {
+        "count": {
+          "description": "Findings it hid in this scan.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "expires": {
+          "description": "The last day an exception holds, `YYYY-MM-DD` (UTC).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fingerprint": {
+          "description": "The one finding an exception names.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kind": {
+          "$ref": "#/$defs/HiddenKind"
+        },
+        "path": {
+          "description": "The exception's `path` glob, or the ignore glob.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why the risk is accepted.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "rule_id": {
+          "description": "The rule an exception applies to.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "worst": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Severity"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The worst of them, `null` when it hid none."
+        }
+      },
+      "required": [
+        "kind",
+        "count"
+      ],
+      "type": "object"
+    },
+    "HiddenKind": {
+      "oneOf": [
+        {
+          "enum": [
+            "other"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "exception",
+          "description": "An `[[exceptions]]` entry (accepted risk with an end date).",
+          "type": "string"
+        },
+        {
+          "const": "ignore",
+          "description": "A `[paths] ignore` glob.",
+          "type": "string"
+        }
+      ]
+    },
     "PathStep": {
       "description": "One step of [`Finding::path`].",
       "properties": {
@@ -596,6 +681,12 @@
           "format": "uint64",
           "minimum": 0,
           "type": "integer"
+        },
+        "hidden": {
+          "description": "Findings the project's settings hid (not in `findings`): a report\nwith hidden findings is never \"clean\". Left out when 0.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -657,6 +748,13 @@
       "description": "Findings grouped by rule, worst first.",
       "items": {
         "$ref": "#/$defs/Group"
+      },
+      "type": "array"
+    },
+    "hidden": {
+      "description": "What the project's settings (`lockpick.toml`) hid from this report:\nevery exception in force, and each `[paths] ignore` glob that hid\nsomething. `summary.hidden` is the total. Left out when empty.",
+      "items": {
+        "$ref": "#/$defs/Hidden"
       },
       "type": "array"
     },

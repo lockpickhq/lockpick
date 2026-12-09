@@ -224,7 +224,13 @@ pub fn render(v: &View) -> String {
             let _ = writeln!(m, "- {} ({})", code(&s.path), esc(s.reason));
         }
     }
-    if v.groups.is_empty() && !v.empty {
+    if !v.hidden.is_empty() {
+        let _ = writeln!(m, "\n{}\n\n{}\n", esc(w.hidden), esc(w.hidden_note));
+        for x in &v.hidden {
+            let _ = writeln!(m, "- {} ({}) {}", code(&x.what), esc(&x.count), esc(&x.why));
+        }
+    }
+    if v.groups.is_empty() && !v.empty && v.hidden_total == 0 {
         let _ = writeln!(m, "\n{}", esc(w.clean_note));
     }
     m

@@ -45,7 +45,7 @@ ignore = []
 | `[rules] severity` | Outra gravidade para uma regra neste projeto |
 | `[paths] ignore` | Globs cujos achados não são mostrados. Os arquivos continuam sendo lidos |
 | `[ci] baseline` | Com o que o `lockpick ci` compara: uma ref do git ou um arquivo de base |
-| `[[exceptions]]` | Um risco aceito com data para acabar: `rule`, `path` (glob) ou `fingerprint` opcionais, um `reason` e `expires` (AAAA-MM-DD). Esconde o que casa até esse dia; depois os achados voltam. Toda exceção, e quanto falta para vencer, aparece no topo de todo laudo |
+| `[[exceptions]]` | Um risco aceito com data para acabar: `rule`, `path` (glob) ou `fingerprint` opcionais, um `reason` e `expires` (AAAA-MM-DD). Esconde o que casa até esse dia; depois os achados voltam. `expires` fica no máximo a um ano; uma regra crítica ou de segredo exige `path` ou `fingerprint`. Toda exceção, e quantos achados ela ocultou, aparece em toda saída (terminal, JSON, SARIF, Markdown, HTML, PDF), então um laudo silencioso nunca passa por limpo |
 
 ```toml
 # Aceito até 1º de março de 2027; depois volta ao laudo.
@@ -57,6 +57,12 @@ expires = "2027-03-01"
 ```
 
 As opções da linha de comando valem mais que o arquivo.
+
+:::caution[No CI, o arquivo vem do pull request]
+O `lockpick ci` lê o `lockpick.toml` do checkout que varre, então um pull request
+que altera o arquivo pode dispensar os próprios achados. O `lockpick ci` avisa
+sempre que o arquivo ocultou algo; proteja o `lockpick.toml` com revisão de CODEOWNERS.
+:::
 
 ## .lockpickignore
 

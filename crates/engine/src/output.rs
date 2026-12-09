@@ -171,6 +171,7 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
             info: by(Severity::Info),
         },
         fixable: findings.iter().filter(|f| f.autofix.is_some()).count() as u64,
+        hidden: report.hidden_count() as u64,
     };
     let card = report.scorecard();
     let score = match (card.overall, card.grade) {
@@ -241,6 +242,23 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
             .map(|k| schema::Skipped {
                 path: k.path.clone(),
                 reason: skip_reason(k.reason),
+            })
+            .collect(),
+        hidden: report
+            .hidden
+            .iter()
+            .map(|h| schema::Hidden {
+                kind: match h.kind {
+                    crate::model::HiddenKind::Exception => schema::HiddenKind::Exception,
+                    crate::model::HiddenKind::Ignore => schema::HiddenKind::Ignore,
+                },
+                rule_id: h.rule_id.clone(),
+                path: h.path.clone(),
+                fingerprint: h.fingerprint.clone(),
+                reason: h.reason.clone(),
+                expires: h.expires.clone(),
+                count: h.count as u64,
+                worst: h.worst.map(sev),
             })
             .collect(),
         score,
@@ -329,20 +347,44 @@ pub fn to_sarif(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
             })
         })
         .collect();
+    let mut run = json!({
+        "tool": {
+            "driver": {
+                "name": "Lockpick",
+                "version": crate::VERSION,
+                "informationUri": "https://github.com/lockpickhq/lockpick",
+                "rules": sarif_rules,
+            }
+        },
+        "results": results,
+    });
+    // What lockpick.toml hid: never silent, in SARIF either.
+    let hidden = report.hidden_count();
+    if !report.hidden.is_empty() {
+        let text = match lang {
+            Lang::En => format!(
+                "{hidden} finding(s) hidden by the project's settings (lockpick.toml exceptions and [paths] ignore)."
+            ),
+            Lang::Pt => format!(
+                "{hidden} achado(s) ocultado(s) pela configuração do projeto (exceções e [paths] ignore do lockpick.toml)."
+            ),
+        };
+        run["invocations"] = json!([{
+            "executionSuccessful": true,
+            "toolConfigurationNotifications": [{
+                "level": if hidden > 0 { "warning" } else { "note" },
+                "message": { "text": text },
+            }],
+        }]);
+        run["properties"] = json!({
+            "hiddenCount": hidden,
+            "hidden": report.hidden,
+        });
+    }
     json!({
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
         "version": "2.1.0",
-        "runs": [{
-            "tool": {
-                "driver": {
-                    "name": "Lockpick",
-                    "version": crate::VERSION,
-                    "informationUri": "https://github.com/lockpickhq/lockpick",
-                    "rules": sarif_rules,
-                }
-            },
-            "results": results,
-        }]
+        "runs": [run]
     })
 }
 

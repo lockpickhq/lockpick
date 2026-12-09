@@ -250,6 +250,7 @@ pub fn scan_with_control(
         skipped: project.skipped.clone(),
         rule_categories,
         advisory_db,
+        hidden: Vec::new(),
     })
 }
 
