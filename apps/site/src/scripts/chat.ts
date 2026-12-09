@@ -1,7 +1,7 @@
 // "Ask Lockpick": the page's behavior. Everything is built with DOM nodes and
 // textContent (never innerHTML), from the JSON the page embeds; no request
 // is made, so what a person pastes stays in this tab.
-import { answer, decode, encode, fill, toShared, type Answer, type Group, type Rule } from "./chat-core.ts";
+import { answer, decode, encode, fill, toShared, type Answer, type Group, type Rule } from "../../../../packages/chat-core/chat-core.ts";
 
 interface Data { lang: "en" | "pt"; ui: Record<string, string>; rules: Rule[]; example: string }
 

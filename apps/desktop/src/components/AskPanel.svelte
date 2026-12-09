@@ -3,7 +3,7 @@
   // same file the /chat page runs) over the rules built into this copy, sent by
   // Rust (`chat_rules`). Pure code in the page: no request, nothing leaves the
   // computer. Chips ask about the open project's worst findings.
-  import { answer, type Answer, type Rule } from "../../../site/src/scripts/chat-core";
+  import { answer, type Answer, type Rule } from "../../../../packages/chat-core/chat-core";
   import { api } from "../lib/api";
   import { sevLabel, type Lang } from "../lib/i18n";
   import { catLabel } from "../lib/labels";

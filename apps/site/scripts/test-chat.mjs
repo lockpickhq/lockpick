@@ -1,6 +1,6 @@
 // "Ask Lockpick" (/chat), after `npm run build`:
 //   node scripts/test-chat.mjs
-// 1. The chat's logic (src/scripts/chat-core.ts) on the rules the page embeds:
+// 1. The chat's logic (packages/chat-core/chat-core.ts) on the rules the page embeds:
 //    reports, rule ids, questions, the share link and hostile input.
 // 2. The built pages: the data is embedded, and the chat's code holds no way
 //    to send anything (fetch, XMLHttpRequest, sendBeacon, WebSocket...).
@@ -18,7 +18,7 @@ import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { answer, decode, encode, fromShared, MAX_TEXT, MAX_TERMS, readReport, search, toShared } from "../src/scripts/chat-core.ts";
+import { answer, decode, encode, fromShared, MAX_TEXT, MAX_TERMS, readReport, search, toShared } from "../../../packages/chat-core/chat-core.ts";
 import { parseHeaders } from "./security-headers.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");

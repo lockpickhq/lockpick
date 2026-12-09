@@ -3,9 +3,9 @@ name: Desktop
 on:
   push:
     branches: [main]
-    paths: ["apps/desktop/**", "packages/tokens/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
+    paths: ["apps/desktop/**", "packages/tokens/**", "packages/chat-core/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
   pull_request:
-    paths: ["apps/desktop/**", "packages/tokens/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
+    paths: ["apps/desktop/**", "packages/tokens/**", "packages/chat-core/**", "crates/engine/**", "rust-toolchain.toml", ".github/workflows/desktop.yml"]
   workflow_dispatch:
 
 permissions: {}

@@ -163,7 +163,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          # test-chat.mjs imports src/scripts/chat-core.ts as is: Node runs
+          # test-chat.mjs imports packages/chat-core/chat-core.ts as is: Node runs
           # TypeScript without a flag from 22.18 and in every 24.x.
           node-version: 24
           cache: npm
