@@ -10,6 +10,7 @@ mod document;
 mod errors;
 mod fixing;
 mod folder;
+mod githistory;
 mod gitref;
 mod history;
 mod home;
@@ -161,6 +162,11 @@ enum Command {
         /// A folder with nothing to scan is not an error (exit 0 instead of 2).
         #[arg(long)]
         allow_empty: bool,
+        /// Also look for secrets in the git history: every old version of every
+        /// file, on all branches and tags (read with git plumbing, nothing is
+        /// changed). A key that was deleted is still readable there.
+        #[arg(long, conflicts_with_all = ["watch", "interactive"])]
+        git_history: bool,
         /// Keep watching: scan again on every save and print only what changed
         /// (same as `lockpick watch`). Ctrl-C stops.
         #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty", "interactive"])]
@@ -1019,6 +1025,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             osv_db: Vec::new(),
             verbose: false,
             allow_empty: false,
+            git_history: false,
             watch: false,
             interactive: false,
             config: ConfigArgs::default(),
@@ -1080,6 +1087,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             osv_db,
             verbose,
             allow_empty,
+            git_history,
             watch,
             interactive,
             config,
@@ -1130,6 +1138,32 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 lockpick_engine::scan_with_progress(rules, &path, &opts, &|p| steps.observe(p))?;
             steps.finish(&report);
             report.root = path.display().to_string();
+            if git_history {
+                let h = githistory::scan_history(&path, rules, &report.findings)
+                    .map_err(|e| CliError::git_history_failed(format!("{e:#}")))?;
+                if !(json || sarif || format.is_some()) {
+                    let _ = writeln!(
+                        anstream::stderr(),
+                        "  {}",
+                        render::t(
+                            lang,
+                            &format!(
+                                "git history: {} commits, {} old file versions, {} secret(s) only there",
+                                h.commits,
+                                h.versions,
+                                h.findings.len()
+                            ),
+                            &format!(
+                                "histórico do git: {} commits, {} versões antigas de arquivos, {} segredo(s) só lá",
+                                h.commits,
+                                h.versions,
+                                h.findings.len()
+                            ),
+                        )
+                    );
+                }
+                report.findings.extend(h.findings);
+            }
             cfg.apply(&mut report);
             if let Some(min) = min_confidence {
                 report.findings.retain(|f| f.confidence >= min);
@@ -1255,6 +1289,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 osv_db,
                 verbose: false,
                 allow_empty: false,
+                git_history: false,
                 watch: false,
                 interactive: true,
                 config,
