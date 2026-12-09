@@ -45,6 +45,16 @@ ignore = []
 | `[rules] severity` | Change a rule's severity for this project |
 | `[paths] ignore` | Globs whose findings are not reported. The files are still read |
 | `[ci] baseline` | What `lockpick ci` compares with: a git ref or a baseline file |
+| `[[exceptions]]` | An accepted risk with an end date: `rule`, optional `path` (glob) or `fingerprint`, a `reason` and `expires` (YYYY-MM-DD). Hides what it matches until that day, then the findings come back. Every exception, and how long it has left, is listed at the top of every report |
+
+```toml
+# Accepted until 1 March 2027, then reported again.
+[[exceptions]]
+rule = "LP-CFG-004"
+path = "api/legacy/**"
+reason = "legacy API, behind the VPN until the migration"
+expires = "2027-03-01"
+```
 
 Flags on the command line win over the file.
 

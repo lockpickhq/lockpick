@@ -84,6 +84,84 @@ pub struct Config {
     pub paths: Paths,
     #[serde(default)]
     pub ci: Ci,
+    /// Accepted risks with an end date: each hides the findings it matches
+    /// until `expires`, then they are reported again. Every exception is
+    /// listed at the top of the report.
+    #[serde(default)]
+    pub exceptions: Vec<Exception>,
+}
+
+/// One accepted risk, e.g.
+/// `{ rule = "LP-CFG-004", path = "api/legacy/**", reason = "...", expires = "2027-03-01" }`.
+#[derive(Debug, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct Exception {
+    /// The rule it applies to, e.g. "LP-CFG-004".
+    #[cfg_attr(test, schemars(with = "String"))]
+    pub rule: Spanned<String>,
+    /// Only findings in files matching this glob [default: any file].
+    #[cfg_attr(test, schemars(with = "Option<String>"))]
+    pub path: Option<Spanned<String>>,
+    /// Only the finding with this fingerprint (`lockpick scan --json`).
+    pub fingerprint: Option<String>,
+    /// Why the risk is accepted, shown in the report.
+    #[cfg_attr(test, schemars(with = "String"))]
+    pub reason: Spanned<String>,
+    /// The last day it holds (YYYY-MM-DD, UTC). From the next day on, the
+    /// findings are back.
+    #[cfg_attr(test, schemars(with = "String"))]
+    pub expires: Spanned<String>,
+}
+
+/// Exceptions close to their end date are called out this many days ahead.
+const EXPIRES_SOON_DAYS: u64 = 14;
+
+/// Whether `s` is a real calendar date written YYYY-MM-DD.
+fn valid_date(s: &str) -> bool {
+    let b = s.as_bytes();
+    if b.len() != 10 || b[4] != b'-' || b[7] != b'-' {
+        return false;
+    }
+    let num = |r: std::ops::Range<usize>| s.get(r).and_then(|t| t.parse::<u32>().ok());
+    let (Some(y), Some(m), Some(d)) = (num(0..4), num(5..7), num(8..10)) else {
+        return false;
+    };
+    if !s.bytes().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+        return false;
+    }
+    let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
+    let days = match m {
+        1 | 3 | 5 | 7 | 8 | 10 | 12 => 31,
+        4 | 6 | 9 | 11 => 30,
+        2 if leap => 29,
+        2 => 28,
+        _ => return false,
+    };
+    (1..=days).contains(&d)
+}
+
+/// Today, YYYY-MM-DD (UTC).
+pub fn today() -> String {
+    lockpick_engine::osvdb::date(lockpick_engine::osvdb::now())
+}
+
+/// The day after a valid YYYY-MM-DD.
+fn next_day(s: &str) -> String {
+    let (y, m, d): (u32, u32, u32) = (
+        s[0..4].parse().unwrap_or(0),
+        s[5..7].parse().unwrap_or(1),
+        s[8..10].parse().unwrap_or(1),
+    );
+    let try_day = format!("{y:04}-{m:02}-{:02}", d + 1);
+    if valid_date(&try_day) {
+        return try_day;
+    }
+    if m < 12 {
+        format!("{y:04}-{:02}-01", m + 1)
+    } else {
+        format!("{:04}-01-01", y + 1)
+    }
 }
 
 #[derive(Debug, Default, Deserialize)]
@@ -131,6 +209,19 @@ pub struct Loaded {
     pub path: Option<PathBuf>,
     pub config: Config,
     ignore: Option<GlobSet>,
+    /// The `path` glob of each exception, in the same order.
+    exception_paths: Vec<Option<globset::GlobMatcher>>,
+    /// The day exceptions are checked against (YYYY-MM-DD).
+    today: String,
+}
+
+/// Where an exception stands on a given day.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ExceptionState {
+    Active,
+    /// Active, and ends within [`EXPIRES_SOON_DAYS`].
+    EndsSoon,
+    Expired,
 }
 
 /// Line and column (1-based) of a byte offset.
@@ -200,10 +291,50 @@ pub fn parse(path: &Path, text: &str, rules: &RuleSet) -> Result<Loaded, Box<Cli
                 .map_err(|e| Box::new(invalid(path, text, 0, e.to_string(), None)))?,
         )
     };
+    let mut exception_paths = Vec::new();
+    for x in &config.exceptions {
+        check_id(&x.rule)?;
+        if !valid_date(x.expires.get_ref()) {
+            return Err(Box::new(invalid(
+                path,
+                text,
+                x.expires.span().start,
+                format!("bad date {:?}", x.expires.get_ref()),
+                Some("write the last day the exception holds as YYYY-MM-DD, e.g. \"2027-03-01\"".into()),
+            )));
+        }
+        if x.reason.get_ref().trim().is_empty() {
+            return Err(Box::new(invalid(
+                path,
+                text,
+                x.reason.span().start,
+                "an exception needs a reason".into(),
+                Some("say why the risk is accepted; it is shown in every report".into()),
+            )));
+        }
+        exception_paths.push(match &x.path {
+            None => None,
+            Some(g) => Some(
+                Glob::new(g.get_ref())
+                    .map_err(|e| {
+                        Box::new(invalid(
+                            path,
+                            text,
+                            g.span().start,
+                            format!("bad pattern {:?}: {}", g.get_ref(), e.kind()),
+                            None,
+                        ))
+                    })?
+                    .compile_matcher(),
+            ),
+        });
+    }
     Ok(Loaded {
         path: Some(path.to_path_buf()),
         config,
         ignore,
+        exception_paths,
+        today: today(),
     })
 }
 
@@ -292,6 +423,50 @@ impl Loaded {
         self.ignore.as_ref()
     }
 
+    /// Checks exceptions against another day (YYYY-MM-DD); for tests.
+    #[cfg(test)]
+    pub fn on_day(mut self, day: &str) -> Self {
+        self.today = day.into();
+        self
+    }
+
+    /// Where exception `i` stands today.
+    pub fn exception_state(&self, i: usize) -> ExceptionState {
+        let expires = self.config.exceptions[i].expires.get_ref().as_str();
+        if expires < self.today.as_str() {
+            ExceptionState::Expired
+        } else if expires <= self.soon().as_str() {
+            ExceptionState::EndsSoon
+        } else {
+            ExceptionState::Active
+        }
+    }
+
+    /// The last day that still counts as "ends soon".
+    fn soon(&self) -> String {
+        let mut d = self.today.clone();
+        if valid_date(&d) {
+            for _ in 0..EXPIRES_SOON_DAYS {
+                d = next_day(&d);
+            }
+        }
+        d
+    }
+
+    /// Whether an exception still in force covers this finding.
+    fn excepted(&self, rule_id: &str, file: &str, fingerprint: &str) -> bool {
+        self.config.exceptions.iter().enumerate().any(|(i, x)| {
+            self.exception_state(i) != ExceptionState::Expired
+                && x.rule.get_ref().eq_ignore_ascii_case(rule_id)
+                && self.exception_paths[i]
+                    .as_ref()
+                    .is_none_or(|m| m.is_match(file))
+                && x.fingerprint
+                    .as_deref()
+                    .is_none_or(|fp| fp.eq_ignore_ascii_case(fingerprint))
+        })
+    }
+
     /// Applies severity changes and path ignores to a finished scan.
     /// Returns how many findings the ignores removed.
     pub fn apply(&self, report: &mut Report) -> usize {
@@ -306,11 +481,11 @@ impl Loaded {
                 f.severity = (*level).into();
             }
         }
-        let Some(set) = &self.ignore else {
-            return 0;
-        };
         let before = report.findings.len();
-        report.findings.retain(|f| !set.is_match(&f.file));
+        report.findings.retain(|f| {
+            !self.ignore.as_ref().is_some_and(|set| set.is_match(&f.file))
+                && !self.excepted(&f.rule_id, &f.file, &f.fingerprint)
+        });
         before - report.findings.len()
     }
 
@@ -324,6 +499,7 @@ impl Loaded {
                     .ignore
                     .as_ref()
                     .is_some_and(|set| set.is_match(&f.file))
+                && !self.excepted(&f.rule_id, &f.file, &f.fingerprint)
         });
         for f in findings.iter_mut() {
             if let Some((_, level)) = self
@@ -390,6 +566,30 @@ impl Loaded {
             parts.push(match lang {
                 Lang::En => format!("ignoring {}", globs.join(", ")),
                 Lang::Pt => format!("ignorando {}", globs.join(", ")),
+            });
+        }
+        for (i, x) in c.exceptions.iter().enumerate() {
+            let (rule, until) = (x.rule.get_ref(), x.expires.get_ref());
+            let reason = x.reason.get_ref().trim();
+            parts.push(match (self.exception_state(i), lang) {
+                (ExceptionState::Active, Lang::En) => {
+                    format!("exception {rule} until {until} ({reason})")
+                }
+                (ExceptionState::Active, Lang::Pt) => {
+                    format!("exceção {rule} até {until} ({reason})")
+                }
+                (ExceptionState::EndsSoon, Lang::En) => {
+                    format!("exception {rule} ENDS {until} ({reason})")
+                }
+                (ExceptionState::EndsSoon, Lang::Pt) => {
+                    format!("exceção {rule} VENCE {until} ({reason})")
+                }
+                (ExceptionState::Expired, Lang::En) => {
+                    format!("exception {rule} EXPIRED {until}: reported again")
+                }
+                (ExceptionState::Expired, Lang::Pt) => {
+                    format!("exceção {rule} VENCEU {until}: volta ao relatório")
+                }
             });
         }
         if parts.is_empty() {
@@ -530,5 +730,117 @@ baseline = "origin/main"
             .iter()
             .filter(|f| f.rule_id == "LP-SUPA-001")
             .all(|f| f.severity == Severity::Low));
+    }
+
+    #[test]
+    fn dates_are_checked() {
+        for ok in ["2027-03-01", "2028-02-29", "2026-12-31"] {
+            assert!(valid_date(ok), "{ok}");
+        }
+        for bad in ["2027-02-29", "2027-13-01", "2027-3-1", "27-03-01", "2027/03/01", "2027-03-0a", ""] {
+            assert!(!valid_date(bad), "{bad}");
+        }
+        assert_eq!(next_day("2026-12-31"), "2027-01-01");
+        assert_eq!(next_day("2028-02-28"), "2028-02-29");
+        assert_eq!(next_day("2027-02-28"), "2027-03-01");
+    }
+
+    #[test]
+    fn exception_errors_point_at_the_line() {
+        let e = parse_str(
+            "[[exceptions]]\nrule = \"LP-SUPA-001\"\nreason = \"x\"\nexpires = \"2027-02-30\"\n",
+        )
+        .unwrap_err();
+        let d = e.detail.unwrap();
+        assert!(d.starts_with("lockpick.toml:4:11") && d.contains("bad date"), "{d}");
+
+        let e = parse_str("[[exceptions]]\nrule = \"LP-SUPA-001\"\nexpires = \"2027-01-01\"\n")
+            .unwrap_err();
+        assert!(e.detail.unwrap().contains("reason"));
+
+        let e = parse_str(
+            "[[exceptions]]\nrule = \"LP-SUPA-01\"\nreason = \"x\"\nexpires = \"2027-01-01\"\n",
+        )
+        .unwrap_err();
+        assert!(e.detail.unwrap().contains("did you mean LP-SUPA-001?"));
+
+        let e = parse_str(
+            "[[exceptions]]\nrule = \"LP-SUPA-001\"\nreason = \" \"\nexpires = \"2027-01-01\"\n",
+        )
+        .unwrap_err();
+        assert!(e.detail.unwrap().contains("needs a reason"));
+    }
+
+    #[test]
+    fn exceptions_hide_findings_until_they_expire() {
+        let text = "[[exceptions]]\nrule = \"LP-SUPA-001\"\npath = \"legacy/**\"\n\
+                    reason = \"old schema, moving in Q1\"\nexpires = \"2027-03-01\"\n";
+        let tmp = tempfile::tempdir().unwrap();
+        for (dir, table) in [("supabase/migrations", "a"), ("legacy/sql", "b")] {
+            let d = tmp.path().join(dir);
+            std::fs::create_dir_all(&d).unwrap();
+            std::fs::write(d.join("1.sql"), format!("create table public.{table} (id int);\n"))
+                .unwrap();
+        }
+        let scan = || lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        let legacy = |r: &Report| {
+            r.findings
+                .iter()
+                .filter(|f| f.rule_id == "LP-SUPA-001" && f.file.starts_with("legacy/"))
+                .count()
+        };
+        assert!(legacy(&scan()) >= 1, "the fixture must produce a finding to except");
+
+        // In force: the legacy finding is hidden, the other one stays.
+        let l = parse_str(text).unwrap().on_day("2027-01-10");
+        assert_eq!(l.exception_state(0), ExceptionState::Active);
+        let mut r = scan();
+        let all = r.findings.len();
+        assert!(l.apply(&mut r) >= 1);
+        assert_eq!(legacy(&r), 0);
+        assert!(r.findings.len() < all && r.findings.iter().any(|f| f.rule_id == "LP-SUPA-001"));
+        let s = l.summary(Lang::En).unwrap();
+        assert!(s.contains("exception LP-SUPA-001 until 2027-03-01 (old schema, moving in Q1)"), "{s}");
+
+        // The last day still counts, and is called out.
+        let l = parse_str(text).unwrap().on_day("2027-03-01");
+        assert_eq!(l.exception_state(0), ExceptionState::EndsSoon);
+        let mut r = scan();
+        l.apply(&mut r);
+        assert_eq!(legacy(&r), 0);
+        assert!(l.summary(Lang::Pt).unwrap().contains("exceção LP-SUPA-001 VENCE 2027-03-01"));
+
+        // The day after: back in the report, and the summary says so.
+        let l = parse_str(text).unwrap().on_day("2027-03-02");
+        assert_eq!(l.exception_state(0), ExceptionState::Expired);
+        let mut r = scan();
+        l.apply(&mut r);
+        assert!(legacy(&r) >= 1);
+        let s = l.summary(Lang::En).unwrap();
+        assert!(s.contains("exception LP-SUPA-001 EXPIRED 2027-03-01: reported again"), "{s}");
+    }
+
+    #[test]
+    fn an_exception_can_name_one_finding() {
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().join("supabase/migrations");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(
+            d.join("1.sql"),
+            "create table public.a (id int);\ncreate table public.b (id int);\n",
+        )
+        .unwrap();
+        let mut r = lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        let supa: Vec<_> = r.findings.iter().filter(|f| f.rule_id == "LP-SUPA-001").collect();
+        assert!(supa.len() >= 2, "two tables, two findings");
+        let fp = supa[0].fingerprint.clone();
+        let l = parse_str(&format!(
+            "[[exceptions]]\nrule = \"LP-SUPA-001\"\nfingerprint = \"{fp}\"\nreason = \"x\"\nexpires = \"2099-01-01\"\n"
+        ))
+        .unwrap();
+        let before = r.findings.len();
+        assert_eq!(l.apply(&mut r), 1);
+        assert_eq!(r.findings.len(), before - 1);
+        assert!(!r.findings.iter().any(|f| f.fingerprint == fp));
     }
 }
