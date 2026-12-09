@@ -81,6 +81,8 @@ for (const f of pages) {
   check(`${where}: no style="" attribute`, !/<[a-zA-Z][^<>]*\sstyle=/.test(tags), /<[a-zA-Z][^<>]*\sstyle=[^>]*>/.exec(tags)?.[0]);
   check(`${where}: no on*="" handler`, !/<[a-zA-Z][^<>]*\son[a-z]+=/i.test(tags), /<[a-zA-Z][^<>]*\son[a-z]+=[^>]*>/i.exec(tags)?.[0]);
   check(`${where}: no javascript: URL`, !/(href|src|action)="\s*javascript:/i.test(tags));
+  const code = page.match(/<pre data-language="[^"]*"[^>]*>/g) ?? [];
+  if (code.length) check(`${where}: ${code.length} code block(s) keyboard-focusable`, code.every((t) => /\stabindex="0"/.test(t)), code.find((t) => !/\stabindex="0"/.test(t)));
 }
 
 // ---- 3. internal links and fragments ---------------------------------------

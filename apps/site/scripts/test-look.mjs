@@ -128,15 +128,82 @@ for (const scheme of ["light", "dark"]) {
   }
 }
 
-// The toggle wins over the system and survives a reload.
+// The toggle wins over the system, survives a reload and is the docs' choice
+// too: one preference, under Starlight's key.
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
   const page = await ctx.newPage();
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+  const pressed = () => page.getAttribute("[data-theme-toggle]", "aria-pressed");
+  check("theme toggle: not pressed while light shows", (await pressed()) === "false", String(await pressed()));
   await page.click("[data-theme-toggle]");
+  check("theme toggle: pressed once dark shows", (await pressed()) === "true", String(await pressed()));
+  const keys = await page.evaluate(() => ({ sl: localStorage.getItem("starlight-theme"), old: localStorage.getItem("theme") }));
+  check("theme toggle: kept under starlight-theme only", keys.sl === "dark" && keys.old === null, JSON.stringify(keys));
   await page.reload({ waitUntil: "networkidle" });
   const theme = await page.evaluate(() => document.documentElement.dataset.theme);
   check("theme toggle: chosen theme survives a reload", theme === "dark", String(theme));
+  check("theme toggle: still pressed after a reload", (await pressed()) === "true", String(await pressed()));
+  await page.goto(`${origin}/pt/docs/getting-started`, { waitUntil: "networkidle" });
+  const docs = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, select: document.querySelector("starlight-theme-select select")?.value }));
+  check("theme: the docs follow the site's choice", docs.theme === "dark" && docs.select === "dark", JSON.stringify(docs));
+  // The docs' own select (light) is the site's choice too.
+  await page.selectOption("starlight-theme-select select", "light");
+  await page.goto(`${origin}/pt/`, { waitUntil: "networkidle" });
+  const back = await page.evaluate(() => document.documentElement.dataset.theme);
+  check("theme: the site follows the docs' choice", back === "light", String(back));
+  await ctx.close();
+}
+
+// A preference saved by 0.3.0 (key "theme") moves to the shared key.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("theme", "dark"); } });
+  const page = await ctx.newPage();
+  await page.goto(`${origin}/`, { waitUntil: "networkidle" });
+  const r = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, sl: localStorage.getItem("starlight-theme"), old: localStorage.getItem("theme") }));
+  check("theme: the old key is migrated", r.theme === "dark" && r.sl === "dark" && r.old === null, JSON.stringify(r));
+  await ctx.close();
+}
+
+// The phone menu (<details>) closes with Esc (focus back on its button), a
+// click outside and Tab out of its last link.
+{
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(`${origin}/pt/`, { waitUntil: "networkidle" });
+  const open = () => page.evaluate(() => document.querySelector("details.menu").open);
+  await page.click("details.menu summary");
+  check("menu: opens", await open());
+  await page.keyboard.press("Escape");
+  const focus = await page.evaluate(() => document.activeElement?.matches("details.menu summary"));
+  check("menu: Esc closes it and the focus is on its button", !(await open()) && focus === true);
+  await page.click("details.menu summary");
+  await page.mouse.click(20, 600);
+  check("menu: a click outside closes it", !(await open()));
+  await page.click("details.menu summary");
+  await page.focus("details.menu .menu-panel a:last-of-type");
+  await page.keyboard.press("Tab");
+  check("menu: Tab out of it closes it", !(await open()));
+  await page.click("details.menu summary");
+  await page.click("details.menu .menu-panel", { position: { x: 4, y: 4 } });
+  check("menu: a click on its own panel keeps it open", await open());
+  await ctx.close();
+}
+
+// Every box that scrolls sideways (code blocks, terminals, commands) takes
+// the keyboard focus (axe scrollable-region-focusable), from the first paint.
+for (const url of ["/pt/docs/getting-started", "/pt/docs/ci", "/docs/getting-started", "/docs/ci", "/", "/pt/", "/chat", "/pt/download"]) {
+  const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
+  const page = await ctx.newPage();
+  await page.goto(origin + url, { waitUntil: url.includes("chat") ? "networkidle" : "domcontentloaded" });
+  const boxes = await page.evaluate(() =>
+    [...document.querySelectorAll("body *")]
+      .filter((e) => e.getClientRects().length && e.scrollWidth > e.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(e).overflowX))
+      .map((e) => ({ tag: `${e.tagName.toLowerCase()}.${e.className}`.slice(0, 40), tab: e.getAttribute("tabindex"), inner: !!e.querySelector("a, button, input, select, textarea, [tabindex]") })),
+  );
+  const bad = boxes.filter((b) => b.tab !== "0" && !b.inner);
+  check(`${url} phone: ${boxes.length} sideways-scrolling box(es) focusable`, bad.length === 0, JSON.stringify(bad));
   await ctx.close();
 }
 

@@ -117,7 +117,7 @@ const install = "npx @lockpickhq/cli scan";
               <div class="wpath">
                 {l.window.stops.map((s, i) => <div class:list={["stop", i === 2 && "break"]}><b>{s.b}</b><code>{s.code}</code></div>)}
               </div>
-              <div class="code"><span class="dim">-- {migration}</span>{patchLines.map((p) => <span class="add">{p}</span>)}</div>
+              <div class="code" tabindex="0"><span class="dim">-- {migration}</span>{patchLines.map((p) => <span class="add">{p}</span>)}</div>
               <div class="wactions">
                 <span class="btn btn-key">{l.window.apply}</span>
                 <span class="btn">{l.window.pr}</span>
@@ -199,7 +199,7 @@ const install = "npx @lockpickhq/cli scan";
             <p>{l.features.cli.p}</p>
           </div>
           <figure class="term-fig">
-            <pre class="term"><code><span class="ln"><span class="k">$</span> lockpick scan examples/next-supabase-vulnerable</span>{scanLines.map((h) => <span class="ln" set:html={h} />)}</code></pre>
+            <pre class="term" tabindex="0"><code><span class="ln"><span class="k">$</span> lockpick scan examples/next-supabase-vulnerable</span>{scanLines.map((h) => <span class="ln" set:html={h} />)}</code></pre>
             <figcaption class="note">{fill(l.features.cliCaption)}</figcaption>
           </figure>
         </div>

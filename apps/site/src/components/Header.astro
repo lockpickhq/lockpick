@@ -2,7 +2,9 @@
 // The site header of the v3 "Claro" system (design/v0.3.1/home.html): the lockup,
 // the main pages, GitHub, language, theme and "Install". On the home page it sits on
 // the sky (transparent, not sticky); elsewhere it sticks to the top. Under 960 px the
-// links fold into a <details> menu (no JS needed).
+// links fold into a <details> menu (no JS needed; site.ts adds Esc, click
+// outside and Tab out to close it). The theme button is a toggle: "Dark theme",
+// aria-pressed while dark shows (site.ts keeps it current).
 import { dict, paths, GITHUB, type Lang } from "../i18n";
 import Icon from "./Icon.astro";
 
@@ -38,7 +40,7 @@ const current = (href: string) => (href === here || (href !== "/" && href !== "/
     </nav>
     <div class="right">
       <a class="btn btn-ghost lang" href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>PT · EN</a>
-      <button class="icon-btn" type="button" aria-label={t.nav.theme} data-theme-toggle>
+      <button class="icon-btn" type="button" aria-label={t.nav.theme} aria-pressed="false" data-theme-toggle>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" /></svg>
       </button>
       <a class="btn btn-dark install-btn" href={paths.download[lang]}>{t.nav.install}</a>

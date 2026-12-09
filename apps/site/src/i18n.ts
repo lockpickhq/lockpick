@@ -42,7 +42,7 @@ export const dl = (file: string) => `/dl/latest/download/${file}`;
 const en = {
   nav: {
     how: "How it works", rules: "Rules", ask: "Ask", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download", free: "Download free", install: "Install",
-    other: "PT", otherHref: "/pt/", otherLabel: "Português", theme: "Toggle theme", menu: "Menu",
+    other: "PT", otherHref: "/pt/", otherLabel: "Português", theme: "Dark theme", menu: "Menu",
   },
   skip: "Skip to content",
   pricing: {
@@ -69,7 +69,7 @@ type Dict = typeof en;
 const pt: Dict = {
   nav: {
     how: "Como funciona", rules: "Regras", ask: "Pergunte", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar", free: "Baixar grátis", install: "Instalar",
-    other: "EN", otherHref: "/", otherLabel: "English", theme: "Alternar tema", menu: "Menu",
+    other: "EN", otherHref: "/", otherLabel: "English", theme: "Tema escuro", menu: "Menu",
   },
   skip: "Pular para o conteúdo",
   pricing: {

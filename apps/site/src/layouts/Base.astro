@@ -51,7 +51,7 @@ const ogImage = new URL(lang === "pt" ? "/og-pt.png" : "/og-en.png", SITE).href;
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <script is:inline>
-      try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
+      try { const s = localStorage, old = s.getItem("theme"); if (old) { if (s.getItem("starlight-theme") === null) s.setItem("starlight-theme", old); s.removeItem("theme"); } const t = s.getItem("starlight-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch {}
     </script>
   </head>
   <body>

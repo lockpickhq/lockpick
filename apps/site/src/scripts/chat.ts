@@ -39,8 +39,14 @@ function start({ ui, rules, example }: Data) {
 
   function codePair(r: Rule) {
     if (!r.bad && !r.good) return null;
+    // The code scrolls sideways: focusable, so the keys can scroll it too.
+    const scroller = (code: string) => {
+      const pre = el("pre", undefined, el("code", undefined, code));
+      pre.tabIndex = 0;
+      return pre;
+    };
     const pane = (label: string, cls: string, c: Rule["bad"]) =>
-      c && el("figure", `chat-code ${cls}`, el("figcaption", undefined, el("span", undefined, label), el("code", undefined, c.file)), el("pre", undefined, el("code", undefined, c.code)));
+      c && el("figure", `chat-code ${cls}`, el("figcaption", undefined, el("span", undefined, label), el("code", undefined, c.file)), scroller(c.code));
     return el("div", "chat-pair", pane(ui.vulnerable, "is-bad", r.bad), pane(ui.fixed, "is-good", r.good));
   }
 
