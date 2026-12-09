@@ -1,0 +1,166 @@
+{
+  "$generated": "from packages/tokens/tokens-v3.json by scripts/build.mjs; do not edit",
+  "bg-dark": "#0f1117",
+  "bg-light": "#ffffff",
+  "xterm-bg-dark": "#0e0e0e",
+  "roles": {
+    "fg": {
+      "true-dark": "#d7dae0",
+      "true-light": "#1f2430",
+      "dark": 252,
+      "light": 235,
+      "basic": 7,
+      "hex-dark": "#d0d0d0",
+      "hex-light": "#262626"
+    },
+    "dim": {
+      "true-dark": "#8b919d",
+      "true-light": "#5c6370",
+      "dark": 245,
+      "light": 241,
+      "basic": 8,
+      "hex-dark": "#8a8a8a",
+      "hex-light": "#626262"
+    },
+    "line": {
+      "true-dark": "#5a6070",
+      "true-light": "#6b7280",
+      "dark": 241,
+      "light": 244,
+      "basic": 8,
+      "hex-dark": "#626262",
+      "hex-light": "#808080",
+      "decorative": true
+    },
+    "key": {
+      "true-dark": "#8f97ff",
+      "true-light": "#3b43d6",
+      "dark": 105,
+      "light": 62,
+      "basic": 12,
+      "hex-dark": "#8787ff",
+      "hex-light": "#5f5fd7"
+    },
+    "critical": {
+      "true-dark": "#ff7a70",
+      "true-light": "#b0261b",
+      "dark": 203,
+      "light": 160,
+      "basic": 9,
+      "hex-dark": "#ff5f5f",
+      "hex-light": "#d70000"
+    },
+    "high": {
+      "true-dark": "#ff9f45",
+      "true-light": "#9a4600",
+      "dark": 208,
+      "light": 130,
+      "basic": 3,
+      "hex-dark": "#ff8700",
+      "hex-light": "#af5f00"
+    },
+    "medium": {
+      "true-dark": "#e2b852",
+      "true-light": "#765600",
+      "dark": 179,
+      "light": 94,
+      "basic": 11,
+      "hex-dark": "#d7af5f",
+      "hex-light": "#875f00"
+    },
+    "low": {
+      "true-dark": "#a3a8b2",
+      "true-light": "#575d69",
+      "dark": 248,
+      "light": 242,
+      "basic": 7,
+      "hex-dark": "#a8a8a8",
+      "hex-light": "#6c6c6c"
+    },
+    "info": {
+      "true-dark": "#6cc3dc",
+      "true-light": "#1a5f7c",
+      "dark": 116,
+      "light": 24,
+      "basic": 14,
+      "hex-dark": "#87d7d7",
+      "hex-light": "#005f87"
+    },
+    "ok": {
+      "true-dark": "#4cd47f",
+      "true-light": "#0d6b32",
+      "dark": 77,
+      "light": 28,
+      "basic": 10,
+      "hex-dark": "#5fd75f",
+      "hex-light": "#008700"
+    },
+    "del": {
+      "true-dark": "#ff7a70",
+      "true-light": "#b0261b",
+      "dark": 203,
+      "light": 160,
+      "basic": 9,
+      "hex-dark": "#ff5f5f",
+      "hex-light": "#d70000"
+    }
+  },
+  "glyphs": {
+    "critical": {
+      "utf8": "■",
+      "ascii": "#"
+    },
+    "high": {
+      "utf8": "◆",
+      "ascii": "*"
+    },
+    "medium": {
+      "utf8": "▲",
+      "ascii": "^"
+    },
+    "low": {
+      "utf8": "●",
+      "ascii": "o"
+    },
+    "info": {
+      "utf8": "○",
+      "ascii": "."
+    },
+    "ok": {
+      "utf8": "✓",
+      "ascii": "+"
+    },
+    "bar-full": {
+      "utf8": "█",
+      "ascii": "#"
+    },
+    "bar-empty": {
+      "utf8": "░",
+      "ascii": "-"
+    },
+    "box-tl": {
+      "utf8": "╭",
+      "ascii": "+"
+    },
+    "box-tr": {
+      "utf8": "╮",
+      "ascii": "+"
+    },
+    "box-bl": {
+      "utf8": "╰",
+      "ascii": "+"
+    },
+    "box-br": {
+      "utf8": "╯",
+      "ascii": "+"
+    },
+    "box-h": {
+      "utf8": "─",
+      "ascii": "-"
+    },
+    "box-v": {
+      "utf8": "│",
+      "ascii": "|"
+    }
+  }
+}

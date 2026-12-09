@@ -121,6 +121,38 @@ const dtsV2 = () => `${generatedV2}export declare const tokens: ${typeOf(v2, "")
 /** The CLI palette alone, for the Rust side (CL4) to read at build time. */
 const ansi = () => `${JSON.stringify({ $generated: "from packages/tokens/tokens-v2.json by scripts/build.mjs; do not edit", ...v2.ansi }, null, 2)}\n`;
 
+// ---- v3 (tokens-v3.json): "Claro", the 0.3.1 system. Light is the default here. ----
+
+const v3 = strip(JSON.parse(readFileSync(new URL("tokens-v3.json", root), "utf8")));
+const v3prefix = { ...v2prefix, gradient: "gradient-" };
+
+function cssV3() {
+  const base = [];
+  for (const [group, p] of Object.entries(v3prefix)) {
+    for (const [k, v] of Object.entries(v3[group])) base.push(decl(p + k, v));
+  }
+  base.push(...Object.entries(v3.color.terminal).map(([k, v]) => decl(k, v)));
+  for (const sev of ["critical", "high", "medium", "low", "info"]) base.push(decl(`lp-sev-${sev}`, `var(--sev-${sev})`));
+  // --ansi-*: what the CLI paints in truecolor on a terminal of the same theme.
+  const ansiVars = (side) => [decl("ansi-bg", v3.ansi[`bg-${side}`]), ...Object.entries(v3.ansi.roles).map(([k, r]) => decl(`ansi-${k}`, r[`true-${side}`]))];
+  const theme = (side) => [...Object.entries(v3.color[side]).map(([k, v]) => decl(k, v)), ...ansiVars(side), `  color-scheme: ${side};`];
+  base.push(...theme("light"));
+  const still = Object.keys(v3.motion).filter((k) => k.startsWith("duration")).map((k) => decl(k, "0ms"));
+  return [
+    header.replace("tokens.json", "tokens-v3.json"),
+    block(":root", base),
+    // An explicit choice wins; without one, the system decides. Light is the fallback.
+    block(':root[data-theme="dark"]', theme("dark")),
+    media("(prefers-color-scheme: dark)", block(':root:not([data-theme="light"])', theme("dark"))),
+    media("(prefers-reduced-motion: reduce)", block(":root", still)),
+  ].join("\n");
+}
+
+const generatedV3 = "// GENERATED from packages/tokens/tokens-v3.json by scripts/build.mjs. Do not edit.\n";
+const jsV3 = () => `${generatedV3}export const tokens = ${JSON.stringify(v3, null, 2)};\nexport default tokens;\n`;
+const dtsV3 = () => `${generatedV3}export declare const tokens: ${typeOf(v3, "")};\nexport default tokens;\n`;
+const ansiV3 = () => `${JSON.stringify({ $generated: "from packages/tokens/tokens-v3.json by scripts/build.mjs; do not edit", ...v3.ansi }, null, 2)}\n`;
+
 export const outputs = {
   "dist/tokens.css": css(),
   "dist/tokens.js": js(),
@@ -129,6 +161,10 @@ export const outputs = {
   "dist/v2.js": jsV2(),
   "dist/v2.d.ts": dtsV2(),
   "dist/ansi.json": ansi(),
+  "dist/v3.css": cssV3(),
+  "dist/v3.js": jsV3(),
+  "dist/v3.d.ts": dtsV3(),
+  "dist/ansi-v3.json": ansiV3(),
 };
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

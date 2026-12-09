@@ -194,7 +194,7 @@ jobs:
         with:
           node-version: 22
       # No dependencies to install: the generated files in dist/ must match
-      # tokens.json, and the tests check contrast, theme parity and the scale.
+      # tokens*.json, and the tests check contrast, theme parity and the scale.
       - run: npm run check
       - run: npm test
 
