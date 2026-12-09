@@ -1193,6 +1193,28 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                     );
                 }
                 report.findings.extend(h.findings);
+                if h.shallow {
+                    report.notices.push(lockpick_engine::Notice::new(
+                        "shallow-history",
+                        "This is a shallow clone: most of the git history is not here, so old secrets can be missed. In CI, check out with `fetch-depth: 0`.",
+                        "Este é um clone raso: a maior parte do histórico do git não está aqui, então segredos antigos podem passar. No CI, faça o checkout com `fetch-depth: 0`.",
+                    ));
+                }
+                if h.truncated {
+                    report.notices.push(lockpick_engine::Notice::new(
+                        "history-truncated",
+                        format!("The git history is too large for one scan: only the first {} old file versions were read.", h.versions),
+                        format!("O histórico do git é grande demais para uma varredura: só as primeiras {} versões antigas de arquivos foram lidas.", h.versions),
+                    ));
+                }
+                // Also on stderr, where a CI log shows it whatever the format.
+                for n in report
+                    .notices
+                    .iter()
+                    .filter(|n| n.code == "shallow-history" || n.code == "history-truncated")
+                {
+                    let _ = writeln!(anstream::stderr(), "  ! {}", n.text(lang));
+                }
             }
             cfg.apply(&mut report);
             if let Some(min) = min_confidence {

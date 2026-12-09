@@ -23,6 +23,11 @@ use std::process::Stdio;
 
 /// Versions bigger than this are not read (a secret file is small).
 const MAX_BLOB: u64 = 1024 * 1024;
+/// Ceilings for one history scan (about 5 ms per version): past any of
+/// them the scan stops reading, and the report says the history was cut.
+const MAX_VERSIONS: usize = 20_000;
+const MAX_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_TIME: std::time::Duration = std::time::Duration::from_secs(300);
 
 /// Paths whose history is noise for secrets: lockfiles, vendored and built
 /// code, and ignore files (a historical .gitignore must not hide a
@@ -50,6 +55,11 @@ pub struct History {
     /// Distinct old file versions scanned.
     pub versions: usize,
     pub commits: usize,
+    /// A shallow clone (`fetch-depth: 1`): most of the history is not here.
+    pub shallow: bool,
+    /// A ceiling ([`MAX_VERSIONS`], [`MAX_BYTES`], [`MAX_TIME`]) stopped the
+    /// scan before every old version was read.
+    pub truncated: bool,
 }
 
 fn lines(bytes: &[u8]) -> impl Iterator<Item = &str> {
@@ -93,6 +103,14 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         .context("--git-history needs a git repository")?,
     )?;
     let prefix = prefix.trim().to_string();
+    let started = std::time::Instant::now();
+    let shallow = {
+        let mut c = git(dir);
+        c.args(["rev-parse", "--is-shallow-repository"]);
+        output(c, "rev-parse --is-shallow-repository")
+            .map(|o| String::from_utf8_lossy(&o).trim() == "true")
+            .unwrap_or(false)
+    };
 
     // HEAD's versions are the current files: the normal scan covers them.
     let mut in_head: HashSet<String> = HashSet::new();
@@ -124,6 +142,10 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
     let listing = output(c, "rev-list --objects")?;
     let mut candidates: Vec<(String, String)> = Vec::new();
     let mut seen: HashSet<String> = HashSet::new();
+    // `rev-list --objects` names each blob once, at one path. When that
+    // path is noise (node_modules, a lockfile...), the same content may
+    // also live at a path that is not: look those up below.
+    let mut noise_only: HashSet<String> = HashSet::new();
     for l in lines(&listing) {
         let Some((oid, path)) = l.split_once(' ') else {
             continue;
@@ -131,10 +153,23 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         let Some(rel) = path.strip_prefix(prefix.as_str()) else {
             continue;
         };
-        if in_head.contains(oid) || !safe_rel(rel) || skipped(rel) || !seen.insert(oid.into()) {
+        if in_head.contains(oid) || !safe_rel(rel) {
             continue;
         }
-        candidates.push((oid.to_string(), rel.to_string()));
+        if skipped(rel) {
+            noise_only.insert(oid.to_string());
+            continue;
+        }
+        if seen.insert(oid.into()) {
+            candidates.push((oid.to_string(), rel.to_string()));
+        }
+    }
+    if !noise_only.is_empty() {
+        for (oid, rel) in other_paths(dir, &prefix, &noise_only)? {
+            if seen.insert(oid.clone()) {
+                candidates.push((oid, rel));
+            }
+        }
     }
 
     // Keep blobs (trees have paths too) that are small enough.
@@ -196,7 +231,13 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         Ok(())
     });
     let mut out = BufReader::new(child.stdout.take().context("git stdout")?);
+    let mut bytes = 0u64;
+    let mut truncated = false;
     for (oid, rel) in &blobs {
+        if versions >= MAX_VERSIONS || bytes >= MAX_BYTES || started.elapsed() >= MAX_TIME {
+            truncated = true;
+            break;
+        }
         let mut header = String::new();
         out.read_line(&mut header)?;
         let mut h = header.split_whitespace();
@@ -226,11 +267,20 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         std::fs::write(&path, &body).with_context(|| format!("copying {rel}"))?;
         origin.insert((layer, rel.clone()), oid.clone());
         versions += 1;
+        bytes += size;
     }
-    writer
-        .join()
-        .map_err(|_| anyhow::anyhow!("git cat-file writer"))??;
-    child.wait()?;
+    if truncated {
+        // Stop git instead of draining the rest of the answer.
+        drop(out);
+        let _ = child.kill();
+        let _ = child.wait();
+        let _ = writer.join();
+    } else {
+        writer
+            .join()
+            .map_err(|_| anyhow::anyhow!("git cat-file writer"))??;
+        child.wait()?;
+    }
 
     // Scan each layer with the secret rules, without .gitignore or index.
     let opts = ScanOptions {
@@ -302,7 +352,60 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         findings,
         versions,
         commits,
+        shallow,
+        truncated,
     })
+}
+
+/// For blobs `rev-list --objects` named only at a noise path: another path
+/// in the history that holds the same content, if any. One `git log --raw`
+/// over every ref, merges included.
+fn other_paths(
+    dir: &Path,
+    prefix: &str,
+    wanted: &HashSet<String>,
+) -> Result<Vec<(String, String)>> {
+    let mut c = git(dir);
+    c.args([
+        "log",
+        "--no-show-signature",
+        "--all",
+        "-m",
+        "--root",
+        "--no-renames",
+        "--raw",
+        "--no-abbrev",
+        "-z",
+        "--format=",
+    ]);
+    let raw = output(c, "log --raw")?;
+    let mut found = Vec::new();
+    let mut left: HashSet<&str> = wanted.iter().map(String::as_str).collect();
+    // Records: ":<mode> <mode> <src> <dst> <status>" NUL "<path>" NUL.
+    let mut parts = raw.split(|b| *b == 0);
+    while let Some(meta) = parts.next() {
+        let meta = String::from_utf8_lossy(meta);
+        let meta = meta.trim_start_matches(['\n', '\r']);
+        if !meta.starts_with(':') {
+            continue;
+        }
+        let Some(path) = parts.next() else { break };
+        let Some(dst) = meta.split(' ').nth(3) else {
+            continue;
+        };
+        if !left.contains(dst) {
+            continue;
+        }
+        let path = String::from_utf8_lossy(path);
+        let Some(rel) = path.strip_prefix(prefix) else {
+            continue;
+        };
+        if safe_rel(rel) && !skipped(rel) {
+            left.remove(dst);
+            found.push((dst.to_string(), rel.to_string()));
+        }
+    }
+    Ok(found)
 }
 
 #[cfg(test)]
@@ -326,6 +429,75 @@ mod tests {
             "{args:?}: {}",
             String::from_utf8_lossy(&o.stderr)
         );
+    }
+
+    fn stripe_key() -> String {
+        // Built at runtime so this file holds no key-shaped literal.
+        format!("sk_live_{}", "4eC39HqLyjWDarjtT1zdp7dc".repeat(2))
+    }
+
+    #[test]
+    fn a_secret_first_seen_at_a_noise_path_is_still_found_elsewhere() {
+        // QA: the same blob at node_modules/ and at src/ was dropped,
+        // because git names each blob at one path only.
+        if Command::new("git").arg("--version").output().is_err() {
+            return;
+        }
+        let repo = tempfile::tempdir().unwrap();
+        let r = repo.path();
+        sh(r, &["init", "-q"]);
+        let body = format!("const stripe = new Stripe(\"{}\");\n", stripe_key());
+        for p in ["node_modules/a/pay.ts", "src/pay.ts"] {
+            std::fs::create_dir_all(r.join(p).parent().unwrap()).unwrap();
+            std::fs::write(r.join(p), &body).unwrap();
+        }
+        sh(r, &["add", "-A"]);
+        sh(r, &["commit", "-qm", "both"]);
+        sh(r, &["rm", "-rq", "src", "node_modules"]);
+        std::fs::write(r.join("README.md"), "hi\n").unwrap();
+        sh(r, &["add", "-A"]);
+        sh(r, &["commit", "-qm", "gone"]);
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[]).unwrap();
+        assert!(
+            h.findings
+                .iter()
+                .any(|f| f.rule_id == "LP-SEC-002" && f.file.starts_with("src/pay.ts@")),
+            "{:?}",
+            h.findings.iter().map(|f| &f.file).collect::<Vec<_>>()
+        );
+        assert!(!h.shallow && !h.truncated);
+    }
+
+    #[test]
+    fn a_shallow_clone_is_reported() {
+        // QA: `fetch-depth: 1` passed as a clean history.
+        if Command::new("git").arg("--version").output().is_err() {
+            return;
+        }
+        let tmp = tempfile::tempdir().unwrap();
+        let src = tmp.path().join("src");
+        std::fs::create_dir_all(&src).unwrap();
+        sh(&src, &["init", "-q"]);
+        for i in 0..2 {
+            std::fs::write(src.join("a.txt"), format!("{i}\n")).unwrap();
+            sh(&src, &["add", "-A"]);
+            sh(&src, &["commit", "-qm", "c"]);
+        }
+        let path = src.display().to_string().replace('\\', "/");
+        let url = format!("file:///{}", path.trim_start_matches('/'));
+        sh(
+            tmp.path(),
+            &["clone", "-q", "--depth", "1", &url, "shallow"],
+        );
+        let h = scan_history(
+            &tmp.path().join("shallow"),
+            lockpick_engine::builtin_rules(),
+            &[],
+        )
+        .unwrap();
+        assert!(h.shallow);
+        let h = scan_history(&src, lockpick_engine::builtin_rules(), &[]).unwrap();
+        assert!(!h.shallow);
     }
 
     #[test]
