@@ -46,7 +46,8 @@ Most of this release follows a community user's suggestion.
     longer "routes without auth";
   - "AI route without a usage limit" skips routes where each user brings
     their own API key;
-  - the fixed local keys printed by `supabase start` are not reported as a
+  - the fixed local keys printed by `supabase start` (checked by their
+    signature, not only their issuer) are not reported as a
     leaked `service_role` key;
   - "table without RLS" and "view bypasses RLS" need signs that the project
     uses Supabase (plain Postgres behind an ORM is not exposed);
