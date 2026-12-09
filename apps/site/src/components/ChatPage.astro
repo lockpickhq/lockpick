@@ -27,7 +27,8 @@ const json = JSON.stringify(data).replace(/</g, "\\u003c");
     <p class="lead">{s.lead}</p>
     <p class="chat-local">{s.local}</p>
 
-    <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+    <ol id="chat-log" class="chat-log"></ol>
+    <p id="chat-status" class="chat-status" role="status" aria-live="polite"></p>
 
     <form id="chat-form" class="chat-form">
       <label for="chat-input">{s.label}</label>

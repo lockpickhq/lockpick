@@ -442,26 +442,32 @@ pub struct SnippetLine {
 }
 
 impl Report {
-    /// Critical findings an `[[exceptions]]` entry hid in this scan.
-    pub fn critical_hidden_by_exceptions(&self) -> u64 {
-        self.hidden
-            .iter()
-            .filter(|h| h.kind == HiddenKind::Exception)
-            .map(|h| h.critical)
-            .sum()
+    /// Critical findings the project's settings hid in this scan: an
+    /// `[[exceptions]]` entry, a `[paths] ignore` glob or anything else.
+    pub fn critical_hidden(&self) -> u64 {
+        self.hidden.iter().map(|h| h.critical).sum()
     }
 
     /// What follows the grade wherever it is shown, so a good grade never
-    /// stands alone while an exception hides a critical finding:
-    /// `(with 1 critical finding hidden by an exception)`.
+    /// stands alone while the settings hide a critical finding:
+    /// `(with 1 critical finding hidden by an exception)`, or `by
+    /// lockpick.toml` when a `[paths] ignore` glob hid one.
     pub fn grade_note(&self, pt: bool) -> Option<String> {
-        let n = self.critical_hidden_by_exceptions();
-        Some(match (n, pt) {
-            (0, _) => return None,
-            (1, false) => "(with 1 critical finding hidden by an exception)".to_string(),
-            (_, false) => format!("(with {n} critical findings hidden by exceptions)"),
-            (1, true) => "(com 1 crítica ocultada por exceção)".to_string(),
-            (_, true) => format!("(com {n} críticas ocultadas por exceção)"),
+        let n = self.critical_hidden();
+        let only_exceptions = self
+            .hidden
+            .iter()
+            .all(|h| h.critical == 0 || h.kind == HiddenKind::Exception);
+        Some(match (n, pt, only_exceptions) {
+            (0, _, _) => return None,
+            (1, false, true) => "(with 1 critical finding hidden by an exception)".to_string(),
+            (_, false, true) => format!("(with {n} critical findings hidden by exceptions)"),
+            (1, true, true) => "(com 1 crítica ocultada por exceção)".to_string(),
+            (_, true, true) => format!("(com {n} críticas ocultadas por exceção)"),
+            (1, false, false) => "(with 1 critical finding hidden by lockpick.toml)".to_string(),
+            (_, false, false) => format!("(with {n} critical findings hidden by lockpick.toml)"),
+            (1, true, false) => "(com 1 crítica ocultada pelo lockpick.toml)".to_string(),
+            (_, true, false) => format!("(com {n} críticas ocultadas pelo lockpick.toml)"),
         })
     }
 

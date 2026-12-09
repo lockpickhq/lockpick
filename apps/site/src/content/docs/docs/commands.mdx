@@ -16,7 +16,7 @@ written for these docs; the full help below it is what the CLI prints.
   init: "Writes a commented lockpick.toml for the stack it detects and, if you ask, a .lockpickignore and a GitHub workflow.",
   hook: "Installs, removes or runs the pre-commit hook that blocks a commit with a critical or high finding in staged files.",
   show: "Prints a saved JSON report the way lockpick scan does.",
-  report: "Turns a saved JSON report into HTML, Markdown or PDF. --format badge writes an SVG grade badge for a README, made on your machine: no badge server, no path or finding inside, and a * when an exception hides a critical finding.",
+  report: "Turns a saved JSON report into HTML, Markdown or PDF. --format badge writes an SVG grade badge for a README, made on your machine: no badge server, no path or finding inside, and a * when an exception or a [paths] ignore glob hides a critical finding.",
   fix: "Proposes patches, re-scans with them applied in memory, and writes only what closes a finding, after you confirm.",
   undo: "Puts back the files changed by the last lockpick fix.",
   doctor: "Checks the install: version, copies on the PATH, config, terminal and permissions.",

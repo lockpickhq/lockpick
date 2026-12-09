@@ -30,7 +30,8 @@ fn grade(doc: &schema::Report) -> &'static str {
 pub fn svg(doc: &schema::Report) -> String {
     let g = grade(doc);
     let fill = color(g);
-    // A critical hidden by an exception marks the grade with `*` and says
+    // A critical hidden by the settings (an exception or a `[paths] ignore`
+    // glob) marks the grade with `*` and says
     // why in the title: a good grade never stands alone over it.
     let (mark, label) = match doc.grade_note(doc.lang == "pt") {
         Some(note) => ("*", format!("lockpick: {g} {note}")),

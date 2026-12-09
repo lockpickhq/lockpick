@@ -32,9 +32,10 @@ Most of this release follows a community user's suggestion.
   findings it hid, is in every output (terminal, JSON `hidden`, SARIF,
   Markdown, HTML, PDF): a report with hidden findings never reads as clean,
   and `lockpick ci` warns that a pull request can edit `lockpick.toml`.
-  When an exception hides a critical finding, the grade itself says so in
-  every format: `A+ (with 1 critical finding hidden by an exception)`
-  (JSON: `hidden[].critical`).
+  When an exception or a `[paths] ignore` glob hides a critical finding,
+  the grade itself says so in every format, the README badge and the
+  website chat: `A+ (with 1 critical finding hidden by an exception)`, or
+  `hidden by lockpick.toml` for a glob (JSON: `hidden[].critical`).
 - **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
   is attacked, how to fix it and what to do about a false positive, from
   the rule itself, offline.
@@ -68,10 +69,11 @@ Most of this release follows a community user's suggestion.
   rule's own tests.
 - **Share an answer as a link**: the data is compressed into the part after
   `#`, which browsers never send to a server. Only rule ids, severities
-  and the grade go in; file paths only when you tick the box.
+  and the grade go in; file paths only when you tick the box. Since anyone
+  can write a link, a grade opened from one is marked "not verified".
 - **`lockpick report --format badge`** writes an SVG grade badge for a
   README, made on your machine: no badge server, no path or finding
-  inside. The grade gets a `*` when an exception hides a critical finding.
+  inside. The grade gets a `*` when the settings hide a critical finding.
 
 ### Fixed
 

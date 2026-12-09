@@ -12,7 +12,16 @@ export interface Rule {
 export interface Step { title: string; file?: string; line?: number }
 export interface Hit { rule: string; sev: string; title?: string; file?: string; line?: number; path?: Step[] }
 export interface Group { rule: string; sev: string; title?: string; hits: Hit[] }
-export interface ReportLite { grade: string | null; overall: number | null; total: number; hiddenCritical: number; groups: Group[] }
+export interface ReportLite {
+  grade: string | null; overall: number | null; total: number;
+  /** Critical findings the settings hid: exceptions, `[paths] ignore`, others. */
+  hiddenCritical: number;
+  /** True when something other than an exception hid one of them. */
+  hiddenByConfig: boolean;
+  groups: Group[];
+  /** Rebuilt from a `#s=` link: whoever sent it wrote these numbers. */
+  shared?: boolean;
+}
 
 export type Answer =
   | { kind: "report"; report: ReportLite }
@@ -23,6 +32,9 @@ export type Answer =
 export const SEVERITIES = ["critical", "high", "medium", "low", "info"] as const;
 const GRADES = ["A+", "A", "B", "C", "D", "F"];
 export const MAX_INPUT = 5 * 1024 * 1024;
+/** Text that is not JSON: a question or a few rule ids, never a whole file. */
+export const MAX_TEXT = 2048;
+export const MAX_TERMS = 50;
 const RULE_ID = /^LP-[A-Z0-9]+-\d{3}$/;
 const sevRank = (s: string) => {
   const i = (SEVERITIES as readonly string[]).indexOf(s);
@@ -57,15 +69,22 @@ export function readReport(doc: unknown): ReportLite | null {
     hits.push({ rule, sev: sev(x.severity), title: str(x.title), file: str(x.file), line: int(x.line), path: path.length ? path : undefined });
   }
   const hidden = Array.isArray(d.hidden) ? d.hidden : [];
-  const hiddenCritical = hidden.reduce((n: number, h) => {
+  // Every kind counts, as in the CLI's grade note: an exception, a
+  // `[paths] ignore` glob, or a kind this page does not know yet.
+  let hiddenCritical = 0;
+  let hiddenByConfig = false;
+  for (const h of hidden) {
     const x = (h && typeof h === "object" ? h : {}) as Record<string, unknown>;
-    return n + (x.kind === "exception" ? int(x.critical) ?? 0 : 0);
-  }, 0);
+    const n = int(x.critical) ?? 0;
+    hiddenCritical += n;
+    if (n && x.kind !== "exception") hiddenByConfig = true;
+  }
   return {
     grade: typeof score.grade === "string" && GRADES.includes(score.grade) ? score.grade : null,
     overall: typeof score.overall === "number" && score.overall >= 0 && score.overall <= 100 ? Math.round(score.overall) : null,
     total: hits.length,
     hiddenCritical,
+    hiddenByConfig,
     groups: group(hits),
   };
 }
@@ -89,7 +108,7 @@ const STOP = new Set("a an and are as at be by do does for from how i in is it m
 
 /** Rules whose words match the most terms of a question. */
 export function search(rules: Rule[], text: string, max = 3): string[] {
-  const terms = fold(text).split(/[^a-z0-9_+-]+/).filter((w) => w.length > 1 && !STOP.has(w));
+  const terms = [...new Set(fold(text.slice(0, MAX_TEXT)).split(/[^a-z0-9_+-]+/).filter((w) => w.length > 1 && w.length < 40 && !STOP.has(w)))].slice(0, MAX_TERMS);
   if (terms.length === 0) return [];
   const scored = rules.map((r) => {
     const title = fold(r.title);
@@ -120,9 +139,12 @@ export function answer(rules: Rule[], input: string): Answer {
     const report = readReport(doc);
     return report ? { kind: "report", report } : { kind: "error", message: "notReport" };
   }
-  const ids = [...new Set((text.match(/\bLP-[A-Z0-9]+-\d{3}\b/gi) ?? []).map((x) => x.toUpperCase()))].slice(0, 6);
+  // Past this point it is a question or rule ids: a long paste would only
+  // freeze the tab (QA: 5 MB of words took 13 s).
+  const short = text.slice(0, MAX_TEXT);
+  const ids = [...new Set((short.match(/\bLP-[A-Z0-9]+-\d{3}\b/gi) ?? []).map((x) => x.toUpperCase()))].slice(0, 6);
   if (ids.length) return { kind: "rules", ids };
-  const found = search(rules, text);
+  const found = search(rules, short);
   return found.length ? { kind: "search", ids: found } : { kind: "error", message: "nothing" };
 }
 
@@ -132,7 +154,7 @@ export function answer(rules: Rule[], input: string): Answer {
 // evidence, a question or anything else pasted. The part after `#` is not
 // sent to the server by the browser.
 
-export interface Shared { v: 1; ids?: string[]; g?: string | null; o?: number | null; hc?: number; f?: [string, string, string?, number?][] }
+export interface Shared { v: 1; ids?: string[]; g?: string | null; o?: number | null; hc?: number; hx?: 1; f?: [string, string, string?, number?][] }
 
 export function toShared(a: Answer, withPaths: boolean): Shared | null {
   if (a.kind === "rules" || a.kind === "search") return { v: 1, ids: a.ids };
@@ -140,7 +162,7 @@ export function toShared(a: Answer, withPaths: boolean): Shared | null {
   const r = a.report;
   const f: Shared["f"] = [];
   for (const g of r.groups) for (const h of g.hits) if (RULE_ID.test(h.rule)) f.push(withPaths && h.file ? [h.rule, h.sev, h.file, h.line] : [h.rule, h.sev]);
-  return { v: 1, g: r.grade, o: r.overall, hc: r.hiddenCritical || undefined, f: f.slice(0, 500) };
+  return { v: 1, g: r.grade, o: r.overall, hc: r.hiddenCritical || undefined, hx: r.hiddenByConfig ? 1 : undefined, f: f.slice(0, 500) };
 }
 
 export function fromShared(x: unknown): Answer | null {
@@ -159,7 +181,8 @@ export function fromShared(x: unknown): Answer | null {
   }
   const g = typeof s.g === "string" && GRADES.includes(s.g) ? s.g : null;
   const o = typeof s.o === "number" && s.o >= 0 && s.o <= 100 ? Math.round(s.o) : null;
-  return { kind: "report", report: { grade: g, overall: o, total: hits.length, hiddenCritical: int(s.hc) ?? 0, groups: group(hits) } };
+  const hc = int(s.hc) ?? 0;
+  return { kind: "report", report: { grade: g, overall: o, total: hits.length, hiddenCritical: hc, hiddenByConfig: hc > 0 && s.hx === 1, groups: group(hits), shared: true } };
 }
 
 const toB64url = (bytes: Uint8Array) => {
