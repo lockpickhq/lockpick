@@ -110,6 +110,17 @@ tests:
           .env*.local
         .env.local: |
           SUPABASE_SERVICE_ROLE_KEY={{JWT:service_role}}
+    - name: local-dev demo key from supabase start, seeded by a migration
+      files:
+        supabase/migrations/20240101000000_setup.sql: |
+          create function public.delete_storage_object(bucket text, object text) returns record as $$
+          declare
+            project_url text := 'http://supabase_kong:8000';
+            service_role_key text := '{{DEMOJWT:service_role}}'; -- full access needed
+          begin
+            return null;
+          end;
+          $$ language plpgsql security definer;
     - name: placeholder in .env.example
       files:
         .env.example: |

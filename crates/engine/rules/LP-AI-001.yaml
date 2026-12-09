@@ -89,7 +89,7 @@ detect:
     file_must_match:
       - &ai_call '\bnew\s+(?:OpenAI|Anthropic|Groq|Mistral|GoogleGenerativeAI|GoogleGenAI|Together|Replicate)\s*\(|from\s+["''](?:openai|@anthropic-ai/sdk|@google/genai|@google/generative-ai|groq-sdk|@mistralai/mistralai|ai|@ai-sdk/[\w-]+)["'']|\b(?:streamText|generateText|streamObject|generateObject)\s*\(|chat\.completions\.create\(|\bmessages\.create\(|generateContent(?:Stream)?\(|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com'
     file_must_not_match:
-      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify'
+      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify|exchangeCodeForSession|verifyOtp|\b(?:get|require|ensure|assert|verify|check)(?:Server|Current|Authenticated|LoggedIn|SignedIn)?(?:User|Profile|Session|Auth)(?:OrThrow|OrRedirect)?\s*\(\s*\)'
       - &limit '(?i)ratelimit|rate[_-]?limit|\blimiter\b|throttl|slidingWindow|fixedWindow|tokenBucket|\bquota\b|\bcredits?\b|usage_?count|max_?requests|arcjet|status:\s*429|status\(429\)'
     pattern: &handler 'export\s+(?:async\s+function\s+(?:POST|GET)|const\s+(?:POST|GET)|default)|\bDeno\.serve\(|\bserve\(|\b(?:app|router)\.(?:post|get)\(|onRequest\('
     once_per_file: true
@@ -104,6 +104,9 @@ detect:
       - *auth
     file_must_not_match:
       - *limit
+      # Bring your own key: each user's calls spend that user's own key, not
+      # your budget. Found in the hunt on real apps (a multi-provider chat).
+      - '(?i)\b(?:profile|user|settings|account|customer|workspace)\??\.\w*api_?key'
     pattern: *handler
     once_per_file: true
     severity: medium
@@ -170,6 +173,27 @@ tests:
             await db.user.update({ where: { id: session.user.id }, data: { credits: { decrement: 1 } } });
             const out = await new OpenAI().chat.completions.create({ model: "gpt-4o-mini", messages: [] });
             return Response.json(out);
+          }
+    - name: auth helper from another file plus a usage limit
+      files:
+        app/api/chat/openai/route.ts: |
+          import { checkApiKey, getServerProfile } from "@/lib/server/server-chat-helpers";
+          import OpenAI from "openai";
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            await checkRateLimit(profile.user_id);
+            const openai = new OpenAI({ apiKey: profile.openai_api_key });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: logged in and the user brings their own key
+      files:
+        app/api/chat/anthropic/route.ts: |
+          import Anthropic from "@anthropic-ai/sdk";
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            const anthropic = new Anthropic({ apiKey: profile.anthropic_api_key || "" });
+            const { messages } = await request.json();
+            return Response.json(await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages }));
           }
     - name: a route that does not call AI
       files:

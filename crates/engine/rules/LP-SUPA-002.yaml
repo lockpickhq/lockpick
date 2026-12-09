@@ -82,7 +82,19 @@ tests:
       files:
         supabase/migrations/20240101000000_init.sql: |
           create policy "read" on public.profiles for select using (true);
+    - name: a catalog name does not hide personal data
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.products (id text primary key, name text, seller_email text);
+          alter table public.products enable row level security;
+          create policy "read" on public.products for select using (true);
   negative:
+    - name: public price list, read only (Stripe pricing table)
+      files:
+        supabase/migrations/20240101000000_init.sql: |
+          create table public.prices (id text primary key, product_id text, unit_amount bigint, currency text);
+          alter table public.prices enable row level security;
+          create policy "Allow public read-only access." on public.prices for select using (true);
     - name: owner only
       files:
         supabase/migrations/20240101000000_init.sql: |

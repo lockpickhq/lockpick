@@ -40,6 +40,27 @@ fn normalize(s: &str) -> String {
         .to_lowercase()
 }
 
+/// Whether the project talks to Supabase (or another PostgREST setup that
+/// hands out an `anon` role). Plain Postgres behind an ORM (Drizzle, Prisma,
+/// Rails...) never exposes tables to browsers, so "RLS off" means nothing
+/// there. Found in the hunt on real apps (a Drizzle starter).
+pub fn uses_supabase(project: &Project) -> bool {
+    static SQL: OnceLock<Regex> = OnceLock::new();
+    let sql = SQL.get_or_init(|| {
+        Regex::new(r"(?i)\bauth\.(?:uid|jwt|role)\(\)|\bauth\.users\b|\bto\s+(?:anon|authenticated)\b|\bservice_role\b|\bstorage\.objects\b").unwrap()
+    });
+    static WORD: OnceLock<Regex> = OnceLock::new();
+    let word = WORD.get_or_init(|| Regex::new(r"(?i)supabase").unwrap());
+    project.files.iter().any(|f| {
+        word.is_match(&f.rel)
+            || if f.kind == FileKind::Sql {
+                sql.is_match(&f.content)
+            } else {
+                word.is_match(&f.content)
+            }
+    })
+}
+
 /// Every statement of every migration, in replay order. The split (tree-sitter
 /// SQL grammar, see `incremental::split_sql`) is shared by the whole scan.
 pub fn statements(project: &Project) -> Vec<Stmt<'_>> {
@@ -513,6 +534,9 @@ fn is_exposed_schema(schema: &str) -> bool {
 }
 
 pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    if !uses_supabase(project) {
+        return Vec::new();
+    }
     let schema = replay(project);
     let (url, loc) = anon_exposure(project);
     let url = url.unwrap_or_else(|| "https://<your-project>.supabase.co".into());
@@ -753,6 +777,24 @@ pub fn anon_grants(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
                 format!("`grant {}` para anon em {}: visitantes sem conta podem gravar ali, e nenhum RLS os segura.", g.privileges, what.pt),
             )
         });
+        // RLS on and no policy lets anon write: the grant opens nothing
+        // today. `supabase db diff` writes these grants for every table, so
+        // this is mostly noise. Found in the hunt on real apps.
+        if let Some(k) = g.table.as_ref().filter(|_| rls_on) {
+            let anon_writes = schema.policies.iter().any(|((pk, _), p)| {
+                pk == k
+                    && !p.restrictive
+                    && p.cmd != "select"
+                    && (p.roles.is_empty() || p.roles.iter().any(|r| r == "anon" || r == "public"))
+            });
+            if !anon_writes {
+                f.confidence = crate::model::Confidence::Low;
+                f.why.push(L::new(
+                    "Row Level Security is on and no policy lets visitors without an account write, so today the grant opens nothing; it is still one policy away.",
+                    "O Row Level Security está ligado e nenhuma policy deixa visitantes sem conta gravarem, então hoje o grant não abre nada; basta uma policy para abrir.",
+                ));
+            }
+        }
         if let Some((sch, t)) = &g.table {
             f.meta.insert("schema".into(), sch.clone());
             f.meta.insert("table".into(), t.clone());
@@ -763,6 +805,25 @@ pub fn anon_grants(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
         out.push(f);
     }
     out
+}
+
+/// A column that holds personal or account data.
+fn personal_column(c: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)user|owner|author|member|customer|account|profile|email|phone|address|password|token|secret|key|birth|cpf|ssn|salary|ip_?addr|stripe_customer|created_by").unwrap()
+    })
+    .is_match(c)
+}
+
+/// A table that exists to be read by everyone: a price list, product
+/// catalog, plans... and holds nothing personal.
+fn public_catalog(name: &str, t: &Table) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"(?i)^(?:products?|prices?|pricing|plans?|tiers?|features?|categor(?:y|ies)|tags?|countries|currencies|languages|locales|faqs?|changelog|announcements?|public_\w+)$").unwrap()
+    });
+    re.is_match(name) && t.owner.is_none() && !t.columns.iter().any(|c| personal_column(c))
 }
 
 pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
@@ -792,7 +853,14 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
         if !open {
             continue;
         }
-        let only_logged_in = p.roles.iter().all(|r| r == "authenticated");
+        let tdef = schema.tables.get(table);
+        // Reading a public catalog (prices, products...) is what the table
+        // is for. Found in the hunt on real apps (a Stripe pricing table).
+        if !writes && tdef.is_some_and(|t| public_catalog(&table.1, t)) {
+            continue;
+        }
+        // No `to` clause means `to public`: everyone, not only logged-in users.
+        let only_logged_in = !p.roles.is_empty() && p.roles.iter().all(|r| r == "authenticated");
         let who = if only_logged_in {
             L::new("any logged-in user", "qualquer usuário logado")
         } else {
@@ -820,6 +888,18 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
                 table.1, who.pt, action.pt, p.cmd
             ),
         ));
+        if !writes
+            && tdef
+                .is_some_and(|t| t.owner.is_none() && !t.columns.iter().any(|c| personal_column(c)))
+        {
+            // Nothing in the table ties a row to a person: it may well be
+            // public on purpose.
+            f.confidence = crate::model::Confidence::Low;
+            f.why.push(L::new(
+                "No column ties a row to a user, so the table may be public on purpose.",
+                "Nenhuma coluna liga a linha a um usuário, então a tabela pode ser pública de propósito.",
+            ));
+        }
         if !writes {
             f.evidence = Some(L::new(
                 "Fine only if this table holds public data (e.g. a product catalog). Otherwise, scope it to the row owner.",
@@ -879,6 +959,9 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
 }
 
 pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    if !uses_supabase(project) {
+        return Vec::new();
+    }
     let schema = replay(project);
     let (_, loc) = anon_exposure(project);
     let mut out = Vec::new();

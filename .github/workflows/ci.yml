@@ -100,6 +100,10 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - run: cargo test --workspace --locked
+      # Also part of the run above; its own step so a new false positive
+      # shows by name in the checks list (crates/engine/tests/corpus).
+      - name: False-positive corpus (every project must scan clean)
+        run: cargo test --locked -p lockpick-engine --test false_positives
       - run: cargo build --release --locked -p lockpick-cli
       - name: Performance (medium project under 5 s)
         run: cargo test --release --locked -p lockpick-engine --test examples -- --ignored
