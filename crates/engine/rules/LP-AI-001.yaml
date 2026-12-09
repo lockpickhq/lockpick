@@ -89,7 +89,7 @@ detect:
     file_must_match:
       - &ai_call '\bnew\s+(?:OpenAI|Anthropic|Groq|Mistral|GoogleGenerativeAI|GoogleGenAI|Together|Replicate)\s*\(|from\s+["''](?:openai|@anthropic-ai/sdk|@google/genai|@google/generative-ai|groq-sdk|@mistralai/mistralai|ai|@ai-sdk/[\w-]+)["'']|\b(?:streamText|generateText|streamObject|generateObject)\s*\(|chat\.completions\.create\(|\bmessages\.create\(|generateContent(?:Stream)?\(|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com'
     file_must_not_match:
-      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify|exchangeCodeForSession|verifyOtp|\b(?:get|require|ensure|assert|verify|check)(?:Server|Current|Authenticated|LoggedIn|SignedIn)?(?:User|Profile|Session|Auth)(?:OrThrow|OrRedirect)?\s*\(\s*\)'
+      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify|\bgetServer(?:User|Profile|Session|Auth)\s*\(\s*\)|\b(?:require|assert|ensure)(?:Server|Current|Authenticated|LoggedIn|SignedIn)?(?:User|Profile|Session|Auth)(?:OrThrow|OrRedirect)?\s*\('
       - &limit '(?i)ratelimit|rate[_-]?limit|\blimiter\b|throttl|slidingWindow|fixedWindow|tokenBucket|\bquota\b|\bcredits?\b|usage_?count|max_?requests|arcjet|status:\s*429|status\(429\)'
     pattern: &handler 'export\s+(?:async\s+function\s+(?:POST|GET)|const\s+(?:POST|GET)|default)|\bDeno\.serve\(|\bserve\(|\b(?:app|router)\.(?:post|get)\(|onRequest\('
     once_per_file: true
@@ -106,13 +106,31 @@ detect:
       - *limit
       # Bring your own key: each user's calls spend that user's own key, not
       # your budget. Found in the hunt on real apps (a multi-provider chat).
-      - '(?i)\b(?:profile|user|settings|account|customer|workspace)\??\.\w*api_?key'
+      # Only when the file never reads a server key: `user.key ?? env.KEY`
+      # falls back to your budget (next detector).
+      - &byo_key '(?i)\b(?:profile|user|settings|account|customer|workspace)\??\.\w*api_?key'
     pattern: *handler
     once_per_file: true
     severity: medium
-    message:
+    message: &limit_msg
       en: "Checks the user but never limits how often they call the AI model: any free account can loop it."
       pt: "Confere o usuário mas nunca limita quantas vezes ele chama o modelo de IA: qualquer conta grátis pode chamá-lo em loop."
+  # Login, the user's own key, but your server key as a fallback: a user
+  # without a key spends yours. Lower confidence: the fallback may be off.
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - *ai_call
+      - *auth
+      - *byo_key
+      - '(?i)\b(?:process\.env|import\.meta\.env|env)\.\w*api_?key\b|\bDeno\.env\.get\(\s*["'']\w*api_?key'
+    file_must_not_match:
+      - *limit
+    pattern: *handler
+    once_per_file: true
+    severity: medium
+    confidence: low
+    message: *limit_msg
 tests:
   positive:
     - name: Next.js chat route with the AI SDK, no login
@@ -148,6 +166,17 @@ tests:
             const { prompt } = await req.json();
             const msg = await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages: [{ role: "user", content: prompt }] });
             return Response.json(msg);
+          }
+    - name: the user's own key with your server key as a fallback
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          export async function POST(req: Request) {
+            const session = await getServerSession();
+            if (!session) return new Response(null, { status: 401 });
+            const settings = await db.settings.findUnique({ where: { userId: session.user.id } });
+            const openai = new OpenAI({ apiKey: settings.x_api_key ?? process.env.OPENAI_API_KEY });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
           }
   negative:
     - name: login and rate limit

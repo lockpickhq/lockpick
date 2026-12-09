@@ -632,7 +632,36 @@ fn appendix(h: &mut String, v: &View) {
         }
         h.push_str("</ul>\n");
     }
-    if v.groups.is_empty() && !v.empty {
+    if !v.hidden.is_empty() {
+        let _ = write!(
+            h,
+            "<h3 class=\"label\">{}</h3>\n<p class=\"note\">{}</p>\n<ul class=\"skipped\">",
+            esc(w.hidden),
+            esc(w.hidden_note)
+        );
+        for x in &v.hidden {
+            let _ = write!(
+                h,
+                "<li><span class=\"path\">{}</span><span>{} · {}</span></li>",
+                esc(&x.what),
+                esc(&x.count),
+                esc(&x.why)
+            );
+        }
+        h.push_str("</ul>\n");
+    }
+    if !v.notices.is_empty() {
+        let _ = write!(
+            h,
+            "<h3 class=\"label\">{}</h3>\n<ul class=\"notices\">",
+            esc(w.notices)
+        );
+        for n in &v.notices {
+            let _ = write!(h, "<li class=\"note\">{}</li>", esc(n));
+        }
+        h.push_str("</ul>\n");
+    }
+    if v.groups.is_empty() && !v.empty && v.hidden_total == 0 && v.notices.is_empty() {
         let _ = writeln!(h, "<p class=\"note\">{}</p>", esc(w.clean_note));
     }
     h.push_str("</section>\n");

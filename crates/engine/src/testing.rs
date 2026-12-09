@@ -18,15 +18,31 @@ pub fn fake_jwt(role: &str) -> String {
     fake_jwt_from("supabase", role)
 }
 
+/// A fake JWT. One from `supabase-demo` is signed with the public local
+/// secret, like the keys `supabase start` prints; any other has a dummy
+/// signature.
 pub fn fake_jwt_from(iss: &str, role: &str) -> String {
     let b = |s: &str| base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(s);
-    format!(
-        "{}.{}.{}",
+    let signed = format!(
+        "{}.{}",
         b(r#"{"alg":"HS256","typ":"JWT"}"#),
         b(&format!(
             r#"{{"iss":"{iss}","ref":"lockpickfixture0000","role":"{role}","iat":1700000000,"exp":2000000000}}"#
         )),
-        "bG9ja3BpY2stdGVzdC1maXh0dXJlLW5vdC1hLXJlYWwtc2lnbmF0dXJl"
+    );
+    if iss == "supabase-demo" {
+        sign_jwt(&signed, crate::secrets::SUPABASE_DEMO_JWT_SECRET)
+    } else {
+        format!("{signed}.bG9ja3BpY2stdGVzdC1maXh0dXJlLW5vdC1hLXJlYWwtc2lnbmF0dXJl")
+    }
+}
+
+/// `header.payload` signed with HS256.
+pub fn sign_jwt(signed: &str, secret: &[u8]) -> String {
+    let mac = crate::secrets::hmac_sha256(secret, signed.as_bytes());
+    format!(
+        "{signed}.{}",
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(mac)
     )
 }
 

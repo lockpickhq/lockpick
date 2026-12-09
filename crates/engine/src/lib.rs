@@ -38,7 +38,10 @@ mod embedded {
 }
 
 pub use i18n::{Lang, L};
-pub use model::{AdvisoryDbInfo, Confidence, DbSource, Finding, Report, Severity, SnippetLine};
+pub use model::{
+    AdvisoryDbInfo, Confidence, DbSource, Finding, Hidden, HiddenKind, Notice, Report, Severity,
+    SnippetLine,
+};
 pub use rule::{builtin_rules, CompiledRule, Rule, RuleSet};
 pub use scan::{
     scan, scan_with, scan_with_control, scan_with_progress, Cancelled, Progress, ScanControl,

@@ -51,6 +51,12 @@ pub struct View {
     pub groups: Vec<GroupView>,
     pub fixed: Vec<FixedView>,
     pub skipped: Vec<SkippedView>,
+    /// What the project's settings (`lockpick.toml`) hid from the report.
+    pub hidden: Vec<HiddenView>,
+    /// Findings they hid, in total.
+    pub hidden_total: u64,
+    /// Things about the scan itself (a check that did not run, ...).
+    pub notices: Vec<String>,
     pub technical: Vec<Row>,
     pub attestation: Option<String>,
     pub tool: String,
@@ -170,6 +176,16 @@ pub struct FixedView {
 pub struct SkippedView {
     pub path: String,
     pub reason: &'static str,
+}
+
+#[derive(Debug, Serialize)]
+pub struct HiddenView {
+    /// `LP-SEC-002 · src/legacy/**`, or the ignored glob.
+    pub what: String,
+    /// How many it hid this time, and the worst of them.
+    pub count: String,
+    /// The reason and the end date, for an exception.
+    pub why: String,
 }
 
 #[derive(Debug, Serialize)]
@@ -565,6 +581,9 @@ impl View {
                     reason: lang.skip_reason(s.reason),
                 })
                 .collect(),
+            hidden: report.hidden.iter().map(|h| hidden_view(h, lang)).collect(),
+            hidden_total: report.summary.hidden,
+            notices: report.notices.iter().map(|n| n.message.clone()).collect(),
             technical,
             attestation,
             tool: format!("Lockpick {}", report.tool.version),
@@ -586,6 +605,59 @@ fn attestation(s: &str) -> Result<String, Error> {
     }
 }
 
+fn hidden_view(h: &lockpick_report_schema::Hidden, lang: Lang) -> HiddenView {
+    use lockpick_report_schema::HiddenKind;
+    let mut what: Vec<String> = Vec::new();
+    match h.kind {
+        HiddenKind::Ignore => what.push(match lang {
+            Lang::En => "ignored path".into(),
+            Lang::Pt => "caminho ignorado".into(),
+        }),
+        _ => what.push(h.rule_id.clone().unwrap_or_default()),
+    }
+    if let Some(p) = &h.path {
+        what.push(p.clone());
+    }
+    if let Some(fp) = &h.fingerprint {
+        what.push(fp.chars().take(12).collect());
+    }
+    let n = lang.int(h.count);
+    let count = match (lang, h.worst) {
+        (Lang::En, Some(w)) => format!("{n} hidden, worst {}", lang.severity(w).to_lowercase()),
+        (Lang::Pt, Some(w)) => format!("{n} ocultos, pior {}", lang.severity(w).to_lowercase()),
+        (Lang::En, None) => "none hidden this time".into(),
+        (Lang::Pt, None) => "nenhum oculto desta vez".into(),
+    };
+    let why = match (&h.reason, &h.expires, lang) {
+        (Some(r), Some(e), Lang::En) => format!("{r} · until {e}"),
+        (Some(r), Some(e), Lang::Pt) => format!("{r} · até {e}"),
+        (Some(r), None, _) => r.clone(),
+        (None, Some(e), Lang::En) => format!("until {e}"),
+        (None, Some(e), Lang::Pt) => format!("até {e}"),
+        (None, None, _) => String::new(),
+    };
+    HiddenView {
+        what: what.join(" · "),
+        count,
+        why,
+    }
+}
+
+/// The sentence about findings `lockpick.toml` hid.
+fn hidden_line(r: &Report, lang: Lang) -> Option<String> {
+    let h = r.summary.hidden;
+    if h == 0 {
+        return None;
+    }
+    let n = lang.int(h);
+    Some(match (lang, h == 1) {
+        (Lang::En, true) => "1 more problem was hidden by the project's settings (lockpick.toml); it is listed at the end.".into(),
+        (Lang::En, false) => format!("{n} more problems were hidden by the project's settings (lockpick.toml); they are listed at the end."),
+        (Lang::Pt, true) => "Mais 1 problema foi ocultado pela configuração do projeto (lockpick.toml); ele está listado no fim.".into(),
+        (Lang::Pt, false) => format!("Mais {n} problemas foram ocultados pela configuração do projeto (lockpick.toml); eles estão listados no fim."),
+    })
+}
+
 /// The verdict a non-programmer reads first, and the plain sentences after it.
 fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
     let w = lang.words();
@@ -595,6 +667,20 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
     let s = &r.summary;
     let b = &s.by_severity;
     let n = |x: u64| lang.int(x);
+    if s.findings == 0 && s.hidden > 0 {
+        // Never "clean" when something was hidden.
+        let v = match lang {
+            Lang::En => format!(
+                "No problems shown, but {} were hidden by the project's settings (lockpick.toml). Check that each one is still right.",
+                n(s.hidden)
+            ),
+            Lang::Pt => format!(
+                "Nenhum problema mostrado, mas {} foram ocultados pela configuração do projeto (lockpick.toml). Confira se cada um ainda faz sentido.",
+                n(s.hidden)
+            ),
+        };
+        return (v, "high", hidden_line(r, lang).into_iter().collect());
+    }
     if s.findings == 0 {
         let v = match lang {
             Lang::En => format!(
@@ -606,6 +692,14 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
                 n(r.stats.rules_run)
             ),
         };
+        if !r.notices.is_empty() {
+            // A check that did not run: not the clean-scan note.
+            return (
+                v,
+                "ok",
+                r.notices.iter().map(|x| x.message.clone()).collect(),
+            );
+        }
         return (v, "ok", vec![w.clean_note.into()]);
     }
     let (verdict, level) = match (lang, b.critical > 0, b.high > 0) {
@@ -690,6 +784,8 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
             ),
         });
     }
+    lines.extend(hidden_line(r, lang));
+    lines.extend(r.notices.iter().map(|x| x.message.clone()));
     (verdict.to_string(), level, lines)
 }
 

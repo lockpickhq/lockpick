@@ -25,6 +25,15 @@
 //! scanned either. A trailing HMAC over the file catches truncation and
 //! tampering by anything that does not hold the key.
 //!
+//! **Trust.** The key sits in the cache folder, next to the files it
+//! signs: anyone who can write that folder can forge a "clean" verdict and
+//! make the next incremental scan skip a file. Treat the folder like the
+//! binary itself; in CI, restore it only from a cache your own trusted
+//! branches wrote (never from a pull request from a fork), or scan without
+//! `--incremental`. `LOCKPICK_CACHE_DIR` must name a folder of its own:
+//! one that already holds files Lockpick did not write is refused (and
+//! never made private with `chmod 0700`), so the scan runs without a cache.
+//!
 //! **Never fatal.** A missing, unreadable, foreign or corrupt cache just
 //! means a full scan; errors while saving are ignored. Writes go to a
 //! temporary file and are renamed into place, so concurrent scans of the
@@ -74,9 +83,7 @@ pub fn clear(dir: &Path) -> std::io::Result<usize> {
         Err(e) => return Err(e),
     };
     for e in entries.flatten() {
-        let name = e.file_name();
-        let name = name.to_string_lossy();
-        if is_ours(&name) && e.file_type().is_ok_and(|t| t.is_file()) {
+        if e.file_type().is_ok_and(|t| t.is_file()) && is_ours(&e.path()) {
             fs::remove_file(e.path())?;
             removed += 1;
         }
@@ -84,8 +91,37 @@ pub fn clear(dir: &Path) -> std::io::Result<usize> {
     Ok(removed)
 }
 
-fn is_ours(name: &str) -> bool {
-    name == "key" || name.ends_with(".lpc") || (name.starts_with(".tmp-") && name.len() > 5)
+/// A file this module wrote: by its name *and* its content (QA: `clear`
+/// removed any `key` or `*.lpc`, whoever wrote it). The key is exactly 32
+/// bytes; cache files start with [`MAGIC`]; temporary files are one or the
+/// other.
+fn is_ours(path: &Path) -> bool {
+    let name = path
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default();
+    let Ok(meta) = fs::symlink_metadata(path) else {
+        return false;
+    };
+    if !meta.is_file() {
+        return false;
+    }
+    let magic = || {
+        use std::io::Read;
+        let mut head = [0u8; 4];
+        fs::File::open(path)
+            .and_then(|mut f| f.read_exact(&mut head))
+            .is_ok_and(|()| &head == MAGIC)
+    };
+    if name == "key" {
+        meta.len() == 32
+    } else if name.ends_with(".lpc") {
+        magic()
+    } else if name.starts_with(".tmp-") && name.len() > 5 {
+        meta.len() == 32 || magic()
+    } else {
+        false
+    }
 }
 
 /// The cache of one project for one scan.
@@ -267,6 +303,17 @@ fn read_entries(file: &Path, key: &[u8; 32], ctx: &[u8; 32]) -> Option<HashSet<F
 }
 
 fn create_private_dir(dir: &Path) -> std::io::Result<()> {
+    // A folder that already holds other files is not ours to take over
+    // (QA: `LOCKPICK_CACHE_DIR=$HOME` would have become mode 0700).
+    if let Ok(entries) = fs::read_dir(dir) {
+        for e in entries.flatten() {
+            if !is_ours(&e.path()) {
+                return Err(std::io::Error::other(
+                    "the cache folder holds files Lockpick did not write",
+                ));
+            }
+        }
+    }
     fs::create_dir_all(dir)?;
     #[cfg(unix)]
     {
@@ -487,6 +534,24 @@ mod tests {
         assert!(ScanCache::open(dir.path(), dir.path(), &rules)
             .unwrap()
             .is_empty());
+    }
+
+    #[test]
+    fn clear_and_open_leave_other_files_alone() {
+        let dir = tempfile::tempdir().unwrap();
+        let rules = rules();
+        let c = ScanCache::open(dir.path(), dir.path(), &rules).unwrap();
+        c.save([c.key_of(&file("a.ts", "1"))]);
+        // Same names, not ours.
+        let other = tempfile::tempdir().unwrap();
+        fs::write(other.path().join("key"), "my notes").unwrap();
+        fs::write(other.path().join("photos.lpc"), "not a cache").unwrap();
+        assert_eq!(clear(other.path()).unwrap(), 0);
+        assert!(other.path().join("key").exists() && other.path().join("photos.lpc").exists());
+        // A folder with someone else's files is not used as a cache.
+        assert!(ScanCache::open(other.path(), other.path(), &rules).is_none());
+        // Ours is still ours.
+        assert_eq!(clear(dir.path()).unwrap(), 2);
     }
 }
 

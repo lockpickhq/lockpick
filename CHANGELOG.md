@@ -17,10 +17,18 @@ Most of this release follows a community user's suggestion.
 - **`scan --git-history`** looks for secrets in every old version of every
   file, on all branches and tags. A key that was deleted is still readable
   there; the finding says which commit added it. Git is only read, with
-  every setting that could run a command turned off.
+  every setting that could run a command turned off (`core.fsmonitor`,
+  `gpg.program` with `log.showSignature`...). A shallow clone, or a
+  history past 20,000 versions, 256 MiB or 5 minutes, is said in the
+  report and on stderr (`fetch-depth: 0` in CI).
 - **Exceptions that expire**: `[[exceptions]]` in `lockpick.toml` with a
-  reason and an `expires` date. The report and `lockpick doctor` warn two
-  weeks before one ends; after that the finding is back.
+  reason and an `expires` date, at most a year away. The report and
+  `lockpick doctor` warn two weeks before one ends; after that the finding
+  is back. A critical or secret rule can only be waived for a `path` or a
+  `fingerprint`, never for the whole project. Every exception, and how many
+  findings it hid, is in every output (terminal, JSON `hidden`, SARIF,
+  Markdown, HTML, PDF): a report with hidden findings never reads as clean,
+  and `lockpick ci` warns that a pull request can edit `lockpick.toml`.
 - **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
   is attacked, how to fix it and what to do about a false positive, from
   the rule itself, offline.
@@ -29,6 +37,15 @@ Most of this release follows a community user's suggestion.
   `fix --patch`.
 - **`scan --incremental`** skips files that were clean last time (same
   bytes, rules and binary; same report), and `lockpick cache path|clear`.
+  The cache's key sits in its folder, so treat that folder as trusted (in
+  CI, never restore it from a fork's pull request). `cache clear` deletes
+  only files Lockpick wrote, and `LOCKPICK_CACHE_DIR` pointing at a folder
+  with other files is not used.
+- **A report says when a check did not run**: SQL with no sign of Supabase
+  skips the SUPA checks, and the report now says so, with
+  `[project] supabase = true` in `lockpick.toml` to run them (JSON
+  `notices`, SARIF, terminal, CI summary, Markdown, HTML, PDF). Scanning
+  `supabase/migrations` itself counts as a sign.
 - `lockpick init` writes a commented exception example.
 
 ### Fixed
@@ -37,16 +54,19 @@ Most of this release follows a community user's suggestion.
   one is now a rule test and part of a corpus of clean projects that CI
   scans on every change:
   - login callbacks (`exchangeCodeForSession`, `verifyOtp`) and routes that
-    check the user through a helper such as `getServerProfile()` are no
-    longer "routes without auth";
+    check the user through a helper such as `getServerProfile()` or
+    `requireUser()` are no longer "routes without auth". A callback skips
+    only its own handler, and helpers like `getProfile()` or `checkAuth()`
+    do not count;
   - "AI route without a usage limit" skips routes where each user brings
-    their own API key;
-  - the fixed local keys printed by `supabase start` are not reported as a
+    their own API key, unless the server's key is the fallback;
+  - the fixed local keys printed by `supabase start` (checked by their
+    signature, not only their issuer) are not reported as a
     leaked `service_role` key;
   - "table without RLS" and "view bypasses RLS" need signs that the project
     uses Supabase (plain Postgres behind an ORM is not exposed);
-  - a read-only open policy on a public catalog (prices, products...) is not
-    reported, and other read-only open tables with no user column, or
+  - a read-only open policy on a public catalog (prices, products... with
+    only catalog columns) is not reported, and other read-only open tables with no user column, or
     `GRANT ... TO anon` on a table whose RLS lets anon write nothing, get
     low confidence.
 
