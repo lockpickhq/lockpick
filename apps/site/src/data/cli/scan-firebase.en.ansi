@@ -1,6 +1,6 @@
 
   [1m▚ lockpick[0m [38;5;245m0.3.0 · local scan · nothing leaves this machine[0m
-  [38;5;245mChecked   [0m[38;5;245m14 files · 0 SQL files (0 tables) · 4 packages · 32 rules · 85 ms[0m
+  [38;5;245mChecked   [0m[38;5;245m14 files · 0 SQL files (0 tables) · 4 packages · 34 rules · 60 ms[0m
   [38;5;245mBase      [0m[38;5;245mOSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)[0m
 
   [1m[7m[38;5;208m D [0m  [1mGRADE D · 46 of 100[0m
