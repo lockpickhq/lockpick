@@ -47,7 +47,7 @@ rustls = { version = "0.23", default-features = false, features = ["ring"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tar = { version = "0.4", default-features = false }
-tauri = { version = "2", features = ["isolation"] }
+tauri = { version = "2", features = ["isolation", "tray-icon"] }
 tauri-plugin-dialog = "2"
 # Called only from Rust (watch.rs); the page has no notification permission.
 tauri-plugin-notification = "2"
@@ -61,7 +61,7 @@ tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
 
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
-tauri = { version = "2", features = ["isolation", "test"] }
+tauri = { version = "2", features = ["isolation", "tray-icon", "test"] }
 tempfile = "3"
 
 [profile.release]

@@ -57,6 +57,7 @@ export const commands: Command[] = [
   { id: "history", section: "go", label: "nav.history", enabled: () => !!app.folder && !scanning(), run: () => go("history") },
   { id: "news", section: "go", label: "nav.news", enabled: () => !scanning(), run: () => go("news") },
   { id: "settings", section: "go", label: "nav.settings", keys: ["Mod", ","], enabled: () => !scanning(), run: () => go("settings") },
+  { id: "ask", section: "go", label: "cmd.ask", keys: ["Mod", "J"], also: "chat perguntar pergunte question explain explicar", enabled: () => true, run: () => void (app.ask = !app.ask) },
   { id: "shortcuts", section: "go", label: "cmd.shortcuts", keys: ["?"], enabled: () => true, run: () => void (app.shortcuts = true) },
 
   { id: "search", section: "report", label: "cmd.search", keys: ["/"], enabled: onReport, run: () => void app.searchRequest++ },
@@ -139,6 +140,7 @@ export function handleKey(e: KeyboardEvent): boolean {
       return true;
     }
     if (k === ",") return run("settings");
+    if (k === "j" || k === "J") return run("ask");
     if (k === "r" || k === "R") return run("rescan");
     if (k === "o" || k === "O") return run("choose");
     if (k === "+" || k === "=") return run("zoom-in");

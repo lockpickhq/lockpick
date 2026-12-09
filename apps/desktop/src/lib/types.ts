@@ -393,3 +393,19 @@ export interface RepoList {
   truncated: boolean;
   install_url: string;
 }
+
+/** A built-in rule as `chat_rules` sends it (0.3.1); the page adds the labels. */
+export interface ChatRuleRaw {
+  id: string;
+  sev: string;
+  cat: string;
+  title: string;
+  plain: string;
+  dev: string;
+  attack: string;
+  fix: string;
+  autofix: boolean;
+  bad: { file: string; code: string } | null;
+  good: { file: string; code: string } | null;
+  words: string;
+}

@@ -58,6 +58,8 @@ const COMMANDS: &[&str] = &[
     "app_info",
     "window_ready",
     "window_control",
+    "tray_show",
+    "chat_rules",
 ];
 
 struct Harness {

@@ -50,6 +50,8 @@ const COMMANDS: &[&str] = &[
     "export_report",
     "print_report",
     "app_info",
+    "tray_show",
+    "chat_rules",
     "window_ready",
     "window_control",
 ];

@@ -6,6 +6,7 @@
 //! (D19, `watch`) is local too.
 
 mod advisories;
+mod ask;
 mod browser;
 mod error;
 mod github;
@@ -15,6 +16,7 @@ mod ops;
 mod pull;
 mod remote;
 mod store;
+mod tray;
 mod update;
 mod vault;
 mod view;
@@ -560,6 +562,12 @@ impl<R: Runtime> watch::Sink for AppSink<R> {
 
     fn update(&self, update: &WatchUpdate) {
         let _ = self.app.emit_to("main", "watch-update", update);
+        // The tray follows the watcher too: a re-scan in the background that
+        // makes the grade worse is the case it exists for.
+        if let Some(store) = self.app.try_state::<Arc<Store>>() {
+            let lang = store.watch_lang();
+            tray::show(&self.app, &store, &update.project_id, &update.scan_id, lang);
+        }
     }
 
     fn regressed(&self, regressed: &WatchRegressed) {
@@ -737,6 +745,32 @@ struct AppInfo {
     startup_ms: u64,
 }
 
+/// The tray shows this scan's grade, and warns once when it is worse than the
+/// scan before it (0.3.1). The page calls it whenever it shows a report; the
+/// tray reads the grades from the history, not from the page.
+#[tauri::command]
+async fn tray_show<R: Runtime>(
+    app: AppHandle<R>,
+    db: Db<'_>,
+    project_id: String,
+    scan_id: String,
+    lang: Lang,
+) -> Res<()> {
+    let store = db.inner().clone();
+    blocking(move || {
+        tray::show(&app, &store, &project_id, &scan_id, lang);
+        Ok(())
+    })
+    .await
+}
+
+/// "Ask Lockpick" (0.3.1): the built-in rules in the shape of the site's chat,
+/// so the same chat core answers in the window, offline.
+#[tauri::command]
+fn chat_rules(lang: Lang) -> Vec<ask::ChatRule> {
+    ask::rules(lang)
+}
+
 #[tauri::command]
 fn app_info(startup: State<'_, Startup>) -> AppInfo {
     AppInfo {
@@ -900,6 +934,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                     resume_watching(&store, &access, &watchers)
                 });
             }
+            let lang = store.watch_lang();
             tauri::async_runtime::spawn(async move {
                 loop {
                     let s = store.clone();
@@ -908,6 +943,10 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                 }
             });
             app.manage(Scans::default());
+            // The tray icon (0.3.1): a system without a tray (some Linux
+            // desktops) just has none; the app works the same.
+            app.manage(tray::Tray::default());
+            let _ = tray::create(app.handle(), lang);
             // Like the backup key: debug runs with their own data folder
             // (the tests) keep the GitHub token in memory, not the keychain.
             #[cfg(debug_assertions)]
@@ -998,6 +1037,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             export_report,
             print_report,
             app_info,
+            tray_show,
+            chat_rules,
             window_ready,
             window_control,
         ])
