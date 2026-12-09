@@ -41,6 +41,16 @@ pub(crate) fn git(dir: &Path) -> Command {
             "diff.external=",
             "-c",
             "protocol.allow=never",
+            // `log.showSignature` + a commit with a `gpgsig` header would run
+            // `gpg.program` from the scanned repository's config.
+            "-c",
+            "log.showSignature=false",
+            "-c",
+            "gpg.program=",
+            "-c",
+            "gpg.ssh.program=",
+            "-c",
+            "gpg.x509.program=",
         ])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_TERMINAL_PROMPT", "0")

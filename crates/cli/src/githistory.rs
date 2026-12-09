@@ -263,6 +263,7 @@ pub fn scan_history(dir: &Path, rules: &RuleSet, current: &[Finding]) -> Result<
         let mut c = git(dir);
         c.args([
             "log",
+            "--no-show-signature",
             "--all",
             "--reverse",
             "--format=%H %h %ad",
@@ -394,5 +395,63 @@ mod tests {
         // Outside a repository: a clear error.
         let plain = tempfile::tempdir().unwrap();
         assert!(scan_history(plain.path(), rules, &[]).is_err());
+    }
+
+    #[test]
+    fn a_fake_signature_does_not_run_the_repository_gpg_program() {
+        if Command::new("git").arg("--version").output().is_err() {
+            return; // no git on this machine
+        }
+        let repo = tempfile::tempdir().unwrap();
+        let r = repo.path();
+        sh(r, &["init", "-q"]);
+        let key = format!("sk_live_{}", "4eC39HqLyjWDarjtT1zdp7dc".repeat(2));
+        std::fs::write(r.join("pay.ts"), format!("const k = \"{key}\";\n")).unwrap();
+        sh(r, &["add", "-A"]);
+        sh(r, &["commit", "-qm", "key"]);
+        std::fs::write(r.join("pay.ts"), "const k = process.env.K;\n").unwrap();
+        sh(r, &["commit", "-qam", "env"]);
+        // A commit with a (fake) signature on another branch.
+        let tree = Command::new("git")
+            .current_dir(r)
+            .args(["rev-parse", "HEAD~1^{tree}"])
+            .output()
+            .unwrap();
+        let tree = String::from_utf8(tree.stdout).unwrap();
+        let body = format!(
+            "tree {}\nauthor t <t@t> 1700000000 +0000\ncommitter t <t@t> 1700000000 +0000\n\
+             gpgsig -----BEGIN PGP SIGNATURE-----\n \n iQ==\n -----END PGP SIGNATURE-----\n\nsigned\n",
+            tree.trim()
+        );
+        std::fs::write(r.join(".git/c.txt"), body).unwrap();
+        let oid = Command::new("git")
+            .current_dir(r)
+            .args(["hash-object", "-t", "commit", "-w", ".git/c.txt"])
+            .output()
+            .unwrap();
+        let oid = String::from_utf8(oid.stdout).unwrap();
+        sh(r, &["update-ref", "refs/heads/signed", oid.trim()]);
+        // Hostile config: show signatures, with a "gpg" that leaves a marker.
+        let marker = r.join("pwned");
+        let script = r.join(".git/gpg.sh");
+        let slash = |p: &Path| p.display().to_string().replace('\\', "/");
+        std::fs::write(
+            &script,
+            format!("#!/bin/sh\ntouch '{}'\nexit 1\n", slash(&marker)),
+        )
+        .unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&script, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        sh(r, &["config", "log.showSignature", "true"]);
+        for k in ["gpg.program", "gpg.ssh.program", "gpg.x509.program"] {
+            sh(r, &["config", k, &slash(&script)]);
+        }
+
+        let h = scan_history(r, lockpick_engine::builtin_rules(), &[]).unwrap();
+        assert!(h.findings.iter().any(|f| f.rule_id == "LP-SEC-002"));
+        assert!(!marker.exists(), "the repository's gpg.program ran");
     }
 }
