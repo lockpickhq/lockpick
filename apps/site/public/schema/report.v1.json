@@ -407,6 +407,24 @@
         }
       ]
     },
+    "Notice": {
+      "description": "One thing about the scan itself.",
+      "properties": {
+        "code": {
+          "description": "Stable id: `supabase-not-detected`, `shallow-history`, ...",
+          "type": "string"
+        },
+        "message": {
+          "description": "In the report's language.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "type": "object"
+    },
     "PathStep": {
       "description": "One step of [`Finding::path`].",
       "properties": {
@@ -761,6 +779,13 @@
     "lang": {
       "description": "Language of the texts (`title`, `explain`, ...): `en` or `pt`.",
       "type": "string"
+    },
+    "notices": {
+      "description": "What the reader must know about how the scan ran: a check that did\nnot run for lack of evidence, a git history cut short by a shallow\nclone. Left out when empty.",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "type": "array"
     },
     "project": {
       "$ref": "#/$defs/Project"

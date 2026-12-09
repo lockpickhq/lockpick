@@ -259,11 +259,12 @@ fn load_state(s: &Settings, root: &Path, rules: &RuleSet) -> Result<State> {
         .lang_flag
         .or(cfg.lang())
         .unwrap_or_else(|| crate::locale::detect(None));
-    let opts = ScanOptions {
+    let mut opts = ScanOptions {
         only_rules: cfg.rules_to_run(&s.only, rules),
         osv_paths: s.osv_db.clone(),
         ..ScanOptions::new()
     };
+    opts.load.supabase = cfg.config.project.supabase;
     let min = s.min.or(cfg.min_severity());
     let filter = Filter::new(root, &cfg);
     Ok(State {

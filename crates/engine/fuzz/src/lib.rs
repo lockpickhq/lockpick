@@ -64,6 +64,7 @@ fn scan_overlay(rules: &RuleSet, files: BTreeMap<String, String>, only: &[&str])
         load: LoadOptions {
             overlay: files,
             use_git: false,
+            supabase: None,
         },
         only_rules: only.iter().map(|s| s.to_string()).collect(),
         osv_paths: Vec::new(),

@@ -202,6 +202,36 @@ pub struct Report {
     /// so no output can look clean when something was left out.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<Hidden>,
+    /// What the reader must know about how the scan ran: a check that did
+    /// not run, a history that was cut short. Every output shows them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<Notice>,
+}
+
+/// One thing about the scan itself, e.g. "the Supabase checks did not run".
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Notice {
+    /// Stable id, e.g. `supabase-not-detected`, `shallow-history`.
+    pub code: String,
+    pub en: String,
+    pub pt: String,
+}
+
+impl Notice {
+    pub fn new(code: &str, en: impl Into<String>, pt: impl Into<String>) -> Self {
+        Notice {
+            code: code.into(),
+            en: en.into(),
+            pt: pt.into(),
+        }
+    }
+
+    pub fn text(&self, lang: crate::i18n::Lang) -> &str {
+        match lang {
+            crate::i18n::Lang::Pt => &self.pt,
+            _ => &self.en,
+        }
+    }
 }
 
 /// One setting that hides findings: an exception or a `[paths] ignore` glob.

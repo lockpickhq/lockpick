@@ -101,6 +101,19 @@
       },
       "type": "object"
     },
+    "ProjectSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "supabase": {
+          "description": "Whether the project uses Supabase. Unset: Lockpick looks for it\n(`supabase/` folder, `auth.uid()` in the SQL, the client library).\n`true` runs the Supabase checks (SUPA-*) on any SQL; `false` never.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Rules": {
       "additionalProperties": false,
       "properties": {
@@ -181,6 +194,9 @@
     },
     "paths": {
       "$ref": "#/$defs/Paths"
+    },
+    "project": {
+      "$ref": "#/$defs/ProjectSettings"
     },
     "rules": {
       "$ref": "#/$defs/Rules"

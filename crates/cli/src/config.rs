@@ -85,6 +85,8 @@ pub struct Config {
     pub paths: Paths,
     #[serde(default)]
     pub ci: Ci,
+    #[serde(default)]
+    pub project: ProjectSettings,
     /// Accepted risks with an end date: each hides the findings it matches
     /// until `expires`, then they are reported again. Every exception is
     /// listed at the top of the report.
@@ -227,6 +229,16 @@ pub struct Ci {
     /// `lockpick ci` reports only findings that are not in this baseline: a
     /// report or baseline file, or a git ref such as "origin/main".
     pub baseline: Option<String>,
+}
+
+#[derive(Debug, Default, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(deny_unknown_fields, rename_all = "kebab-case")]
+pub struct ProjectSettings {
+    /// Whether the project uses Supabase. Unset: Lockpick looks for it
+    /// (`supabase/` folder, `auth.uid()` in the SQL, the client library).
+    /// `true` runs the Supabase checks (SUPA-*) on any SQL; `false` never.
+    pub supabase: Option<bool>,
 }
 
 /// A loaded, validated configuration and where it came from.
@@ -1158,5 +1170,56 @@ baseline = "origin/main"
             text.contains("1 problem hidden by lockpick.toml (worst: critical)"),
             "{text}"
         );
+    }
+
+    #[test]
+    fn a_check_that_did_not_run_reaches_every_output() {
+        // QA: SQL without any sign of Supabase skipped SUPA-001/004 and the
+        // report looked clean.
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().join("db/migrations");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("1.sql"), "create table public.a (id int);\n").unwrap();
+        let r = lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        assert_eq!(r.notices.len(), 1, "{:?}", r.notices);
+        let doc = lockpick_engine::output::to_report(&r, rules(), Lang::En);
+        doc.check().unwrap();
+        let json = serde_json::to_string(&doc).unwrap();
+        assert!(
+            json.contains("\"code\":\"supabase-not-detected\""),
+            "{json}"
+        );
+        let sarif = lockpick_engine::output::to_sarif(&r, rules(), Lang::En).to_string();
+        assert!(sarif.contains("toolExecutionNotifications"), "{sarif}");
+        let opts = lockpick_report::Options::default();
+        let md = lockpick_report::markdown(&doc, &opts).unwrap();
+        assert!(
+            md.contains("About this scan") && md.contains("did not run"),
+            "{md}"
+        );
+        assert!(!md.contains("A clean scan is good news"), "{md}");
+        let html = lockpick_report::html(&doc, &opts).unwrap();
+        assert!(html.contains("About this scan"));
+        #[cfg(feature = "pdf")]
+        {
+            let pdf = lockpick_report::pdf(&doc, &opts).unwrap();
+            assert!(pdf.starts_with(b"%PDF"));
+        }
+        let view = crate::render::ReportView {
+            lang: Lang::En,
+            shown_path: ".",
+            root: None,
+            links: &crate::term::Links::Off,
+            min: None,
+            verbose: false,
+            previous: None,
+            config: None,
+            heading: None,
+        };
+        let text = crate::render::report(&doc, &view);
+        assert!(text.contains("SUPA-*) did not run"), "{text}");
+        // The hint works.
+        let l = parse_str("[project]\nsupabase = true\n").unwrap();
+        assert_eq!(l.config.project.supabase, Some(true));
     }
 }

@@ -89,12 +89,13 @@ pub fn run(
     lang: Lang,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<ExitCode> {
-    let opts = ScanOptions {
+    let mut opts = ScanOptions {
         only_rules: cfg.rules_to_run(&[], rules),
         osv_paths: o.osv_db.clone(),
         advisory_db: crate::db::for_scan(env, lang),
         ..ScanOptions::new()
     };
+    opts.load.supabase = cfg.config.project.supabase;
     let mut full = scan_with_config(&o.path, &opts, cfg)?;
     full.root = o.path.display().to_string();
     let full_doc = output::to_report(&full, rules, lang);
@@ -172,6 +173,13 @@ pub fn run(
     out.flush()?;
     if let Some(warn) = hidden_warning(&full_doc, lang) {
         writeln!(anstream::stderr(), "  {}", crate::render::clean(&warn))?;
+    }
+    for n in &full_doc.notices {
+        writeln!(
+            anstream::stderr(),
+            "  ! {}",
+            crate::render::clean(&n.message)
+        )?;
     }
 
     let summary = markdown(&doc, &full_doc, base.as_ref(), known, lang);
@@ -430,6 +438,9 @@ pub fn markdown(
     out.push_str(&format!("### ▚ Lockpick · {title}\n\n"));
     if let Some(warn) = hidden_warning(full, lang) {
         out.push_str(&format!("> [!WARNING]\n> {}\n\n", md(&warn)));
+    }
+    for n in &full.notices {
+        out.push_str(&format!("> [!NOTE]\n> {}\n\n", md(&n.message)));
     }
     if n > 0 {
         out.push_str(&t(

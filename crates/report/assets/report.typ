@@ -472,7 +472,13 @@
     rule()
   }
 }
-#if d.groups.len() == 0 and not d.empty and d.hidden_total == 0 {
+#if d.notices.len() > 0 {
+  sub(w.notices)
+  for n in d.notices {
+    block(above: 4pt, below: 4pt, text(size: 8.5pt, fill: fg2, n))
+  }
+}
+#if d.groups.len() == 0 and not d.empty and d.hidden_total == 0 and d.notices.len() == 0 {
   v(12pt)
   text(size: 8.5pt, fill: fg2, w.clean_note)
 }

@@ -239,6 +239,26 @@ pub fn scan_with_control(
             )
         })
         .then(|| crate::osvdb::info(opts.advisory_db.as_deref()));
+    let mut notices = Vec::new();
+    let supabase_rules = analyzers
+        .iter()
+        .any(|(_, name)| matches!(*name, "supabase-rls" | "supabase-insecure-view"));
+    let skipped = if supabase_rules {
+        builtin::supabase::skipped_objects(&project)
+    } else {
+        0
+    };
+    if skipped > 0 {
+        notices.push(crate::model::Notice::new(
+            "supabase-not-detected",
+            format!(
+                "The Supabase checks (SUPA-*) did not run: nothing here says the project uses Supabase, so the {skipped} table(s)/view(s) in its SQL were not checked for RLS. If it does, add `[project] supabase = true` to lockpick.toml, or scan the folder that has supabase/."
+            ),
+            format!(
+                "As checagens do Supabase (SUPA-*) não rodaram: nada aqui diz que o projeto usa Supabase, então as {skipped} tabela(s)/view(s) do SQL não foram conferidas quanto a RLS. Se usa, ponha `[project] supabase = true` no lockpick.toml, ou varra a pasta que tem supabase/."
+            ),
+        ));
+    }
     Ok(Report {
         root: root.display().to_string(),
         findings,
@@ -251,6 +271,7 @@ pub fn scan_with_control(
         rule_categories,
         advisory_db,
         hidden: Vec::new(),
+        notices,
     })
 }
 

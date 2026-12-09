@@ -1141,12 +1141,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             let min_severity = min_severity.or(cfg.min_severity());
             let to_run = cfg.rules_to_run(&only, rules);
             let filtered = !to_run.is_empty();
-            let opts = ScanOptions {
+            let mut opts = ScanOptions {
                 only_rules: to_run,
                 osv_paths: osv_db,
                 advisory_db: db::for_scan(&env, lang),
                 ..ScanOptions::new()
             };
+            opts.load.supabase = cfg.config.project.supabase;
             let steps = progress::Steps::new(
                 progress::Mode::pick(
                     std::io::stderr().is_terminal(),

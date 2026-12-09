@@ -39,7 +39,7 @@ mod embedded {
 
 pub use i18n::{Lang, L};
 pub use model::{
-    AdvisoryDbInfo, Confidence, DbSource, Finding, Hidden, HiddenKind, Report, Severity,
+    AdvisoryDbInfo, Confidence, DbSource, Finding, Hidden, HiddenKind, Notice, Report, Severity,
     SnippetLine,
 };
 pub use rule::{builtin_rules, CompiledRule, Rule, RuleSet};

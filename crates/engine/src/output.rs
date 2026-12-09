@@ -244,6 +244,14 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                 reason: skip_reason(k.reason),
             })
             .collect(),
+        notices: report
+            .notices
+            .iter()
+            .map(|n| schema::Notice {
+                code: n.code.clone(),
+                message: n.text(lang).to_string(),
+            })
+            .collect(),
         hidden: report
             .hidden
             .iter()
@@ -380,6 +388,23 @@ pub fn to_sarif(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
             "hiddenCount": hidden,
             "hidden": report.hidden,
         });
+    }
+    // A check that did not run, a history cut short: never silent either.
+    if !report.notices.is_empty() {
+        if run.get("invocations").is_none() {
+            run["invocations"] = json!([{ "executionSuccessful": true }]);
+        }
+        run["invocations"][0]["toolExecutionNotifications"] = report
+            .notices
+            .iter()
+            .map(|n| {
+                json!({
+                    "level": "warning",
+                    "descriptor": { "id": n.code },
+                    "message": { "text": n.text(lang) },
+                })
+            })
+            .collect();
     }
     json!({
         "$schema": "https://json.schemastore.org/sarif-2.1.0.json",

@@ -810,6 +810,12 @@ pub fn report(r: &schema::Report, v: &ReportView) -> String {
         previous_compact = compact;
         group_block(&mut out, r, g, v);
     }
+    if !r.notices.is_empty() {
+        let _ = writeln!(out);
+        for n in &r.notices {
+            let _ = writeln!(out, "  {}", paint(brass(), &format!("! {}", n.message)));
+        }
+    }
     if r.findings.is_empty() {
         let _ = writeln!(out);
         if r.summary.hidden > 0 {

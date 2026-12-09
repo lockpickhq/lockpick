@@ -55,6 +55,8 @@ pub struct View {
     pub hidden: Vec<HiddenView>,
     /// Findings they hid, in total.
     pub hidden_total: u64,
+    /// Things about the scan itself (a check that did not run, ...).
+    pub notices: Vec<String>,
     pub technical: Vec<Row>,
     pub attestation: Option<String>,
     pub tool: String,
@@ -581,6 +583,7 @@ impl View {
                 .collect(),
             hidden: report.hidden.iter().map(|h| hidden_view(h, lang)).collect(),
             hidden_total: report.summary.hidden,
+            notices: report.notices.iter().map(|n| n.message.clone()).collect(),
             technical,
             attestation,
             tool: format!("Lockpick {}", report.tool.version),
@@ -689,6 +692,14 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
                 n(r.stats.rules_run)
             ),
         };
+        if !r.notices.is_empty() {
+            // A check that did not run: not the clean-scan note.
+            return (
+                v,
+                "ok",
+                r.notices.iter().map(|x| x.message.clone()).collect(),
+            );
+        }
         return (v, "ok", vec![w.clean_note.into()]);
     }
     let (verdict, level) = match (lang, b.critical > 0, b.high > 0) {
@@ -774,6 +785,7 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
         });
     }
     lines.extend(hidden_line(r, lang));
+    lines.extend(r.notices.iter().map(|x| x.message.clone()));
     (verdict.to_string(), level, lines)
 }
 

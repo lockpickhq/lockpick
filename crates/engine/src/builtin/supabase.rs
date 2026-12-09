@@ -45,6 +45,19 @@ fn normalize(s: &str) -> String {
 /// Rails...) never exposes tables to browsers, so "RLS off" means nothing
 /// there. Found in the hunt on real apps (a Drizzle starter).
 pub fn uses_supabase(project: &Project) -> bool {
+    if let Some(said) = project.supabase {
+        return said;
+    }
+    // `lockpick scan supabase/migrations`: the folder name is the evidence.
+    let near_root = project.root.components().rev().take(3).any(|c| {
+        c.as_os_str()
+            .to_string_lossy()
+            .to_lowercase()
+            .contains("supabase")
+    });
+    if near_root {
+        return true;
+    }
     static SQL: OnceLock<Regex> = OnceLock::new();
     let sql = SQL.get_or_init(|| {
         Regex::new(r"(?i)\bauth\.(?:uid|jwt|role)\(\)|\bauth\.users\b|\bto\s+(?:anon|authenticated)\b|\bservice_role\b|\bstorage\.objects\b").unwrap()
@@ -59,6 +72,24 @@ pub fn uses_supabase(project: &Project) -> bool {
                 word.is_match(&f.content)
             }
     })
+}
+
+/// Tables or views the Supabase checks would have looked at, when they did
+/// not run because nothing in the project says it uses Supabase. Zero when
+/// they ran, or when there is nothing for them.
+pub fn skipped_objects(project: &Project) -> usize {
+    if uses_supabase(project) {
+        return 0;
+    }
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"^create (?:or replace )?(?:unlogged )?(?:table|(?:materialized )?view) ")
+            .unwrap()
+    });
+    statements(project)
+        .iter()
+        .filter(|s| re.is_match(&s.norm))
+        .count()
 }
 
 /// Every statement of every migration, in replay order. The split (tree-sitter
@@ -1159,5 +1190,55 @@ alter function public.g() reset search_path",
         assert_eq!(norms.len(), 3, "{norms:?}");
         assert!(norms[0].contains("set search_path") && norms[0].contains("pg_temp"));
         assert!(norms[2].starts_with("alter function") && norms[2].contains("reset search_path"));
+    }
+}
+
+#[cfg(test)]
+mod evidence_tests {
+    use crate::scan::{scan, ScanOptions};
+
+    fn ids(r: &crate::model::Report) -> Vec<&str> {
+        r.findings.iter().map(|f| f.rule_id.as_str()).collect()
+    }
+
+    #[test]
+    fn skipped_supabase_checks_say_so() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("db/migrations")).unwrap();
+        std::fs::write(
+            dir.path().join("db/migrations/1.sql"),
+            "create table public.orders (id bigint primary key, total int);",
+        )
+        .unwrap();
+        let r = scan(dir.path(), &ScanOptions::new()).unwrap();
+        assert!(!ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        let n = r
+            .notices
+            .iter()
+            .find(|n| n.code == "supabase-not-detected")
+            .expect("a notice when the Supabase checks are skipped");
+        assert!(n.en.contains("[project] supabase = true"), "{}", n.en);
+
+        // Said in the settings: the checks run, and no notice.
+        let mut opts = ScanOptions::new();
+        opts.load.supabase = Some(true);
+        let r = scan(dir.path(), &opts).unwrap();
+        assert!(ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        assert!(r.notices.is_empty(), "{:?}", r.notices);
+    }
+
+    #[test]
+    fn scanning_the_supabase_folder_itself_runs_the_checks() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("supabase/migrations");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("1.sql"),
+            "create table public.orders (id bigint primary key, total int);",
+        )
+        .unwrap();
+        let r = scan(&root, &ScanOptions::new()).unwrap();
+        assert!(ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        assert!(r.notices.is_empty(), "{:?}", r.notices);
     }
 }

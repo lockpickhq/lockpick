@@ -59,6 +59,11 @@ pub struct Report {
     /// something. `summary.hidden` is the total. Left out when empty.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub hidden: Vec<Hidden>,
+    /// What the reader must know about how the scan ran: a check that did
+    /// not run for lack of evidence, a git history cut short by a shallow
+    /// clone. Left out when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<Notice>,
     /// `null` when `status` is `empty`: a folder with no project gets no grade.
     pub score: Option<Score>,
     /// Every count shown anywhere comes from here.
@@ -142,6 +147,16 @@ pub enum AdvisorySource {
     Downloaded,
     #[serde(other)]
     Other,
+}
+
+/// One thing about the scan itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Notice {
+    /// Stable id: `supabase-not-detected`, `shallow-history`, ...
+    pub code: String,
+    /// In the report's language.
+    pub message: String,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
