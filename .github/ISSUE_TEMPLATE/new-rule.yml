@@ -1,0 +1,56 @@
+name: New rule
+description: Propose a check for a mistake you have seen in AI-built apps.
+labels: [enhancement, new rule]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The best rules come from real apps. A vulnerable and a safe snippet are most of the work: with them, anyone can write the rule ([how](https://github.com/lockpickhq/lockpick/blob/main/CONTRIBUTING.md#anatomy-of-a-rule)).
+        **Never paste real keys or code from someone else's private app.**
+  - type: textarea
+    id: problem
+    attributes:
+      label: The mistake, in one or two sentences
+      description: What an attacker can do because of it, in plain words.
+      placeholder: Any visitor can read every row of the `orders` table, because ...
+    validations:
+      required: true
+  - type: input
+    id: stack
+    attributes:
+      label: Stack
+      placeholder: Next.js + Supabase, Vite + Firebase, Express ...
+    validations:
+      required: true
+  - type: textarea
+    id: vulnerable
+    attributes:
+      label: Vulnerable example
+      description: The smallest files (with names) that have the problem. Fake keys only.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: safe
+    attributes:
+      label: Safe example
+      description: The same code, fixed. Near-misses that must NOT be flagged are very welcome.
+      render: text
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Suggested severity
+      options: [critical, high, medium, low, info, not sure]
+  - type: textarea
+    id: refs
+    attributes:
+      label: References
+      description: Official docs, advisories, write-ups.
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to write the rule myself

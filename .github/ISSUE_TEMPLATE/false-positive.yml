@@ -1,0 +1,48 @@
+name: False positive
+description: A rule flagged code that is actually safe.
+labels: [bug, false positive]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        False positives are rule bugs, and every fix becomes a test so it cannot come back (see [CONTRIBUTING](https://github.com/lockpickhq/lockpick/blob/main/CONTRIBUTING.md#false-positives-and-missed-problems)).
+        **Never paste real keys, tokens or passwords.** Replace them with `xxxx`.
+  - type: input
+    id: rule
+    attributes:
+      label: Rule id
+      description: Shown next to each finding.
+      placeholder: LP-SB-001
+    validations:
+      required: true
+  - type: textarea
+    id: code
+    attributes:
+      label: The flagged code
+      description: The smallest snippet (with its file name) that still gets the finding. Fake keys only.
+      placeholder: |
+        // app/api/webhooks/stripe/route.ts
+        ...
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why it is safe
+      description: What prevents the attack the finding describes (a check somewhere else, a server-only file, a public key by design...).
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      placeholder: lockpick 0.3.0
+    validations:
+      required: true
+  - type: checkboxes
+    id: pr
+    attributes:
+      label: Contribution
+      options:
+        - label: I would like to send the fix (a `safe` test case plus the rule change)

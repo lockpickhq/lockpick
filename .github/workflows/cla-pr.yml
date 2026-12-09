@@ -1,0 +1,23 @@
+# The pull request half of the CLA check: does nothing but finish, so that
+# cla.yml (workflow_run) starts from the default branch with the token it
+# needs. It runs the pull request's own copy of this file, so it must never
+# decide anything: a fork could edit it.
+#
+# Why not pull_request_target: since 2026-12-08 GitHub blocks that trigger on
+# public repositories by default (every CLA run failed to start, with
+# "startup_failure"), and it is the riskier trigger anyway.
+name: CLA (pull request)
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  trigger:
+    name: hand over to the CLA check
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - run: echo "The CLA check runs in the CLA workflow, from the default branch."

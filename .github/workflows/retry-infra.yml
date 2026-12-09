@@ -1,0 +1,58 @@
+# Runs a workflow's failed jobs again, once or twice, when they failed
+# because GitHub had no runner for them, not because of the code: on main,
+# CI's macOS test was "not acquired by Runner of type hosted even after
+# multiple attempts" (macOS arm64 capacity) and main had no macOS result.
+#
+# A job counts as an infrastructure failure only when it failed or was
+# cancelled without any step having run. A job that ran and failed (a real
+# test failure) is never retried, and nothing is retried after attempt 3.
+# Like cla.yml, this runs from the default branch and never runs pull
+# request code: re-running only queues the same jobs again.
+name: Retry runner failures
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only; it only re-queues jobs
+    workflows: [CI, Desktop, Quality, Reproducible build]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: retry jobs that got no runner
+    if: >-
+      contains(fromJSON('["failure", "cancelled"]'), github.event.workflow_run.conclusion) &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # re-run the failed jobs
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - name: Re-run when every failed job never started a step
+        run: |
+          jobs="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100")"
+          # Failed or cancelled jobs, and how many of their steps really ran.
+          echo "$jobs" | jq -r '.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")
+            | "\(.name): \([.steps[]? | select(.conclusion != null and .conclusion != "skipped" and .name != "Set up job")] | length) steps ran"'
+          bad="$(echo "$jobs" | jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")] | length')"
+          infra="$(echo "$jobs" | jq '[.jobs[] | select(.conclusion == "failure" or .conclusion == "cancelled")
+            | select([.steps[]? | select(.conclusion != null and .conclusion != "skipped" and .name != "Set up job")] | length == 0)] | length')"
+          if [ "$bad" -eq 0 ] || [ "$infra" -ne "$bad" ]; then
+            echo "Not an infrastructure failure ($infra of $bad failed jobs never ran a step): no retry."
+            exit 0
+          fi
+          # A run cancelled on purpose (a newer push to the same pull request)
+          # has a newer run behind it; do not bring the old one back.
+          newer="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs" -X GET \
+            -f branch="$BRANCH" -f per_page=20 --jq "[.workflow_runs[] | select(.id > $RUN_ID)] | length")"
+          if [ "$newer" -gt 0 ]; then
+            echo "A newer run of this workflow exists on the branch: no retry."
+            exit 0
+          fi
+          echo "All $bad failed jobs got no runner: re-running them (attempt $((ATTEMPT + 1)))."
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"
