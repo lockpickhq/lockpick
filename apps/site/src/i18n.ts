@@ -17,6 +17,7 @@ export const paths = {
   docs: { en: "/docs", pt: "/pt/docs" },
   changelog: { en: "/changelog", pt: "/pt/changelog" },
   security: { en: "/security", pt: "/pt/seguranca" },
+  chat: { en: "/chat", pt: "/pt/chat" },
 } as const;
 
 // Desktop installers. The Release workflow publishes them under these fixed
@@ -40,7 +41,7 @@ export const dl = (file: string) => `/dl/latest/download/${file}`;
 
 const en = {
   nav: {
-    how: "How it works", rules: "Rules", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download", free: "Download free",
+    how: "How it works", rules: "Rules", ask: "Ask", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download", free: "Download free",
     other: "PT", otherHref: "/pt/", otherLabel: "Português", theme: "Toggle theme", menu: "Menu",
   },
   skip: "Skip to content",
@@ -67,7 +68,7 @@ type Dict = typeof en;
 
 const pt: Dict = {
   nav: {
-    how: "Como funciona", rules: "Regras", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar", free: "Baixar grátis",
+    how: "Como funciona", rules: "Regras", ask: "Pergunte", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar", free: "Baixar grátis",
     other: "EN", otherHref: "/", otherLabel: "English", theme: "Alternar tema", menu: "Menu",
   },
   skip: "Pular para o conteúdo",

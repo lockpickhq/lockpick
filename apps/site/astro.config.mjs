@@ -11,6 +11,10 @@ export default defineConfig({
   // Pages are files (download.html is served at /download): links without a slash.
   trailingSlash: "never",
   compressHTML: true,
+  // No prefetch (Starlight turns it on for every link): a page makes no
+  // request the reader did not ask for, and /chat none at all after it loads
+  // (scripts/test-chat.mjs).
+  prefetch: false,
   integrations: [
     starlight({
       title: { en: "Lockpick docs", "pt-BR": "Docs do Lockpick" },

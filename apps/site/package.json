@@ -8,7 +8,7 @@
     "build": "astro build && node scripts/postbuild.mjs",
     "preview": "astro preview",
     "worker:dev": "npm run build && wrangler d1 migrations apply lockpick --local && wrangler dev",
-    "test": "npm run build && node scripts/test-worker.mjs",
+    "test": "npm run build && node scripts/test-chat.mjs && node scripts/test-worker.mjs",
     "typecheck:worker": "tsc -p worker/tsconfig.json",
     "deploy": "npm run build && wrangler deploy",
     "capture-cli": "node scripts/capture-cli.mjs",

@@ -1,0 +1,64 @@
+---
+// /chat and /pt/chat: "Ask Lockpick". The rules and the strings are embedded
+// as JSON; src/scripts/chat.ts answers from them in the browser and makes no
+// request (scripts/test-chat.mjs checks it in a real browser).
+import Base from "../layouts/Base.astro";
+import Header from "./Header.astro";
+import Footer from "./Footer.astro";
+import { dict, paths, type Lang } from "../i18n";
+import { rules } from "../lib/rules";
+import { chatRules, exampleReport, ui } from "../lib/chat";
+
+interface Props { lang: Lang }
+const { lang } = Astro.props;
+const t = dict[lang];
+const s = ui[lang];
+const other = paths.chat[lang === "pt" ? "en" : "pt"];
+const data = { lang, ui: s, rules: chatRules(lang), example: exampleReport(lang) };
+// `<` escaped so nothing in a rule text can close the script element.
+const json = JSON.stringify(data).replace(/</g, "\\u003c");
+---
+<Base lang={lang} title={s.title} description={s.description} alt={{ en: paths.chat.en, pt: paths.chat.pt }}>
+  <a class="skip" href="#main">{t.skip}</a>
+  <Header lang={lang} other={other} />
+  <main id="main" class="wrap sub chat-page">
+    <p class="eyebrow">{s.eyebrow}</p>
+    <h1>{s.h1}</h1>
+    <p class="lead">{s.lead}</p>
+    <p class="chat-local">{s.local}</p>
+
+    <ol id="chat-log" class="chat-log" aria-live="polite"></ol>
+
+    <form id="chat-form" class="chat-form">
+      <label for="chat-input">{s.label}</label>
+      <textarea id="chat-input" rows="5" placeholder={s.placeholder} spellcheck="false" autocomplete="off"></textarea>
+      <div class="chat-actions">
+        <button class="btn btn-key" type="submit">{s.ask}</button>
+        <button class="btn ghost" type="button" id="chat-clear">{s.clear}</button>
+      </div>
+    </form>
+
+    <section class="chat-examples" aria-labelledby="chat-ex">
+      <h2 id="chat-ex">{s.examples}</h2>
+      <div>
+        <button class="btn ghost" type="button" data-example="report">{s.exReport}</button>
+        <button class="btn ghost" type="button" data-example={s.exRule}>{s.exRule}</button>
+        <button class="btn ghost" type="button" data-example={s.exWords}>{s.exWords}</button>
+        <button class="btn ghost" type="button" data-example={s.exAi}>{s.exAi}</button>
+      </div>
+    </section>
+
+    <section class="chat-play" aria-labelledby="play-h">
+      <h2 id="play-h">{s.playground}</h2>
+      <p class="muted">{s.playLead}</p>
+      <label for="play-rule">{s.playPick}</label>
+      <select id="play-rule">
+        {rules.map((r) => <option value={r.id}>{r.id} · {r.title[lang]}</option>)}
+      </select>
+      <div id="play-stage" class="play-stage"></div>
+    </section>
+  </main>
+  <Footer lang={lang} other={other} />
+  <script type="application/json" id="chat-data" set:html={json} />
+</Base>
+<script src="../scripts/chat.ts"></script>
