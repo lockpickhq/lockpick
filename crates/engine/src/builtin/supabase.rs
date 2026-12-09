@@ -848,13 +848,24 @@ fn personal_column(c: &str) -> bool {
 }
 
 /// A table that exists to be read by everyone: a price list, product
-/// catalog, plans... and holds nothing personal.
+/// catalog, plans... The name alone proves nothing (QA: `public_orders`,
+/// `plans` with `internal_notes`), so every column must also be one a
+/// catalog shows. Anything else stays a finding, with low confidence.
 fn public_catalog(name: &str, t: &Table) -> bool {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    let re = RE.get_or_init(|| {
-        Regex::new(r"(?i)^(?:products?|prices?|pricing|plans?|tiers?|features?|categor(?:y|ies)|tags?|countries|currencies|languages|locales|faqs?|changelog|announcements?|public_\w+)$").unwrap()
+    static NAME: OnceLock<Regex> = OnceLock::new();
+    let name_re = NAME.get_or_init(|| {
+        Regex::new(r"(?i)^(?:products?|prices?|pricing|plans?|tiers?|features?|categor(?:y|ies)|tags?|countries|currencies|languages|locales|faqs?|changelog|announcements?)$").unwrap()
     });
-    re.is_match(name) && t.owner.is_none() && !t.columns.iter().any(|c| personal_column(c))
+    static COLUMN: OnceLock<Regex> = OnceLock::new();
+    let column_re = COLUMN.get_or_init(|| {
+        Regex::new(r"(?i)^(?:id|uuid|slug|code|name|title|label|description|summary|body|question|answer|price|amount|unit_amount|currency|interval|interval_count|period|trial_days|active|is_active|enabled|visible|published|position|sort_order|order|rank|image|image_url|icon|color|features|metadata|category|category_id|product_id|plan_id|parent_id|tier|level|limit|quota|lookup_key|stripe_price_id|stripe_product_id|locale|lang|language|country|iso|symbol|version|date|published_at|created_at|updated_at)$").unwrap()
+    });
+    name_re.is_match(name)
+        && t.owner.is_none()
+        && !t.columns.is_empty()
+        && t.columns
+            .iter()
+            .all(|c| column_re.is_match(c.trim_matches('"')))
 }
 
 pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
@@ -1240,5 +1251,46 @@ mod evidence_tests {
         let r = scan(&root, &ScanOptions::new()).unwrap();
         assert!(ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
         assert!(r.notices.is_empty(), "{:?}", r.notices);
+    }
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    use crate::scan::{scan, ScanOptions};
+
+    fn supa002(sql: &str) -> Vec<crate::model::Finding> {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path().join("supabase/migrations");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("1.sql"), sql).unwrap();
+        let r = scan(dir.path(), &ScanOptions::new()).unwrap();
+        r.findings
+            .into_iter()
+            .filter(|f| f.rule_id == "LP-SUPA-002")
+            .collect()
+    }
+
+    #[test]
+    fn a_catalog_name_alone_does_not_hide_an_open_table() {
+        // QA repros: both were dropped in silence.
+        for sql in [
+            "create table public.public_orders (id bigint primary key, total int, status text, delivery text);
+alter table public.public_orders enable row level security;
+create policy \"read\" on public.public_orders for select using (true);",
+            "create table public.plans (id text primary key, name text, price int, internal_notes text, partner_discount int);
+alter table public.plans enable row level security;
+create policy \"read\" on public.plans for select using (true);",
+        ] {
+            let f = supa002(sql);
+            assert_eq!(f.len(), 1, "{sql}");
+            assert_eq!(f[0].confidence, crate::model::Confidence::Low);
+        }
+        // A real price list stays quiet.
+        assert!(supa002(
+            "create table public.prices (id text primary key, amount int not null, currency text);
+alter table public.prices enable row level security;
+create policy \"read\" on public.prices for select using (true);"
+        )
+        .is_empty());
     }
 }
