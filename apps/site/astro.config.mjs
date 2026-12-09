@@ -27,7 +27,7 @@ export default defineConfig({
       // The site has its own 404 page (src/pages/404.astro).
       disable404Route: true,
       components: { SiteTitle: "./src/components/docs/SiteTitle.astro" },
-      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "0" } },
+      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "12px" } },
       sidebar: [
         { ...t("Start", "Começo"), items: [
           { slug: "docs" },
