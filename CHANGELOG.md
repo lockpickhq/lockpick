@@ -19,6 +19,9 @@ change rule ids, output formats or flags; every such change is listed here.
   different version.
 - **Contributor agreement check runs again** on pull requests, and CI jobs
   that never started because no runner was free are retried automatically.
+  The check fails closed when GitHub cannot be read, cannot be passed by
+  putting someone else's email on a commit, and never loses a signature;
+  runs that a person cancelled are not retried.
 
 ### Changed
 

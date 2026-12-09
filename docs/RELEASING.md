@@ -54,7 +54,14 @@ already there, the binaries job uploads only missing files (and refuses to
 replace one), the Homebrew push commits only a change. So fix the cause (a
 trusted publisher, a token), then **Re-run failed jobs** on the same run; the
 `verify installs` jobs re-run too and turn the release green only when every
-channel gives the new version. Check any time with:
+channel gives the new version.
+
+Use **Re-run failed jobs**, never **Re-run all jobs** and never a new tag
+push: `publish-binaries` adds only the files missing from the existing
+GitHub release, and that is only safe when the build jobs it uploads come
+from the same run. "Re-run all jobs" rebuilds every binary (the bytes can
+differ from the ones already uploaded and signed), and the job then refuses
+to replace them, so the release stays red. Check any time with:
 
 ```sh
 sh packaging/verify-release.sh X.Y.Z npm script brew cargo
@@ -232,6 +239,24 @@ revoked at its end. A **new** crate (for example `lockpick-report-schema`
 in v0.2) cannot be published that way the first time: publish its first
 version by hand with a short-lived token (`cargo publish -p <crate>`), revoke
 the token, then add the trusted publisher (see the one-time setup below).
+
+**Before 0.3.1, by hand, once:** four crates of the workspace have never
+been on crates.io: `lockpick-report-schema`, `lockpick-mcp`,
+`lockpick-report` and `lockpick-tui` (`lockpick-cli` depends on them). Until
+they are, the `crates` job stops with "not on crates.io yet" and prints the
+exact command. The order:
+
+1. Bump the version first (step 1 at the top): `Cargo.toml` still says
+   `version = "0.3.0"` on `release/0.3.1`, and 0.3.0 of `lockpick-engine` /
+   `lockpick-cli` is already taken on crates.io.
+2. From a checkout of the tag, with a crates.io token that expires in a day
+   (scopes publish-new + publish-update), publish what is missing; cargo
+   orders the crates by dependency:
+   `CARGO_REGISTRY_TOKEN=<token> cargo publish --workspace --locked`
+   (add `--exclude <crate>` for any crate already published at this version;
+   `sh packaging/publish-crates.sh --check` lists them).
+3. Revoke the token, then add the trusted publisher on each of the four new
+   crates (one-time setup below), so 0.3.2 onwards publishes without a token.
 
 ## Homebrew and winget
 
