@@ -36,6 +36,7 @@
         "base-uri": "'none'",
         "form-action": "'none'",
         "frame-ancestors": "'none'",
+        "require-trusted-types-for": "'script'",
         "trusted-types": "svelte-trusted-html lockpick-report"
       },
       "freezePrototype": true,
