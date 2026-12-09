@@ -1,0 +1,36 @@
+
+  ◆ HIGH      CORS lets any website read your API with the visitor's login
+              LP-CFG-004 · config · nextjs · node · deno · supabase · vercel · netlify ·
+              cloudflare · CWE-942 · CWE-346 · OWASP A05:2021 · OWASP API8:2023 · personal data
+              (LGPD)
+
+              WHAT IT MEANS
+              Your app tells browsers that every website may call it as if it were your own
+              site, with the visitor's login. If someone logged in to your app opens a malicious
+              page, that page can quietly read their data.
+
+              IN THE CODE
+              The response copies the request's `Origin` header into
+              `Access-Control-Allow-Origin` (or uses `cors({ origin: true })`) and also sends
+              `Access-Control-Allow-Credentials: true`. Browsers then let any origin send the
+              user's cookies and read the answer. Compare the origin against a fixed list of
+              your own domains instead.
+
+              HOW IT IS ATTACKED
+              Hosts a page that calls your API with fetch(..., { credentials: 'include' }) and
+              sends a logged-in visitor a link to it; the page reads their data and forwards it.
+
+              HOW TO FIX IT
+              Keep a fixed list of your own origins (e.g. `const allowed =
+              ['https://app.example.com']`) and only send `Access-Control-Allow-Origin` when the
+              request's origin is in it, with `Vary: Origin`. With the `cors` package, pass that
+              list as `origin`. If the API does not need cookies, drop
+              `Access-Control-Allow-Credentials`.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-CFG-004
+              more   https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+              more   https://portswigger.net/web-security/cors
+              more   https://cwe.mitre.org/data/definitions/942.html
+

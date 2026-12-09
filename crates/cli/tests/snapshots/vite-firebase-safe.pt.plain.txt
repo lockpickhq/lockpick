@@ -1,9 +1,10 @@
 
   ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
-  Conferi   13 arquivos · 0 arquivos SQL (0 tabelas) · 3 pacotes · 27 regras · 0 ms
+  Conferi   13 arquivos · 0 arquivos SQL (0 tabelas) · 3 pacotes · 34 regras · 0 ms
+  Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 
    A+   NOTA A+ · 100 de 100
-       nenhuma brecha encontrada pelas 27 regras
+       nenhuma brecha encontrada pelas 34 regras
 
   Dados            ██████████  100  ✓ nada encontrado
   Segredos         ██████████  100  ✓ nada encontrado
@@ -11,6 +12,7 @@
   Pagamentos       ██████████  100  ✓ nada encontrado
   Dependências     ██████████  100  ✓ nada encontrado
   Configuração     ██████████  100  ✓ nada encontrado
+  Custo de IA      ██████████  100  ✓ nada encontrado
 
   O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
   Próximo   lockpick scan . --sarif -o lockpick.sarif   # rode na CI

@@ -451,6 +451,23 @@ fn group_block(out: &mut String, r: &schema::Report, g: &schema::Group, v: &Repo
             if let Some(e) = &f.evidence {
                 labelled(out, &t(lang, "proof", "prova"), dim(), e, Style::new());
             }
+            // "Why is this a finding?": what the scan saw at this place.
+            for (i, line) in f.why.iter().enumerate() {
+                let label = if i == 0 {
+                    t(lang, "seen", "visto")
+                } else {
+                    String::new()
+                };
+                labelled(out, &label, dim(), line, Style::new());
+            }
+            let sure = match f.confidence {
+                schema::Confidence::High => None,
+                schema::Confidence::Medium => Some(t(lang, "medium confidence", "confiança média")),
+                schema::Confidence::Low => Some(t(lang, "low confidence", "confiança baixa")),
+            };
+            if let Some(s) = sure {
+                labelled(out, "", dim(), &format!("({s})"), dim());
+            }
         }
         if !first.explain.is_empty() {
             labelled(

@@ -565,8 +565,14 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                         f.why = why_lines(filter, file, f.line, &secrets::mask(value));
                         if jwt_role.is_some() {
                             f.why.push(L::new(
-                                format!("It is a signed token whose role is `{}`.", jwt_role.as_deref().unwrap_or_default()),
-                                format!("É um token assinado cujo papel (role) é `{}`.", jwt_role.as_deref().unwrap_or_default()),
+                                format!(
+                                    "It is a signed token whose role is `{}`.",
+                                    jwt_role.as_deref().unwrap_or_default()
+                                ),
+                                format!(
+                                    "É um token assinado cujo papel (role) é `{}`.",
+                                    jwt_role.as_deref().unwrap_or_default()
+                                ),
                             ));
                         }
                         if *min_entropy > 0.0 {
@@ -687,7 +693,11 @@ const MAX_QUOTE: usize = 60;
 
 /// First line of `text`, trimmed and cut to [`MAX_QUOTE`] characters.
 fn quote(text: &str) -> String {
-    let first = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let first = text
+        .lines()
+        .map(str::trim)
+        .find(|l| !l.is_empty())
+        .unwrap_or("");
     let first = secrets::mask_all(first);
     let mut q: String = first.chars().take(MAX_QUOTE).collect();
     if first.chars().count() > MAX_QUOTE || text.trim().lines().count() > 1 {
@@ -734,9 +744,27 @@ fn why_lines(filter: &FileFilter, file: &SourceFile, line: usize, matched: &str)
 /// not run in production, so a finding there is less certain.
 pub fn is_test_like(rel: &str) -> bool {
     const DIRS: &[&str] = &[
-        "test", "tests", "__tests__", "__mocks__", "mocks", "spec", "specs", "e2e", "cypress",
-        "playwright", "fixture", "fixtures", "example", "examples", "sample", "samples", "demo",
-        "stories", "storybook", "testdata", "test-data",
+        "test",
+        "tests",
+        "__tests__",
+        "__mocks__",
+        "mocks",
+        "spec",
+        "specs",
+        "e2e",
+        "cypress",
+        "playwright",
+        "fixture",
+        "fixtures",
+        "example",
+        "examples",
+        "sample",
+        "samples",
+        "demo",
+        "stories",
+        "storybook",
+        "testdata",
+        "test-data",
     ];
     let lower = rel.to_ascii_lowercase();
     let mut parts: Vec<&str> = lower.split('/').collect();

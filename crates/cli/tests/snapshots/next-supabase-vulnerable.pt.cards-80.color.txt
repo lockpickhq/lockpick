@@ -4,3 +4,4 @@
   Configuração     [38;5;203m████░░░░░░[0m  [38;5;203m 38[0m  [38;5;203m■ crítica  [0m[38;5;245m.env ou .git publicado junto com…[0m
   Pagamentos       [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m  [38;5;203m■ crítica  [0m[38;5;245mWebhook da Stripe não confere a…[0m
   Rotas e auth     [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;208m◆ alta     [0m[38;5;245mServer Action grava dados sem va…[0m
+  Custo de IA      [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nada encontrado[0m

@@ -148,6 +148,8 @@ main > .sec { max-width: var(--w); }
 .proof { padding: 14px 16px; border-top: 1px solid var(--line); background: var(--bg-1); }
 .proof p { font: 400 12.5px/1.6 var(--mono); color: var(--fg); overflow-wrap: anywhere; }
 .proof p code { font-size: 1em; background: none; border: 0; padding: 0; }
+.why ul { margin: 0; padding-left: 18px; font: 400 13px/1.6 var(--sans, inherit); color: var(--fg-2, var(--fg)); }
+.why li { overflow-wrap: anywhere; }
 .refs { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; font: 400 12px/1.5 var(--mono); color: var(--fg-3); }
 .refs a { color: var(--fg-2); }
 

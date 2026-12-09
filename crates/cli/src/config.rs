@@ -127,7 +127,11 @@ fn valid_date(s: &str) -> bool {
     let (Some(y), Some(m), Some(d)) = (num(0..4), num(5..7), num(8..10)) else {
         return false;
     };
-    if !s.bytes().enumerate().all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit()) {
+    if !s
+        .bytes()
+        .enumerate()
+        .all(|(i, c)| i == 4 || i == 7 || c.is_ascii_digit())
+    {
         return false;
     }
     let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;
@@ -300,7 +304,10 @@ pub fn parse(path: &Path, text: &str, rules: &RuleSet) -> Result<Loaded, Box<Cli
                 text,
                 x.expires.span().start,
                 format!("bad date {:?}", x.expires.get_ref()),
-                Some("write the last day the exception holds as YYYY-MM-DD, e.g. \"2027-03-01\"".into()),
+                Some(
+                    "write the last day the exception holds as YYYY-MM-DD, e.g. \"2027-03-01\""
+                        .into(),
+                ),
             )));
         }
         if x.reason.get_ref().trim().is_empty() {
@@ -483,7 +490,10 @@ impl Loaded {
         }
         let before = report.findings.len();
         report.findings.retain(|f| {
-            !self.ignore.as_ref().is_some_and(|set| set.is_match(&f.file))
+            !self
+                .ignore
+                .as_ref()
+                .is_some_and(|set| set.is_match(&f.file))
                 && !self.excepted(&f.rule_id, &f.file, &f.fingerprint)
         });
         before - report.findings.len()
@@ -737,7 +747,15 @@ baseline = "origin/main"
         for ok in ["2027-03-01", "2028-02-29", "2026-12-31"] {
             assert!(valid_date(ok), "{ok}");
         }
-        for bad in ["2027-02-29", "2027-13-01", "2027-3-1", "27-03-01", "2027/03/01", "2027-03-0a", ""] {
+        for bad in [
+            "2027-02-29",
+            "2027-13-01",
+            "2027-3-1",
+            "27-03-01",
+            "2027/03/01",
+            "2027-03-0a",
+            "",
+        ] {
             assert!(!valid_date(bad), "{bad}");
         }
         assert_eq!(next_day("2026-12-31"), "2027-01-01");
@@ -752,7 +770,10 @@ baseline = "origin/main"
         )
         .unwrap_err();
         let d = e.detail.unwrap();
-        assert!(d.starts_with("lockpick.toml:4:11") && d.contains("bad date"), "{d}");
+        assert!(
+            d.starts_with("lockpick.toml:4:11") && d.contains("bad date"),
+            "{d}"
+        );
 
         let e = parse_str("[[exceptions]]\nrule = \"LP-SUPA-001\"\nexpires = \"2027-01-01\"\n")
             .unwrap_err();
@@ -779,17 +800,24 @@ baseline = "origin/main"
         for (dir, table) in [("supabase/migrations", "a"), ("legacy/sql", "b")] {
             let d = tmp.path().join(dir);
             std::fs::create_dir_all(&d).unwrap();
-            std::fs::write(d.join("1.sql"), format!("create table public.{table} (id int);\n"))
-                .unwrap();
+            std::fs::write(
+                d.join("1.sql"),
+                format!("create table public.{table} (id int);\n"),
+            )
+            .unwrap();
         }
-        let scan = || lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        let scan =
+            || lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
         let legacy = |r: &Report| {
             r.findings
                 .iter()
                 .filter(|f| f.rule_id == "LP-SUPA-001" && f.file.starts_with("legacy/"))
                 .count()
         };
-        assert!(legacy(&scan()) >= 1, "the fixture must produce a finding to except");
+        assert!(
+            legacy(&scan()) >= 1,
+            "the fixture must produce a finding to except"
+        );
 
         // In force: the legacy finding is hidden, the other one stays.
         let l = parse_str(text).unwrap().on_day("2027-01-10");
@@ -800,7 +828,10 @@ baseline = "origin/main"
         assert_eq!(legacy(&r), 0);
         assert!(r.findings.len() < all && r.findings.iter().any(|f| f.rule_id == "LP-SUPA-001"));
         let s = l.summary(Lang::En).unwrap();
-        assert!(s.contains("exception LP-SUPA-001 until 2027-03-01 (old schema, moving in Q1)"), "{s}");
+        assert!(
+            s.contains("exception LP-SUPA-001 until 2027-03-01 (old schema, moving in Q1)"),
+            "{s}"
+        );
 
         // The last day still counts, and is called out.
         let l = parse_str(text).unwrap().on_day("2027-03-01");
@@ -808,7 +839,10 @@ baseline = "origin/main"
         let mut r = scan();
         l.apply(&mut r);
         assert_eq!(legacy(&r), 0);
-        assert!(l.summary(Lang::Pt).unwrap().contains("exceção LP-SUPA-001 VENCE 2027-03-01"));
+        assert!(l
+            .summary(Lang::Pt)
+            .unwrap()
+            .contains("exceção LP-SUPA-001 VENCE 2027-03-01"));
 
         // The day after: back in the report, and the summary says so.
         let l = parse_str(text).unwrap().on_day("2027-03-02");
@@ -817,7 +851,10 @@ baseline = "origin/main"
         l.apply(&mut r);
         assert!(legacy(&r) >= 1);
         let s = l.summary(Lang::En).unwrap();
-        assert!(s.contains("exception LP-SUPA-001 EXPIRED 2027-03-01: reported again"), "{s}");
+        assert!(
+            s.contains("exception LP-SUPA-001 EXPIRED 2027-03-01: reported again"),
+            "{s}"
+        );
     }
 
     #[test]
@@ -830,8 +867,13 @@ baseline = "origin/main"
             "create table public.a (id int);\ncreate table public.b (id int);\n",
         )
         .unwrap();
-        let mut r = lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
-        let supa: Vec<_> = r.findings.iter().filter(|f| f.rule_id == "LP-SUPA-001").collect();
+        let mut r =
+            lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        let supa: Vec<_> = r
+            .findings
+            .iter()
+            .filter(|f| f.rule_id == "LP-SUPA-001")
+            .collect();
         assert!(supa.len() >= 2, "two tables, two findings");
         let fp = supa[0].fingerprint.clone();
         let l = parse_str(&format!(

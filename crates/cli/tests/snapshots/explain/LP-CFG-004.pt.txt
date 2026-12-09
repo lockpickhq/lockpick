@@ -1,0 +1,36 @@
+
+  ◆ ALTA      CORS deixa qualquer site ler a sua API com o login do visitante
+              LP-CFG-004 · configuração · nextjs · node · deno · supabase · vercel · netlify ·
+              cloudflare · CWE-942 · CWE-346 · OWASP A05:2021 · OWASP API8:2023 · dados pessoais
+              (LGPD)
+
+              O QUE É
+              O seu app diz aos navegadores que qualquer site pode chamá-lo como se fosse o seu
+              próprio site, com o login do visitante. Se alguém logado no seu app abrir uma
+              página maliciosa, essa página consegue ler os dados dessa pessoa sem ela perceber.
+
+              NO CÓDIGO
+              A resposta copia o cabeçalho `Origin` da requisição para
+              `Access-Control-Allow-Origin` (ou usa `cors({ origin: true })`) e ainda manda
+              `Access-Control-Allow-Credentials: true`. Com isso o navegador deixa qualquer
+              origem enviar os cookies do usuário e ler a resposta. Compare a origem com uma
+              lista fixa dos seus domínios.
+
+              COMO ATACAM
+              Hospeda uma página que chama a sua API com fetch(..., { credentials: 'include' })
+              e manda o link para um visitante logado; a página lê os dados dele e os repassa.
+
+              COMO CORRIGIR
+              Mantenha uma lista fixa das suas origens (por exemplo `const permitidas =
+              ['https://app.exemplo.com']`) e só envie `Access-Control-Allow-Origin` quando a
+              origem da requisição estiver nela, com `Vary: Origin`. Com o pacote `cors`, passe
+              essa lista em `origin`. Se a API não precisa de cookies, tire
+              `Access-Control-Allow-Credentials`.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-CFG-004
+              mais   https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+              mais   https://portswigger.net/web-security/cors
+              mais   https://cwe.mitre.org/data/definitions/942.html
+

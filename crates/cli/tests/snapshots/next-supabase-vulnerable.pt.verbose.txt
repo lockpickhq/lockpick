@@ -1,8 +1,9 @@
 
   ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
-  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 27 regras · 0 ms
+  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 0 ms
+  Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 
-   F   NOTA F · 28 de 100
+   F   NOTA F · 36 de 100
        16 problemas em 21 lugares
 
   Segredos         ██░░░░░░░░   16  ■ crítica  Segredo guardado numa variável de ambiente públi…
@@ -11,6 +12,7 @@
   Configuração     ████░░░░░░   38  ■ crítica  .env ou .git publicado junto com o site
   Pagamentos       ████░░░░░░   40  ■ crítica  Webhook da Stripe não confere a assinatura
   Rotas e auth     █████░░░░░   46  ◆ alta     Server Action grava dados sem validar a entrada
+  Custo de IA      ██████████  100  ✓ nada encontrado
 
   ■ CRÍTICA   .env ou .git publicado junto com o site: `public/.env.production` é publicado
               junto com o seu site.
@@ -19,6 +21,8 @@
               ▶ 1 │ NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com
                 2 │ 
               prova  Qualquer pessoa pode baixá-lo: curl https://<seu-site>/.env.production
+              visto  A linha 1 tem `NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com`.
+                     `public/.env.production` é publicado junto com o seu site.
               porquê Arquivos dentro de public/, static/ ou da pasta de build são entregues a
                      quem pedir. Um `.env` ali entrega suas chaves em https://seu-site/.env; uma
                      pasta `.git` deixa atacantes baixarem todo o seu código e histórico. Robôs
@@ -33,22 +37,127 @@
   ■ CRÍTICA   Dependência com falha conhecida  ×2
               LP-DEP-001
               package.json:10
-              next@14.1.0 tem 3 falhas conhecidas: CVE-2025-29927 (critical): Authorization
-              bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery
-              in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning
+              next@14.1.0 tem 36 falhas conhecidas: GHSA-2464-fhr4-w9xw (critical): Next.js:
+              Unauthenticated Remote Code Execution in Image Optimization API when SVG files are
+              used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code
+              Execution in Image Optimization API when AVIF files are used; CVE-2025-29927
+              (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical):
+              Next.js: Unauthenticated Remote Code Execution on windows-hosted servers;
+              CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router
+              applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service
+              with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js
+              authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable
+              to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js
+              vulnerable to server-side request forgery in applications using WebSocket
+              upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server
+              Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf
+              (high): Next.js HTTP request deserialization can lead to DoS when using insecure
+              React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App
+              Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial
+              of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of
+              Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js:
+              Server-Side Request Forgery in rewrites via attacker-controlled destination
+              hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server
+              Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache
+              growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware
+              Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion
+              of response bodies for requests with bodies containing invalid UTF-8 byte
+              sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in
+              Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies
+              for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of
+              Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js:
+              Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471
+              (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer
+              remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to
+              cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752
+              (medium): Next.js Affected by Cache Key Confusion for Image Optimization API
+              Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image
+              optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in
+              rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in
+              beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js
+              has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium):
+              Next.js: Cross-client response injection and disclosure in self-hosted Next.js
+              applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js
+              Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low):
+              Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421
+              (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js
+              vulnerable to cache poisoning via collisions in React Server Component
+              cache-busting
                  9 │   "dependencies": {
               ▶ 10 │     "next": "14.1.0",
                 11 │     "react": "18.2.0",
-              prova  Versão instalada 14.1.0 (de package-lock.json). Corrigido na 14.2.25: rode
-                     `npm install next@14.2.25`.
+              prova  Versão instalada 14.1.0 (de package-lock.json). Corrigido na 15.5.29: rode
+                     `npm install next@15.5.29`.
+              visto  A linha 10 tem `"next": "14.1.0",`.
+                     next@14.1.0 tem 36 falhas conhecidas: GHSA-2464-fhr4-w9xw (critical):
+                     Next.js: Unauthenticated Remote Code Execution in Image Optimization API
+                     when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js:
+                     Unauthenticated Remote Code Execution in Image Optimization API when AVIF
+                     files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js
+                     Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code
+                     Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a
+                     Middleware / Proxy bypass in Pages Router applications using i18n;
+                     GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server
+                     Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js
+                     authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js
+                     Vulnerable to Denial of Service with Server Components; CVE-2026-44578
+                     (high): Next.js vulnerable to server-side request forgery in applications
+                     using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side
+                     Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache
+                     Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization
+                     can lead to DoS when using insecure React Server Components; CVE-2026-64641
+                     (high): Next.js: Denial of Service in App Router using Server Actions;
+                     GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with
+                     Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App
+                     Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side
+                     Request Forgery in rewrites via attacker-controlled destination hostname;
+                     GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server
+                     Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk
+                     cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper
+                     Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium):
+                     Next.js: Cache confusion of response bodies for requests with bodies
+                     containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js:
+                     Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium):
+                     Next.js: Cache confusion of response bodies for requests with bodies;
+                     CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with
+                     Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated
+                     disclosure of internal Server Function endpoints; CVE-2025-59471 (medium):
+                     Next.js self-hosted applications vulnerable to DoS via Image Optimizer
+                     remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable
+                     to cross-site scripting in App Router applications using CSP nonces;
+                     CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image
+                     Optimization API Routes; CVE-2024-47831 (medium): Denial of Service
+                     condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js:
+                     HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has
+                     cross-site scripting in beforeInteractive scripts with untrusted input;
+                     CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image
+                     Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response
+                     injection and disclosure in self-hosted Next.js applications forwarding
+                     fetched responses; CVE-2025-55173 (medium): Next.js Content Injection
+                     Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js's
+                     Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low):
+                     Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js
+                     vulnerable to cache poisoning via collisions in React Server Component
+                     cache-busting
               package.json:15
-              jsonwebtoken@8.5.1 tem 1 falha conhecida: CVE-2022-23540 (high): jsonwebtoken
-              accepts unsigned tokens when no algorithm is set
+              jsonwebtoken@8.5.1 tem 3 falhas conhecidas: CVE-2022-23539 (high): jsonwebtoken
+              unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium):
+              jsonwebtoken's insecure implementation of key retrieval function could lead to
+              Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium):
+              jsonwebtoken vulnerable to signature validation bypass due to insecure default
+              algorithm in jwt.verify()
                 14 │     "stripe": "14.10.0",
               ▶ 15 │     "jsonwebtoken": "8.5.1"
                 16 │   }
               prova  Versão instalada 8.5.1 (de package-lock.json). Corrigido na 9.0.0: rode
                      `npm install jsonwebtoken@9.0.0`.
+              visto  A linha 15 tem `"jsonwebtoken": "8.5.1"`.
+                     jsonwebtoken@8.5.1 tem 3 falhas conhecidas: CVE-2022-23539 (high):
+                     jsonwebtoken unrestricted key type could lead to legacy keys usage;
+                     CVE-2022-23541 (medium): jsonwebtoken's insecure implementation of key
+                     retrieval function could lead to Forgeable Public/Private Tokens from RSA
+                     to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature
+                     validation bypass due to insecure default algorithm in jwt.verify()
               porquê Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE
                      / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões
                      vulneráveis, principalmente de frameworks como o Next.js, porque o ataque
@@ -68,6 +177,9 @@
                 3 │ # needed by the admin page
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
                 5 │ 
+              visto  A linha 4 tem `eyJhbGciOi…lYWw`.
+                     É um token assinado cujo papel (role) é `service_role`.
+                     O nome da variável faz o framework enviá-la ao navegador.
               porquê A chave service_role é a chave-mestra do seu projeto Supabase: ela ignora
                      todas as políticas de RLS. Quem encontrá-la pode ler, alterar e apagar
                      todos os dados de todos os seus usuários. Ela só pode ficar num servidor,
@@ -89,24 +201,36 @@
                 3 │ # needed by the admin page
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
                 5 │ 
+              visto  A linha 4 tem `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.
+                     NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a
+                     todo navegador.
               app/api/admin/users/route.ts:6
               NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
               navegador.
                 5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
               ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
                 7 │ );
+              visto  A linha 6 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.
+                     NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a
+                     todo navegador.
               app/api/webhooks/stripe/route.ts:6
               NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
               navegador.
                 5 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
               ▶ 6 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
                 7 │ );
+              visto  A linha 6 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.
+                     NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a
+                     todo navegador.
               app/dashboard/page.tsx:8
               NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo
               navegador.
                 7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
               ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
                 9 │ );
+              visto  A linha 8 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.
+                     NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a
+                     todo navegador.
               porquê Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
                      são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave
                      secreta ali publica a chave para a internet inteira, mesmo que o arquivo
@@ -126,6 +250,12 @@
                  8 │ 
               ▶  9 │ export async function POST(req: Request) {
                 10 │   const event = await req.json();
+              visto  A linha 9 tem `export async function POST`.
+                     O mesmo arquivo tem `"checkout.session.completed"` (linha 12), que é o que
+                     faz a regra valer.
+                     O mesmo arquivo tem `event.type ===` (linha 12), que é o que faz a regra
+                     valer.
+                     Nenhuma das proteções que esta regra procura aparece no arquivo.
               porquê Este endpoint confia em qualquer JSON que recebe como evento da Stripe.
                      Qualquer pessoa pode enviar um `checkout.session.completed` falso e ganhar
                      o pedido, os créditos ou a assinatura sem pagar. A Stripe assina todo
@@ -151,6 +281,8 @@
                      "apikey: <anon key>"
                      Colunas expostas: id, user_id, stripe_session_id, total_cents, status,
                      shipping_address
+              visto  A linha 11 tem `create table public.orders (`.
+                     A tabela `public.orders` está com o Row Level Security desligado.
               porquê O Supabase expõe toda tabela do schema `public` pela API REST. A chave anon
                      que o seu frontend usa é pública de propósito; o RLS é a única coisa que
                      decide quais linhas ela pode tocar. Com o RLS desligado, qualquer pessoa
@@ -174,6 +306,9 @@
                 26 │ -- fix "new row violates row-level security policy"
               ▶ 27 │ create policy "Enable all access" on public.notes
                 28 │   for all using (true) with check (true);
+              visto  A linha 27 tem `create policy "Enable all access" on public.notes`.
+                     A policy "Enable all access" em `notes` deixa qualquer pessoa na internet
+                     alterar ou apagar todas as linhas (all using true).
               supabase/migrations/20240501120000_init.sql:8
               A policy "Profiles are viewable by everyone" em `profiles` deixa qualquer pessoa
               na internet ler todas as linhas (select using true).
@@ -182,6 +317,10 @@
                 9 │   for select using (true);
               prova  Só é aceitável se a tabela guarda dados públicos (ex.: catálogo de
                      produtos). Caso contrário, restrinja ao dono da linha.
+              visto  A linha 8 tem `create policy "Profiles are viewable by everyone" on
+                     public.…`.
+                     A policy "Profiles are viewable by everyone" em `profiles` deixa qualquer
+                     pessoa na internet ler todas as linhas (select using true).
               porquê O RLS está ligado, mas a condição desta policy é só `true`, então ela vale
                      para toda linha e todo mundo. Ferramentas de IA costumam escrevê-la para
                      "fazer o erro sumir". Em escrita (insert, update, delete) qualquer pessoa
@@ -200,6 +339,9 @@
                 7 │   process.env.NEXT_PUBLIC_SUPABASE_URL!,
               ▶ 8 │   process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,
                 9 │ );
+              visto  A linha 8 tem `SERVICE_ROLE`.
+                     Este código é enviado ao navegador de todo visitante, onde qualquer pessoa
+                     pode lê-lo.
               porquê Este arquivo roda no navegador do visitante, mas cria um cliente Supabase
                      com a chave service_role ou chama `auth.admin`. Tudo o que este código faz,
                      qualquer visitante também faz: a chave vai junto com a página e ignora
@@ -218,6 +360,11 @@
                  8 │ 
               ▶  9 │ export async function GET() {
                 10 │   const { data } = await admin.from("profiles").select("*, orders(*)");
+              visto  A linha 9 tem `GET`.
+                     O mesmo arquivo tem `createClient(` (linha 4), que é o que faz a regra
+                     valer.
+                     Nenhuma das proteções que esta regra procura aparece no arquivo.
+                     (confiança média)
               porquê Esta rota de API lê ou grava dados (banco, cliente admin do Supabase,
                      Stripe...) mas nada nela confere se quem chama está logado. Rotas de API
                      são URLs públicas: qualquer pessoa as chama direto com curl, fora das telas
@@ -240,6 +387,10 @@
                 4 │ 
               ▶ 5 │ export async function updateOrderAddress(orderId: number, address: string) {
                 6 │   await supabase.from("orders").update({ shipping_address: address }).eq("id", orderId);
+              visto  A linha 5 tem `updateOrderAddress`.
+                     O mesmo arquivo tem `.update(` (linha 6), que é o que faz a regra valer.
+                     Nenhuma das proteções que esta regra procura aparece no arquivo.
+                     (confiança média)
               porquê Toda função exportada num arquivo "use server" vira um endpoint público que
                      qualquer pessoa pode chamar com quaisquer argumentos, não só o seu
                      formulário. Este arquivo grava no banco sem validar o que recebe (e, no
@@ -261,6 +412,8 @@
                 3 │ export function createSession(userId: string) {
               ▶ 4 │   return jwt.sign({ sub: userId }, "my-super-secret-jwt-key-2024", { expiresIn: "7d" });
                 5 │ }
+              visto  A linha 4 tem `"my-super-secret-jwt-key-2024"`.
+                     (confiança média)
               porquê Este segredo assina seus tokens de login ou cookies de sessão. Quem o lê
                      (no git, num zip vazado, num print) consegue assinar o próprio token e
                      entrar como qualquer usuário, inclusive administradores.
@@ -278,6 +431,8 @@
                 3 │ # needed by the admin page
               ▶ 4 │ NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw
                 5 │ 
+              visto  A linha 4 tem `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.
+                     `.env` vai para o git com: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.
               porquê Este arquivo .env guarda segredos e não está no .gitignore, então vai para
                      o repositório junto com o código. Quem tiver acesso ao repositório (ou a um
                      fork público, um zip exportado, um notebook perdido) leva todas as chaves.
@@ -296,6 +451,9 @@
                 29 │ 
               ▶ 30 │ create view public.order_totals as
                 31 │   select user_id, sum(total_cents) as total from public.orders group by user_id;
+              visto  A linha 30 tem `create view public.order_totals as`.
+                     A view `public.order_totals` roda com os direitos do dono e ignora o RLS
+                     das tabelas que lê.
               porquê Views do Postgres rodam com as permissões de quem as criou, não de quem
                      consulta. Uma view no schema `public` pode ser lida pela API do Supabase,
                      então ela entrega linhas de tabelas que o RLS deveria proteger.
@@ -313,6 +471,7 @@
                 2 │ 
               ▶ 3 │ export const stripe = new Stripe("sk_test_51…nly9");
                 4 │ 
+              visto  A linha 3 tem `sk_test_51…nly9`.
               porquê Uma chave secreta da Stripe (sk_live_ / rk_live_) pode criar cobranças,
                      fazer estornos para qualquer cartão e ler seus clientes e repasses. Se ela
                      está no código ou no site, atacantes podem tirar dinheiro da sua conta.
@@ -332,6 +491,9 @@
               next.config.js:1
               ▶ 1 │ /** @type {import('next').NextConfig} */
                 2 │ const nextConfig = {
+              visto  A linha 1 tem `/** @type {import('next').NextConfig} */`.
+                     Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options,
+                     X-Content-Type-Options.
               porquê Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
                      Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
                      de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
@@ -352,6 +514,7 @@
                 4 │   // easier debugging in production
               ▶ 5 │   productionBrowserSourceMaps: true,
                 6 │ };
+              visto  A linha 5 tem `productionBrowserSourceMaps: true`.
               porquê Source maps reconstroem o seu código original e legível no DevTools do
                      navegador, com comentários, rotas internas de API e regras de negócio. Isso
                      facilita muito achar a próxima falha.

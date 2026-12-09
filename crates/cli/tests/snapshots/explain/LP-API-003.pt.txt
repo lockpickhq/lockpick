@@ -1,0 +1,34 @@
+
+  ◆ ALTA      Rota de admin confere o login, mas não se a pessoa é admin
+              LP-API-003 · rotas e auth · nextjs · CWE-285 · CWE-862 · OWASP A01:2021 · OWASP
+              API5:2023 · dados pessoais (LGPD)
+
+              O QUE É
+              Uma parte do seu app feita só para administradores deixa entrar qualquer pessoa
+              que tenha conta. Criar conta é grátis, então na prática qualquer um usa as
+              ferramentas de admin.
+
+              NO CÓDIGO
+              Esta rota ou server action fica num caminho `admin` e mexe em dados. Ela confere
+              se há alguém logado, mas nunca confere o papel da pessoa (uma flag `admin`, uma
+              claim de role, uma lista de ids). Qualquer usuário cadastrado pode chamá-la
+              direto.
+
+              COMO ATACAM
+              Cria uma conta grátis e chama a rota de admin com a própria sessão para listar,
+              editar ou apagar dados de outros usuários.
+
+              COMO CORRIGIR
+              Depois de pegar o usuário, confira o papel no servidor e devolva 403 quando
+              faltar, por exemplo `if (user.app_metadata?.role !== 'admin') return new
+              Response('Forbidden', { status: 403 })`. Guarde o papel onde o usuário não
+              consegue editar (`app_metadata`, uma tabela que só o servidor grava,
+              `sessionClaims` do Clerk). Se a checagem de papel fica no `middleware.ts`, coloque
+              `// lockpick-ignore LP-API-003` com uma nota.
+
+              Sem correção automática: esta se corrige à mão.
+
+              página https://getlockpick.com/rules/LP-API-003
+              mais   https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/
+              mais   https://supabase.com/docs/guides/database/postgres/custom-claims-and-role-based-access-control-rbac
+

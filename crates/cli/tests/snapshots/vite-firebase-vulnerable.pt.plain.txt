@@ -1,16 +1,23 @@
 
   ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
-  Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms
+  Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 34 regras · 0 ms
+  Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 
-   D   NOTA D · 44 de 100
-       9 problemas em 13 lugares
+   D   NOTA D · 46 de 100
+       9 problemas em 14 lugares
 
-  Segredos         ██░░░░░░░░   19  ■ crítica  Segredo guardado numa variável de ambiente públi…
   Dados            ██░░░░░░░░   21  ■ crítica  Firebase Realtime Database aberto para todo mundo
-  Dependências     █████░░░░░   49  ◆ alta     Dependência com falha conhecida
+  Segredos         ██░░░░░░░░   24  ■ crítica  Chave de API da OpenAI exposta
+  Custo de IA      ███░░░░░░░   30  ■ crítica  Chave de IA enviada ao navegador (qualquer um ga…
+  Dependências     ████░░░░░░   40  ◆ alta     Dependência com falha conhecida
   Configuração     █████████░   86  ● baixa    Source maps publicados em produção
   Rotas e auth     ██████████  100  ✓ nada encontrado
   Pagamentos       ██████████  100  ✓ nada encontrado
+
+  ■ CRÍTICA   Chave de IA enviada ao navegador (qualquer um gasta na sua conta)  ×2
+              LP-AI-002 · .env:3 · src/lib/ai.ts:7
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              como   Troque a chave no painel do provedor (ela já está pública).
 
   ■ CRÍTICA   Regras do Firestore abertas para todo mundo
               LP-FB-001 · firestore.rules:5
@@ -27,13 +34,8 @@
               ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
               como   Revogue a chave em platform.openai.com/api-keys, crie outra, guarde-a numa…
 
-  ■ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×2
-              LP-SEC-009 · .env:3 · src/lib/ai.ts:7
-              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
-              como   Renomeie a variável sem o prefixo público (o lockpick fix faz isso),…
-
-  ◆ ALTA      Dependência com falha conhecida  ×2
-              LP-DEP-001 · package.json:13 · package.json:14
+  ◆ ALTA      Dependência com falha conhecida  ×3
+              LP-DEP-001 · package.json:13 · package.json:14 · package.json:10
               ▶ 13 │     "axios": "1.6.0",
 
   ◆ ALTA      Regras do Firebase Storage abertas para todo mundo
@@ -47,7 +49,7 @@
   ● BAIXA     Cabeçalhos de segurança do navegador não configurados · firebase.json:1  LP-CFG-001
   ● BAIXA     Source maps publicados em produção · vite.config.ts:6  LP-CFG-003
 
-  Achados   ■ 7 críticas · ◆ 3 altas · ▲ 1 média · ● 2 baixas   detalhes: --verbose
+  Achados   ■ 7 críticas · ◆ 4 altas · ▲ 1 média · ● 2 baixas   detalhes: --verbose
             O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
   Próximo   lockpick fix . --dry-run   # corrige 4 lugares e reconfere
 

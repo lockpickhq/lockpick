@@ -1,8 +1,9 @@
 
   ▚ lockpick 0.3.0 · local scan · nothing leaves this machine
-  Checked   15 files · 1 SQL file (3 tables) · 6 packages · 27 rules · 0 ms
+  Checked   15 files · 1 SQL file (3 tables) · 6 packages · 34 rules · 0 ms
+  Base      OSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)
 
-   F   GRADE F · 28 of 100
+   F   GRADE F · 36 of 100
        16 problems in 21 places
 
   Secrets          ██░░░░░░░░   16  ■ critical Secret stored in a public (browser) environment…
@@ -11,6 +12,7 @@
   Config           ████░░░░░░   38  ■ critical .env or .git published with the website
   Payments         ████░░░░░░   40  ■ critical Stripe webhook does not verify the signature
   Routes and auth  █████░░░░░   46  ◆ high     Server Action writes data without validating inp…
+  AI cost          ██████████  100  ✓ nothing found
 
   ■ CRITICAL  .env or .git published with the website
               LP-CFG-002 · public/.env.production:1

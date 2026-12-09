@@ -172,6 +172,13 @@ pub fn render(v: &View) -> String {
                 if let Some(e) = &loc.evidence {
                     let _ = writeln!(m, "  {}: {}\n", esc(w.proof), rich(e));
                 }
+                if !loc.why.is_empty() {
+                    let _ = writeln!(m, "  {}\n", esc(w.why_found));
+                    for line in &loc.why {
+                        let _ = writeln!(m, "  - {}", rich(line));
+                    }
+                    m.push('\n');
+                }
             }
             let links: Vec<String> = g
                 .references

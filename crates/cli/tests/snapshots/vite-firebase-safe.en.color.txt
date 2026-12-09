@@ -1,9 +1,10 @@
 
   [1m▚ lockpick[0m [38;5;245m0.3.0 · local scan · nothing leaves this machine[0m
-  [38;5;245mChecked   [0m[38;5;245m13 files · 0 SQL files (0 tables) · 3 packages · 27 rules · 0 ms[0m
+  [38;5;245mChecked   [0m[38;5;245m13 files · 0 SQL files (0 tables) · 3 packages · 34 rules · 0 ms[0m
+  [38;5;245mBase      [0m[38;5;245mOSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)[0m
 
   [1m[7m[38;5;77m A+ [0m  [1mGRADE A+ · 100 of 100[0m
-       no way in found by 27 rules
+       no way in found by 34 rules
 
   Data             [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
   Secrets          [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
@@ -11,6 +12,7 @@
   Payments         [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
   Dependencies     [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
   Config           [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
+  AI cost          [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
 
   [38;5;245mLockpick is an automated check of common holes. It does not prove that an app is secure.[0m
   [38;5;245mNext      [0m[38;5;105mlockpick scan . --sarif -o lockpick.sarif   # run it in CI[0m

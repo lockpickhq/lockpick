@@ -1,16 +1,59 @@
 
   ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
-  Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 27 regras · 0 ms
+  Conferi   14 arquivos · 0 arquivos SQL (0 tabelas) · 4 pacotes · 34 regras · 0 ms
+  Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 
-   D   NOTA D · 44 de 100
-       9 problemas em 13 lugares
+   D   NOTA D · 46 de 100
+       9 problemas em 14 lugares
 
-  Segredos         ██░░░░░░░░   19  ■ crítica  Segredo guardado numa variável de ambiente públi…
   Dados            ██░░░░░░░░   21  ■ crítica  Firebase Realtime Database aberto para todo mundo
-  Dependências     █████░░░░░   49  ◆ alta     Dependência com falha conhecida
+  Segredos         ██░░░░░░░░   24  ■ crítica  Chave de API da OpenAI exposta
+  Custo de IA      ███░░░░░░░   30  ■ crítica  Chave de IA enviada ao navegador (qualquer um ga…
+  Dependências     ████░░░░░░   40  ◆ alta     Dependência com falha conhecida
   Configuração     █████████░   86  ● baixa    Source maps publicados em produção
   Rotas e auth     ██████████  100  ✓ nada encontrado
   Pagamentos       ██████████  100  ✓ nada encontrado
+
+  ■ CRÍTICA   Chave de IA enviada ao navegador (qualquer um gasta na sua conta)  ×2
+              LP-AI-002
+              .env:3
+              VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador.
+                2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+                4 │ 
+              prova  Qualquer pessoa copia a chave da página e usa a OpenAI na sua conta. Um
+                     script mandando 60 requisições por minuto, 4.000 tokens cada, para um
+                     modelo de US$ 10 por milhão de tokens de saída gasta cerca de US$ 144 por
+                     hora, US$ 3456 por dia, até o seu limite de gastos (se houver) parar.
+              visto  A linha 3 tem `VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5`.
+                     VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo
+                     navegador.
+              src/lib/ai.ts:7
+              VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador.
+                6 │     { model: "gpt-4o-mini", messages: [{ role: "user", content: `Summarize: ${text}` }] },
+              ▶ 7 │     { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },
+                8 │   );
+              prova  Qualquer pessoa copia a chave da página e usa a OpenAI na sua conta. Um
+                     script mandando 60 requisições por minuto, 4.000 tokens cada, para um
+                     modelo de US$ 10 por milhão de tokens de saída gasta cerca de US$ 144 por
+                     hora, US$ 3456 por dia, até o seu limite de gastos (se houver) parar.
+              visto  A linha 7 tem `{ headers: { Authorization: 'Bearer
+                     ${import.meta.env.VITE_O…`.
+                     VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo
+                     navegador.
+              porquê Uma variável com prefixo de navegador (`NEXT_PUBLIC_`, `VITE_`, ...) guarda
+                     a chave de um provedor de IA, ou o SDK recebe `dangerouslyAllowBrowser:
+                     true`. O bundler embute isso no JavaScript que todo visitante baixa. Chame
+                     o provedor de uma rota de servidor que confira o usuário e limite o uso, e
+                     guarde a chave numa variável sem o prefixo.
+              ataque Abre o seu site, copia a chave do JavaScript e roda um script na API do
+                     provedor na sua conta até o cartão ou o limite de gastos acabar.
+              como   Troque a chave no painel do provedor (ela já está pública). Renomeie a
+                     variável sem o prefixo de navegador, leve a chamada para uma rota de
+                     servidor que confira o usuário e tenha limite de taxa, e defina um limite
+                     mensal de gastos no provedor.
+              mais   https://platform.openai.com/docs/guides/production-best-practices
+              mais   https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/
 
   ■ CRÍTICA   Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read,
               write nestes documentos.
@@ -19,6 +62,9 @@
                 4 │     match /{document=**} {
               ▶ 5 │       allow read, write: if true;
                 6 │     }
+              visto  A linha 5 tem `allow read, write: if true;`.
+                     O mesmo arquivo tem `cloud.firestore` (linha 2), que é o que faz a regra
+                     valer.
               porquê Suas regras do Firestore liberam acesso sem conferir quem está pedindo (`if
                      true`, sem condição, ou a data do "modo de teste" de 30 dias). A
                      configuração do Firebase no seu site é pública, então qualquer pessoa a usa
@@ -38,11 +84,13 @@
                 2 │   "rules": {
               ▶ 3 │     ".read": true,
                 4 │     ".write": true
+              visto  A linha 3 tem `".read": true`.
               database.rules.json:4
               Qualquer pessoa pode fazer write no banco.
                 3 │     ".read": true,
               ▶ 4 │     ".write": true
                 5 │   }
+              visto  A linha 4 tem `".write": true`.
               porquê `".read": true` ou `".write": true` deixa qualquer pessoa na internet
                      baixar ou sobrescrever todo o seu Realtime Database com uma única
                      requisição para https://<projeto>.firebaseio.com/.json
@@ -60,10 +108,15 @@
                 2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
               ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
                 4 │ 
+              visto  A linha 3 tem `sk-proj-Lk…3Kd5`.
+                     O nome da variável faz o framework enviá-la ao navegador.
               dist/assets/index-4f2a9c1e.js:1
               ! visível para qualquer um: isto vai para o navegador de todo visitante
               ▶ 1 │ …ini",messages:[{role:"user",content:`Summarize: ${t}`}]},{headers:{Authorization:"Bearer sk-proj-Lk…3Kd5"}});return e.data.choices[0].message.content}export{s};
                 2 │ 
+              visto  A linha 1 tem `sk-proj-Lk…3Kd5`.
+                     Este código é enviado ao navegador de todo visitante, onde qualquer pessoa
+                     pode lê-lo.
               porquê Com a sua chave da OpenAI, qualquer pessoa usa os modelos e a conta vem
                      para você. Robôs acham chaves vazadas em minutos e podem gastar milhares de
                      dólares num dia. Uma chave usada no navegador sempre vaza: basta abrir o
@@ -75,49 +128,191 @@
                      servidor que confere quem está pedindo. Defina um limite de gasto mensal.
               mais   https://help.openai.com/en/articles/5112595-best-practices-for-api-key-safety
 
-  ■ CRÍTICA   Segredo guardado numa variável de ambiente pública (do navegador)  ×2
-              LP-SEC-009
-              .env:3
-              VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador.
-                2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
-              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
-                4 │ 
-              src/lib/ai.ts:7
-              VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador.
-                6 │     { model: "gpt-4o-mini", messages: [{ role: "user", content: `Summarize: ${text}` }] },
-              ▶ 7 │     { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },
-                8 │   );
-              porquê Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_
-                     são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave
-                     secreta ali publica a chave para a internet inteira, mesmo que o arquivo
-                     .env nunca vá para o git.
-              ataque Abre o seu site, procura o valor da variável no JavaScript baixado e copia
-                     a chave. Não precisa invadir nada.
-              como   Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque
-                     a chave porque ela já foi publicada e mova o código que a usa para o
-                     servidor (route handler do Next.js, Edge Function do Supabase ou Firebase
-                     Function). Depois gere o build e publique de novo.
-              mais   https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser
-              mais   https://vite.dev/guide/env-and-mode
-
-  ◆ ALTA      Dependência com falha conhecida  ×2
+  ◆ ALTA      Dependência com falha conhecida  ×3
               LP-DEP-001
               package.json:13
-              axios@1.6.0 tem 1 falha conhecida: CVE-2025-27152 (high): axios sends requests
-              (and credentials) to absolute URLs, enabling SSRF
+              axios@1.6.0 tem 31 falhas conhecidas: CVE-2026-44494 (high): axios Vulnerable to
+              Full Man-in-the-Middle via Prototype Pollution Gadget in `config.proxy`;
+              CVE-2026-44495 (high): axios Vulnerable to Credential Theft and Response Hijacking
+              via Prototype Pollution Gadget in Config Merge; CVE-2026-25639 (high): Axios is
+              Vulnerable to Denial of Service via __proto__ Key in mergeConfig; CVE-2025-58754
+              (high): Axios is vulnerable to DoS attack through lack of data size check;
+              CVE-2026-42035 (high): Axios: Header Injection via Prototype Pollution;
+              CVE-2024-39338 (high): Server-Side Request Forgery in axios; CVE-2026-44496
+              (high): Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name
+              Injection; CVE-2026-44486 (high): Axios: Proxy-Authorization header leaks to
+              redirect target when proxy is re-evaluated to direct connection; CVE-2025-27152
+              (high): axios Requests Vulnerable To Possible SSRF and Credential Leakage via
+              Absolute URL; CVE-2026-44487 (high): Axios: Proxy-Authorization Credential Leak to
+              Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter;
+              CVE-2026-42033 (high): Axios: Prototype Pollution Gadgets - Response Tampering,
+              Data Exfiltration, and Request Hijacking; CVE-2026-42043 (high): Axios: Incomplete
+              Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet
+              (127.0.0.0/8) in Axios 1.15.0; CVE-2026-42264 (high): Axios has prototype
+              pollution read-side gadgets in HTTP adapter that allow credential injection and
+              request hijacking; CVE-2025-62718 (medium): Axios has a NO_PROXY Hostname
+              Normalization Bypass that Leads to SSRF; CVE-2026-42044 (medium): Axios: Invisible
+              JSON Response Tampering via Prototype Pollution Gadget in `parseReviver`;
+              CVE-2026-67313 (medium): Axios: Excessive recursion in formDataToJSON can cause
+              denial of service; CVE-2026-42037 (medium): Axios: CRLF Injection in
+              multipart/form-data body via unsanitized blob.type in formDataToStream;
+              CVE-2026-42034 (medium): Axios' HTTP adapter-streamed uploads bypass maxBodyLength
+              when maxRedirects: 0; CVE-2026-42039 (medium): Axios: unbounded recursion in
+              toFormData causes DoS via deeply nested request data; CVE-2026-67319 (medium):
+              Axios: Nested axios option objects can consume polluted prototype values;
+              CVE-2026-44490 (medium): axios has DoS & Header Injection via Prototype Pollution
+              Read-Side Gadgets in axios merge functions; CVE-2026-101902 (medium): Axios:
+              Prototype-Pollution Gadget in the Default Instance Allows Inherited
+              Object.prototype.method to Override HTTP Method; CVE-2026-40175 (medium): Axios
+              has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain;
+              CVE-2026-101904 (medium): Axios: Header Injection via Inherited headers After
+              Minimal Interceptor; CVE-2026-42038 (medium): Axios: no_proxy bypass via IP alias
+              allows SSRF; CVE-2026-67316 (medium): Axios: Prototype pollution gadgets can alter
+              axios request construction; CVE-2026-67312 (medium): Axios: Deep formToJSON Key
+              Recursion Can Cause Denial of Service; CVE-2026-42036 (medium): Axios: HTTP
+              adapter streamed responses bypass maxContentLength; CVE-2026-42041 (medium):
+              Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus`
+              Merge Strategy; CVE-2026-42042 (medium): Axios: XSRF Token Cross-Origin Leakage
+              via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion; CVE-2026-42040
+              (low): Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams
                 12 │     "react-dom": "18.2.0",
               ▶ 13 │     "axios": "1.6.0",
                 14 │     "vite": "5.0.0"
-              prova  Versão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.8.2: rode `npm
-                     install axios@1.8.2`.
+              prova  Versão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.20.0: rode `npm
+                     install axios@1.20.0`.
+              visto  A linha 13 tem `"axios": "1.6.0",`.
+                     axios@1.6.0 tem 31 falhas conhecidas: CVE-2026-44494 (high): axios
+                     Vulnerable to Full Man-in-the-Middle via Prototype Pollution Gadget in
+                     `config.proxy`; CVE-2026-44495 (high): axios Vulnerable to Credential Theft
+                     and Response Hijacking via Prototype Pollution Gadget in Config Merge;
+                     CVE-2026-25639 (high): Axios is Vulnerable to Denial of Service via
+                     __proto__ Key in mergeConfig; CVE-2025-58754 (high): Axios is vulnerable to
+                     DoS attack through lack of data size check; CVE-2026-42035 (high): Axios:
+                     Header Injection via Prototype Pollution; CVE-2024-39338 (high):
+                     Server-Side Request Forgery in axios; CVE-2026-44496 (high): Axios: Regular
+                     Expression Denial of Service (ReDoS) via Cookie Name Injection;
+                     CVE-2026-44486 (high): Axios: Proxy-Authorization header leaks to redirect
+                     target when proxy is re-evaluated to direct connection; CVE-2025-27152
+                     (high): axios Requests Vulnerable To Possible SSRF and Credential Leakage
+                     via Absolute URL; CVE-2026-44487 (high): Axios: Proxy-Authorization
+                     Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios
+                     Node.js HTTP Adapter; CVE-2026-42033 (high): Axios: Prototype Pollution
+                     Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking;
+                     CVE-2026-42043 (high): Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY
+                     Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios
+                     1.15.0; CVE-2026-42264 (high): Axios has prototype pollution read-side
+                     gadgets in HTTP adapter that allow credential injection and request
+                     hijacking; CVE-2025-62718 (medium): Axios has a NO_PROXY Hostname
+                     Normalization Bypass that Leads to SSRF; CVE-2026-42044 (medium): Axios:
+                     Invisible JSON Response Tampering via Prototype Pollution Gadget in
+                     `parseReviver`; CVE-2026-67313 (medium): Axios: Excessive recursion in
+                     formDataToJSON can cause denial of service; CVE-2026-42037 (medium): Axios:
+                     CRLF Injection in multipart/form-data body via unsanitized blob.type in
+                     formDataToStream; CVE-2026-42034 (medium): Axios' HTTP adapter-streamed
+                     uploads bypass maxBodyLength when maxRedirects: 0; CVE-2026-42039 (medium):
+                     Axios: unbounded recursion in toFormData causes DoS via deeply nested
+                     request data; CVE-2026-67319 (medium): Axios: Nested axios option objects
+                     can consume polluted prototype values; CVE-2026-44490 (medium): axios has
+                     DoS & Header Injection via Prototype Pollution Read-Side Gadgets in axios
+                     merge functions; CVE-2026-101902 (medium): Axios: Prototype-Pollution
+                     Gadget in the Default Instance Allows Inherited Object.prototype.method to
+                     Override HTTP Method; CVE-2026-40175 (medium): Axios has Unrestricted Cloud
+                     Metadata Exfiltration via Header Injection Chain; CVE-2026-101904 (medium):
+                     Axios: Header Injection via Inherited headers After Minimal Interceptor;
+                     CVE-2026-42038 (medium): Axios: no_proxy bypass via IP alias allows SSRF;
+                     CVE-2026-67316 (medium): Axios: Prototype pollution gadgets can alter axios
+                     request construction; CVE-2026-67312 (medium): Axios: Deep formToJSON Key
+                     Recursion Can Cause Denial of Service; CVE-2026-42036 (medium): Axios: HTTP
+                     adapter streamed responses bypass maxContentLength; CVE-2026-42041
+                     (medium): Axios: Authentication Bypass via Prototype Pollution Gadget in
+                     `validateStatus` Merge Strategy; CVE-2026-42042 (medium): Axios: XSRF Token
+                     Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken`
+                     Boolean Coercion; CVE-2026-42040 (low): Axios: Null Byte Injection via
+                     Reverse-Encoding in AxiosURLSearchParams
               package.json:14
-              vite@5.0.0 tem 1 falha conhecida: CVE-2025-30208 (medium): Vite dev server lets
-              attackers read arbitrary files (server.fs.deny bypass)
+              vite@5.0.0 tem 23 falhas conhecidas: CVE-2026-112942 (high): launch-editor:
+              `fs.existsSync()` existence check can be bypassed on Windows; CVE-2024-23331
+              (high): Vite dev server option `server.fs.deny` can be bypassed when hosted on
+              case-insensitive filesystem; CVE-2024-52011 (high): launch-editor vulnerable to
+              command injection via the crafted request on Windows; CVE-2025-32395 (medium):
+              Vite has an `server.fs.deny` bypass with an invalid `request-target`;
+              CVE-2025-31125 (medium): Vite has a `server.fs.deny` bypassed for `inline` and
+              `raw` with `?import` query; CVE-2026-39365 (medium): Vite Vulnerable to Path
+              Traversal in Optimized Deps `.map` Handling; CVE-2024-45812 (medium): Vite DOM
+              Clobbering gadget found in vite bundled scripts that leads to XSS; CVE-2026-112943
+              (medium): launch-editor: escapeCmdArgs() omits % escaping on Windows;
+              CVE-2025-46565 (medium): Vite's server.fs.deny bypassed with /. for files under
+              project root; CVE-2024-31207 (medium): Vite's `server.fs.deny` did not deny
+              requests for patterns with directories.; CVE-2023-49293 (medium): Vite XSS
+              vulnerability in `server.transformIndexHtml` via URL payload; CVE-2025-62522
+              (medium): vite allows server.fs.deny bypass via backslash on Windows;
+              CVE-2024-45811 (medium): Vite's `server.fs.deny` is bypassed when using
+              `?import&raw`; CVE-2026-53571 (medium): vite: `server.fs.deny` bypass on Windows
+              alternate paths; CVE-2026-112944 (medium): launch-editor: Editor CLI flag
+              misinterpretation causing arbitrary command execution for some editors;
+              CVE-2026-112946 (medium): Vite: Files outside `server.fs.allow` could be served
+              when project paths match system paths on non-Windows machine; CVE-2026-53632
+              (medium): launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows;
+              CVE-2025-24010 (medium): Websites were able to send any requests to the
+              development server and read the response in vite; CVE-2025-30208 (medium): Vite
+              bypasses server.fs.deny when using ?raw??; CVE-2025-31486 (medium): Vite allows
+              server.fs.deny to be bypassed with .svg or relative paths; CVE-2026-112945 (low):
+              Vite: Cross origin script execution through Vite custom middleware; CVE-2025-58751
+              (low): Vite middleware may serve files starting with the same name with the public
+              directory; CVE-2025-58752 (low): Vite's `server.fs` settings were not applied to
+              HTML files
                 13 │     "axios": "1.6.0",
               ▶ 14 │     "vite": "5.0.0"
                 15 │   }
-              prova  Versão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 5.4.15: rode `npm
-                     install vite@5.4.15`.
+              prova  Versão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 6.4.4: rode `npm
+                     install vite@6.4.4`.
+              visto  A linha 14 tem `"vite": "5.0.0"`.
+                     vite@5.0.0 tem 23 falhas conhecidas: CVE-2026-112942 (high): launch-editor:
+                     `fs.existsSync()` existence check can be bypassed on Windows;
+                     CVE-2024-23331 (high): Vite dev server option `server.fs.deny` can be
+                     bypassed when hosted on case-insensitive filesystem; CVE-2024-52011 (high):
+                     launch-editor vulnerable to command injection via the crafted request on
+                     Windows; CVE-2025-32395 (medium): Vite has an `server.fs.deny` bypass with
+                     an invalid `request-target`; CVE-2025-31125 (medium): Vite has a
+                     `server.fs.deny` bypassed for `inline` and `raw` with `?import` query;
+                     CVE-2026-39365 (medium): Vite Vulnerable to Path Traversal in Optimized
+                     Deps `.map` Handling; CVE-2024-45812 (medium): Vite DOM Clobbering gadget
+                     found in vite bundled scripts that leads to XSS; CVE-2026-112943 (medium):
+                     launch-editor: escapeCmdArgs() omits % escaping on Windows; CVE-2025-46565
+                     (medium): Vite's server.fs.deny bypassed with /. for files under project
+                     root; CVE-2024-31207 (medium): Vite's `server.fs.deny` did not deny
+                     requests for patterns with directories.; CVE-2023-49293 (medium): Vite XSS
+                     vulnerability in `server.transformIndexHtml` via URL payload;
+                     CVE-2025-62522 (medium): vite allows server.fs.deny bypass via backslash on
+                     Windows; CVE-2024-45811 (medium): Vite's `server.fs.deny` is bypassed when
+                     using `?import&raw`; CVE-2026-53571 (medium): vite: `server.fs.deny` bypass
+                     on Windows alternate paths; CVE-2026-112944 (medium): launch-editor: Editor
+                     CLI flag misinterpretation causing arbitrary command execution for some
+                     editors; CVE-2026-112946 (medium): Vite: Files outside `server.fs.allow`
+                     could be served when project paths match system paths on non-Windows
+                     machine; CVE-2026-53632 (medium): launch-editor: NTLMv2 hash disclosure via
+                     UNC path handling on Windows; CVE-2025-24010 (medium): Websites were able
+                     to send any requests to the development server and read the response in
+                     vite; CVE-2025-30208 (medium): Vite bypasses server.fs.deny when using
+                     ?raw??; CVE-2025-31486 (medium): Vite allows server.fs.deny to be bypassed
+                     with .svg or relative paths; CVE-2026-112945 (low): Vite: Cross origin
+                     script execution through Vite custom middleware; CVE-2025-58751 (low): Vite
+                     middleware may serve files starting with the same name with the public
+                     directory; CVE-2025-58752 (low): Vite's `server.fs` settings were not
+                     applied to HTML files
+              package.json:10
+              firebase@10.7.0 tem 1 falha conhecida: CVE-2024-11023 (medium): Firebase
+              JavaScript SDK allows attackers to manipulate the "_authTokenSyncURL" to point to
+              their own server
+                 9 │   "dependencies": {
+              ▶ 10 │     "firebase": "10.7.0",
+                11 │     "react": "18.2.0",
+              prova  Versão instalada 10.7.0 (de pnpm-lock.yaml). Corrigido na 10.9.0: rode `npm
+                     install firebase@10.9.0`.
+              visto  A linha 10 tem `"firebase": "10.7.0",`.
+                     firebase@10.7.0 tem 1 falha conhecida: CVE-2024-11023 (medium): Firebase
+                     JavaScript SDK allows attackers to manipulate the "_authTokenSyncURL" to
+                     point to their own server
               porquê Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE
                      / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões
                      vulneráveis, principalmente de frameworks como o Next.js, porque o ataque
@@ -137,6 +332,9 @@
                 4 │     match /{allPaths=**} {
               ▶ 5 │       allow read, write;
                 6 │     }
+              visto  A linha 5 tem `allow read, write;`.
+                     O mesmo arquivo tem `firebase.storage` (linha 2), que é o que faz a regra
+                     valer.
               porquê Qualquer pessoa lista e baixa os arquivos que seus usuários enviaram
                      (documentos, fotos, notas fiscais) ou envia os próprios: seu bucket vira
                      hospedagem grátis de malware e a conta vem para você.
@@ -154,6 +352,8 @@
                 2 │ VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes
               ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
                 4 │ 
+              visto  A linha 3 tem `VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5`.
+                     `.env` vai para o git com: VITE_OPENAI_API_KEY.
               porquê Este arquivo .env guarda segredos e não está no .gitignore, então vai para
                      o repositório junto com o código. Quem tiver acesso ao repositório (ou a um
                      fork público, um zip exportado, um notebook perdido) leva todas as chaves.
@@ -171,6 +371,9 @@
               firebase.json:1
               ▶ 1 │ {
                 2 │   "hosting": {
+              visto  A linha 1 tem `{`.
+                     Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options,
+                     X-Content-Type-Options.
               porquê Cabeçalhos de segurança mandam o navegador bloquear ataques comuns: o
                      Content-Security-Policy limita quais scripts podem rodar (reduz o estrago
                      de um XSS), o X-Frame-Options impede outros sites de embutir o seu para
@@ -191,6 +394,7 @@
                 5 │   plugins: [react()],
               ▶ 6 │   build: { sourcemap: true },
                 7 │ });
+              visto  A linha 6 tem `sourcemap: true`.
               porquê Source maps reconstroem o seu código original e legível no DevTools do
                      navegador, com comentários, rotas internas de API e regras de negócio. Isso
                      facilita muito achar a próxima falha.
@@ -202,7 +406,7 @@
               mais   https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps
               mais   https://vite.dev/config/build-options#build-sourcemap
 
-  Achados   ■ 7 críticas · ◆ 3 altas · ▲ 1 média · ● 2 baixas
+  Achados   ■ 7 críticas · ◆ 4 altas · ▲ 1 média · ● 2 baixas
             O Lockpick é uma checagem automática de falhas comuns. Ele não prova que um app é seguro.
   Próximo   lockpick fix . --dry-run   # corrige 4 lugares e reconfere
 
