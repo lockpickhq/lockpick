@@ -11,8 +11,11 @@ request or a manual run.
 #    lockpick-engine dependency of crates/cli/Cargo.toml, run `cargo check`
 #    so Cargo.lock follows; bump the desktop app to the same version
 #    (apps/desktop/package.json + package-lock.json, src-tauri/Cargo.toml +
-#    Cargo.lock, src-tauri/tauri.conf.json; the workflow checks they match), and move the [Unreleased] notes of CHANGELOG.md
-#    under a new "## [X.Y.Z] - YYYY-MM-DD" heading
+#    Cargo.lock, src-tauri/tauri.conf.json; the workflow checks they match),
+#    bump the lockpick-* entries of bench/Cargo.lock and
+#    crates/engine/fuzz/Cargo.lock (their jobs build with --locked), and
+#    move the [Unreleased] notes of CHANGELOG.md under a new
+#    "## [X.Y.Z] - YYYY-MM-DD" heading
 # 2. merge that to main, then tag the merge commit
 git tag -a v0.1.0 -m "lockpick 0.1.0"
 git push origin v0.1.0
@@ -75,6 +78,21 @@ published).
 Targets: `x86_64`/`aarch64` × `pc-windows-msvc`, `apple-darwin`,
 `unknown-linux-musl`. The Linux builds are static (musl, built with
 `cargo zigbuild`) and run on any distribution, glibc or not.
+
+### CLI size budget
+
+The Release workflow fails a build whose CLI is over its target's budget,
+and the Reproducible build workflow checks x86_64 Linux. For 0.3.1 the
+budgets went up to the 0.3.1 size plus about 3%, rounded up to the next
+0.5 MB (the per-target numbers and the reason are next to the "Size budget"
+step of release.yml). Raising them again needs a reason written there too.
+
+Roadmap:
+
+- 0.4: reduzir tamanho da CLI (avaliar features opcionais / tree-sitter
+  grammars sob feature flag). Reduce the CLI size: evaluate optional
+  features and putting tree-sitter grammars behind a feature flag. Not
+  started.
 
 ## Where the binaries live
 

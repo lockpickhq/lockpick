@@ -135,19 +135,29 @@ jobs:
           else
             sh packaging/build-cli.sh "$TARGET"
           fi
-      # The size budget, on every target. 15 MB as in reproducible.yml;
-      # 15.5 MB for x86_64 macOS and Windows, whose code is the largest: the
-      # release profile unwinds on panic so `lockpick mcp` survives a bug in
-      # one tool call (F6), and that costs 0.1 to 1.6 MB per target.
-      # aarch64 macOS also gets 15.5 MB: main was already over 15 MB there
-      # (15,042,128 bytes); cutting the size waits until after 0.3.0.
+      # The size budget, on every target. Raised for 0.3.1 only: the 0.3.1
+      # CLI plus about 3%, rounded up to the next 0.5 MB. 0.3.1 grew 0.35 to
+      # 0.55 MB per target over 0.3.0 with the exceptions file, the
+      # git-history secret scan, `lockpick ask` and the incremental scan
+      # cache. The unwinding release profile (F6, so `lockpick mcp` survives
+      # a bug in one tool call) still costs 0.1 to 1.6 MB per target.
+      # Bringing the size back down is planned for 0.4 (docs/RELEASING.md).
+      #   target                      0.3.0 bytes  0.3.1 bytes  budget
+      #   x86_64-unknown-linux-musl   14,640,688   15,052,608   15,500,000
+      #   aarch64-unknown-linux-musl  13,915,240   14,258,120   15,000,000
+      #   x86_64-pc-windows-msvc      15,475,712   16,038,912   16,500,000
+      #   aarch64-pc-windows-msvc     14,622,720   15,086,592   15,500,000
+      #   x86_64-apple-darwin         15,439,272   15,909,672   16,500,000
+      #   aarch64-apple-darwin        15,082,528   15,517,248   16,000,000
       - name: Size budget
         shell: bash
         run: |
           bin="target/$TARGET/release/lockpick"
           [[ "$TARGET" == *windows* ]] && bin="$bin.exe"
           case "$TARGET" in
-            x86_64-apple-darwin|aarch64-apple-darwin|x86_64-pc-windows-msvc) budget=15500000 ;;
+            x86_64-apple-darwin|x86_64-pc-windows-msvc) budget=16500000 ;;
+            aarch64-apple-darwin) budget=16000000 ;;
+            x86_64-unknown-linux-musl|aarch64-pc-windows-msvc) budget=15500000 ;;
             *) budget=15000000 ;;
           esac
           size="$(wc -c < "$bin" | tr -d ' ')"
