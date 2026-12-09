@@ -4,6 +4,7 @@
 //   LOCKPICK_BIN=../../target/release/lockpick LOCKPICK_ROOT=../.. npm run capture-cli
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -20,9 +21,18 @@ const runs = {
   "scan-firebase": ["scan", "examples/vite-firebase-vulnerable"],
 };
 
+// A fresh score history, so the captures do not depend on earlier scans on this
+// machine ("since the last scan" deltas): the first language has none, the
+// second compares with the first, with nothing moved.
+const state = fs.mkdtempSync(path.join(os.tmpdir(), "lockpick-capture-"));
+process.on("exit", () => fs.rmSync(state, { recursive: true, force: true }));
 const run = (args) => {
   try {
-    return execFileSync(bin, args, { cwd: root, env: { ...process.env, CLICOLOR_FORCE: "1" }, encoding: "utf8" });
+    return execFileSync(bin, args, {
+      cwd: root,
+      env: { ...process.env, CLICOLOR_FORCE: "1", LOCKPICK_STATE_DIR: state },
+      encoding: "utf8",
+    });
   } catch (e) {
     if (typeof e.stdout === "string" && e.stdout) return e.stdout; // exit 1 = findings, still a valid report
     throw e;

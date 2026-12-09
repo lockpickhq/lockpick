@@ -1,18 +1,18 @@
 
-  [1m▚ lockpick[0m [38;5;245m0.3.0 · local scan · nothing leaves this machine[0m
-  [38;5;245mChecked   [0m[38;5;245m15 files · 1 SQL file (3 tables) · 6 packages · 34 rules · 83 ms[0m
+  [1m▚ lockpick[0m [38;5;245m0.3.1 · local scan · nothing leaves this machine[0m
+  [38;5;245mChecked   [0m[38;5;245m15 files · 1 SQL file (3 tables) · 6 packages · 34 rules · 104 ms[0m
   [38;5;245mBase      [0m[38;5;245mOSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)[0m
 
-  [1m[7m[38;5;203m F [0m  [1mGRADE F · 36 of 100[0m  [38;5;203m▼ -6[0m [38;5;245msince the last scan[0m
+  [1m[7m[38;5;203m F [0m  [1mGRADE F · 36 of 100[0m
        16 problems in 21 places
 
-  Secrets          [38;5;203m██░░░░░░░░[0m  [38;5;203m 16[0m  [38;5;203m▼ -1[0m    [38;5;203m■ critical [0m[38;5;245mSecret stored in a public (browser) envi…[0m
-  Data             [38;5;203m██░░░░░░░░[0m  [38;5;203m 20[0m          [38;5;203m■ critical [0m[38;5;245mBrowser code uses the Supabase service_r…[0m
-  Dependencies     [38;5;203m███░░░░░░░[0m  [38;5;203m 31[0m          [38;5;203m■ critical [0m[38;5;245mDependency with a known vulnerability[0m
-  Config           [38;5;203m████░░░░░░[0m  [38;5;203m 38[0m          [38;5;203m■ critical [0m[38;5;245m.env or .git published with the website[0m
-  Payments         [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m          [38;5;203m■ critical [0m[38;5;245mStripe webhook does not verify the signa…[0m
-  Routes and auth  [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;203m▼ -54[0m   [38;5;208m◆ high     [0m[38;5;245mServer Action writes data without valida…[0m
-  AI cost          [38;5;77m██████████[0m  [38;5;77m100[0m          [38;5;77m✓ nothing found[0m
+  Secrets          [38;5;203m██░░░░░░░░[0m  [38;5;203m 16[0m  [38;5;203m■ critical [0m[38;5;245mSecret stored in a public (browser) environment…[0m
+  Data             [38;5;203m██░░░░░░░░[0m  [38;5;203m 20[0m  [38;5;203m■ critical [0m[38;5;245mBrowser code uses the Supabase service_role / ad…[0m
+  Dependencies     [38;5;203m███░░░░░░░[0m  [38;5;203m 31[0m  [38;5;203m■ critical [0m[38;5;245mDependency with a known vulnerability[0m
+  Config           [38;5;203m████░░░░░░[0m  [38;5;203m 38[0m  [38;5;203m■ critical [0m[38;5;245m.env or .git published with the website[0m
+  Payments         [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m  [38;5;203m■ critical [0m[38;5;245mStripe webhook does not verify the signature[0m
+  Routes and auth  [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;208m◆ high     [0m[38;5;245mServer Action writes data without validating inp…[0m
+  AI cost          [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m
 
   [1m[38;5;203m■ CRITICAL  [0m[1m.env or .git published with the website[0m
               [38;5;245mLP-CFG-002[0m[38;5;245m · [0m[38;5;116mpublic/.env.production:1[0m
