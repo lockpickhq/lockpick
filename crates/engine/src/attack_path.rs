@@ -122,6 +122,8 @@ mod tests {
             message: None,
             evidence: None,
             client_exposed: false,
+            confidence: Default::default(),
+            why: Vec::new(),
             fingerprint: String::new(),
             meta: Default::default(),
         };
@@ -152,6 +154,8 @@ mod tests {
             message: None,
             evidence: None,
             client_exposed: false,
+            confidence: Default::default(),
+            why: Vec::new(),
             fingerprint: String::new(),
             meta: Default::default(),
         };

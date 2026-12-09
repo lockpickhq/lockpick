@@ -1,0 +1,1 @@
+{ "name": "notes", "private": true, "dependencies": { "next": "16.5.0", "@supabase/supabase-js": "2.86.0" } }

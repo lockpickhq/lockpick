@@ -405,6 +405,23 @@ impl CliError {
         .detail(detail)
     }
 
+    /// `lockpick scan --git-history` could not read the history: the folder
+    /// is not in a git repository, git is missing, or git failed.
+    pub fn git_history_failed(detail: String) -> Self {
+        Self::new(
+            "LP-E020",
+            L::new(
+                "The git history could not be read: this folder is not inside a git repository, or git is not installed.",
+                "Não deu para ler o histórico do git: esta pasta não está dentro de um repositório git, ou o git não está instalado.",
+            ),
+        )
+        .hint(L::new(
+            "Run it from the repository (git status should work there), or scan without --git-history.",
+            "Rode dentro do repositório (o git status precisa funcionar ali), ou varra sem --git-history.",
+        ))
+        .detail(detail)
+    }
+
     pub fn unexpected(detail: String) -> Self {
         Self::new(
             "LP-E099",
@@ -530,6 +547,7 @@ mod tests {
         ("LP-E017", "update-failed"),
         ("LP-E018", "ui-needs-terminal"),
         ("LP-E019", "db-update-failed"),
+        ("LP-E020", "git-history-failed"),
         ("LP-E099", "unexpected"),
     ];
 
@@ -580,6 +598,7 @@ mod tests {
             CliError::update_failed(String::new()),
             CliError::ui_needs_terminal(),
             CliError::db_update_failed(String::new()),
+            CliError::git_history_failed(String::new()),
             CliError::unexpected(String::new()),
         ];
         let codes: Vec<&str> = made.iter().map(|e| e.code).collect();

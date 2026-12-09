@@ -33,6 +33,14 @@
   },
   {
     "autofix": null,
+    "category": "auth",
+    "id": "LP-API-003",
+    "name": "admin-route-without-role-check",
+    "severity": "high",
+    "title": "Rota de admin confere o login, mas não se a pessoa é admin"
+  },
+  {
+    "autofix": null,
     "category": "config",
     "id": "LP-CFG-001",
     "name": "missing-security-headers",
@@ -54,6 +62,14 @@
     "name": "production-source-maps",
     "severity": "low",
     "title": "Source maps publicados em produção"
+  },
+  {
+    "autofix": null,
+    "category": "config",
+    "id": "LP-CFG-004",
+    "name": "cors-reflects-any-origin-with-credentials",
+    "severity": "high",
+    "title": "CORS deixa qualquer site ler a sua API com o login do visitante"
   },
   {
     "autofix": null,

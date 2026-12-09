@@ -1,0 +1,1 @@
+{ "name": "store", "private": true, "dependencies": { "next": "16.5.0", "@supabase/ssr": "0.7.0", "@supabase/supabase-js": "2.86.0", "stripe": "19.3.0" } }

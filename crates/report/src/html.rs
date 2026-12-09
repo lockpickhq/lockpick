@@ -502,6 +502,17 @@ fn group(h: &mut String, v: &View, g: &GroupView) {
                 rich(e)
             );
         }
+        if !loc.why.is_empty() {
+            let _ = write!(
+                h,
+                "<div class=\"proof why\"><h4>{}</h4><ul>",
+                esc(w.why_found)
+            );
+            for line in &loc.why {
+                let _ = write!(h, "<li>{}</li>", rich(line));
+            }
+            h.push_str("</ul></div>\n");
+        }
         h.push_str("</figure>\n");
     }
     if !g.references.is_empty() {

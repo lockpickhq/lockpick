@@ -12,7 +12,7 @@
 //! nothing and a scan only pays for the languages it meets.
 
 use crate::lang::Grammar;
-use crate::model::Severity;
+use crate::model::{Confidence, Severity};
 use anyhow::{anyhow, Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use regex::Regex;
@@ -114,6 +114,17 @@ impl FileFilter {
         self.files.as_ref().is_none_or(|g| g.is_match(rel)) && !self.exclude.is_match(rel)
     }
 
+    /// The `file_must_match` regexes, for "why is this a finding?".
+    pub fn must(&self) -> &[LazyRegex] {
+        &self.must
+    }
+
+    /// True when the detector looked for something that would make the
+    /// code safe (`file_must_not_match`) and did not find it.
+    pub fn has_safeguards(&self) -> bool {
+        !self.must_not.is_empty()
+    }
+
     /// Content-level check (run after `accepts_path`).
     pub fn accepts_content(&self, content: &str) -> bool {
         self.must.iter().all(|r| r.is_match(content))
@@ -167,6 +178,8 @@ pub enum CompiledDetector {
         message: Option<L>,
         severity: Option<Severity>,
         once_per_file: bool,
+        confidence: Confidence,
+        why: Option<L>,
     },
     Secret {
         filter: FileFilter,
@@ -176,6 +189,8 @@ pub enum CompiledDetector {
         severity: Option<Severity>,
         env_name: Option<String>,
         message: Option<L>,
+        confidence: Confidence,
+        why: Option<L>,
     },
     Query {
         filter: FileFilter,
@@ -183,6 +198,8 @@ pub enum CompiledDetector {
         message: Option<L>,
         severity: Option<Severity>,
         once_per_file: bool,
+        confidence: Confidence,
+        why: Option<L>,
     },
     Builtin {
         name: String,
@@ -201,6 +218,7 @@ impl CompiledRule {
     /// regexes and queries on first use.
     fn from_valid(rule: Rule) -> Result<Self> {
         let id = rule.id.clone();
+        let base = rule.confidence;
         let mut detectors = Vec::new();
         for d in &rule.detect {
             let cd = match d {
@@ -211,6 +229,8 @@ impl CompiledRule {
                     message,
                     severity,
                     once_per_file,
+                    confidence,
+                    why,
                 } => CompiledDetector::Regex {
                     filter: FileFilter::compile(filter, &[]).with_context(|| id.clone())?,
                     re: LazyRegex::new(pattern),
@@ -218,6 +238,8 @@ impl CompiledRule {
                     message: message.clone(),
                     severity: *severity,
                     once_per_file: *once_per_file,
+                    confidence: confidence.unwrap_or(base),
+                    why: why.clone(),
                 },
                 Detector::Secret {
                     filter,
@@ -227,6 +249,8 @@ impl CompiledRule {
                     severity,
                     env_name,
                     message,
+                    confidence,
+                    why,
                 } => CompiledDetector::Secret {
                     filter: FileFilter::compile(filter, &[]).with_context(|| id.clone())?,
                     re: LazyRegex::new(pattern),
@@ -235,6 +259,8 @@ impl CompiledRule {
                     severity: *severity,
                     env_name: env_name.clone(),
                     message: message.clone(),
+                    confidence: confidence.unwrap_or(base),
+                    why: why.clone(),
                 },
                 Detector::Query {
                     filter,
@@ -242,12 +268,16 @@ impl CompiledRule {
                     message,
                     severity,
                     once_per_file,
+                    confidence,
+                    why,
                 } => CompiledDetector::Query {
                     filter: FileFilter::compile(filter, CODE_FILES).with_context(|| id.clone())?,
                     query: LazyQuery::new(query),
                     message: message.clone(),
                     severity: *severity,
                     once_per_file: *once_per_file,
+                    confidence: confidence.unwrap_or(base),
+                    why: why.clone(),
                 },
                 Detector::Builtin { name } => CompiledDetector::Builtin { name: name.clone() },
             };
@@ -364,6 +394,8 @@ mod tests {
             message: None,
             severity: None,
             once_per_file: false,
+            confidence: None,
+            why: None,
         }];
         assert!(RuleSet::from_rules(vec![rule]).is_err());
     }

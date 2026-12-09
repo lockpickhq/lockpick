@@ -11,7 +11,8 @@ use std::path::{Path, PathBuf};
 use lockpick_report::{Brand, Date, Fixed, Logo, Options};
 use lockpick_report_schema::Report;
 
-const FIXTURES: [&str; 4] = [
+const FIXTURES: [&str; 5] = [
+    "why-and-confidence",
     "next-supabase-vulnerable",
     "next-supabase-safe",
     "vite-firebase-vulnerable",

@@ -1,0 +1,206 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-API-003
+name: admin-route-without-role-check
+severity: high
+category: auth
+stack: [nextjs]
+cwe: [CWE-285, CWE-862]
+owasp: [A01:2021, API5:2023]
+lgpd: true
+confidence: medium
+title:
+  en: Admin route checks the login but not that the user is an admin
+  pt: Rota de admin confere o login, mas não se a pessoa é admin
+explain:
+  plain:
+    en: >
+      A part of your app meant only for admins lets in anyone who has an
+      account. Creating an account is free, so in practice anyone can use the
+      admin tools.
+    pt: >
+      Uma parte do seu app feita só para administradores deixa entrar
+      qualquer pessoa que tenha conta. Criar conta é grátis, então na
+      prática qualquer um usa as ferramentas de admin.
+  dev:
+    en: >
+      This route or server action lives under an `admin` path and touches
+      data. It checks that someone is logged in, but never checks their role
+      (an `admin` flag, a role claim, an allow-list of ids). Any signed-up
+      user can call it directly.
+    pt: >
+      Esta rota ou server action fica num caminho `admin` e mexe em dados.
+      Ela confere se há alguém logado, mas nunca confere o papel da pessoa
+      (uma flag `admin`, uma claim de role, uma lista de ids). Qualquer
+      usuário cadastrado pode chamá-la direto.
+  audit:
+    en: >
+      Broken function-level authorization (OWASP API5:2023): a handler in an
+      `admin` route segment authenticates the caller but performs no role or
+      permission check before reaching a data sink. Precondition: sign-up is
+      open, which is the default for Supabase, Clerk and NextAuth apps.
+      Lockpick looks, in the same file, for a session lookup, a data sink and
+      the absence of role words (`role`, `isAdmin`, `app_metadata`,
+      `sessionClaims`, `permission`, an admin allow-list...). It does not
+      follow a role check in `middleware.ts`, a layout or an imported helper
+      with another name, hence medium confidence. Routes without any login
+      check are LP-API-001.
+    pt: >
+      Autorização por função quebrada (OWASP API5:2023): um handler num
+      segmento de rota `admin` autentica quem chama, mas não confere papel
+      ou permissão antes de chegar a um destino de dados. Pré-condição: o
+      cadastro é aberto, o padrão em apps com Supabase, Clerk e NextAuth. O
+      Lockpick procura, no mesmo arquivo, uma busca de sessão, um destino de
+      dados e a ausência de palavras de papel (`role`, `isAdmin`,
+      `app_metadata`, `sessionClaims`, `permission`, uma lista de admins...).
+      Não segue uma checagem de papel em `middleware.ts`, num layout ou num
+      helper importado com outro nome, por isso a confiança é média. Rotas
+      sem nenhuma checagem de login são o LP-API-001.
+attack:
+  en: "Creates a free account, then calls the admin route with their own session to list, edit or delete other users' data."
+  pt: "Cria uma conta grátis e chama a rota de admin com a própria sessão para listar, editar ou apagar dados de outros usuários."
+fix:
+  en: >
+    After getting the user, check the role on the server and return 403
+    when it is missing, e.g.
+    `if (user.app_metadata?.role !== 'admin') return new Response('Forbidden', { status: 403 })`.
+    Keep roles somewhere the user cannot edit (`app_metadata`, a table only
+    the server writes, Clerk `sessionClaims`). If the role check lives in
+    `middleware.ts`, add `// lockpick-ignore LP-API-003` with a note.
+  pt: >
+    Depois de pegar o usuário, confira o papel no servidor e devolva 403
+    quando faltar, por exemplo
+    `if (user.app_metadata?.role !== 'admin') return new Response('Forbidden', { status: 403 })`.
+    Guarde o papel onde o usuário não consegue editar (`app_metadata`, uma
+    tabela que só o servidor grava, `sessionClaims` do Clerk). Se a checagem
+    de papel fica no `middleware.ts`, coloque `// lockpick-ignore LP-API-003`
+    com uma nota.
+references:
+  - https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/
+  - https://supabase.com/docs/guides/database/postgres/custom-claims-and-role-based-access-control-rbac
+path:
+  entry:
+    - en: "Signs up for a free account"
+      pt: "Cria uma conta grátis"
+    - en: "Calls the admin route with their own session"
+      pt: "Chama a rota de admin com a própria sessão"
+  impact:
+    - en: "Reads or changes other users' data as if they were an admin"
+      pt: "Lê ou altera dados de outros usuários como se fosse admin"
+detect:
+  - kind: query
+    files: ['**/app/**/admin/**/route.{js,jsx,ts,tsx,mjs}']
+    file_must_match:
+      - '\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(|auth\.admin\.|clerkClient'
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|requireUser|requireSession|requireAuth|validateRequest'
+    file_must_not_match:
+      - '(?i)\brole[s]?\b|isAdmin|is_admin|requireAdmin|ensureAdmin|assertAdmin|checkAdmin|withAdmin|adminOnly|onlyAdmin|hasRole|has_role|permission|app_metadata|sessionClaims|orgRole|\bhas\(\s*\{|isStaff|is_staff|superuser|admin_?(?:emails?|ids?|users?)\b|admins?\.(?:includes|has)\(|from\(\s*[''"](?:admins|user_roles|roles)[''"]|status:\s*403|\bforbidden\b'
+    query: |
+      (export_statement
+        declaration: (function_declaration name: (identifier) @report)
+        (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
+      (export_statement
+        declaration: (lexical_declaration (variable_declarator name: (identifier) @report))
+        (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
+    message:
+      en: "The {report} handler checks the login, never the admin role."
+      pt: "O handler {report} confere o login, nunca o papel de admin."
+  - kind: regex
+    files: ['**/pages/api/admin/**/*.{js,ts}']
+    file_must_match:
+      - '\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(|auth\.admin\.'
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|requireUser|requireSession|requireAuth'
+    file_must_not_match:
+      - '(?i)\brole[s]?\b|isAdmin|is_admin|requireAdmin|ensureAdmin|assertAdmin|checkAdmin|withAdmin|adminOnly|onlyAdmin|hasRole|has_role|permission|app_metadata|sessionClaims|orgRole|isStaff|is_staff|superuser|admin_?(?:emails?|ids?|users?)\b|admins?\.(?:includes|has)\(|from\(\s*[''"](?:admins|user_roles|roles)[''"]|status\(403\)|\bforbidden\b'
+    pattern: 'export\s+default'
+    once_per_file: true
+  - kind: regex
+    files: ['**/app/**/admin/**/*.{js,jsx,ts,tsx}']
+    exclude: ['**/route.{js,jsx,ts,tsx}', '**/page.{js,jsx,ts,tsx}', '**/layout.{js,jsx,ts,tsx}']
+    file_must_match:
+      - '(?m)^\s*[''"]use server[''"]'
+      - '\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|\.(?:insert|update|upsert|delete)\(|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(|auth\.admin\.'
+    file_must_not_match:
+      - '(?i)\brole[s]?\b|isAdmin|is_admin|requireAdmin|ensureAdmin|assertAdmin|checkAdmin|withAdmin|adminOnly|onlyAdmin|hasRole|has_role|permission|app_metadata|sessionClaims|orgRole|isStaff|is_staff|superuser|admin_?(?:emails?|ids?|users?)\b|admins?\.(?:includes|has)\(|from\(\s*[''"](?:admins|user_roles|roles)[''"]|\bforbidden\b'
+    pattern: 'export\s+async\s+function\s+(?P<action>\w+)'
+    message:
+      en: "The server action {action} never checks the admin role."
+      pt: "A server action {action} nunca confere o papel de admin."
+    why:
+      en: "Server actions are public endpoints: anyone who can load the page can call {action} directly."
+      pt: "Server actions são endpoints públicos: quem consegue abrir a página consegue chamar {action} direto."
+tests:
+  positive:
+    - name: app router admin route with only a login check
+      files:
+        app/api/admin/users/route.ts: |
+          import { createClient } from "@/lib/supabase/server";
+          export async function DELETE(req: Request) {
+            const supabase = await createClient();
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("Unauthorized", { status: 401 });
+            const { id } = await req.json();
+            await supabase.from("profiles").delete().eq("id", id);
+            return Response.json({ ok: true });
+          }
+    - name: pages router admin endpoint
+      files:
+        pages/api/admin/ban.ts: |
+          import { getServerSession } from "next-auth";
+          export default async function handler(req, res) {
+            const session = await getServerSession(req, res, authOptions);
+            if (!session) return res.status(401).end();
+            await prisma.user.update({ where: { id: req.body.id }, data: { banned: true } });
+            res.json({ ok: true });
+          }
+    - name: admin server action
+      files:
+        app/admin/actions.ts: |
+          "use server";
+          export async function deleteUser(id: string) {
+            await db.delete(users).where(eq(users.id, id));
+          }
+  negative:
+    - name: checks the role in app_metadata
+      files:
+        app/api/admin/users/route.ts: |
+          export async function GET() {
+            const supabase = await createClient();
+            const { data: { user } } = await supabase.auth.getUser();
+            if (user?.app_metadata?.role !== "admin") return new Response("Forbidden", { status: 403 });
+            const { data } = await supabase.from("profiles").select("*");
+            return Response.json(data);
+          }
+    - name: uses a requireAdmin helper
+      files:
+        app/admin/actions.ts: |
+          "use server";
+          import { requireAdmin } from "@/lib/auth";
+          export async function deleteUser(id: string) {
+            await requireAdmin();
+            await db.delete(users).where(eq(users.id, id));
+          }
+    - name: not an admin path
+      files:
+        app/api/orders/route.ts: |
+          export async function GET() {
+            const { data: { user } } = await supabase.auth.getUser();
+            if (!user) return new Response("Unauthorized", { status: 401 });
+            return Response.json(await supabase.from("orders").select("*").eq("user_id", user.id));
+          }
+    - name: no login check at all is LP-API-001, not this rule
+      files:
+        app/api/admin/stats/route.ts: |
+          export async function GET() {
+            return Response.json(await db.query("select count(*) from users"));
+          }
+    - name: clerk role in session claims
+      files:
+        app/api/admin/plans/route.ts: |
+          import { auth } from "@clerk/nextjs/server";
+          export async function POST(req: Request) {
+            const { sessionClaims } = await auth();
+            if (sessionClaims?.metadata?.role !== "admin") return new Response(null, { status: 403 });
+            await db.insert(plans).values(await req.json());
+            return new Response(null, { status: 201 });
+          }

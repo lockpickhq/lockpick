@@ -1,0 +1,897 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-TgAOG3NOeEsFj388wjgGJHe9yHxPRjkxu9NliHeZqZQ='; img-src data:; font-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<meta name="generator" content="Lockpick 0.3.0">
+<title>Security report</title>
+<style>@font-face{font-family:"Geist Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(data:font/woff2;base64,...) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(data:font/woff2;base64,...) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:"Geist Mono Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(data:font/woff2;base64,...) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Geist Mono Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(data:font/woff2;base64,...) format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* GENERATED from packages/tokens/tokens.json by scripts/build.mjs. Do not edit. */
+
+:root {
+  --mono: "Geist Mono Variable", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --sans: "Geist Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --text-2xs: 11px;
+  --text-xs: 11.5px;
+  --text-sm: 12px;
+  --text-md: 12.5px;
+  --text-base: 13px;
+  --text-lg: 14px;
+  --text-xl: 16px;
+  --text-2xl: 18px;
+  --text-3xl: 22px;
+  --text-4xl: 28px;
+  --text-5xl: 40px;
+  --text-6xl: 52px;
+  --leading-none: 1;
+  --leading-tight: 1.15;
+  --leading-snug: 1.4;
+  --leading-body: 1.55;
+  --leading-loose: 1.6;
+  --tracking-display: -0.04em;
+  --tracking-title: -0.03em;
+  --tracking-eyebrow: 0.02em;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --space-10: 128px;
+  --radius-none: 0;
+  --control-sm: 28px;
+  --control: 34px;
+  --control-lg: 40px;
+  --icon-sm: 16px;
+  --icon: 20px;
+  --icon-stroke: 1.5px;
+  --focus-ring: 2px;
+  --scrollbar: 10px;
+  --titlebar: 36px;
+  --duration-instant: 80ms;
+  --duration-fast: 120ms;
+  --duration: 160ms;
+  --duration-slow: 200ms;
+  --duration-max: 250ms;
+  --stagger: 24ms;
+  --stagger-max: 8;
+  --progress-cycle: 960ms;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+  --linear: linear;
+  --z-base: 0;
+  --z-sticky: 5;
+  --z-overlay: 20;
+  --z-toast: 30;
+  --z-titlebar: 40;
+  --lp-sev-critical: var(--sev-critical);
+  --lp-sev-high: var(--sev-high);
+  --lp-sev-medium: var(--sev-medium);
+  --lp-sev-low: var(--sev-low);
+  --lp-sev-info: var(--sev-info);
+  --t-bg: #0e0e0e;
+  --t-line: #242424;
+  --t-fg: #d4d4d4;
+  --t-dim: #868686;
+  --t-r: #ff5f5f;
+  --t-o: #ff8700;
+  --t-y: #d7af5f;
+  --t-b: #87afd7;
+  --t-b2: #87afff;
+  --t-m: #a8a8a8;
+  --t-g: #5fd75f;
+  --bg: #0b0b0b;
+  --bg-1: #0f0f0f;
+  --bg-2: #141414;
+  --bg-3: #1a1a1a;
+  --line: #222222;
+  --line-2: #303030;
+  --fg: #ededed;
+  --fg-2: #a3a3a3;
+  --fg-3: #8c8c8c;
+  --btn-bg: #ededed;
+  --btn-fg: #0b0b0b;
+  --ok: #3ccf6e;
+  --ok-bg: rgba(60, 207, 110, 0.08);
+  --add: #3ccf6e;
+  --add-bg: rgba(60, 207, 110, 0.09);
+  --del: #ff6b6b;
+  --del-bg: rgba(255, 107, 107, 0.09);
+  --sev-critical: #ff6b6b;
+  --sev-high: #ff9933;
+  --sev-medium: #d7af5f;
+  --sev-low: #a8a8a8;
+  --sev-info: #87afd7;
+  --scrim: rgba(0, 0, 0, 0.6);
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+  --shadow-sm: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --lp-cat-data: #8ab4f8;
+  --lp-cat-secrets: #c58af9;
+  --lp-cat-auth: #5fc9bf;
+  --lp-cat-payments: #8fd16a;
+  --lp-cat-dependencies: #e58fc6;
+  --lp-cat-config: #a7b4c2;
+  --lp-cat-ai-cost: #b8c97a;
+  --lp-cat-privacy: #9fa8ff;
+  --lp-cat-other: #a3a3a3;
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  --bg: #fafaf9;
+  --bg-1: #f6f6f4;
+  --bg-2: #f1f1ef;
+  --bg-3: #e9e9e6;
+  --line: #e4e4e1;
+  --line-2: #d2d2ce;
+  --fg: #111111;
+  --fg-2: #4f4f4f;
+  --fg-3: #626260;
+  --btn-bg: #111111;
+  --btn-fg: #fafaf9;
+  --ok: #0b6a2e;
+  --ok-bg: rgba(11, 106, 46, 0.08);
+  --add: #0b6a2e;
+  --add-bg: rgba(11, 106, 46, 0.08);
+  --del: #b62424;
+  --del-bg: rgba(182, 36, 36, 0.07);
+  --sev-critical: #b62424;
+  --sev-high: #9c4900;
+  --sev-medium: #7c5913;
+  --sev-low: #5a5a5a;
+  --sev-info: #2f6299;
+  --scrim: rgba(17, 17, 17, 0.35);
+  --shadow: 0 12px 40px rgba(17, 17, 17, 0.14);
+  --shadow-sm: 0 4px 16px rgba(17, 17, 17, 0.1);
+  --lp-cat-data: #1f5fbf;
+  --lp-cat-secrets: #7a3fc0;
+  --lp-cat-auth: #0f6e66;
+  --lp-cat-payments: #3b7212;
+  --lp-cat-dependencies: #9e3076;
+  --lp-cat-config: #4a5868;
+  --lp-cat-ai-cost: #5a6510;
+  --lp-cat-privacy: #4549b8;
+  --lp-cat-other: #5a5a5a;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --bg: #fafaf9;
+    --bg-1: #f6f6f4;
+    --bg-2: #f1f1ef;
+    --bg-3: #e9e9e6;
+    --line: #e4e4e1;
+    --line-2: #d2d2ce;
+    --fg: #111111;
+    --fg-2: #4f4f4f;
+    --fg-3: #626260;
+    --btn-bg: #111111;
+    --btn-fg: #fafaf9;
+    --ok: #0b6a2e;
+    --ok-bg: rgba(11, 106, 46, 0.08);
+    --add: #0b6a2e;
+    --add-bg: rgba(11, 106, 46, 0.08);
+    --del: #b62424;
+    --del-bg: rgba(182, 36, 36, 0.07);
+    --sev-critical: #b62424;
+    --sev-high: #9c4900;
+    --sev-medium: #7c5913;
+    --sev-low: #5a5a5a;
+    --sev-info: #2f6299;
+    --scrim: rgba(17, 17, 17, 0.35);
+    --shadow: 0 12px 40px rgba(17, 17, 17, 0.14);
+    --shadow-sm: 0 4px 16px rgba(17, 17, 17, 0.1);
+    --lp-cat-data: #1f5fbf;
+    --lp-cat-secrets: #7a3fc0;
+    --lp-cat-auth: #0f6e66;
+    --lp-cat-payments: #3b7212;
+    --lp-cat-dependencies: #9e3076;
+    --lp-cat-config: #4a5868;
+    --lp-cat-ai-cost: #5a6510;
+    --lp-cat-privacy: #4549b8;
+    --lp-cat-other: #5a5a5a;
+    color-scheme: light;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-instant: 0ms;
+    --duration-fast: 0ms;
+    --duration: 0ms;
+    --duration-slow: 0ms;
+    --duration-max: 0ms;
+    --stagger: 0ms;
+    --progress-cycle: 0ms;
+  }
+}
+@media print {
+  :root, :root:not([data-theme]) {
+  --bg: #fafaf9;
+  --bg-1: #f6f6f4;
+  --bg-2: #f1f1ef;
+  --bg-3: #e9e9e6;
+  --line: #e4e4e1;
+  --line-2: #d2d2ce;
+  --fg: #111111;
+  --fg-2: #4f4f4f;
+  --fg-3: #626260;
+  --btn-bg: #111111;
+  --btn-fg: #fafaf9;
+  --ok: #0b6a2e;
+  --ok-bg: rgba(11, 106, 46, 0.08);
+  --add: #0b6a2e;
+  --add-bg: rgba(11, 106, 46, 0.08);
+  --del: #b62424;
+  --del-bg: rgba(182, 36, 36, 0.07);
+  --sev-critical: #b62424;
+  --sev-high: #9c4900;
+  --sev-medium: #7c5913;
+  --sev-low: #5a5a5a;
+  --sev-info: #2f6299;
+  --scrim: rgba(17, 17, 17, 0.35);
+  --shadow: 0 12px 40px rgba(17, 17, 17, 0.14);
+  --shadow-sm: 0 4px 16px rgba(17, 17, 17, 0.1);
+  --lp-cat-data: #1f5fbf;
+  --lp-cat-secrets: #7a3fc0;
+  --lp-cat-auth: #0f6e66;
+  --lp-cat-payments: #3b7212;
+  --lp-cat-dependencies: #9e3076;
+  --lp-cat-config: #4a5868;
+  --lp-cat-ai-cost: #5a6510;
+  --lp-cat-privacy: #4549b8;
+  --lp-cat-other: #5a5a5a;
+  color-scheme: light;
+  }
+}
+/* The standalone report. Same language as getlockpick.com: square corners, hairlines,
+   mono for identity and data, sans for reading, the code pane stays a dark terminal.
+   Colors and type come from tokens.css (packages/tokens); nothing here defines a color
+   except the brand accent fallback. */
+:root { --accent: var(--fg); --w: 1040px; --gut: 32px; }
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 24px; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 15px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { font-weight: 500; }
+a { color: inherit; text-decoration-color: var(--line-2); text-underline-offset: 3px; }
+a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: var(--focus-ring) solid var(--fg); outline-offset: 2px; }
+code, pre, .mono { font-family: var(--mono); }
+p code, li code, dd code { font-size: .88em; background: var(--bg-2); border: 1px solid var(--line); padding: 1px 5px; overflow-wrap: anywhere; }
+.wrap { width: 100%; max-width: var(--w); margin: 0 auto; padding-inline: var(--gut); }
+.skip { position: absolute; left: -9999px; }
+.skip:focus { left: 16px; top: 12px; z-index: 10; background: var(--bg); padding: 6px 10px; }
+.sq { display: inline-block; width: 8px; height: 8px; margin-right: 8px; flex: none; vertical-align: 1px; }
+
+/* ---------- top bar ---------- */
+.top { border-top: 2px solid var(--accent); border-bottom: 1px solid var(--line); }
+.top-in { display: flex; align-items: center; gap: var(--space-5); min-height: 60px; }
+.lockup { height: 18px; width: auto; color: var(--fg); display: block; }
+.agency { display: flex; align-items: center; min-width: 0; }
+.agency .logo { display: block; height: 28px; width: auto; max-width: 200px; object-fit: contain; }
+/* Agency logos are drawn for paper. On the dark theme they sit on a light plate, so a
+   dark logo never disappears; the light theme and print show them bare. */
+.agency .logo { background: #fafaf9; padding: 4px 8px; box-sizing: content-box; }
+:root[data-theme="light"] .agency .logo { background: none; padding: 0; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) .agency .logo { background: none; padding: 0; } }
+@media print { .agency .logo { background: none; padding: 0; } }
+.agency-name { font: 500 15px/1.2 var(--sans); letter-spacing: -0.01em; }
+.with { padding-left: var(--space-5); border-left: 1px solid var(--line); }
+.with .lockup { height: 14px; color: var(--fg-3); }
+.top-meta { margin-left: auto; font: 400 12px/1 var(--mono); color: var(--fg-3); white-space: nowrap; }
+
+/* ---------- shared ---------- */
+.eyebrow, .label { font: 400 12.5px/1 var(--mono); color: var(--fg-3); letter-spacing: var(--tracking-eyebrow); }
+.tag { display: inline-flex; align-items: center; font: 400 11.5px/1 var(--mono); color: var(--fg-2); border: 1px solid var(--line-2); padding: 4px 7px; white-space: nowrap; }
+.tag.ok { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+.num { font: 400 12px/1 var(--mono); color: var(--fg-3); }
+.note { color: var(--fg-2); font-size: 14px; max-width: 72ch; }
+.path { font-family: var(--mono); overflow-wrap: anywhere; }
+.s-critical { color: var(--sev-critical); } .s-high { color: var(--sev-high); } .s-medium { color: var(--sev-medium); } .s-low { color: var(--sev-low); } .s-info { color: var(--sev-info); }
+.b-critical { background: var(--sev-critical); } .b-high { background: var(--sev-high); } .b-medium { background: var(--sev-medium); } .b-low { background: var(--sev-low); } .b-info { background: var(--sev-info); }
+.f-critical { fill: var(--sev-critical); } .f-high { fill: var(--sev-high); } .f-medium { fill: var(--sev-medium); } .f-low { fill: var(--sev-low); } .f-info { fill: var(--sev-info); }
+.c-data { background: var(--lp-cat-data); } .c-secrets { background: var(--lp-cat-secrets); } .c-auth { background: var(--lp-cat-auth); } .c-payments { background: var(--lp-cat-payments); } .c-dependencies { background: var(--lp-cat-dependencies); } .c-config { background: var(--lp-cat-config); } .c-ai-cost { background: var(--lp-cat-ai-cost); } .c-privacy { background: var(--lp-cat-privacy); } .c-other { background: var(--lp-cat-other); }
+.f-c-data { fill: var(--lp-cat-data); } .f-c-secrets { fill: var(--lp-cat-secrets); } .f-c-auth { fill: var(--lp-cat-auth); } .f-c-payments { fill: var(--lp-cat-payments); } .f-c-dependencies { fill: var(--lp-cat-dependencies); } .f-c-config { fill: var(--lp-cat-config); } .f-c-ai-cost { fill: var(--lp-cat-ai-cost); } .f-c-privacy { fill: var(--lp-cat-privacy); } .f-c-other { fill: var(--lp-cat-other); }
+/* Grades wear the severity scale: A is ok, F is critical. */
+.g-a { color: var(--ok); } .g-b { color: var(--sev-info); } .g-c { color: var(--sev-medium); } .g-d { color: var(--sev-high); } .g-f { color: var(--sev-critical); } .g-none { color: var(--fg-3); }
+.tag.g-a, .tag.g-b, .tag.g-c, .tag.g-d, .tag.g-f { border-color: color-mix(in srgb, currentColor 45%, transparent); }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: var(--space-7); padding-top: 72px; padding-bottom: 72px; align-items: start; }
+.hero h1 { font: 400 clamp(32px, 4.4vw, 48px)/1.08 var(--mono); letter-spacing: var(--tracking-display); margin-top: 18px; overflow-wrap: anywhere; text-wrap: balance; }
+.prepared { margin-top: 14px; color: var(--fg-2); font-size: 15px; }
+.prepared b { color: var(--fg); font-weight: 500; }
+.verdict { margin-top: 32px; font-size: 18px; line-height: 1.55; max-width: 58ch; padding-left: 16px; border-left: 2px solid var(--line-2); text-wrap: pretty; }
+.verdict.v-critical { border-left-color: var(--sev-critical); }
+.verdict.v-high { border-left-color: var(--sev-high); }
+.verdict.v-ok { border-left-color: var(--ok); }
+.lines { margin-top: 16px; padding-left: 18px; color: var(--fg-2); max-width: 62ch; }
+.lines li + li { margin-top: 4px; }
+.start { margin-top: 40px; }
+.start ol { margin-top: 12px; border-top: 1px solid var(--line); }
+.start li { display: flex; gap: 16px; border-bottom: 1px solid var(--line); }
+.start .num { padding-top: 17px; }
+.start a { display: flex; flex-direction: column; gap: 4px; padding: 13px 0; text-decoration: none; min-width: 0; flex: 1; }
+.start .t { font-size: 15px; }
+.start a:hover .t { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+.start .m { font: 400 12px/1.3 var(--mono); color: var(--fg-3); }
+
+.panel { border: 1px solid var(--line-2); background: var(--bg-1); padding: var(--space-5); }
+.grade { display: flex; align-items: baseline; justify-content: space-between; margin-top: 18px; }
+.grade .letter { font: 400 88px/.9 var(--mono); letter-spacing: -0.06em; }
+.grade .of { font: 400 13px/1 var(--mono); color: var(--fg-3); }
+.grade .of b { font-weight: 400; font-size: 22px; color: var(--fg); }
+.cells { display: block; width: 100%; height: auto; margin-top: 18px; }
+.cells .on { fill: currentColor; } .cells .off { fill: var(--line-2); }
+.sev-label { margin-top: 28px; }
+.sevs { margin-top: 10px; }
+.sevs li { display: flex; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+.sevs li:last-child { border-bottom: 0; }
+.sevs li span { flex: 1; color: var(--fg-2); }
+.sevs li b { font: 400 14px/1 var(--mono); }
+.sevs li.zero b, .sevs li.zero span { color: var(--fg-3); }
+.sevs li.zero .sq { opacity: .35; }
+.stack { display: block; width: 100%; height: 6px; margin-top: 14px; }
+
+/* ---------- sections ---------- */
+.sec { padding-top: 72px; padding-bottom: 72px; }
+/* The hairline spans the content, not the gutters. */
+.sec::before { content: ""; display: block; height: 1px; background: var(--line); margin-top: -72px; margin-bottom: 71px; }
+main > .sec { max-width: var(--w); }
+.sh { margin-bottom: 40px; }
+.sh h2 { font: 400 clamp(26px, 3vw, 34px)/1.15 var(--mono); letter-spacing: var(--tracking-title); margin-top: 14px; }
+
+/* categories: one grid of hairline cells, like the site's steps */
+.cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-left: 1px solid var(--line); }
+.cat { padding: var(--space-5); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); display: flex; flex-direction: column; }
+.cat-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.cat-name { font-size: 15px; font-weight: 500; display: inline-flex; align-items: center; }
+.cat-blurb { color: var(--fg-3); font-size: 13px; margin-top: 4px; min-height: 2.6em; }
+.cat-score { margin-top: 16px; font-family: var(--mono); color: var(--fg-3); font-size: 13px; }
+.cat-score b { font: 400 36px/1 var(--mono); letter-spacing: -0.04em; color: var(--fg); }
+.bar { display: block; width: 100%; height: 4px; margin-top: 14px; }
+.bar .track { fill: var(--line); }
+.cat-foot { margin-top: 12px; font: 400 12px/1.3 var(--mono); color: var(--fg-3); }
+.method { margin-top: 32px; max-width: 72ch; }
+.method p { margin-top: 10px; color: var(--fg-2); font-size: 14px; }
+
+/* index */
+.index ol { border-top: 1px solid var(--line); }
+.index a { display: grid; grid-template-columns: 76px 128px minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 12px 4px; border-bottom: 1px solid var(--line); text-decoration: none; }
+.index a:hover { background: var(--bg-1); }
+.index a:hover .t { text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
+.index .sev, .index .rid, .index .n { font: 400 12px/1.4 var(--mono); }
+.index .rid, .index .n { color: var(--fg-3); }
+.index .t { font-size: 15px; }
+
+/* a rule and its locations */
+.group { padding-top: 56px; margin-top: 56px; border-top: 1px solid var(--line); }
+.index + .group { margin-top: 40px; border-top: 0; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.sev-tag { border-color: color-mix(in srgb, currentColor 45%, transparent); }
+.meta .tag .sq { width: 6px; height: 6px; margin-right: 6px; vertical-align: 0; }
+.group h3 { font: 500 22px/1.3 var(--sans); letter-spacing: -0.015em; margin-top: 16px; max-width: 40ch; text-wrap: balance; }
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin-top: 28px; }
+.three h4, .where, .proof h4 { font: 400 12px/1 var(--mono); color: var(--fg-3); margin-bottom: 10px; }
+.three p { color: var(--fg-2); font-size: 14.5px; line-height: 1.6; }
+/* Commands read as one unit: wrap around them, not inside them. */
+.three code { white-space: nowrap; }
+.where { margin-top: 36px; }
+
+.pane { border: 1px solid var(--line); margin-top: 12px; background: var(--bg); }
+.pane figcaption { display: flex; justify-content: space-between; gap: 16px; font: 400 12px/1.4 var(--mono); color: var(--fg-3); padding: 11px 16px; border-bottom: 1px solid var(--line); background: var(--bg-2); }
+.pane figcaption .path { color: var(--fg); }
+.pane .pm { white-space: nowrap; }
+.pane .warn { color: var(--sev-high); }
+.detail { padding: 12px 16px; font-size: 14px; color: var(--fg-2); border-bottom: 1px solid var(--line); }
+.code { margin: 0; padding: 14px 0; background: var(--t-bg); color: var(--t-fg); font: 400 12.5px/1.6 var(--mono); overflow-x: auto; tab-size: 2; }
+.code code { display: block; min-width: max-content; }
+.code .ln { display: block; white-space: pre; padding-right: 16px; min-height: 1.6em; border-left: 2px solid transparent; }
+.code .ln.hl { background: color-mix(in srgb, var(--t-r) 12%, transparent); border-left-color: var(--t-r); }
+.code .no { display: inline-block; color: var(--t-dim); padding: 0 16px 0 12px; user-select: none; text-align: right; }
+.proof { padding: 14px 16px; border-top: 1px solid var(--line); background: var(--bg-1); }
+.proof p { font: 400 12.5px/1.6 var(--mono); color: var(--fg); overflow-wrap: anywhere; }
+.proof p code { font-size: 1em; background: none; border: 0; padding: 0; }
+.why ul { margin: 0; padding-left: 18px; font: 400 13px/1.6 var(--sans, inherit); color: var(--fg-2, var(--fg)); }
+.why li { overflow-wrap: anywhere; }
+.refs { margin-top: 20px; display: flex; flex-wrap: wrap; gap: 8px 16px; font: 400 12px/1.5 var(--mono); color: var(--fg-3); }
+.refs a { color: var(--fg-2); }
+
+/* fixed and verified */
+.fixed { margin-top: 24px; border-top: 1px solid var(--line); }
+.fixed li { display: grid; grid-template-columns: 16px 128px minmax(0, 1fr) auto; gap: 16px; align-items: baseline; padding: 12px 4px; border-bottom: 1px solid var(--line); }
+.check { width: 16px; height: 16px; align-self: center; fill: none; stroke: var(--ok); stroke-width: 1.5; stroke-linecap: square; }
+.fixed .rid, .fixed .path { font: 400 12px/1.4 var(--mono); color: var(--fg-3); }
+
+/* appendix */
+.sec h3.label { margin-top: 32px; }
+.sec .sh + h3.label { margin-top: 0; }
+.tech { display: grid; grid-template-columns: 220px minmax(0, 1fr); margin-top: 12px; border-top: 1px solid var(--line); }
+.tech dt, .tech dd { padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px; }
+.tech dt { color: var(--fg-3); }
+.tech dd { overflow-wrap: anywhere; }
+.tech dd.mono { font: 400 13px/1.55 var(--mono); }
+.hash { margin-top: 10px; font: 400 13px/1.5 var(--mono); overflow-wrap: anywhere; border: 1px solid var(--line); background: var(--bg-1); padding: 10px 12px; }
+.skipped { margin-top: 12px; border-top: 1px solid var(--line); }
+.skipped li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 4px; border-bottom: 1px solid var(--line); font-size: 14px; color: var(--fg-3); }
+.skipped .path { color: var(--fg); font-size: 13px; }
+.sec .note { margin-top: 8px; }
+
+.foot { border-top: 1px solid var(--line); }
+.foot-in { display: flex; justify-content: space-between; gap: 16px; padding-top: 20px; padding-bottom: 32px; font: 400 12px/1.4 var(--mono); color: var(--fg-3); }
+
+/* ---------- narrow ---------- */
+@media (max-width: 860px) {
+  .hero { grid-template-columns: minmax(0, 1fr); padding-top: 48px; padding-bottom: 48px; }
+  .cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .three { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+}
+@media (max-width: 560px) {
+  :root { --gut: 16px; }
+  .top-meta { display: none; }
+  .cats { grid-template-columns: minmax(0, 1fr); }
+  .index a { grid-template-columns: 64px minmax(0, 1fr) auto; }
+  .index .rid { display: none; }
+  .tech { grid-template-columns: minmax(0, 1fr); }
+  .tech dt { border-bottom: 0; padding-bottom: 0; }
+  .fixed li { grid-template-columns: 16px minmax(0, 1fr); }
+  .fixed .rid, .fixed .path { grid-column: 2; }
+  .pane figcaption { flex-direction: column; gap: 4px; }
+}
+
+/* ---------- Windows high contrast ---------- */
+@media (forced-colors: active) {
+  .sq, .cells .on { forced-color-adjust: none; background: CanvasText; fill: CanvasText; }
+  .code .ln.hl { border-left-color: Highlight; }
+}
+
+/* ---------- paper ---------- */
+@media print {
+  @page { size: A4; margin: 16mm 14mm; }
+  body { background: #fff; font-size: 11pt; }
+  .wrap { max-width: none; padding-inline: 0; }
+  .skip { display: none; }
+  .hero { grid-template-columns: minmax(0, 1fr) 240px; padding-top: 28px; padding-bottom: 28px; }
+  .sec { padding-top: 28px; padding-bottom: 28px; }
+  .sec::before { margin-top: -28px; margin-bottom: 27px; }
+  #findings { break-before: page; }
+  .cat, .pane, .index li, .fixed li, .three > div { break-inside: avoid; }
+  .group h3, .meta { break-after: avoid; }
+  .code { background: var(--bg-2); color: var(--fg); border-bottom: 1px solid var(--line); white-space: pre-wrap; }
+  .code code { min-width: 0; }
+  .code .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .code .ln.hl { background: var(--del-bg); border-left-color: var(--del); }
+  .code .no { color: var(--fg-3); }
+  a { text-decoration: none; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#findings">Findings</a>
+<header class="top">
+<div class="wrap top-in">
+<div class="brand"><svg class="lockup" role="img" aria-label="Lockpick" xmlns="http://www.w3.org/2000/svg" viewBox="0 -1 95.1 20"><g transform="translate(0 -0.6) scale(0.6083)"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z"/></g><g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="butt" transform="translate(20 0)"><clipPath id="wm-clip"><rect x="-1" y="0" width="77.1" height="18"/></clipPath><g clip-path="url(#wm-clip)"><g transform="translate(0.00 0)"><path d="M1.5 0V14"/></g><g transform="translate(4.80 0)"><circle cx="5" cy="9" r="3.5"/></g><g transform="translate(16.60 0)"><path d="M7.68 6.75A3.5 3.5 0 1 0 7.68 11.25"/></g><g transform="translate(27.40 0)"><path d="M1.5 0V14M8.6 4.4L2.6 9.6M4.6 8L8.9 14"/></g><g transform="translate(38.20 0)"><path d="M1.5 4V18"/><circle cx="6" cy="9" r="3.5"/></g><g transform="translate(50.50 0)"><path d="M1.5 5.5V14"/><rect x="0" y="0" width="3" height="3" stroke="none" fill="currentColor"/></g><g transform="translate(55.30 0)"><path d="M7.68 6.75A3.5 3.5 0 1 0 7.68 11.25"/></g><g transform="translate(66.10 0)"><path d="M1.5 0V14M8.6 4.4L2.6 9.6M4.6 8L8.9 14"/></g></g></g></svg></div>
+<div class="top-meta">Lockpick 0.3.0 · <time datetime="2026-03-04">March 4, 2026</time></div>
+</div>
+</header>
+<main>
+<section class="hero wrap" aria-labelledby="title">
+<div class="hero-main">
+<p class="eyebrow">Security report · March 4, 2026</p>
+<h1 id="title">Security report</h1>
+<p class="verdict v-critical">This app has flaws that expose data, keys or money right now. Fix the critical items before you share the app with anyone.</p>
+<ul class="lines"><li>We found 16 different problems, in 21 places in the code.</li><li>11 are critical: someone can exploit them today, without special skills.</li><li>8 of those places have an automatic fix in Lockpick; the others come with step-by-step instructions.</li></ul>
+<div class="start"><h2 class="label">Start here</h2><ol><li><span class="num">01</span><a href="#rule-lp-cfg-002"><span class="t">.env or .git published with the website</span><span class="m"><span class="s-critical">Critical</span> · LP-CFG-002 · ×1</span></a></li><li><span class="num">02</span><a href="#rule-lp-dep-001"><span class="t">Dependency with a known vulnerability</span><span class="m"><span class="s-critical">Critical</span> · LP-DEP-001 · ×2</span></a></li><li><span class="num">03</span><a href="#rule-lp-sec-001"><span class="t">Supabase service_role key exposed</span><span class="m"><span class="s-critical">Critical</span> · LP-SEC-001 · ×1</span></a></li></ol></div>
+</div>
+<aside class="panel" aria-label="Overall score">
+<p class="label">Overall score</p>
+<div class="grade g-f"><span class="letter">F</span><span class="of"><b>36</b>/100</span></div>
+<div class="g-f"><svg class="cells" viewBox="0 0 257 10" aria-hidden="true" focusable="false"><rect x="4" width="10" height="10" class="on"/><rect x="17" width="10" height="10" class="on"/><rect x="30" width="10" height="10" class="on"/><rect x="43" width="10" height="10" class="on"/><rect x="56" width="10" height="10" class="on"/><rect x="69" width="10" height="10" class="on"/><rect x="82" width="10" height="10" class="on"/><rect x="95" width="10" height="10" class="off"/><rect x="108" width="10" height="10" class="off"/><rect x="121" width="10" height="10" class="off"/><rect x="134" width="10" height="10" class="off"/><rect x="147" width="10" height="10" class="off"/><rect x="160" width="10" height="10" class="off"/><rect x="173" width="10" height="10" class="off"/><rect x="186" width="10" height="10" class="off"/><rect x="199" width="10" height="10" class="off"/><rect x="212" width="10" height="10" class="off"/><rect x="225" width="10" height="10" class="off"/><rect x="238" width="10" height="10" class="off"/><rect x="251" width="10" height="10" class="off"/></svg></div>
+<p class="label sev-label">By severity</p>
+<ul class="sevs"><li class=""><i class="sq b-critical"></i><span>Critical</span><b>11</b></li><li class=""><i class="sq b-high"></i><span>High</span><b>6</b></li><li class=""><i class="sq b-medium"></i><span>Medium</span><b>2</b></li><li class=""><i class="sq b-low"></i><span>Low</span><b>2</b></li></ul>
+<svg class="stack" viewBox="0 0 1000 6" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect x="0.0" width="519.8" height="6" class="f-critical"/><rect x="523.8" width="281.7" height="6" class="f-high"/><rect x="809.5" width="91.2" height="6" class="f-medium"/><rect x="904.8" width="91.2" height="6" class="f-low"/></svg>
+</aside>
+</section>
+<section class="sec wrap" aria-labelledby="scores">
+<div class="sh"><p class="eyebrow">01</p><h2 id="scores">Score by category</h2></div>
+<ul class="cats">
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-data"></i>Data</span><span class="tag g-f">F</span></div>
+<p class="cat-blurb">Who can read and write your database</p>
+<p class="cat-score"><b>20</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="198" height="4" class="f-c-data"/></svg>
+<p class="cat-foot">5 · <span class="s-critical">critical</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-secrets"></i>Secrets</span><span class="tag g-f">F</span></div>
+<p class="cat-blurb">Keys and passwords out of place</p>
+<p class="cat-score"><b>16</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="157" height="4" class="f-c-secrets"/></svg>
+<p class="cat-foot">8 · <span class="s-critical">critical</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-auth"></i>Routes and auth</span><span class="tag g-d">D</span></div>
+<p class="cat-blurb">Who can call what</p>
+<p class="cat-score"><b>46</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="457" height="4" class="f-c-auth"/></svg>
+<p class="cat-foot">2 · <span class="s-high">high</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-payments"></i>Payments</span><span class="tag g-d">D</span></div>
+<p class="cat-blurb">Prices, webhooks and checkout</p>
+<p class="cat-score"><b>40</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="400" height="4" class="f-c-payments"/></svg>
+<p class="cat-foot">1 · <span class="s-critical">critical</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-dependencies"></i>Dependencies</span><span class="tag g-f">F</span></div>
+<p class="cat-blurb">Packages with known vulnerabilities</p>
+<p class="cat-score"><b>31</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="308" height="4" class="f-c-dependencies"/></svg>
+<p class="cat-foot">2 · <span class="s-critical">critical</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-config"></i>Config</span><span class="tag g-f">F</span></div>
+<p class="cat-blurb">What the server publishes and allows</p>
+<p class="cat-score"><b>38</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="376" height="4" class="f-c-config"/></svg>
+<p class="cat-foot">3 · <span class="s-critical">critical</span></p>
+</li>
+<li class="cat">
+<div class="cat-top"><span class="cat-name"><i class="sq c-ai-cost"></i>AI cost</span><span class="tag g-a">A+</span></div>
+<p class="cat-blurb">Routes that can run up your AI bill</p>
+<p class="cat-score"><b>100</b><span>/100</span></p>
+<svg class="bar" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true" focusable="false"><rect width="1000" height="4" class="track"/><rect width="1000" height="4" class="f-c-ai-cost"/></svg>
+<p class="cat-foot">No findings.</p>
+</li>
+</ul>
+<div class="method"><h3 class="label">How to read this report</h3><p>Each category goes from 0 to 100. The first finding of a severity weighs the most and the next ones a little less, so every fix moves the score. The overall score is the weighted mean of the categories, capped at the worst one plus 25.</p></div>
+</section>
+<section class="sec wrap" aria-labelledby="findings">
+<div class="sh"><p class="eyebrow">02</p><h2 id="findings">Findings</h2></div>
+<nav class="index" aria-label="Index"><ol>
+<li><a href="#rule-lp-cfg-002"><span class="sev s-critical">Critical</span><span class="rid">LP-CFG-002</span><span class="t">.env or .git published with the website</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-dep-001"><span class="sev s-critical">Critical</span><span class="rid">LP-DEP-001</span><span class="t">Dependency with a known vulnerability</span><span class="n">×2</span></a></li>
+<li><a href="#rule-lp-sec-001"><span class="sev s-critical">Critical</span><span class="rid">LP-SEC-001</span><span class="t">Supabase service_role key exposed</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-sec-009"><span class="sev s-critical">Critical</span><span class="rid">LP-SEC-009</span><span class="t">Secret stored in a public (browser) environment variable</span><span class="n">×4</span></a></li>
+<li><a href="#rule-lp-stripe-001"><span class="sev s-critical">Critical</span><span class="rid">LP-STRIPE-001</span><span class="t">Stripe webhook does not verify the signature</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-supa-001"><span class="sev s-critical">Critical</span><span class="rid">LP-SUPA-001</span><span class="t">Supabase table without Row Level Security</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-supa-002"><span class="sev s-critical">Critical</span><span class="rid">LP-SUPA-002</span><span class="t">Supabase RLS policy that allows everyone (using true)</span><span class="n">×2</span></a></li>
+<li><a href="#rule-lp-supa-003"><span class="sev s-critical">Critical</span><span class="rid">LP-SUPA-003</span><span class="t">Browser code uses the Supabase service_role / admin API</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-api-001"><span class="sev s-high">High</span><span class="rid">LP-API-001</span><span class="t">API route touches data without checking who is calling</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-api-002"><span class="sev s-high">High</span><span class="rid">LP-API-002</span><span class="t">Server Action writes data without validating input</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-sec-008"><span class="sev s-high">High</span><span class="rid">LP-SEC-008</span><span class="t">JWT / session secret written in the code</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-sec-010"><span class="sev s-high">High</span><span class="rid">LP-SEC-010</span><span class="t">.env file with secrets goes into git</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-supa-004"><span class="sev s-high">High</span><span class="rid">LP-SUPA-004</span><span class="t">Supabase view bypasses Row Level Security</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-sec-002"><span class="sev s-medium">Medium</span><span class="rid">LP-SEC-002</span><span class="t">Stripe secret key exposed</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-cfg-001"><span class="sev s-low">Low</span><span class="rid">LP-CFG-001</span><span class="t">Browser security headers are not configured</span><span class="n">×1</span></a></li>
+<li><a href="#rule-lp-cfg-003"><span class="sev s-low">Low</span><span class="rid">LP-CFG-003</span><span class="t">Source maps published in production</span><span class="n">×1</span></a></li>
+</ol></nav>
+<article class="group" id="rule-lp-cfg-002" aria-labelledby="rule-lp-cfg-002-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-CFG-002</span><span class="tag"><i class="sq c-config"></i>Config</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-cfg-002-t">.env or .git published with the website</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Files inside public/, static/ or the build output are served to anyone who asks for them. A <code>.env</code> there hands out your keys at https://your-site/.env; a <code>.git</code> folder lets attackers download your whole source code and history. Bots request these paths on every site.</p></div>
+<div><h4>How an attacker would use it</h4><p>Runs a bot that requests /.env and /.git/config on every site it finds. Yours answers with the file: keys first, then the whole source code.</p></div>
+<div><h4>How to fix</h4><p>Delete the file or folder from the served directory, make sure your static server denies dotfiles, redeploy, and rotate any key that was in it.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">public/.env.production:1</span><span class="pm">high confidence</span></figcaption>
+<p class="detail"><code>public/.env.production</code> is published with your site.</p>
+<pre class="code"><code><span class="ln hl"><span class="no">1</span>NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com</span><span class="ln"><span class="no">2</span></span></code></pre>
+<div class="proof"><h4>The proof</h4><p>Anyone can download it: curl https://&lt;your-site&gt;/.env.production</p></div>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 1 has <code>NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com</code>.</li><li><code>public/.env.production</code> is published with your site.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information" rel="noopener noreferrer">owasp.org</a></p>
+</article>
+<article class="group" id="rule-lp-dep-001" aria-labelledby="rule-lp-dep-001-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-DEP-001</span><span class="tag"><i class="sq c-dependencies"></i>Dependencies</span><span class="tag">2 locations</span></div>
+<h3 id="rule-lp-dep-001-t">Dependency with a known vulnerability</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.</p></div>
+<div><h4>How an attacker would use it</h4><p>Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.</p></div>
+<div><h4>How to fix</h4><p>Upgrade to the fixed version shown (<code>npm install &lt;package&gt;@&lt;version&gt;</code>, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass <code>--osv-db &lt;folder&gt;</code> with an OSV export for full coverage.</p></div>
+</div>
+<h4 class="where">Where · 2 locations</h4>
+<figure class="pane">
+<figcaption><span class="path">package.json:10</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">next@14.1.0 has 36 known vulnerabilities: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</p>
+<pre class="code"><code><span class="ln"><span class="no"> 9</span>  &quot;dependencies&quot;: {</span><span class="ln hl"><span class="no">10</span>    &quot;next&quot;: &quot;14.1.0&quot;,</span><span class="ln"><span class="no">11</span>    &quot;react&quot;: &quot;18.2.0&quot;,</span></code></pre>
+<div class="proof"><h4>The proof</h4><p>Installed version 14.1.0 (from package-lock.json). Fixed in 15.5.29: run <code>npm install next@15.5.29</code>.</p></div>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 10 has <code>&quot;next&quot;: &quot;14.1.0&quot;,</code>.</li><li>next@14.1.0 has 36 known vulnerabilities: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js&#39;s Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting</li></ul></div>
+</figure>
+<figure class="pane">
+<figcaption><span class="path">package.json:15</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">jsonwebtoken@8.5.1 has 3 known vulnerabilities: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken&#39;s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()</p>
+<pre class="code"><code><span class="ln"><span class="no">14</span>    &quot;stripe&quot;: &quot;14.10.0&quot;,</span><span class="ln hl"><span class="no">15</span>    &quot;jsonwebtoken&quot;: &quot;8.5.1&quot;</span><span class="ln"><span class="no">16</span>  }</span></code></pre>
+<div class="proof"><h4>The proof</h4><p>Installed version 8.5.1 (from package-lock.json). Fixed in 9.0.0: run <code>npm install jsonwebtoken@9.0.0</code>.</p></div>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 15 has <code>&quot;jsonwebtoken&quot;: &quot;8.5.1&quot;</code>.</li><li>jsonwebtoken@8.5.1 has 3 known vulnerabilities: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken&#39;s insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://osv.dev" rel="noopener noreferrer">osv.dev</a></p>
+</article>
+<article class="group" id="rule-lp-sec-001" aria-labelledby="rule-lp-sec-001-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-SEC-001</span><span class="tag"><i class="sq c-secrets"></i>Secrets</span><span class="tag">1 location</span><span class="tag ok">automatic fix</span></div>
+<h3 id="rule-lp-sec-001-t">Supabase service_role key exposed</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>The service_role key is the master key of your Supabase project: it skips every Row Level Security policy. Anyone who finds it can read, change and delete all data of all your users. It must only live on a server, never in code that is committed or sent to the browser.</p></div>
+<div><h4>How an attacker would use it</h4><p>Finds the key in your repository or in the site&#39;s JavaScript and uses it with the Supabase API, which then ignores every RLS rule.</p></div>
+<div><h4>How to fix</h4><p>1) In Supabase, go to Project Settings &gt; API keys and roll (rotate) the service_role / secret key now. 2) Put the new key only in a server-side, git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable key plus RLS policies.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">.env:4</span><span class="pm"><span class="warn">ships to the browser</span> · high confidence</span></figcaption>
+<pre class="code"><code><span class="ln"><span class="no">3</span># needed by the admin page</span><span class="ln hl"><span class="no">4</span>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw</span><span class="ln"><span class="no">5</span></span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 4 has <code>eyJhbGciOi…lYWw</code>.</li><li>It is a signed token whose role is <code>service_role</code>.</li><li>The variable name makes the framework ship it to the browser.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://supabase.com/docs/guides/api/api-keys" rel="noopener noreferrer">supabase.com</a></p>
+</article>
+<article class="group" id="rule-lp-sec-009" aria-labelledby="rule-lp-sec-009-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-SEC-009</span><span class="tag"><i class="sq c-secrets"></i>Secrets</span><span class="tag">4 locations</span><span class="tag ok">automatic fix</span></div>
+<h3 id="rule-lp-sec-009-t">Secret stored in a public (browser) environment variable</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Variables starting with NEXT_PUBLIC_, VITE_, REACT_APP_ or EXPO_PUBLIC_ are copied into the JavaScript that every visitor downloads. Putting a secret key there publishes it to the whole internet, even if the .env file itself is never committed.</p></div>
+<div><h4>How an attacker would use it</h4><p>Opens your site, searches the downloaded JavaScript for the variable&#39;s value and copies the key. No hacking needed.</p></div>
+<div><h4>How to fix</h4><p>Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.</p></div>
+</div>
+<h4 class="where">Where · 4 locations</h4>
+<figure class="pane">
+<figcaption><span class="path">.env:4</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</p>
+<pre class="code"><code><span class="ln"><span class="no">3</span># needed by the admin page</span><span class="ln hl"><span class="no">4</span>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw</span><span class="ln"><span class="no">5</span></span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 4 has <code>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw</code>.</li><li>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</li></ul></div>
+</figure>
+<figure class="pane">
+<figcaption><span class="path">app/api/admin/users/route.ts:6</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</p>
+<pre class="code"><code><span class="ln"><span class="no">5</span>  process.env.NEXT_PUBLIC_SUPABASE_URL!,</span><span class="ln hl"><span class="no">6</span>  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</span><span class="ln"><span class="no">7</span>);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 6 has <code>process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</code>.</li><li>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</li></ul></div>
+</figure>
+<figure class="pane">
+<figcaption><span class="path">app/api/webhooks/stripe/route.ts:6</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</p>
+<pre class="code"><code><span class="ln"><span class="no">5</span>  process.env.NEXT_PUBLIC_SUPABASE_URL!,</span><span class="ln hl"><span class="no">6</span>  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</span><span class="ln"><span class="no">7</span>);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 6 has <code>process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</code>.</li><li>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</li></ul></div>
+</figure>
+<figure class="pane">
+<figcaption><span class="path">app/dashboard/page.tsx:8</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</p>
+<pre class="code"><code><span class="ln"><span class="no">7</span>  process.env.NEXT_PUBLIC_SUPABASE_URL!,</span><span class="ln hl"><span class="no">8</span>  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</span><span class="ln"><span class="no">9</span>);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 8 has <code>process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</code>.</li><li>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser" rel="noopener noreferrer">nextjs.org</a><a href="https://vite.dev/guide/env-and-mode" rel="noopener noreferrer">vite.dev</a></p>
+</article>
+<article class="group" id="rule-lp-stripe-001" aria-labelledby="rule-lp-stripe-001-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-STRIPE-001</span><span class="tag"><i class="sq c-payments"></i>Payments</span><span class="tag">1 location</span><span class="tag ok">automatic fix</span></div>
+<h3 id="rule-lp-stripe-001-t">Stripe webhook does not verify the signature</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>This endpoint trusts whatever JSON it receives as a Stripe event. Anyone can POST a fake <code>checkout.session.completed</code> to it and get the order, credits or subscription without paying. Stripe signs every event; the code must check that signature before acting.</p></div>
+<div><h4>How an attacker would use it</h4><p>Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free.</p></div>
+<div><h4>How to fix</h4><p>Read the raw body (<code>await req.text()</code>), then call <code>stripe.webhooks.constructEvent(body, req.headers.get(&quot;stripe-signature&quot;), process.env.STRIPE_WEBHOOK_SECRET)</code> and return 400 if it throws. <code>lockpick fix</code> rewrites App Router handlers for you.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">app/api/webhooks/stripe/route.ts:9</span><span class="pm">high confidence</span></figcaption>
+<pre class="code"><code><span class="ln"><span class="no"> 8</span></span><span class="ln hl"><span class="no"> 9</span>export async function POST(req: Request) {</span><span class="ln"><span class="no">10</span>  const event = await req.json();</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 9 has <code>export async function POST</code>.</li><li>The same file has <code>&quot;checkout.session.completed&quot;</code> (line 12), which this rule needs to apply.</li><li>The same file has <code>event.type ===</code> (line 12), which this rule needs to apply.</li><li>None of the safeguards this rule looks for appear anywhere in the file.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://docs.stripe.com/webhooks#verify-official-libraries" rel="noopener noreferrer">docs.stripe.com</a></p>
+</article>
+<article class="group" id="rule-lp-supa-001" aria-labelledby="rule-lp-supa-001-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-SUPA-001</span><span class="tag"><i class="sq c-data"></i>Data</span><span class="tag">1 location</span><span class="tag ok">automatic fix</span></div>
+<h3 id="rule-lp-supa-001-t">Supabase table without Row Level Security</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Supabase exposes every table in the <code>public</code> schema through its REST API. The anon key that your frontend uses is public on purpose; RLS is the only thing deciding which rows it may touch. With RLS off, anyone can download, edit or delete the whole table with one HTTP request. This is the hole behind most Lovable/Supabase data leaks.</p></div>
+<div><h4>How an attacker would use it</h4><p>Copies the anon key from your site&#39;s JavaScript and requests /rest/v1/&lt;table&gt;?select=*: the API returns every row, and the same key can edit or delete them.</p></div>
+<div><h4>How to fix</h4><p>Run <code>alter table &lt;table&gt; enable row level security;</code> and add policies that only let users reach their own rows, e.g. <code>using ((select auth.uid()) = user_id)</code>. <code>lockpick fix</code> writes this migration for you.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">supabase/migrations/20240501120000_init.sql:11</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">Table <code>public.orders</code> has Row Level Security turned off.</p>
+<pre class="code"><code><span class="ln"><span class="no">10</span></span><span class="ln hl"><span class="no">11</span>create table public.orders (</span><span class="ln"><span class="no">12</span>  id bigint generated always as identity primary key,</span></code></pre>
+<div class="proof"><h4>The proof</h4><p>Your app ships the Supabase anon key to browsers (lib/supabase.ts:5). Anyone who copies it can read and change every row:
+curl &#39;https://lkpkdemoexample00000.supabase.co/rest/v1/orders?select=*&#39; -H &quot;apikey: &lt;anon key&gt;&quot;
+Columns exposed: id, user_id, stripe_session_id, total_cents, status, shipping_address</p></div>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 11 has <code>create table public.orders (</code>.</li><li>Table <code>public.orders</code> has Row Level Security turned off.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://supabase.com/docs/guides/database/postgres/row-level-security" rel="noopener noreferrer">supabase.com</a><a href="https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public" rel="noopener noreferrer">supabase.com</a></p>
+</article>
+<article class="group" id="rule-lp-supa-002" aria-labelledby="rule-lp-supa-002-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-SUPA-002</span><span class="tag"><i class="sq c-data"></i>Data</span><span class="tag">2 locations</span></div>
+<h3 id="rule-lp-supa-002-t">Supabase RLS policy that allows everyone (using true)</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>RLS is on, but this policy&#39;s condition is simply <code>true</code>, so it matches every row for every caller. AI tools often write it to &quot;make the error go away&quot;. For writes (insert, update, delete) it means anyone can change or wipe your data; for reads, anyone can download the whole table.</p></div>
+<div><h4>How an attacker would use it</h4><p>Uses the public anon key (or any free account) to read or change rows that belong to other users; the <code>true</code> policy lets it through.</p></div>
+<div><h4>How to fix</h4><p>Replace <code>true</code> with a real condition, usually ownership: <code>using ((select auth.uid()) = user_id)</code> and the same in <code>with check</code>. Keep <code>using (true)</code> only for SELECT on data that is meant to be public.</p></div>
+</div>
+<h4 class="where">Where · 2 locations</h4>
+<figure class="pane">
+<figcaption><span class="path">supabase/migrations/20240501120000_init.sql:27</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">Policy &quot;Enable all access&quot; on <code>notes</code> lets anyone on the internet change or delete every row (all using true).</p>
+<pre class="code"><code><span class="ln"><span class="no">26</span>-- fix &quot;new row violates row-level security policy&quot;</span><span class="ln hl"><span class="no">27</span>create policy &quot;Enable all access&quot; on public.notes</span><span class="ln"><span class="no">28</span>  for all using (true) with check (true);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 27 has <code>create policy &quot;Enable all access&quot; on public.notes</code>.</li><li>Policy &quot;Enable all access&quot; on <code>notes</code> lets anyone on the internet change or delete every row (all using true).</li></ul></div>
+</figure>
+<figure class="pane">
+<figcaption><span class="path">supabase/migrations/20240501120000_init.sql:8</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">Policy &quot;Profiles are viewable by everyone&quot; on <code>profiles</code> lets anyone on the internet read every row (select using true).</p>
+<pre class="code"><code><span class="ln"><span class="no">7</span>alter table public.profiles enable row level security;</span><span class="ln hl"><span class="no">8</span>create policy &quot;Profiles are viewable by everyone&quot; on public.profiles</span><span class="ln"><span class="no">9</span>  for select using (true);</span></code></pre>
+<div class="proof"><h4>The proof</h4><p>Fine only if this table holds public data (e.g. a product catalog). Otherwise, scope it to the row owner.</p></div>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 8 has <code>create policy &quot;Profiles are viewable by everyone&quot; on public.…</code>.</li><li>Policy &quot;Profiles are viewable by everyone&quot; on <code>profiles</code> lets anyone on the internet read every row (select using true).</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://supabase.com/docs/guides/database/postgres/row-level-security#policies" rel="noopener noreferrer">supabase.com</a></p>
+</article>
+<article class="group" id="rule-lp-supa-003" aria-labelledby="rule-lp-supa-003-t">
+<div class="meta"><span class="tag sev-tag s-critical">Critical</span><span class="tag">LP-SUPA-003</span><span class="tag"><i class="sq c-data"></i>Data</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-supa-003-t">Browser code uses the Supabase service_role / admin API</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>This file runs in the visitor&#39;s browser but creates a Supabase client with the service_role key or calls <code>auth.admin</code>. Whatever this code can do, any visitor can do too: the key ships with the page and bypasses all RLS policies.</p></div>
+<div><h4>How an attacker would use it</h4><p>Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin.</p></div>
+<div><h4>How to fix</h4><p>Use the anon/publishable key in the browser and protect data with RLS. Move admin operations to a server route or Supabase Edge Function that checks the user first, and rotate the service_role key.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">app/dashboard/page.tsx:8</span><span class="pm">high confidence</span></figcaption>
+<pre class="code"><code><span class="ln"><span class="no">7</span>  process.env.NEXT_PUBLIC_SUPABASE_URL!,</span><span class="ln hl"><span class="no">8</span>  process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,</span><span class="ln"><span class="no">9</span>);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 8 has <code>SERVICE_ROLE</code>.</li><li>This code is shipped to every visitor&#39;s browser, where anyone can read it.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://supabase.com/docs/guides/api/api-keys#the-servicerole-key" rel="noopener noreferrer">supabase.com</a></p>
+</article>
+<article class="group" id="rule-lp-api-001" aria-labelledby="rule-lp-api-001-t">
+<div class="meta"><span class="tag sev-tag s-high">High</span><span class="tag">LP-API-001</span><span class="tag"><i class="sq c-auth"></i>Routes and auth</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-api-001-t">API route touches data without checking who is calling</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>This API route reads or writes data (database, Supabase admin client, Stripe...) but nothing in it checks that the caller is logged in. API routes are public URLs: anyone can call them directly with curl, outside your app&#39;s screens and buttons.</p></div>
+<div><h4>How an attacker would use it</h4><p>Opens DevTools, copies the route&#39;s URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people&#39;s data.</p></div>
+<div><h4>How to fix</h4><p>At the top of each handler, get the current user (e.g. <code>const { data: { user } } = await supabase.auth.getUser()</code>, <code>await auth()</code> or <code>getServerSession()</code>) and return 401 if there is none. Then check that the user may access the specific record. If the route is public on purpose, add <code>// lockpick-ignore LP-API-001</code> above it.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">app/api/admin/users/route.ts:9</span><span class="pm">medium confidence</span></figcaption>
+<p class="detail">The GET handler never checks the logged-in user.</p>
+<pre class="code"><code><span class="ln"><span class="no"> 8</span></span><span class="ln hl"><span class="no"> 9</span>export async function GET() {</span><span class="ln"><span class="no">10</span>  const { data } = await admin.from(&quot;profiles&quot;).select(&quot;*, orders(*)&quot;);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 9 has <code>GET</code>.</li><li>The same file has <code>createClient(</code> (line 4), which this rule needs to apply.</li><li>None of the safeguards this rule looks for appear anywhere in the file.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://nextjs.org/docs/app/guides/authentication" rel="noopener noreferrer">nextjs.org</a><a href="https://owasp.org/API-Security/editions/2023/en/0xa1-broken-object-level-authorization/" rel="noopener noreferrer">owasp.org</a></p>
+</article>
+<article class="group" id="rule-lp-api-002" aria-labelledby="rule-lp-api-002-t">
+<div class="meta"><span class="tag sev-tag s-high">High</span><span class="tag">LP-API-002</span><span class="tag"><i class="sq c-auth"></i>Routes and auth</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-api-002-t">Server Action writes data without validating input</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Every exported function in a &quot;use server&quot; file becomes a public endpoint that anyone can call with any arguments, not only your form. This file writes to the database without validating what it receives (and, in the worst case, without checking who is calling), so attackers can change other users&#39; records or inject unexpected fields.</p></div>
+<div><h4>How an attacker would use it</h4><p>Finds the action&#39;s id in the page&#39;s JavaScript, then sends it hand-crafted arguments (another user&#39;s id, a negative price, a huge text) that your form would never send.</p></div>
+<div><h4>How to fix</h4><p>In each action, first get the current user and reject anonymous calls, then validate the input with a schema (e.g. <code>const data = Schema.parse(input)</code> with zod) and only write the fields you expect, scoped to that user.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">app/actions.ts:5</span><span class="pm">medium confidence</span></figcaption>
+<p class="detail">Actions in this file (starting with updateOrderAddress) neither check the user nor validate input.</p>
+<pre class="code"><code><span class="ln"><span class="no">4</span></span><span class="ln hl"><span class="no">5</span>export async function updateOrderAddress(orderId: number, address: string) {</span><span class="ln"><span class="no">6</span>  await supabase.from(&quot;orders&quot;).update({ shipping_address: address }).eq(&quot;id&quot;, orderId);</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 5 has <code>updateOrderAddress</code>.</li><li>The same file has <code>.update(</code> (line 6), which this rule needs to apply.</li><li>None of the safeguards this rule looks for appear anywhere in the file.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://nextjs.org/docs/app/guides/data-security#server-actions" rel="noopener noreferrer">nextjs.org</a></p>
+</article>
+<article class="group" id="rule-lp-sec-008" aria-labelledby="rule-lp-sec-008-t">
+<div class="meta"><span class="tag sev-tag s-high">High</span><span class="tag">LP-SEC-008</span><span class="tag"><i class="sq c-secrets"></i>Secrets</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-sec-008-t">JWT / session secret written in the code</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>This secret signs your login tokens or session cookies. Anyone who reads it (in git, in a leaked zip, in a screenshot) can sign their own token and log in as any user, including admins.</p></div>
+<div><h4>How an attacker would use it</h4><p>Uses the secret to sign their own session token saying &quot;I am the admin&quot;, and your server trusts it.</p></div>
+<div><h4>How to fix</h4><p>Generate a long random secret (<code>openssl rand -base64 32</code>), keep it in a server-only environment variable (JWT_SECRET / AUTH_SECRET) and read it with process.env. Changing it logs everyone out, which is what you want.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">lib/auth.ts:4</span><span class="pm">medium confidence</span></figcaption>
+<p class="detail">The signing secret is the literal &quot;my-super-secret-jwt-key-2024&quot;.</p>
+<pre class="code"><code><span class="ln"><span class="no">3</span>export function createSession(userId: string) {</span><span class="ln hl"><span class="no">4</span>  return jwt.sign({ sub: userId }, &quot;my-super-secret-jwt-key-2024&quot;, { expiresIn: &quot;7d&quot; });</span><span class="ln"><span class="no">5</span>}</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 4 has <code>&quot;my-super-secret-jwt-key-2024&quot;</code>.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://cheatsheetseries.owasp.org/cheatsheets/JSON_Web_Token_for_Java_Cheat_Sheet.html" rel="noopener noreferrer">cheatsheetseries.owasp.org</a></p>
+</article>
+<article class="group" id="rule-lp-sec-010" aria-labelledby="rule-lp-sec-010-t">
+<div class="meta"><span class="tag sev-tag s-high">High</span><span class="tag">LP-SEC-010</span><span class="tag"><i class="sq c-secrets"></i>Secrets</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-sec-010-t">.env file with secrets goes into git</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>This .env file holds secrets and is not ignored by git, so it gets pushed with your code. Anyone with access to the repository (or to a public fork, a zip export or a leaked laptop) gets every key in it. Deleting the file later does not remove it from git history.</p></div>
+<div><h4>How an attacker would use it</h4><p>Gets access to the repository (a public fork, an ex-collaborator, a leaked zip) and reads every key from the file or from git history.</p></div>
+<div><h4>How to fix</h4><p>Add <code>.env*</code> (and <code>!.env.example</code>) to .gitignore, run <code>git rm --cached &lt;file&gt;</code>, rotate every key listed, and keep a .env.example with empty values to document what is needed.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">.env:4</span><span class="pm">high confidence</span></figcaption>
+<p class="detail"><code>.env</code> is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.</p>
+<pre class="code"><code><span class="ln"><span class="no">3</span># needed by the admin page</span><span class="ln hl"><span class="no">4</span>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw</span><span class="ln"><span class="no">5</span></span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 4 has <code>NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw</code>.</li><li><code>.env</code> is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/removing-sensitive-data-from-a-repository" rel="noopener noreferrer">docs.github.com</a></p>
+</article>
+<article class="group" id="rule-lp-supa-004" aria-labelledby="rule-lp-supa-004-t">
+<div class="meta"><span class="tag sev-tag s-high">High</span><span class="tag">LP-SUPA-004</span><span class="tag"><i class="sq c-data"></i>Data</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-supa-004-t">Supabase view bypasses Row Level Security</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Postgres views run with the permissions of their creator, not of the person asking. A view in the <code>public</code> schema is reachable through the Supabase API, so it hands out rows from tables that RLS was supposed to protect.</p></div>
+<div><h4>How an attacker would use it</h4><p>Requests the view through /rest/v1/&lt;view&gt; with the anon key and receives rows that RLS hides in the original tables.</p></div>
+<div><h4>How to fix</h4><p>Recreate the view with <code>with (security_invoker = true)</code> (Postgres 15+), or run <code>alter view &lt;name&gt; set (security_invoker = true);</code>, or move it to a schema that is not exposed. Materialized views cannot use RLS: revoke access with <code>revoke select on &lt;name&gt; from anon, authenticated;</code>.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">supabase/migrations/20240501120000_init.sql:30</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">View <code>public.order_totals</code> runs with its owner&#39;s rights, bypassing the RLS of the tables it reads.</p>
+<pre class="code"><code><span class="ln"><span class="no">29</span></span><span class="ln hl"><span class="no">30</span>create view public.order_totals as</span><span class="ln"><span class="no">31</span>  select user_id, sum(total_cents) as total from public.orders group by user_id;</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 30 has <code>create view public.order_totals as</code>.</li><li>View <code>public.order_totals</code> runs with its owner&#39;s rights, bypassing the RLS of the tables it reads.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view" rel="noopener noreferrer">supabase.com</a></p>
+</article>
+<article class="group" id="rule-lp-sec-002" aria-labelledby="rule-lp-sec-002-t">
+<div class="meta"><span class="tag sev-tag s-medium">Medium</span><span class="tag">LP-SEC-002</span><span class="tag"><i class="sq c-secrets"></i>Secrets</span><span class="tag">1 location</span><span class="tag ok">automatic fix</span></div>
+<h3 id="rule-lp-sec-002-t">Stripe secret key exposed</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>A Stripe secret key (sk_live_ / rk_live_) can create charges, issue refunds to any card, and read your customers and payouts. If it is in your code or your site, attackers can take money out of your account. Test keys (sk_test_) cannot move real money but still expose your test data.</p></div>
+<div><h4>How an attacker would use it</h4><p>Copies the key and calls the Stripe API directly: lists your customers, issues refunds to their own card or reads your payouts.</p></div>
+<div><h4>How to fix</h4><p>Roll the key in the Stripe dashboard (Developers &gt; API keys), store the new one in a server-only environment variable (STRIPE_SECRET_KEY) and call Stripe only from server code. The browser only ever needs the publishable key (pk_).</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">lib/stripe.ts:3</span><span class="pm">high confidence</span></figcaption>
+<pre class="code"><code><span class="ln"><span class="no">2</span></span><span class="ln hl"><span class="no">3</span>export const stripe = new Stripe(&quot;sk_test_51…nly9&quot;);</span><span class="ln"><span class="no">4</span></span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 3 has <code>sk_test_51…nly9</code>.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://docs.stripe.com/keys" rel="noopener noreferrer">docs.stripe.com</a></p>
+</article>
+<article class="group" id="rule-lp-cfg-001" aria-labelledby="rule-lp-cfg-001-t">
+<div class="meta"><span class="tag sev-tag s-low">Low</span><span class="tag">LP-CFG-001</span><span class="tag"><i class="sq c-config"></i>Config</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-cfg-001-t">Browser security headers are not configured</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Security headers tell browsers to block common attacks: a Content-Security-Policy limits which scripts may run (reducing the damage of XSS), X-Frame-Options stops other sites from framing yours to trick clicks, and X-Content-Type-Options stops file-type confusion.</p></div>
+<div><h4>How an attacker would use it</h4><p>Uses another weakness, such as an XSS or a page loaded inside an invisible frame on their site, and nothing in the browser stops it.</p></div>
+<div><h4>How to fix</h4><p>Add them where your host reads headers: <code>headers()</code> in next.config, <code>&quot;headers&quot;</code> in vercel.json or firebase.json, or a <code>_headers</code> file on Netlify. Start with <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code> and a Content-Security-Policy.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">next.config.js:1</span><span class="pm">high confidence</span></figcaption>
+<p class="detail">Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.</p>
+<pre class="code"><code><span class="ln hl"><span class="no">1</span>/** @type {import(&#39;next&#39;).NextConfig} */</span><span class="ln"><span class="no">2</span>const nextConfig = {</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 1 has <code>/** @type {import(&#39;next&#39;).NextConfig} */</code>.</li><li>Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/headers" rel="noopener noreferrer">nextjs.org</a><a href="https://owasp.org/www-project-secure-headers/" rel="noopener noreferrer">owasp.org</a></p>
+</article>
+<article class="group" id="rule-lp-cfg-003" aria-labelledby="rule-lp-cfg-003-t">
+<div class="meta"><span class="tag sev-tag s-low">Low</span><span class="tag">LP-CFG-003</span><span class="tag"><i class="sq c-config"></i>Config</span><span class="tag">1 location</span></div>
+<h3 id="rule-lp-cfg-003-t">Source maps published in production</h3>
+<div class="three">
+<div><h4>What is wrong</h4><p>Source maps rebuild your original, readable source code in the browser&#39;s DevTools, with comments, internal API routes and business logic. That makes it much easier to find the next hole.</p></div>
+<div><h4>How an attacker would use it</h4><p>Opens DevTools &gt; Sources and reads your original code, comments included, looking for hidden routes, admin checks and keys.</p></div>
+<div><h4>How to fix</h4><p>Turn them off for production (<code>productionBrowserSourceMaps: false</code> in next.config, <code>build.sourcemap: false</code> or <code>&quot;hidden&quot;</code> in vite.config) and upload maps privately to your error tracker if you need them.</p></div>
+</div>
+<h4 class="where">Where · 1 location</h4>
+<figure class="pane">
+<figcaption><span class="path">next.config.js:5</span><span class="pm">high confidence</span></figcaption>
+<pre class="code"><code><span class="ln"><span class="no">4</span>  // easier debugging in production</span><span class="ln hl"><span class="no">5</span>  productionBrowserSourceMaps: true,</span><span class="ln"><span class="no">6</span>};</span></code></pre>
+<div class="proof why"><h4>Why is this a finding?</h4><ul><li>Line 5 has <code>productionBrowserSourceMaps: true</code>.</li></ul></div>
+</figure>
+<p class="refs"><span>Learn more</span><a href="https://nextjs.org/docs/app/api-reference/config/next-config-js/productionBrowserSourceMaps" rel="noopener noreferrer">nextjs.org</a><a href="https://vite.dev/config/build-options#build-sourcemap" rel="noopener noreferrer">vite.dev</a></p>
+</article>
+</section>
+<section class="sec wrap" aria-labelledby="appendix">
+<div class="sh"><p class="eyebrow">03</p><h2 id="appendix">Appendix</h2></div>
+<h3 class="label">Technical details</h3>
+<dl class="tech"><dt>Tool</dt><dd class="mono">lockpick 0.3.0</dd><dt>Rule set</dt><dd class="mono">db42ba1eb24a139c</dd><dt>Format</dt><dd class="mono">lockpick.report.v1</dd><dt>Date</dt><dd class="mono">2026-03-04</dd><dt>Folder</dt><dd class="mono">.</dd><dt>Project markers</dt><dd class="mono">package.json</dd><dt>Files scanned</dt><dd>15</dd><dt>Rules run</dt><dd>34</dd><dt>SQL files</dt><dd>1</dd><dt>Tables</dt><dd>3</dd><dt>Packages</dt><dd>6</dd><dt>Advisory base (OSV)</dt><dd>December 5, 2026 (built in, most used packages)</dd><dt>Scan time</dt><dd>0 ms</dd></dl>
+</section>
+</main>
+<footer class="foot"><div class="wrap foot-in"><span>Generated locally by Lockpick 0.3.0</span><span>lockpick.report.v1</span></div></footer>
+</body>
+</html>

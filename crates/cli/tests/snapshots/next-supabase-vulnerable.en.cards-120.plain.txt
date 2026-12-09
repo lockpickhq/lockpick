@@ -4,3 +4,4 @@
   Config           ████░░░░░░   38  ■ critical .env or .git published with the website
   Payments         ████░░░░░░   40  ■ critical Stripe webhook does not verify the signature
   Routes and auth  █████░░░░░   46  ◆ high     Server Action writes data without validating input
+  AI cost          ██████████  100  ✓ nothing found

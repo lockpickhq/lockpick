@@ -45,6 +45,16 @@ ignore = []
 | `[rules] severity` | Outra gravidade para uma regra neste projeto |
 | `[paths] ignore` | Globs cujos achados não são mostrados. Os arquivos continuam sendo lidos |
 | `[ci] baseline` | Com o que o `lockpick ci` compara: uma ref do git ou um arquivo de base |
+| `[[exceptions]]` | Um risco aceito com data para acabar: `rule`, `path` (glob) ou `fingerprint` opcionais, um `reason` e `expires` (AAAA-MM-DD). Esconde o que casa até esse dia; depois os achados voltam. Toda exceção, e quanto falta para vencer, aparece no topo de todo laudo |
+
+```toml
+# Aceito até 1º de março de 2027; depois volta ao laudo.
+[[exceptions]]
+rule = "LP-CFG-004"
+path = "api/legacy/**"
+reason = "API antiga, atrás da VPN até a migração"
+expires = "2027-03-01"
+```
 
 As opções da linha de comando valem mais que o arquivo.
 

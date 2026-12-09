@@ -4,3 +4,4 @@
   Configuração     ████░░░░░░   38  ■ crítica  .env ou .git publicado junto com o site
   Pagamentos       ████░░░░░░   40  ■ crítica  Webhook da Stripe não confere a assinatura
   Rotas e auth     █████░░░░░   46  ◆ alta     Server Action grava dados sem validar a entrada
+  Custo de IA      ██████████  100  ✓ nada encontrado

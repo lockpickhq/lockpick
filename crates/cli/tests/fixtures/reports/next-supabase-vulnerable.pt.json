@@ -1,4 +1,9 @@
 {
+  "advisories": {
+    "count": 11846,
+    "date": "2026-12-05",
+    "source": "bundled"
+  },
   "findings": [
     {
       "attack": "Roda um robô que pede /.env e /.git/config a todo site que encontra. O seu responde com o arquivo: primeiro as chaves, depois o código inteiro.",
@@ -12,6 +17,27 @@
       "fingerprint": "d81af93ee5745439fe93ad215a9773c4",
       "fix": "Apague o arquivo ou a pasta do diretório publicado, garanta que o servidor de arquivos estáticos bloqueia arquivos com ponto, publique de novo e troque qualquer chave que estava ali.",
       "line": 1,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Um robô pede /.env e /.git/config em todo site que acha"
+        },
+        {
+          "kind": "entry",
+          "title": "O seu site responde com o arquivo"
+        },
+        {
+          "file": "public/.env.production",
+          "finding": "d81af93ee5745439fe93ad215a9773c4",
+          "kind": "weakness",
+          "line": 1,
+          "title": ".env ou .git publicado junto com o site"
+        },
+        {
+          "kind": "impact",
+          "title": "Leva as chaves que estão nele, depois o código inteiro"
+        }
+      ],
       "references": [
         "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
       ],
@@ -29,7 +55,11 @@
           "text": ""
         }
       ],
-      "title": ".env ou .git publicado junto com o site: `public/.env.production` é publicado junto com o seu site."
+      "title": ".env ou .git publicado junto com o site: `public/.env.production` é publicado junto com o seu site.",
+      "why": [
+        "A linha 1 tem `NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com`.",
+        "`public/.env.production` é publicado junto com o seu site."
+      ]
     },
     {
       "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
@@ -37,12 +67,33 @@
       "client_exposed": false,
       "column": 5,
       "confidence": "high",
-      "evidence": "Versão instalada 14.1.0 (de package-lock.json). Corrigido na 14.2.25: rode `npm install next@14.2.25`.",
+      "evidence": "Versão instalada 14.1.0 (de package-lock.json). Corrigido na 15.5.29: rode `npm install next@15.5.29`.",
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
       "fingerprint": "e1292cd110ad1f8d55a7fd95f3d5ed8e",
       "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
       "line": 10,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Descobre a versão que o seu site usa"
+        },
+        {
+          "kind": "entry",
+          "title": "Baixa o exploit público daquele alerta"
+        },
+        {
+          "file": "package.json",
+          "finding": "e1292cd110ad1f8d55a7fd95f3d5ed8e",
+          "kind": "weakness",
+          "line": 10,
+          "title": "Dependência com falha conhecida"
+        },
+        {
+          "kind": "impact",
+          "title": "Aponta para o seu site: o que ganha depende do alerta"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -65,7 +116,11 @@
           "text": "    \"react\": \"18.2.0\","
         }
       ],
-      "title": "Dependência com falha conhecida: next@14.1.0 tem 3 falhas conhecidas: CVE-2025-29927 (critical): Authorization bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning"
+      "title": "Dependência com falha conhecida: next@14.1.0 tem 36 falhas conhecidas: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting",
+      "why": [
+        "A linha 10 tem `\"next\": \"14.1.0\",`.",
+        "next@14.1.0 tem 36 falhas conhecidas: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting"
+      ]
     },
     {
       "attack": "Acha a chave no seu repositório ou no JavaScript do site e a usa na API do Supabase, que passa a ignorar todas as regras de RLS.",
@@ -79,6 +134,27 @@
       "fingerprint": "aa9de8fd0a7d60563ca50987981b8235",
       "fix": "1) No Supabase, vá em Project Settings > API keys e gere uma nova chave service_role / secret agora. 2) Coloque a nova chave só numa variável de ambiente do servidor, ignorada pelo git (SUPABASE_SERVICE_ROLE_KEY, nunca com prefixo NEXT_PUBLIC_ ou VITE_). 3) No navegador, use a chave anon/publishable junto com policies de RLS.",
       "line": 4,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Acha a chave service_role no repositório ou no JavaScript do site"
+        },
+        {
+          "kind": "entry",
+          "title": "Chama a API do Supabase direto com ela, sem passar pelo seu app"
+        },
+        {
+          "file": ".env",
+          "finding": "aa9de8fd0a7d60563ca50987981b8235",
+          "kind": "weakness",
+          "line": 4,
+          "title": "Chave service_role do Supabase exposta"
+        },
+        {
+          "kind": "impact",
+          "title": "Lê, altera e apaga todas as linhas de todas as tabelas: o RLS não vale para esta chave"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/api/api-keys"
       ],
@@ -101,7 +177,12 @@
           "text": ""
         }
       ],
-      "title": "Chave service_role do Supabase exposta"
+      "title": "Chave service_role do Supabase exposta",
+      "why": [
+        "A linha 4 tem `eyJhbGciOi…lYWw`.",
+        "É um token assinado cujo papel (role) é `service_role`.",
+        "O nome da variável faz o framework enviá-la ao navegador."
+      ]
     },
     {
       "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
@@ -115,6 +196,27 @@
       "fingerprint": "74f787e07e63189db32f6a421763cf0c",
       "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
       "line": 4,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Abre o seu site e o JavaScript que todo visitante baixa"
+        },
+        {
+          "kind": "entry",
+          "title": "Procura ali o valor da variável e copia a chave"
+        },
+        {
+          "file": ".env",
+          "finding": "74f787e07e63189db32f6a421763cf0c",
+          "kind": "weakness",
+          "line": 4,
+          "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
+        },
+        {
+          "kind": "impact",
+          "title": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -138,7 +240,11 @@
           "text": ""
         }
       ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 4 tem `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      ]
     },
     {
       "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
@@ -152,6 +258,27 @@
       "fingerprint": "f2a288a29627b184cfb2255f2b1d376e",
       "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
       "line": 6,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Abre o seu site e o JavaScript que todo visitante baixa"
+        },
+        {
+          "kind": "entry",
+          "title": "Procura ali o valor da variável e copia a chave"
+        },
+        {
+          "file": "app/api/admin/users/route.ts",
+          "finding": "f2a288a29627b184cfb2255f2b1d376e",
+          "kind": "weakness",
+          "line": 6,
+          "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
+        },
+        {
+          "kind": "impact",
+          "title": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -175,7 +302,11 @@
           "text": ");"
         }
       ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 6 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      ]
     },
     {
       "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
@@ -189,6 +320,27 @@
       "fingerprint": "464be8e98c6366a940fd364e04e6694e",
       "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
       "line": 6,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Abre o seu site e o JavaScript que todo visitante baixa"
+        },
+        {
+          "kind": "entry",
+          "title": "Procura ali o valor da variável e copia a chave"
+        },
+        {
+          "file": "app/api/webhooks/stripe/route.ts",
+          "finding": "464be8e98c6366a940fd364e04e6694e",
+          "kind": "weakness",
+          "line": 6,
+          "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
+        },
+        {
+          "kind": "impact",
+          "title": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -212,7 +364,11 @@
           "text": ");"
         }
       ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 6 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      ]
     },
     {
       "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
@@ -226,6 +382,27 @@
       "fingerprint": "ba6a47f0c13c860258b1864bee1a146a",
       "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
       "line": 8,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Abre o seu site e o JavaScript que todo visitante baixa"
+        },
+        {
+          "kind": "entry",
+          "title": "Procura ali o valor da variável e copia a chave"
+        },
+        {
+          "file": "app/dashboard/page.tsx",
+          "finding": "ba6a47f0c13c860258b1864bee1a146a",
+          "kind": "weakness",
+          "line": 8,
+          "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
+        },
+        {
+          "kind": "impact",
+          "title": "Usa a chave como se fosse você: tudo o que ela pode fazer, na sua conta"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -249,7 +426,11 @@
           "text": ");"
         }
       ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      "title": "Segredo guardado numa variável de ambiente pública (do navegador): NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 8 tem `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY é embutida no JavaScript enviado a todo navegador."
+      ]
     },
     {
       "attack": "Envia um POST com um checkout.session.completed falso para a URL do seu webhook e recebe o pedido ou a assinatura de graça.",
@@ -263,6 +444,27 @@
       "fingerprint": "970cf60d1aa2639f3eebb5680b956af3",
       "fix": "Leia o corpo bruto (`await req.text()`), chame `stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\"), process.env.STRIPE_WEBHOOK_SECRET)` e devolva 400 se der erro. O `lockpick fix` reescreve handlers do App Router para você.",
       "line": 9,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Acha a URL do seu webhook, um endereço público por natureza"
+        },
+        {
+          "kind": "entry",
+          "title": "Manda um POST com um checkout.session.completed inventado"
+        },
+        {
+          "file": "app/api/webhooks/stripe/route.ts",
+          "finding": "970cf60d1aa2639f3eebb5680b956af3",
+          "kind": "weakness",
+          "line": 9,
+          "title": "Webhook da Stripe não confere a assinatura"
+        },
+        {
+          "kind": "impact",
+          "title": "Recebe o pedido ou a assinatura sem pagar"
+        }
+      ],
       "references": [
         "https://docs.stripe.com/webhooks#verify-official-libraries"
       ],
@@ -285,7 +487,13 @@
           "text": "  const event = await req.json();"
         }
       ],
-      "title": "Webhook da Stripe não confere a assinatura"
+      "title": "Webhook da Stripe não confere a assinatura",
+      "why": [
+        "A linha 9 tem `export async function POST`.",
+        "O mesmo arquivo tem `\"checkout.session.completed\"` (linha 12), que é o que faz a regra valer.",
+        "O mesmo arquivo tem `event.type ===` (linha 12), que é o que faz a regra valer.",
+        "Nenhuma das proteções que esta regra procura aparece no arquivo."
+      ]
     },
     {
       "attack": "Copia a chave anon do JavaScript do seu site e pede /rest/v1/<tabela>?select=*: a API devolve todas as linhas, e a mesma chave pode alterá-las ou apagá-las.",
@@ -300,6 +508,25 @@
       "fingerprint": "808292ffaaafeac4dd0519fb2172da90",
       "fix": "Rode `alter table <tabela> enable row level security;` e crie policies que só deixam cada usuário acessar as próprias linhas, por exemplo `using ((select auth.uid()) = user_id)`. O `lockpick fix` escreve essa migração para você.",
       "line": 11,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "808292ffaaafeac4dd0519fb2172da90",
+          "kind": "weakness",
+          "line": 11,
+          "title": "A tabela `public.orders` está com o Row Level Security desligado"
+        },
+        {
+          "kind": "impact",
+          "title": "Lê e altera todas as linhas de `orders` por https://lkpkdemoexample00000.supabase.co/rest/v1/orders"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security",
         "https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public"
@@ -323,7 +550,11 @@
           "text": "  id bigint generated always as identity primary key,"
         }
       ],
-      "title": "Tabela do Supabase sem Row Level Security (RLS): A tabela `public.orders` está com o Row Level Security desligado."
+      "title": "Tabela do Supabase sem Row Level Security (RLS): A tabela `public.orders` está com o Row Level Security desligado.",
+      "why": [
+        "A linha 11 tem `create table public.orders (`.",
+        "A tabela `public.orders` está com o Row Level Security desligado."
+      ]
     },
     {
       "attack": "Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de outros usuários; a policy `true` deixa passar.",
@@ -336,6 +567,25 @@
       "fingerprint": "4f2e2c6641d31013f54c8ab9e78a3be6",
       "fix": "Troque `true` por uma condição de verdade, normalmente de dono: `using ((select auth.uid()) = user_id)` e o mesmo no `with check`. Deixe `using (true)` só em SELECT de dados que são públicos de propósito.",
       "line": 27,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "4f2e2c6641d31013f54c8ab9e78a3be6",
+          "kind": "weakness",
+          "line": 27,
+          "title": "A policy \"Enable all access\" em `notes` libera todas as linhas (all using true)"
+        },
+        {
+          "kind": "impact",
+          "title": "Consegue alterar ou apagar todas as linhas de `notes`, não só as próprias"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
       ],
@@ -358,7 +608,11 @@
           "text": "  for all using (true) with check (true);"
         }
       ],
-      "title": "Policy de RLS do Supabase que libera geral (using true): A policy \"Enable all access\" em `notes` deixa qualquer pessoa na internet alterar ou apagar todas as linhas (all using true)."
+      "title": "Policy de RLS do Supabase que libera geral (using true): A policy \"Enable all access\" em `notes` deixa qualquer pessoa na internet alterar ou apagar todas as linhas (all using true).",
+      "why": [
+        "A linha 27 tem `create policy \"Enable all access\" on public.notes`.",
+        "A policy \"Enable all access\" em `notes` deixa qualquer pessoa na internet alterar ou apagar todas as linhas (all using true)."
+      ]
     },
     {
       "attack": "Abre o DevTools, pega a chave service_role da página e a usa para ler e alterar tudo, como admin.",
@@ -371,6 +625,27 @@
       "fingerprint": "0a4777ce51cd381c047a2dcf3bfe87ad",
       "fix": "Use a chave anon/publishable no navegador e proteja os dados com RLS. Mova as operações de administrador para uma rota de servidor ou Edge Function do Supabase que confere o usuário antes, e troque a chave service_role.",
       "line": 8,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Abre o DevTools em qualquer página do seu site"
+        },
+        {
+          "kind": "entry",
+          "title": "Pega a chave service_role que a página carrega"
+        },
+        {
+          "file": "app/dashboard/page.tsx",
+          "finding": "0a4777ce51cd381c047a2dcf3bfe87ad",
+          "kind": "weakness",
+          "line": 8,
+          "title": "Código de navegador usa a service_role / API admin do Supabase"
+        },
+        {
+          "kind": "impact",
+          "title": "Age como administrador: lê e altera os dados de todos os usuários"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/api/api-keys#the-servicerole-key"
       ],
@@ -393,7 +668,11 @@
           "text": ");"
         }
       ],
-      "title": "Código de navegador usa a service_role / API admin do Supabase"
+      "title": "Código de navegador usa a service_role / API admin do Supabase",
+      "why": [
+        "A linha 8 tem `SERVICE_ROLE`.",
+        "Este código é enviado ao navegador de todo visitante, onde qualquer pessoa pode lê-lo."
+      ]
     },
     {
       "attack": "Abre o DevTools, copia a URL da rota na aba Rede e a chama com curl, sem fazer login, trocando os ids na requisição para ler ou alterar dados de outras pessoas.",
@@ -429,7 +708,12 @@
           "text": "  const { data } = await admin.from(\"profiles\").select(\"*, orders(*)\");"
         }
       ],
-      "title": "Rota de API mexe em dados sem conferir quem está chamando: O handler GET nunca confere o usuário logado."
+      "title": "Rota de API mexe em dados sem conferir quem está chamando: O handler GET nunca confere o usuário logado.",
+      "why": [
+        "A linha 9 tem `GET`.",
+        "O mesmo arquivo tem `createClient(` (linha 4), que é o que faz a regra valer.",
+        "Nenhuma das proteções que esta regra procura aparece no arquivo."
+      ]
     },
     {
       "attack": "Encontra o id da action no JavaScript da página e envia argumentos montados à mão (o id de outro usuário, um preço negativo, um texto gigante) que o seu formulário nunca enviaria.",
@@ -464,7 +748,12 @@
           "text": "  await supabase.from(\"orders\").update({ shipping_address: address }).eq(\"id\", orderId);"
         }
       ],
-      "title": "Server Action grava dados sem validar a entrada: As actions deste arquivo (a começar por updateOrderAddress) não conferem o usuário nem validam a entrada."
+      "title": "Server Action grava dados sem validar a entrada: As actions deste arquivo (a começar por updateOrderAddress) não conferem o usuário nem validam a entrada.",
+      "why": [
+        "A linha 5 tem `updateOrderAddress`.",
+        "O mesmo arquivo tem `.update(` (linha 6), que é o que faz a regra valer.",
+        "Nenhuma das proteções que esta regra procura aparece no arquivo."
+      ]
     },
     {
       "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
@@ -478,6 +767,27 @@
       "fingerprint": "d7337d87bea78a93ec201127163f7559",
       "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
       "line": 15,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Descobre a versão que o seu site usa"
+        },
+        {
+          "kind": "entry",
+          "title": "Baixa o exploit público daquele alerta"
+        },
+        {
+          "file": "package.json",
+          "finding": "d7337d87bea78a93ec201127163f7559",
+          "kind": "weakness",
+          "line": 15,
+          "title": "Dependência com falha conhecida"
+        },
+        {
+          "kind": "impact",
+          "title": "Aponta para o seu site: o que ganha depende do alerta"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -500,7 +810,11 @@
           "text": "  }"
         }
       ],
-      "title": "Dependência com falha conhecida: jsonwebtoken@8.5.1 tem 1 falha conhecida: CVE-2022-23540 (high): jsonwebtoken accepts unsigned tokens when no algorithm is set"
+      "title": "Dependência com falha conhecida: jsonwebtoken@8.5.1 tem 3 falhas conhecidas: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()",
+      "why": [
+        "A linha 15 tem `\"jsonwebtoken\": \"8.5.1\"`.",
+        "jsonwebtoken@8.5.1 tem 3 falhas conhecidas: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()"
+      ]
     },
     {
       "attack": "Usa o segredo para assinar um token de sessão próprio dizendo \"sou o admin\", e o seu servidor confia.",
@@ -535,7 +849,10 @@
           "text": "}"
         }
       ],
-      "title": "Segredo de JWT / sessão escrito no código: O segredo de assinatura é o texto fixo \"my-super-secret-jwt-key-2024\"."
+      "title": "Segredo de JWT / sessão escrito no código: O segredo de assinatura é o texto fixo \"my-super-secret-jwt-key-2024\".",
+      "why": [
+        "A linha 4 tem `\"my-super-secret-jwt-key-2024\"`."
+      ]
     },
     {
       "attack": "Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado) e lê todas as chaves do arquivo ou do histórico do git.",
@@ -570,7 +887,11 @@
           "text": ""
         }
       ],
-      "title": "Arquivo .env com segredos vai para o git: `.env` vai para o git com: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY."
+      "title": "Arquivo .env com segredos vai para o git: `.env` vai para o git com: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.",
+      "why": [
+        "A linha 4 tem `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.",
+        "`.env` vai para o git com: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY."
+      ]
     },
     {
       "attack": "Pede a view por /rest/v1/<view> com a chave anon e recebe linhas que o RLS esconde nas tabelas originais.",
@@ -583,6 +904,25 @@
       "fingerprint": "c5830cc59072c8654caabc4880fd35af",
       "fix": "Recrie a view com `with (security_invoker = true)` (Postgres 15+), ou rode `alter view <nome> set (security_invoker = true);`, ou mova-a para um schema que não é exposto. Views materializadas não usam RLS: tire o acesso com `revoke select on <nome> from anon, authenticated;`.",
       "line": 30,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "c5830cc59072c8654caabc4880fd35af",
+          "kind": "weakness",
+          "line": 30,
+          "title": "A view `public.order_totals` pula o RLS das tabelas que lê"
+        },
+        {
+          "kind": "impact",
+          "title": "Lê todas as linhas que `order_totals` devolve, de todos os usuários"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view"
       ],
@@ -605,7 +945,11 @@
           "text": "  select user_id, sum(total_cents) as total from public.orders group by user_id;"
         }
       ],
-      "title": "View do Supabase ignora o Row Level Security: A view `public.order_totals` roda com os direitos do dono e ignora o RLS das tabelas que lê."
+      "title": "View do Supabase ignora o Row Level Security: A view `public.order_totals` roda com os direitos do dono e ignora o RLS das tabelas que lê.",
+      "why": [
+        "A linha 30 tem `create view public.order_totals as`.",
+        "A view `public.order_totals` roda com os direitos do dono e ignora o RLS das tabelas que lê."
+      ]
     },
     {
       "attack": "Copia a chave e chama a API da Stripe direto: lista seus clientes, faz reembolsos para o próprio cartão ou lê seus repasses.",
@@ -641,7 +985,10 @@
           "text": ""
         }
       ],
-      "title": "Chave secreta da Stripe exposta"
+      "title": "Chave secreta da Stripe exposta",
+      "why": [
+        "A linha 3 tem `sk_test_51…nly9`."
+      ]
     },
     {
       "attack": "Usa a chave anon pública (ou qualquer conta grátis) para ler ou alterar linhas de outros usuários; a policy `true` deixa passar.",
@@ -655,6 +1002,25 @@
       "fingerprint": "1a54dc5233f23ff1cea21e9505de63dd",
       "fix": "Troque `true` por uma condição de verdade, normalmente de dono: `using ((select auth.uid()) = user_id)` e o mesmo no `with check`. Deixe `using (true)` só em SELECT de dados que são públicos de propósito.",
       "line": 8,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copia a chave anon do Supabase que seu app envia ao navegador de todo visitante"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "1a54dc5233f23ff1cea21e9505de63dd",
+          "kind": "weakness",
+          "line": 8,
+          "title": "A policy \"Profiles are viewable by everyone\" em `profiles` libera todas as linhas (select using true)"
+        },
+        {
+          "kind": "impact",
+          "title": "Consegue ler todas as linhas de `profiles`, não só as próprias"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
       ],
@@ -677,7 +1043,11 @@
           "text": "  for select using (true);"
         }
       ],
-      "title": "Policy de RLS do Supabase que libera geral (using true): A policy \"Profiles are viewable by everyone\" em `profiles` deixa qualquer pessoa na internet ler todas as linhas (select using true)."
+      "title": "Policy de RLS do Supabase que libera geral (using true): A policy \"Profiles are viewable by everyone\" em `profiles` deixa qualquer pessoa na internet ler todas as linhas (select using true).",
+      "why": [
+        "A linha 8 tem `create policy \"Profiles are viewable by everyone\" on public.…`.",
+        "A policy \"Profiles are viewable by everyone\" em `profiles` deixa qualquer pessoa na internet ler todas as linhas (select using true)."
+      ]
     },
     {
       "attack": "Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no site dele, e nada no navegador impede.",
@@ -708,7 +1078,11 @@
           "text": "const nextConfig = {"
         }
       ],
-      "title": "Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      "title": "Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.",
+      "why": [
+        "A linha 1 tem `/** @type {import('next').NextConfig} */`.",
+        "Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      ]
     },
     {
       "attack": "Abre DevTools > Fontes e lê o seu código original, com comentários, procurando rotas escondidas, checagens de admin e chaves.",
@@ -744,7 +1118,10 @@
           "text": "};"
         }
       ],
-      "title": "Source maps publicados em produção"
+      "title": "Source maps publicados em produção",
+      "why": [
+        "A linha 5 tem `productionBrowserSourceMaps: true`."
+      ]
     }
   ],
   "groups": [
@@ -972,19 +1349,27 @@
         "score": 38,
         "tenths": 376,
         "worst": "critical"
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "ai-cost",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
       }
     ],
     "grade": "F",
-    "overall": 28
+    "overall": 36
   },
   "skipped": [],
   "stats": {
-    "code_rules": 21,
+    "code_rules": 28,
     "duration_ms": 0,
     "files_scanned": 15,
     "files_skipped": 0,
     "packages": 6,
-    "rules_run": 27,
+    "rules_run": 34,
     "secret_rules": 6,
     "sql_files": 1,
     "tables": 3
@@ -1004,7 +1389,7 @@
   },
   "tool": {
     "name": "lockpick",
-    "rules": "5424a1a2b798d9c0",
-    "version": "0.1.2"
+    "rules": "db42ba1eb24a139c",
+    "version": "0.3.0"
   }
 }

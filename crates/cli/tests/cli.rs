@@ -213,3 +213,129 @@ fn no_command_outside_a_terminal_prints_the_usage() {
     assert!(err.contains("Usage"), "{err}");
     assert!(err.contains("start screen"), "{err}");
 }
+
+#[test]
+fn ask_answers_from_the_rule_offline() {
+    let o = lockpick(&["ask", "LP-SUPA-001", "how", "do", "I", "fix", "it"]);
+    assert_eq!(o.status.code(), Some(0), "{}", stderr(&o));
+    let out = stdout(&o);
+    assert!(out.contains("How do I fix it?"), "{out}");
+    assert!(out.contains("lockpick fix --rule LP-SUPA-001"), "{out}");
+    assert!(!out.contains("How would someone attack it?"), "{out}");
+    // Flags after the question still count.
+    let pt = stdout(&lockpick(&[
+        "ask",
+        "LP-CFG-004",
+        "falso",
+        "positivo",
+        "--lang",
+        "pt",
+    ]));
+    assert!(pt.contains("E se for um falso positivo?"), "{pt}");
+    assert!(pt.contains("[[exceptions]]"), "{pt}");
+    // No question: every answer.
+    let all = stdout(&lockpick(&["ask", "LP-SUPA-001"]));
+    assert!(all.contains("How would someone attack it?") && all.contains("How do I fix it?"));
+    assert_eq!(lockpick(&["ask", "LP-NOPE-001"]).status.code(), Some(2));
+}
+
+#[test]
+fn completions_for_every_shell() {
+    for shell in ["bash", "zsh", "fish", "powershell", "elvish"] {
+        let o = lockpick(&["completions", shell]);
+        assert_eq!(o.status.code(), Some(0), "{shell}: {}", stderr(&o));
+        let out = stdout(&o);
+        assert!(out.contains("lockpick"), "{shell}");
+        assert!(
+            out.contains("min-confidence"),
+            "{shell}: scan flags are listed"
+        );
+    }
+    assert_eq!(lockpick(&["completions", "tcsh"]).status.code(), Some(2));
+}
+
+#[test]
+fn min_confidence_drops_unsure_findings_everywhere() {
+    let vuln = examples().join("next-supabase-vulnerable");
+    let count = |extra: &[&str]| -> usize {
+        let mut args = vec![
+            "scan",
+            vuln.to_str().unwrap(),
+            "--json",
+            "--fail-on",
+            "none",
+        ];
+        args.extend_from_slice(extra);
+        let v: serde_json::Value = serde_json::from_slice(&lockpick(&args).stdout).unwrap();
+        v["findings"].as_array().unwrap().len()
+    };
+    let all = count(&[]);
+    let sure = count(&["--min-confidence", "high"]);
+    assert!(sure < all, "{sure} < {all}");
+    assert_eq!(count(&["--min-confidence", "low"]), all);
+    assert_eq!(
+        lockpick(&[
+            "scan",
+            vuln.to_str().unwrap(),
+            "--min-confidence",
+            "certain"
+        ])
+        .status
+        .code(),
+        Some(2)
+    );
+}
+
+#[test]
+fn fix_interactive_is_patch() {
+    let help = stdout(&lockpick(&["fix", "--help"]));
+    assert!(help.contains("--interactive"), "{help}");
+    let o = lockpick(&["fix", "--interactive", "--yes", "."]);
+    assert_eq!(o.status.code(), Some(2), "same conflicts as --patch");
+}
+
+#[test]
+fn incremental_scan_gives_the_same_report_and_cache_clear_empties_it() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = cache.path().to_str().unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_lockpick"))
+            .args(args)
+            .env("NO_COLOR", "1")
+            .env("LOCKPICK_NO_HISTORY", "1")
+            .env("LOCKPICK_LANG", "en")
+            .env("LOCKPICK_CACHE_DIR", dir)
+            .output()
+            .expect("run lockpick")
+    };
+    let project = examples().join("next-supabase-vulnerable");
+    let p = project.to_str().unwrap();
+    let fingerprints = |o: &Output| {
+        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        let mut f: Vec<String> = v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["fingerprint"].as_str().unwrap().to_string())
+            .collect();
+        f.sort();
+        f
+    };
+    let plain = run(&["scan", p, "--json", "--fail-on", "none"]);
+    let first = run(&["scan", p, "--json", "--fail-on", "none", "--incremental"]);
+    let second = run(&["scan", p, "--json", "--fail-on", "none", "--incremental"]);
+    assert!(!fingerprints(&plain).is_empty());
+    assert_eq!(fingerprints(&plain), fingerprints(&first));
+    assert_eq!(fingerprints(&plain), fingerprints(&second));
+    assert!(
+        std::fs::read_dir(cache.path()).unwrap().count() > 0,
+        "nothing cached"
+    );
+
+    let path = run(&["cache", "path"]);
+    assert_eq!(stdout(&path).trim(), dir);
+    let clear = run(&["cache", "clear"]);
+    assert!(clear.status.success(), "{}", stderr(&clear));
+    assert!(stdout(&clear).contains("removed"), "{}", stdout(&clear));
+    assert_eq!(std::fs::read_dir(cache.path()).unwrap().count(), 0);
+}

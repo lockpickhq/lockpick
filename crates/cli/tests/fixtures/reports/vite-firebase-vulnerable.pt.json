@@ -1,5 +1,94 @@
 {
+  "advisories": {
+    "count": 11846,
+    "date": "2026-12-05",
+    "source": "bundled"
+  },
   "findings": [
+    {
+      "attack": "Abre o seu site, copia a chave do JavaScript e roda um script na API do provedor na sua conta até o cartão ou o limite de gastos acabar.",
+      "autofix": "public-env-rename",
+      "category": "ai-cost",
+      "client_exposed": false,
+      "column": 1,
+      "confidence": "high",
+      "evidence": "Qualquer pessoa copia a chave da página e usa a OpenAI na sua conta. Um script mandando 60 requisições por minuto, 4.000 tokens cada, para um modelo de US$ 10 por milhão de tokens de saída gasta cerca de US$ 144 por hora, US$ 3456 por dia, até o seu limite de gastos (se houver) parar.",
+      "explain": "Uma variável com prefixo de navegador (`NEXT_PUBLIC_`, `VITE_`, ...) guarda a chave de um provedor de IA, ou o SDK recebe `dangerouslyAllowBrowser: true`. O bundler embute isso no JavaScript que todo visitante baixa. Chame o provedor de uma rota de servidor que confira o usuário e limite o uso, e guarde a chave numa variável sem o prefixo.",
+      "file": ".env",
+      "fingerprint": "975c54c089d477f4bf522e6818e0581f",
+      "fix": "Troque a chave no painel do provedor (ela já está pública). Renomeie a variável sem o prefixo de navegador, leve a chamada para uma rota de servidor que confira o usuário e tenha limite de taxa, e defina um limite mensal de gastos no provedor.",
+      "line": 3,
+      "references": [
+        "https://platform.openai.com/docs/guides/production-best-practices",
+        "https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/"
+      ],
+      "rule_id": "LP-AI-002",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 2,
+          "text": "VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes"
+        },
+        {
+          "highlight": true,
+          "line": 3,
+          "text": "VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5"
+        },
+        {
+          "highlight": false,
+          "line": 4,
+          "text": ""
+        }
+      ],
+      "title": "Chave de IA enviada ao navegador (qualquer um gasta na sua conta): VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 3 tem `VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5`.",
+        "VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador."
+      ]
+    },
+    {
+      "attack": "Abre o seu site, copia a chave do JavaScript e roda um script na API do provedor na sua conta até o cartão ou o limite de gastos acabar.",
+      "autofix": "public-env-rename",
+      "category": "ai-cost",
+      "client_exposed": false,
+      "column": 59,
+      "confidence": "high",
+      "evidence": "Qualquer pessoa copia a chave da página e usa a OpenAI na sua conta. Um script mandando 60 requisições por minuto, 4.000 tokens cada, para um modelo de US$ 10 por milhão de tokens de saída gasta cerca de US$ 144 por hora, US$ 3456 por dia, até o seu limite de gastos (se houver) parar.",
+      "explain": "Uma variável com prefixo de navegador (`NEXT_PUBLIC_`, `VITE_`, ...) guarda a chave de um provedor de IA, ou o SDK recebe `dangerouslyAllowBrowser: true`. O bundler embute isso no JavaScript que todo visitante baixa. Chame o provedor de uma rota de servidor que confira o usuário e limite o uso, e guarde a chave numa variável sem o prefixo.",
+      "file": "src/lib/ai.ts",
+      "fingerprint": "417886ec570b04866020b12387b342c0",
+      "fix": "Troque a chave no painel do provedor (ela já está pública). Renomeie a variável sem o prefixo de navegador, leve a chamada para uma rota de servidor que confira o usuário e tenha limite de taxa, e defina um limite mensal de gastos no provedor.",
+      "line": 7,
+      "references": [
+        "https://platform.openai.com/docs/guides/production-best-practices",
+        "https://owasp.org/API-Security/editions/2023/en/0xa4-unrestricted-resource-consumption/"
+      ],
+      "rule_id": "LP-AI-002",
+      "severity": "critical",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 6,
+          "text": "    { model: \"gpt-4o-mini\", messages: [{ role: \"user\", content: `Summarize: ${text}` }] },"
+        },
+        {
+          "highlight": true,
+          "line": 7,
+          "text": "    { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },"
+        },
+        {
+          "highlight": false,
+          "line": 8,
+          "text": "  );"
+        }
+      ],
+      "title": "Chave de IA enviada ao navegador (qualquer um gasta na sua conta): VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador.",
+      "why": [
+        "A linha 7 tem `{ headers: { Authorization: 'Bearer ${import.meta.env.VITE_O…`.",
+        "VITE_OPENAI_API_KEY (OpenAI) é embutida no JavaScript enviado a todo navegador."
+      ]
+    },
     {
       "attack": "Copia a configuração do Firebase do JavaScript da sua página e usa o SDK do Firebase num script próprio para listar, alterar ou apagar todos os documentos.",
       "category": "data",
@@ -33,7 +122,11 @@
           "text": "    }"
         }
       ],
-      "title": "Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes documentos."
+      "title": "Regras do Firestore abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes documentos.",
+      "why": [
+        "A linha 5 tem `allow read, write: if true;`.",
+        "O mesmo arquivo tem `cloud.firestore` (linha 2), que é o que faz a regra valer."
+      ]
     },
     {
       "attack": "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui.",
@@ -68,7 +161,10 @@
           "text": "    \".write\": true"
         }
       ],
-      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer read no banco."
+      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer read no banco.",
+      "why": [
+        "A linha 3 tem `\".read\": true`."
+      ]
     },
     {
       "attack": "Pede https://<projeto>.firebaseio.com/.json uma vez e recebe o banco inteiro, ou envia um PUT que o substitui.",
@@ -103,7 +199,10 @@
           "text": "  }"
         }
       ],
-      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer write no banco."
+      "title": "Firebase Realtime Database aberto para todo mundo: Qualquer pessoa pode fazer write no banco.",
+      "why": [
+        "A linha 4 tem `\".write\": true`."
+      ]
     },
     {
       "attack": "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos.",
@@ -139,7 +238,11 @@
           "text": ""
         }
       ],
-      "title": "Chave de API da OpenAI exposta"
+      "title": "Chave de API da OpenAI exposta",
+      "why": [
+        "A linha 3 tem `sk-proj-Lk…3Kd5`.",
+        "O nome da variável faz o framework enviá-la ao navegador."
+      ]
     },
     {
       "attack": "Um robô que vasculha o GitHub e sites pega a chave em minutos e a revende ou queima o seu crédito rodando modelos.",
@@ -170,81 +273,11 @@
           "text": ""
         }
       ],
-      "title": "Chave de API da OpenAI exposta"
-    },
-    {
-      "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
-      "autofix": "public-env-rename",
-      "category": "secrets",
-      "client_exposed": false,
-      "column": 1,
-      "confidence": "high",
-      "explain": "Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_ são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave secreta ali publica a chave para a internet inteira, mesmo que o arquivo .env nunca vá para o git.",
-      "file": ".env",
-      "fingerprint": "4af2c8522051710fe8ef79a9a2d658a8",
-      "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
-      "line": 3,
-      "references": [
-        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
-        "https://vite.dev/guide/env-and-mode"
-      ],
-      "rule_id": "LP-SEC-009",
-      "severity": "critical",
-      "snippet": [
-        {
-          "highlight": false,
-          "line": 2,
-          "text": "VITE_FIREBASE_PROJECT_ID=lockpick-demo-notes"
-        },
-        {
-          "highlight": true,
-          "line": 3,
-          "text": "VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5"
-        },
-        {
-          "highlight": false,
-          "line": 4,
-          "text": ""
-        }
-      ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador."
-    },
-    {
-      "attack": "Abre o seu site, procura o valor da variável no JavaScript baixado e copia a chave. Não precisa invadir nada.",
-      "autofix": "public-env-rename",
-      "category": "secrets",
-      "client_exposed": false,
-      "column": 59,
-      "confidence": "high",
-      "explain": "Variáveis que começam com NEXT_PUBLIC_, VITE_, REACT_APP_ ou EXPO_PUBLIC_ são copiadas para o JavaScript que todo visitante baixa. Colocar uma chave secreta ali publica a chave para a internet inteira, mesmo que o arquivo .env nunca vá para o git.",
-      "file": "src/lib/ai.ts",
-      "fingerprint": "a19f950002ecc9d924d244e7b06a655d",
-      "fix": "Renomeie a variável sem o prefixo público (o lockpick fix faz isso), troque a chave porque ela já foi publicada e mova o código que a usa para o servidor (route handler do Next.js, Edge Function do Supabase ou Firebase Function). Depois gere o build e publique de novo.",
-      "line": 7,
-      "references": [
-        "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
-        "https://vite.dev/guide/env-and-mode"
-      ],
-      "rule_id": "LP-SEC-009",
-      "severity": "critical",
-      "snippet": [
-        {
-          "highlight": false,
-          "line": 6,
-          "text": "    { model: \"gpt-4o-mini\", messages: [{ role: \"user\", content: `Summarize: ${text}` }] },"
-        },
-        {
-          "highlight": true,
-          "line": 7,
-          "text": "    { headers: { Authorization: `Bearer ${import.meta.env.VITE_OPENAI_API_KEY}` } },"
-        },
-        {
-          "highlight": false,
-          "line": 8,
-          "text": "  );"
-        }
-      ],
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador): VITE_OPENAI_API_KEY é embutida no JavaScript enviado a todo navegador."
+      "title": "Chave de API da OpenAI exposta",
+      "why": [
+        "A linha 1 tem `sk-proj-Lk…3Kd5`.",
+        "Este código é enviado ao navegador de todo visitante, onde qualquer pessoa pode lê-lo."
+      ]
     },
     {
       "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
@@ -252,12 +285,33 @@
       "client_exposed": false,
       "column": 5,
       "confidence": "high",
-      "evidence": "Versão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.8.2: rode `npm install axios@1.8.2`.",
+      "evidence": "Versão instalada 1.6.0 (de pnpm-lock.yaml). Corrigido na 1.20.0: rode `npm install axios@1.20.0`.",
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
       "fingerprint": "0b7e8b1ad4f5573ea53261043046c09b",
       "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
       "line": 13,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Descobre a versão que o seu site usa"
+        },
+        {
+          "kind": "entry",
+          "title": "Baixa o exploit público daquele alerta"
+        },
+        {
+          "file": "package.json",
+          "finding": "0b7e8b1ad4f5573ea53261043046c09b",
+          "kind": "weakness",
+          "line": 13,
+          "title": "Dependência com falha conhecida"
+        },
+        {
+          "kind": "impact",
+          "title": "Aponta para o seu site: o que ganha depende do alerta"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -280,7 +334,72 @@
           "text": "    \"vite\": \"5.0.0\""
         }
       ],
-      "title": "Dependência com falha conhecida: axios@1.6.0 tem 1 falha conhecida: CVE-2025-27152 (high): axios sends requests (and credentials) to absolute URLs, enabling SSRF"
+      "title": "Dependência com falha conhecida: axios@1.6.0 tem 31 falhas conhecidas: CVE-2026-44494 (high): axios Vulnerable to Full Man-in-the-Middle via Prototype Pollution Gadget in `config.proxy`; CVE-2026-44495 (high): axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge; CVE-2026-25639 (high): Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig; CVE-2025-58754 (high): Axios is vulnerable to DoS attack through lack of data size check; CVE-2026-42035 (high): Axios: Header Injection via Prototype Pollution; CVE-2024-39338 (high): Server-Side Request Forgery in axios; CVE-2026-44496 (high): Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name Injection; CVE-2026-44486 (high): Axios: Proxy-Authorization header leaks to redirect target when proxy is re-evaluated to direct connection; CVE-2025-27152 (high): axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL; CVE-2026-44487 (high): Axios: Proxy-Authorization Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter; CVE-2026-42033 (high): Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking; CVE-2026-42043 (high): Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0; CVE-2026-42264 (high): Axios has prototype pollution read-side gadgets in HTTP adapter that allow credential injection and request hijacking; CVE-2025-62718 (medium): Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF; CVE-2026-42044 (medium): Axios: Invisible JSON Response Tampering via Prototype Pollution Gadget in `parseReviver`; CVE-2026-67313 (medium): Axios: Excessive recursion in formDataToJSON can cause denial of service; CVE-2026-42037 (medium): Axios: CRLF Injection in multipart/form-data body via unsanitized blob.type in formDataToStream; CVE-2026-42034 (medium): Axios' HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0; CVE-2026-42039 (medium): Axios: unbounded recursion in toFormData causes DoS via deeply nested request data; CVE-2026-67319 (medium): Axios: Nested axios option objects can consume polluted prototype values; CVE-2026-44490 (medium): axios has DoS & Header Injection via Prototype Pollution Read-Side Gadgets in axios merge functions; CVE-2026-101902 (medium): Axios: Prototype-Pollution Gadget in the Default Instance Allows Inherited Object.prototype.method to Override HTTP Method; CVE-2026-40175 (medium): Axios has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain; CVE-2026-101904 (medium): Axios: Header Injection via Inherited headers After Minimal Interceptor; CVE-2026-42038 (medium): Axios: no_proxy bypass via IP alias allows SSRF; CVE-2026-67316 (medium): Axios: Prototype pollution gadgets can alter axios request construction; CVE-2026-67312 (medium): Axios: Deep formToJSON Key Recursion Can Cause Denial of Service; CVE-2026-42036 (medium): Axios: HTTP adapter streamed responses bypass maxContentLength; CVE-2026-42041 (medium): Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus` Merge Strategy; CVE-2026-42042 (medium): Axios: XSRF Token Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion; CVE-2026-42040 (low): Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams",
+      "why": [
+        "A linha 13 tem `\"axios\": \"1.6.0\",`.",
+        "axios@1.6.0 tem 31 falhas conhecidas: CVE-2026-44494 (high): axios Vulnerable to Full Man-in-the-Middle via Prototype Pollution Gadget in `config.proxy`; CVE-2026-44495 (high): axios Vulnerable to Credential Theft and Response Hijacking via Prototype Pollution Gadget in Config Merge; CVE-2026-25639 (high): Axios is Vulnerable to Denial of Service via __proto__ Key in mergeConfig; CVE-2025-58754 (high): Axios is vulnerable to DoS attack through lack of data size check; CVE-2026-42035 (high): Axios: Header Injection via Prototype Pollution; CVE-2024-39338 (high): Server-Side Request Forgery in axios; CVE-2026-44496 (high): Axios: Regular Expression Denial of Service (ReDoS) via Cookie Name Injection; CVE-2026-44486 (high): Axios: Proxy-Authorization header leaks to redirect target when proxy is re-evaluated to direct connection; CVE-2025-27152 (high): axios Requests Vulnerable To Possible SSRF and Credential Leakage via Absolute URL; CVE-2026-44487 (high): Axios: Proxy-Authorization Credential Leak to Origin Server Across HTTP-to-HTTPS Redirect in Axios Node.js HTTP Adapter; CVE-2026-42033 (high): Axios: Prototype Pollution Gadgets - Response Tampering, Data Exfiltration, and Request Hijacking; CVE-2026-42043 (high): Axios: Incomplete Fix for CVE-2025-62718 — NO_PROXY Protection Bypassed via RFC 1122 Loopback Subnet (127.0.0.0/8) in Axios 1.15.0; CVE-2026-42264 (high): Axios has prototype pollution read-side gadgets in HTTP adapter that allow credential injection and request hijacking; CVE-2025-62718 (medium): Axios has a NO_PROXY Hostname Normalization Bypass that Leads to SSRF; CVE-2026-42044 (medium): Axios: Invisible JSON Response Tampering via Prototype Pollution Gadget in `parseReviver`; CVE-2026-67313 (medium): Axios: Excessive recursion in formDataToJSON can cause denial of service; CVE-2026-42037 (medium): Axios: CRLF Injection in multipart/form-data body via unsanitized blob.type in formDataToStream; CVE-2026-42034 (medium): Axios' HTTP adapter-streamed uploads bypass maxBodyLength when maxRedirects: 0; CVE-2026-42039 (medium): Axios: unbounded recursion in toFormData causes DoS via deeply nested request data; CVE-2026-67319 (medium): Axios: Nested axios option objects can consume polluted prototype values; CVE-2026-44490 (medium): axios has DoS & Header Injection via Prototype Pollution Read-Side Gadgets in axios merge functions; CVE-2026-101902 (medium): Axios: Prototype-Pollution Gadget in the Default Instance Allows Inherited Object.prototype.method to Override HTTP Method; CVE-2026-40175 (medium): Axios has Unrestricted Cloud Metadata Exfiltration via Header Injection Chain; CVE-2026-101904 (medium): Axios: Header Injection via Inherited headers After Minimal Interceptor; CVE-2026-42038 (medium): Axios: no_proxy bypass via IP alias allows SSRF; CVE-2026-67316 (medium): Axios: Prototype pollution gadgets can alter axios request construction; CVE-2026-67312 (medium): Axios: Deep formToJSON Key Recursion Can Cause Denial of Service; CVE-2026-42036 (medium): Axios: HTTP adapter streamed responses bypass maxContentLength; CVE-2026-42041 (medium): Axios: Authentication Bypass via Prototype Pollution Gadget in `validateStatus` Merge Strategy; CVE-2026-42042 (medium): Axios: XSRF Token Cross-Origin Leakage via Prototype Pollution Gadget in `withXSRFToken` Boolean Coercion; CVE-2026-42040 (low): Axios: Null Byte Injection via Reverse-Encoding in AxiosURLSearchParams"
+      ]
+    },
+    {
+      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "category": "dependencies",
+      "client_exposed": false,
+      "column": 5,
+      "confidence": "high",
+      "evidence": "Versão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 6.4.4: rode `npm install vite@6.4.4`.",
+      "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
+      "file": "package.json",
+      "fingerprint": "0dc10e011b65deeccd7cd3c7b30309f9",
+      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "line": 14,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Descobre a versão que o seu site usa"
+        },
+        {
+          "kind": "entry",
+          "title": "Baixa o exploit público daquele alerta"
+        },
+        {
+          "file": "package.json",
+          "finding": "0dc10e011b65deeccd7cd3c7b30309f9",
+          "kind": "weakness",
+          "line": 14,
+          "title": "Dependência com falha conhecida"
+        },
+        {
+          "kind": "impact",
+          "title": "Aponta para o seu site: o que ganha depende do alerta"
+        }
+      ],
+      "references": [
+        "https://osv.dev"
+      ],
+      "rule_id": "LP-DEP-001",
+      "severity": "high",
+      "snippet": [
+        {
+          "highlight": false,
+          "line": 13,
+          "text": "    \"axios\": \"1.6.0\","
+        },
+        {
+          "highlight": true,
+          "line": 14,
+          "text": "    \"vite\": \"5.0.0\""
+        },
+        {
+          "highlight": false,
+          "line": 15,
+          "text": "  }"
+        }
+      ],
+      "title": "Dependência com falha conhecida: vite@5.0.0 tem 23 falhas conhecidas: CVE-2026-112942 (high): launch-editor: `fs.existsSync()` existence check can be bypassed on Windows; CVE-2024-23331 (high): Vite dev server option `server.fs.deny` can be bypassed when hosted on case-insensitive filesystem; CVE-2024-52011 (high): launch-editor vulnerable to command injection via the crafted request on Windows; CVE-2025-32395 (medium): Vite has an `server.fs.deny` bypass with an invalid `request-target`; CVE-2025-31125 (medium): Vite has a `server.fs.deny` bypassed for `inline` and `raw` with `?import` query; CVE-2026-39365 (medium): Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling; CVE-2024-45812 (medium): Vite DOM Clobbering gadget found in vite bundled scripts that leads to XSS; CVE-2026-112943 (medium): launch-editor: escapeCmdArgs() omits % escaping on Windows; CVE-2025-46565 (medium): Vite's server.fs.deny bypassed with /. for files under project root; CVE-2024-31207 (medium): Vite's `server.fs.deny` did not deny requests for patterns with directories.; CVE-2023-49293 (medium): Vite XSS vulnerability in `server.transformIndexHtml` via URL payload; CVE-2025-62522 (medium): vite allows server.fs.deny bypass via backslash on Windows; CVE-2024-45811 (medium): Vite's `server.fs.deny` is bypassed when using `?import&raw`; CVE-2026-53571 (medium): vite: `server.fs.deny` bypass on Windows alternate paths; CVE-2026-112944 (medium): launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors; CVE-2026-112946 (medium): Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine; CVE-2026-53632 (medium): launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows; CVE-2025-24010 (medium): Websites were able to send any requests to the development server and read the response in vite; CVE-2025-30208 (medium): Vite bypasses server.fs.deny when using ?raw??; CVE-2025-31486 (medium): Vite allows server.fs.deny to be bypassed with .svg or relative paths; CVE-2026-112945 (low): Vite: Cross origin script execution through Vite custom middleware; CVE-2025-58751 (low): Vite middleware may serve files starting with the same name with the public directory; CVE-2025-58752 (low): Vite's `server.fs` settings were not applied to HTML files",
+      "why": [
+        "A linha 14 tem `\"vite\": \"5.0.0\"`.",
+        "vite@5.0.0 tem 23 falhas conhecidas: CVE-2026-112942 (high): launch-editor: `fs.existsSync()` existence check can be bypassed on Windows; CVE-2024-23331 (high): Vite dev server option `server.fs.deny` can be bypassed when hosted on case-insensitive filesystem; CVE-2024-52011 (high): launch-editor vulnerable to command injection via the crafted request on Windows; CVE-2025-32395 (medium): Vite has an `server.fs.deny` bypass with an invalid `request-target`; CVE-2025-31125 (medium): Vite has a `server.fs.deny` bypassed for `inline` and `raw` with `?import` query; CVE-2026-39365 (medium): Vite Vulnerable to Path Traversal in Optimized Deps `.map` Handling; CVE-2024-45812 (medium): Vite DOM Clobbering gadget found in vite bundled scripts that leads to XSS; CVE-2026-112943 (medium): launch-editor: escapeCmdArgs() omits % escaping on Windows; CVE-2025-46565 (medium): Vite's server.fs.deny bypassed with /. for files under project root; CVE-2024-31207 (medium): Vite's `server.fs.deny` did not deny requests for patterns with directories.; CVE-2023-49293 (medium): Vite XSS vulnerability in `server.transformIndexHtml` via URL payload; CVE-2025-62522 (medium): vite allows server.fs.deny bypass via backslash on Windows; CVE-2024-45811 (medium): Vite's `server.fs.deny` is bypassed when using `?import&raw`; CVE-2026-53571 (medium): vite: `server.fs.deny` bypass on Windows alternate paths; CVE-2026-112944 (medium): launch-editor: Editor CLI flag misinterpretation causing arbitrary command execution for some editors; CVE-2026-112946 (medium): Vite: Files outside `server.fs.allow` could be served when project paths match system paths on non-Windows machine; CVE-2026-53632 (medium): launch-editor: NTLMv2 hash disclosure via UNC path handling on Windows; CVE-2025-24010 (medium): Websites were able to send any requests to the development server and read the response in vite; CVE-2025-30208 (medium): Vite bypasses server.fs.deny when using ?raw??; CVE-2025-31486 (medium): Vite allows server.fs.deny to be bypassed with .svg or relative paths; CVE-2026-112945 (low): Vite: Cross origin script execution through Vite custom middleware; CVE-2025-58751 (low): Vite middleware may serve files starting with the same name with the public directory; CVE-2025-58752 (low): Vite's `server.fs` settings were not applied to HTML files"
+      ]
     },
     {
       "attack": "Usa a configuração pública para listar o bucket e baixar os envios dos seus usuários, ou sobe malware e o distribui pelo seu domínio.",
@@ -315,7 +434,11 @@
           "text": "    }"
         }
       ],
-      "title": "Regras do Firebase Storage abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes arquivos."
+      "title": "Regras do Firebase Storage abertas para todo mundo: Qualquer pessoa pode fazer read, write nestes arquivos.",
+      "why": [
+        "A linha 5 tem `allow read, write;`.",
+        "O mesmo arquivo tem `firebase.storage` (linha 2), que é o que faz a regra valer."
+      ]
     },
     {
       "attack": "Consegue acesso ao repositório (um fork público, um ex-colaborador, um zip vazado) e lê todas as chaves do arquivo ou do histórico do git.",
@@ -350,7 +473,11 @@
           "text": ""
         }
       ],
-      "title": "Arquivo .env com segredos vai para o git: `.env` vai para o git com: VITE_OPENAI_API_KEY."
+      "title": "Arquivo .env com segredos vai para o git: `.env` vai para o git com: VITE_OPENAI_API_KEY.",
+      "why": [
+        "A linha 3 tem `VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5`.",
+        "`.env` vai para o git com: VITE_OPENAI_API_KEY."
+      ]
     },
     {
       "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
@@ -358,12 +485,33 @@
       "client_exposed": false,
       "column": 5,
       "confidence": "high",
-      "evidence": "Versão instalada 5.0.0 (de pnpm-lock.yaml). Corrigido na 5.4.15: rode `npm install vite@5.4.15`.",
+      "evidence": "Versão instalada 10.7.0 (de pnpm-lock.yaml). Corrigido na 10.9.0: rode `npm install firebase@10.9.0`.",
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
-      "fingerprint": "0dc10e011b65deeccd7cd3c7b30309f9",
+      "fingerprint": "9f1f03f9b84c74b2d49f3cc9ec7e4f4a",
       "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
-      "line": 14,
+      "line": 10,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Descobre a versão que o seu site usa"
+        },
+        {
+          "kind": "entry",
+          "title": "Baixa o exploit público daquele alerta"
+        },
+        {
+          "file": "package.json",
+          "finding": "9f1f03f9b84c74b2d49f3cc9ec7e4f4a",
+          "kind": "weakness",
+          "line": 10,
+          "title": "Dependência com falha conhecida"
+        },
+        {
+          "kind": "impact",
+          "title": "Aponta para o seu site: o que ganha depende do alerta"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -372,21 +520,25 @@
       "snippet": [
         {
           "highlight": false,
-          "line": 13,
-          "text": "    \"axios\": \"1.6.0\","
+          "line": 9,
+          "text": "  \"dependencies\": {"
         },
         {
           "highlight": true,
-          "line": 14,
-          "text": "    \"vite\": \"5.0.0\""
+          "line": 10,
+          "text": "    \"firebase\": \"10.7.0\","
         },
         {
           "highlight": false,
-          "line": 15,
-          "text": "  }"
+          "line": 11,
+          "text": "    \"react\": \"18.2.0\","
         }
       ],
-      "title": "Dependência com falha conhecida: vite@5.0.0 tem 1 falha conhecida: CVE-2025-30208 (medium): Vite dev server lets attackers read arbitrary files (server.fs.deny bypass)"
+      "title": "Dependência com falha conhecida: firebase@10.7.0 tem 1 falha conhecida: CVE-2024-11023 (medium): Firebase JavaScript SDK allows attackers to manipulate the \"_authTokenSyncURL\" to point to their own server",
+      "why": [
+        "A linha 10 tem `\"firebase\": \"10.7.0\",`.",
+        "firebase@10.7.0 tem 1 falha conhecida: CVE-2024-11023 (medium): Firebase JavaScript SDK allows attackers to manipulate the \"_authTokenSyncURL\" to point to their own server"
+      ]
     },
     {
       "attack": "Aproveita outra falha, como um XSS ou sua página carregada num frame invisível no site dele, e nada no navegador impede.",
@@ -417,7 +569,11 @@
           "text": "  \"hosting\": {"
         }
       ],
-      "title": "Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      "title": "Cabeçalhos de segurança do navegador não configurados: Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.",
+      "why": [
+        "A linha 1 tem `{`.",
+        "Cabeçalhos ausentes: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      ]
     },
     {
       "attack": "Abre DevTools > Fontes e lê o seu código original, com comentários, procurando rotas escondidas, checagens de admin e chaves.",
@@ -453,10 +609,24 @@
           "text": "});"
         }
       ],
-      "title": "Source maps publicados em produção"
+      "title": "Source maps publicados em produção",
+      "why": [
+        "A linha 6 tem `sourcemap: true`."
+      ]
     }
   ],
   "groups": [
+    {
+      "category": "ai-cost",
+      "count": 2,
+      "fingerprints": [
+        "975c54c089d477f4bf522e6818e0581f",
+        "417886ec570b04866020b12387b342c0"
+      ],
+      "rule_id": "LP-AI-002",
+      "severity": "critical",
+      "title": "Chave de IA enviada ao navegador (qualquer um gasta na sua conta)"
+    },
     {
       "category": "data",
       "count": 1,
@@ -490,22 +660,12 @@
       "title": "Chave de API da OpenAI exposta"
     },
     {
-      "category": "secrets",
-      "count": 2,
-      "fingerprints": [
-        "4af2c8522051710fe8ef79a9a2d658a8",
-        "a19f950002ecc9d924d244e7b06a655d"
-      ],
-      "rule_id": "LP-SEC-009",
-      "severity": "critical",
-      "title": "Segredo guardado numa variável de ambiente pública (do navegador)"
-    },
-    {
       "category": "dependencies",
-      "count": 2,
+      "count": 3,
       "fingerprints": [
         "0b7e8b1ad4f5573ea53261043046c09b",
-        "0dc10e011b65deeccd7cd3c7b30309f9"
+        "0dc10e011b65deeccd7cd3c7b30309f9",
+        "9f1f03f9b84c74b2d49f3cc9ec7e4f4a"
       ],
       "rule_id": "LP-DEP-001",
       "severity": "high",
@@ -576,11 +736,11 @@
         "worst": "critical"
       },
       {
-        "findings": 5,
+        "findings": 3,
         "grade": "F",
         "id": "secrets",
-        "score": 19,
-        "tenths": 191,
+        "score": 24,
+        "tenths": 242,
         "worst": "critical"
       },
       {
@@ -600,11 +760,11 @@
         "worst": null
       },
       {
-        "findings": 2,
+        "findings": 3,
         "grade": "D",
         "id": "dependencies",
-        "score": 49,
-        "tenths": 488,
+        "score": 40,
+        "tenths": 402,
         "worst": "high"
       },
       {
@@ -614,19 +774,27 @@
         "score": 86,
         "tenths": 863,
         "worst": "low"
+      },
+      {
+        "findings": 2,
+        "grade": "F",
+        "id": "ai-cost",
+        "score": 30,
+        "tenths": 296,
+        "worst": "critical"
       }
     ],
     "grade": "D",
-    "overall": 44
+    "overall": 46
   },
   "skipped": [],
   "stats": {
-    "code_rules": 21,
+    "code_rules": 28,
     "duration_ms": 0,
     "files_scanned": 14,
     "files_skipped": 0,
     "packages": 4,
-    "rules_run": 27,
+    "rules_run": 34,
     "secret_rules": 6,
     "sql_files": 0,
     "tables": 0
@@ -635,18 +803,18 @@
   "summary": {
     "by_severity": {
       "critical": 7,
-      "high": 3,
+      "high": 4,
       "info": 0,
       "low": 2,
       "medium": 1
     },
-    "findings": 13,
+    "findings": 14,
     "fixable": 4,
     "groups": 9
   },
   "tool": {
     "name": "lockpick",
-    "rules": "5424a1a2b798d9c0",
-    "version": "0.1.2"
+    "rules": "db42ba1eb24a139c",
+    "version": "0.3.0"
   }
 }

@@ -1,6 +1,6 @@
 {
   "version": "lockpick 0.3.0",
-  "capturedAt": "2026-12-08",
+  "capturedAt": "2026-12-09",
   "commands": {
     "scan-vulnerable": [
       "scan",

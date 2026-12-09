@@ -256,6 +256,13 @@
         "title": {
           "description": "The rule's title plus this finding's own detail.",
           "type": "string"
+        },
+        "why": {
+          "description": "\"Why is this a finding?\": the facts the scan saw, in order (what\nmatched and where, what it looked for and did not find). Added in\n0.3.1; older reports have no `why`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
         }
       },
       "required": [

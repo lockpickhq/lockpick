@@ -386,6 +386,14 @@
             text(font: mono, size: 7.5pt, rich(loc.evidence))
           })
         }
+        if loc.why.len() > 0 {
+          block(inset: (x: 9pt, y: 7pt), above: 0pt, below: 0pt, width: 100%, stroke: (top: 0.6pt + hair), {
+            eyebrow(w.why_found)
+            v(2pt)
+            set text(size: 8pt, fill: fg2)
+            list(..loc.why.map(l => rich(l)))
+          })
+        }
       })
     }
     if g.references.len() > 0 {

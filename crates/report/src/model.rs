@@ -139,6 +139,8 @@ pub struct Location {
     pub client_exposed: bool,
     pub snippet: Vec<CodeLine>,
     pub evidence: Option<Rich>,
+    /// "Why is this a finding?": what the scan saw here.
+    pub why: Vec<Rich>,
 }
 
 #[derive(Debug, Serialize)]
@@ -393,6 +395,7 @@ impl View {
                         })
                         .collect(),
                     evidence: f.evidence.as_deref().map(rich),
+                    why: f.why.iter().map(|s| rich(s)).collect(),
                 })
                 .collect();
             let count_label = if g.count == 1 {

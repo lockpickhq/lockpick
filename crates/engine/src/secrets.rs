@@ -83,7 +83,7 @@ pub fn is_placeholder(value: &str) -> bool {
         )
         .unwrap()
     });
-    if re.is_match(value) {
+    if re.is_match(value) || is_local_demo_jwt(value) {
         return true;
     }
     // A single repeated character, e.g. "aaaaaaaaaaaaaaaa".
@@ -96,12 +96,25 @@ pub fn is_placeholder(value: &str) -> bool {
 
 /// Decodes a JWT payload (without verifying it) and returns its `role` claim.
 pub fn jwt_role(token: &str) -> Option<String> {
+    jwt_claim(token, "role")
+}
+
+/// Decodes a JWT payload (without verifying it) and returns one string claim.
+pub fn jwt_claim(token: &str, claim: &str) -> Option<String> {
     let payload = token.split('.').nth(1)?;
     let bytes = base64::engine::general_purpose::URL_SAFE_NO_PAD
         .decode(payload.trim_end_matches('='))
         .ok()?;
     let v: serde_json::Value = serde_json::from_slice(&bytes).ok()?;
-    v.get("role")?.as_str().map(|s| s.to_string())
+    v.get(claim)?.as_str().map(|s| s.to_string())
+}
+
+/// The well-known keys `supabase start` prints for local development
+/// (`"iss": "supabase-demo"`). They are the same on every machine, are
+/// published in Supabase's docs and only open a database on localhost.
+/// Found in the hunt on real apps (a migration seeding the local key).
+pub fn is_local_demo_jwt(token: &str) -> bool {
+    token.starts_with("eyJ") && jwt_claim(token, "iss").as_deref() == Some("supabase-demo")
 }
 
 /// `https://<ref>.supabase.co` URLs found in a text.
@@ -177,6 +190,14 @@ mod tests {
             mask_all("SITE_URL=https://example.com"),
             "SITE_URL=https://example.com"
         );
+    }
+
+    #[test]
+    fn supabase_demo_keys_are_placeholders() {
+        let demo = crate::testing::fake_jwt_from("supabase-demo", "service_role");
+        let real = crate::testing::fake_jwt_from("supabase", "service_role");
+        assert!(is_placeholder(&demo));
+        assert!(!is_placeholder(&real));
     }
 
     #[test]

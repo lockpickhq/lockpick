@@ -7,7 +7,48 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+Most of this release follows a community user's suggestion.
+
+- **"Why is this a finding?" and a confidence level on every finding**, in
+  the terminal, HTML, Markdown, PDF and JSON reports.
+  `scan --min-confidence medium` hides the unsure ones.
+- **`scan --git-history`** looks for secrets in every old version of every
+  file, on all branches and tags. A key that was deleted is still readable
+  there; the finding says which commit added it. Git is only read, with
+  every setting that could run a command turned off.
+- **Exceptions that expire**: `[[exceptions]]` in `lockpick.toml` with a
+  reason and an `expires` date. The report and `lockpick doctor` warn two
+  weeks before one ends; after that the finding is back.
+- **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
+  is attacked, how to fix it and what to do about a false positive, from
+  the rule itself, offline.
+- **`lockpick completions <shell>`** for bash, zsh, fish, PowerShell and
+  elvish, and `lockpick fix --interactive` (`-i`) as another name for
+  `fix --patch`.
+- **`scan --incremental`** skips files that were clean last time (same
+  bytes, rules and binary; same report), and `lockpick cache path|clear`.
+- `lockpick init` writes a commented exception example.
+
 ### Fixed
+
+- **Fewer false positives, found by scanning public starter apps.** Each
+  one is now a rule test and part of a corpus of clean projects that CI
+  scans on every change:
+  - login callbacks (`exchangeCodeForSession`, `verifyOtp`) and routes that
+    check the user through a helper such as `getServerProfile()` are no
+    longer "routes without auth";
+  - "AI route without a usage limit" skips routes where each user brings
+    their own API key;
+  - the fixed local keys printed by `supabase start` are not reported as a
+    leaked `service_role` key;
+  - "table without RLS" and "view bypasses RLS" need signs that the project
+    uses Supabase (plain Postgres behind an ORM is not exposed);
+  - a read-only open policy on a public catalog (prices, products...) is not
+    reported, and other read-only open tables with no user column, or
+    `GRANT ... TO anon` on a table whose RLS lets anon write nothing, get
+    low confidence.
 
 - **Releases publish everywhere again.** 0.3.0 reached the GitHub release,
   the install script and Homebrew, but not npm or crates.io. Publishing now

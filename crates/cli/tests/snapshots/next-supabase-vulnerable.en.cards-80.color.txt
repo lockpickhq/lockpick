@@ -4,3 +4,4 @@
   Config           [38;5;203m████░░░░░░[0m  [38;5;203m 38[0m  [38;5;203m■ critical [0m[38;5;245m.env or .git published with the…[0m
   Payments         [38;5;208m████░░░░░░[0m  [38;5;208m 40[0m  [38;5;203m■ critical [0m[38;5;245mStripe webhook does not verify t…[0m
   Routes and auth  [38;5;208m█████░░░░░[0m  [38;5;208m 46[0m  [38;5;208m◆ high     [0m[38;5;245mServer Action writes data withou…[0m
+  AI cost          [38;5;77m██████████[0m  [38;5;77m100[0m  [38;5;77m✓ nothing found[0m

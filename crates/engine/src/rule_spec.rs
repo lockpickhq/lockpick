@@ -285,6 +285,12 @@ pub enum Detector {
         severity: Option<Severity>,
         #[serde(default)]
         once_per_file: bool,
+        /// Overrides the rule's confidence for findings of this detector.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        /// One more line for "why is this a finding?" (same placeholders as `message`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Secret {
         #[serde(flatten)]
@@ -303,6 +309,10 @@ pub enum Detector {
         env_name: Option<String>,
         #[serde(default)]
         message: Option<L>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Query {
         #[serde(flatten)]
@@ -315,6 +325,10 @@ pub enum Detector {
         severity: Option<Severity>,
         #[serde(default)]
         once_per_file: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Builtin {
         name: String,

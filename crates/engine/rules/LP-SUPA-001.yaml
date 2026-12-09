@@ -95,6 +95,12 @@ tests:
           revoke all on table public.jobs from anon;
         supabase/migrations/20240201000000_open.sql: |
           grant select on table public.jobs to anon;
+    - name: migrations outside supabase/, app uses supabase-js
+      files:
+        package.json: |
+          { "dependencies": { "@supabase/supabase-js": "^2.45.0" } }
+        db/schema.sql: |
+          create table public.notes (id bigint primary key, body text);
   negative:
     - name: enabled in a later migration
       files:
@@ -113,6 +119,15 @@ tests:
         supabase/migrations/20240101000000_init.sql: |
           create table public.jobs (id bigint primary key);
           revoke all on table public.jobs from anon, authenticated;
+    - name: plain Postgres behind an ORM, no Supabase anywhere (Drizzle starter)
+      files:
+        package.json: |
+          { "dependencies": { "drizzle-orm": "^0.36.0", "postgres": "^3.4.0" } }
+        lib/db/migrations/0000_init.sql: |
+          CREATE TABLE IF NOT EXISTS "users" (
+            "id" serial PRIMARY KEY NOT NULL,
+            "email" varchar(255) NOT NULL
+          );
     - name: dropped
       files:
         supabase/migrations/20240101000000_init.sql: |

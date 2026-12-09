@@ -92,7 +92,7 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                 fingerprint: f.fingerprint.clone(),
                 rule_id: f.rule_id.clone(),
                 severity: sev(f.severity),
-                confidence: match rule.map(|r| r.confidence).unwrap_or_default() {
+                confidence: match f.confidence {
                     Confidence::Low => schema::Confidence::Low,
                     Confidence::Medium => schema::Confidence::Medium,
                     Confidence::High => schema::Confidence::High,
@@ -140,6 +140,7 @@ pub fn to_report(report: &Report, rules: &RuleSet, lang: Lang) -> schema::Report
                         }
                     })
                     .collect(),
+                why: f.why.iter().map(text).collect(),
             }
         })
         .collect();
@@ -320,7 +321,11 @@ pub fn to_sarif(report: &Report, rules: &RuleSet, lang: Lang) -> Value {
                     }
                 }],
                 "partialFingerprints": { "lockpick/v2": f.fingerprint },
-                "properties": { "security-severity": f.severity.score() },
+                "properties": {
+                    "security-severity": f.severity.score(),
+                    "confidence": f.confidence.as_str(),
+                    "why": f.why.iter().map(|l| l.get(lang).trim()).collect::<Vec<_>>(),
+                },
             })
         })
         .collect();
