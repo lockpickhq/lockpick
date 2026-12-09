@@ -43,6 +43,8 @@ pub struct Facts<'a> {
     pub copies: Vec<PathBuf>,
     pub folder: &'a Path,
     pub config: Option<Result<String, String>>,
+    /// An exception in lockpick.toml has ended or ends soon.
+    pub config_attention: bool,
     pub colors: bool,
     pub links: bool,
     /// `Some(enabled)` on Windows when the setting could be read.
@@ -193,7 +195,11 @@ pub fn checks(f: &Facts, rules: &RuleSet, lang: Lang) -> Vec<Check> {
             Some(t(lang, "create one: lockpick init", "criar: lockpick init")),
         ),
         Some(Ok(summary)) => check(
-            Status::Ok,
+            if f.config_attention {
+                Status::Warn
+            } else {
+                Status::Ok
+            },
             t(lang, "Config", "Config"),
             t(
                 lang,
@@ -407,6 +413,7 @@ mod tests {
             copies: vec![PathBuf::from("/home/a/.cargo/bin/lockpick")],
             folder,
             config: None,
+            config_attention: false,
             colors: true,
             links: true,
             long_paths: None,

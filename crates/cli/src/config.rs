@@ -449,6 +449,11 @@ impl Loaded {
         }
     }
 
+    /// An exception has ended or ends soon: `lockpick doctor` warns.
+    pub fn exceptions_need_attention(&self) -> bool {
+        (0..self.config.exceptions.len()).any(|i| self.exception_state(i) != ExceptionState::Active)
+    }
+
     /// The last day that still counts as "ends soon".
     fn soon(&self) -> String {
         let mut d = self.today.clone();

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `lockpick`: we pick your app's locks before attackers do.
 
+mod ask;
 mod ci;
 mod config;
 mod db;
@@ -144,6 +145,10 @@ enum Command {
         /// Hide problems below this severity in the terminal report.
         #[arg(long, value_name = "SEVERITY")]
         min_severity: Option<Severity>,
+        /// Leave out findings Lockpick is less sure about than this (low, medium,
+        /// high) everywhere: report, grade and exit code.
+        #[arg(long, value_name = "LEVEL")]
+        min_confidence: Option<lockpick_engine::model::Confidence>,
         /// Only run these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
         rules: Vec<String>,
@@ -322,7 +327,7 @@ enum Command {
         undo: bool,
         /// Ask about each patch (y/n/a/d/q), also when stdin is not a terminal
         /// [default in a terminal].
-        #[arg(short, long, conflicts_with_all = ["yes", "dry_run"])]
+        #[arg(short, long, visible_alias = "interactive", short_alias = 'i', conflicts_with_all = ["yes", "dry_run"])]
         patch: bool,
         /// Only fix these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
@@ -382,6 +387,30 @@ enum Command {
     Explain {
         /// Rule id, e.g. LP-SUPA-001.
         id: String,
+    },
+    /// Ask about a rule: what it means, how it is attacked, how to fix it,
+    /// what to do about a false positive.
+    ///
+    /// Answers come from the rule itself, offline; without a question, all
+    /// of them. Example: lockpick ask LP-SUPA-001 how do I fix it
+    #[command(verbatim_doc_comment)]
+    Ask {
+        /// Rule id, e.g. LP-SUPA-001.
+        id: String,
+        /// The question, in English or Portuguese.
+        question: Vec<String>,
+    },
+    /// Print the shell completion script for bash, zsh, fish, powershell or elvish.
+    ///
+    /// bash: lockpick completions bash > ~/.local/share/bash-completion/completions/lockpick
+    /// zsh:  lockpick completions zsh > "${fpath[1]}/_lockpick"
+    /// fish: lockpick completions fish > ~/.config/fish/completions/lockpick.fish
+    /// PowerShell: lockpick completions powershell >> $PROFILE
+    #[command(verbatim_doc_comment)]
+    Completions {
+        /// The shell.
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
     },
 }
 
@@ -604,7 +633,11 @@ fn news_line_allowed(command: &Command) -> bool {
             ..
         } => *json || *sarif || format.is_some() || output.is_some(),
         Command::Rules { json } => *json,
-        Command::Ci { .. } | Command::Hook { .. } | Command::Report { .. } | Command::News => true,
+        Command::Ci { .. }
+        | Command::Hook { .. }
+        | Command::Report { .. }
+        | Command::News
+        | Command::Completions { .. } => true,
         _ => false,
     };
     !machine && std::io::stderr().is_terminal() && std::io::stdout().is_terminal()
@@ -981,6 +1014,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             doc: document::DocArgs::default(),
             fail_on: Some(FailOn::None),
             min_severity: None,
+            min_confidence: None,
             rules: Vec::new(),
             osv_db: Vec::new(),
             verbose: false,
@@ -1041,6 +1075,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             doc: doc_args,
             fail_on,
             min_severity,
+            min_confidence,
             rules: only,
             osv_db,
             verbose,
@@ -1096,6 +1131,9 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             steps.finish(&report);
             report.root = path.display().to_string();
             cfg.apply(&mut report);
+            if let Some(min) = min_confidence {
+                report.findings.retain(|f| f.confidence >= min);
+            }
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
             if interactive && !(empty && !allow_empty) {
@@ -1212,6 +1250,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 doc: document::DocArgs::default(),
                 fail_on,
                 min_severity: None,
+                min_confidence: None,
                 rules: only,
                 osv_db,
                 verbose: false,
@@ -1409,9 +1448,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             write_fix(&path, &before, &plan, &opts, lang)
         }
         Command::Doctor { path } => {
+            let mut config_attention = false;
             let config = match config::load(&path, None, rules) {
                 Ok(l) if l.path.is_none() => None,
-                Ok(l) => Some(Ok(l.summary(lang).unwrap_or_default())),
+                Ok(l) => {
+                    config_attention = l.exceptions_need_attention();
+                    Some(Ok(l.summary(lang).unwrap_or_default()))
+                }
                 Err(e) => Some(Err(errors::classify(&e)
                     .detail
                     .unwrap_or_else(|| format!("{e:#}")))),
@@ -1422,6 +1465,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 copies: install::on_path(std::env::var_os("PATH").as_deref()),
                 folder: &path,
                 config,
+                config_attention,
                 colors: stdout_colors(),
                 links: term::links(stdout_colors(), &env) != term::Links::Off,
                 long_paths: doctor::long_paths(),
@@ -1570,6 +1614,24 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             };
             let mut out = anstream::stdout().lock();
             out.write_all(render::explain(r, lang).as_bytes())?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Ask { id, question } => {
+            let Some(r) = rules.get(&id) else {
+                return Err(CliError::unknown_rule(
+                    &id,
+                    rules.rules.iter().map(|r| r.rule.id.as_str()),
+                )
+                .into());
+            };
+            let mut out = anstream::stdout().lock();
+            out.write_all(ask::reply(r, &question.join(" "), lang).as_bytes())?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Completions { shell } => {
+            use clap::CommandFactory;
+            let mut cmd = Cli::command();
+            clap_complete::generate(shell, &mut cmd, "lockpick", &mut std::io::stdout());
             Ok(ExitCode::SUCCESS)
         }
     }

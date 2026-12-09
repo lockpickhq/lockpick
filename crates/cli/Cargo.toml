@@ -27,6 +27,7 @@ anstream = "0.6"
 anstyle = "1"
 anyhow = "1"
 clap = { version = "4", features = ["derive"] }
+clap_complete = "4.6"
 globset = "0.4"
 ignore = "0.4"
 lockpick-engine = { path = "../engine", version = "0.3.0" }
