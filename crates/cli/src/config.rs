@@ -1214,6 +1214,46 @@ baseline = "origin/main"
     }
 
     #[test]
+    fn a_critical_hidden_by_a_path_ignore_marks_the_grade_and_the_badge() {
+        // QA (block 4): only `[[exceptions]]` counted, so `[paths] ignore`
+        // hiding a critical left a clean "A+" badge.
+        let tmp = tempfile::tempdir().unwrap();
+        let d = tmp.path().join("supabase/migrations");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("1.sql"), "create table public.a (id int);\n").unwrap();
+        let mut r =
+            lockpick_engine::scan(tmp.path(), &lockpick_engine::ScanOptions::new()).unwrap();
+        r.findings.retain(|f| f.rule_id == "LP-SUPA-001");
+        assert_eq!(r.findings.len(), 1, "the fixture needs one finding");
+        let l = parse_str("[paths]\nignore = [\"supabase/**\"]\n").unwrap();
+        assert_eq!(l.apply(&mut r), 1);
+        assert_eq!(r.hidden.len(), 1);
+        assert_eq!(r.hidden[0].kind, HiddenKind::Ignore);
+        assert_eq!(r.hidden[0].critical, 1);
+
+        let doc = lockpick_engine::output::to_report(&r, rules(), Lang::En);
+        assert_eq!(doc.critical_hidden(), 1);
+        let note = "(with 1 critical finding hidden by lockpick.toml)";
+        assert_eq!(doc.grade_note(false).as_deref(), Some(note));
+        let grade = &doc.score.as_ref().unwrap().grade;
+        let badge = crate::badge::svg(&doc);
+        assert!(badge.contains(&format!(">{grade}*</text>")), "{badge}");
+        assert!(badge.contains(note), "{badge}");
+        assert!(!badge.contains("supabase"), "{badge}");
+
+        let pt = lockpick_engine::output::to_report(&r, rules(), Lang::Pt);
+        assert_eq!(
+            pt.grade_note(true).as_deref(),
+            Some("(com 1 crítica ocultada pelo lockpick.toml)")
+        );
+        let md = lockpick_report::markdown(&pt, &lockpick_report::Options::default()).unwrap();
+        assert!(
+            md.contains(r"\(com 1 crítica ocultada pelo lockpick.toml\)"),
+            "{md}"
+        );
+    }
+
+    #[test]
     fn a_check_that_did_not_run_reaches_every_output() {
         // QA: SQL without any sign of Supabase skipped SUPA-001/004 and the
         // report looked clean.

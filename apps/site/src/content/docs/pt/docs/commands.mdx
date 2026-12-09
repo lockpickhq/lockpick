@@ -16,7 +16,7 @@ escrito para estas docs; a ajuda completa é a que a CLI imprime (em inglês).
   init: "Escreve um lockpick.toml comentado para a stack detectada e, se você pedir, um .lockpickignore e um workflow do GitHub.",
   hook: "Instala, remove ou roda o hook de pre-commit que barra um commit com achado crítico ou alto nos arquivos preparados.",
   show: "Mostra um laudo JSON salvo do jeito que o lockpick scan mostra.",
-  report: "Transforma um laudo JSON salvo em HTML, Markdown ou PDF. --format badge gera um selo SVG com a nota para o README, feito na sua máquina: sem servidor de selos, sem caminho nem problema dentro, e com * quando uma exceção esconde um problema crítico.",
+  report: "Transforma um laudo JSON salvo em HTML, Markdown ou PDF. --format badge gera um selo SVG com a nota para o README, feito na sua máquina: sem servidor de selos, sem caminho nem problema dentro, e com * quando uma exceção ou um glob de [paths] ignore esconde um problema crítico.",
   fix: "Propõe patches, varre de novo com eles aplicados em memória e grava só o que fecha um achado, depois que você confirma.",
   undo: "Devolve os arquivos alterados pelo último lockpick fix.",
   doctor: "Confere a instalação: versão, cópias no PATH, configuração, terminal e permissões.",

@@ -335,6 +335,13 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .chat-a { display: grid; gap: var(--space-3); }
 .chat-a > p, .chat-card p { color: var(--fg-2); font-size: 15px; }
 .chat-error { color: var(--sev-high); }
+.chat-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+.chat-a:focus { outline: none; }
+.chat-a:focus-visible { outline: 2px solid var(--key); outline-offset: 4px; }
+/* A shared link's numbers are a claim, not a scan: dashed, muted, labeled. */
+.chat-a.is-unverified { border: 1px dashed var(--sev-medium); padding: var(--space-3); }
+.chat-a.is-unverified .chat-grade strong { color: var(--fg-2); }
+.chat-unverified { color: var(--sev-medium); border-left: 2px solid var(--sev-medium); padding-left: var(--space-3); }
 .chat-grade strong { color: var(--fg); font-family: var(--font-mono); }
 .chat-card { border: 1px solid var(--line); background: var(--bg-1); padding: var(--space-4); display: grid; gap: var(--space-2); }
 .chat-card header { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-3); }

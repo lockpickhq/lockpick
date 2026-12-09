@@ -13,6 +13,9 @@ function start({ ui, rules, example }: Data) {
   const log = document.getElementById("chat-log") as HTMLOListElement;
   const form = document.getElementById("chat-form") as HTMLFormElement;
   const input = document.getElementById("chat-input") as HTMLTextAreaElement;
+  // Screen readers hear a short line per answer, not the whole log.
+  const status = document.getElementById("chat-status");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
 
   const el = <K extends keyof HTMLElementTagNameMap>(tag: K, cls?: string, ...kids: (Node | string | null | undefined | false)[]) => {
     const e = document.createElement(tag);
@@ -95,9 +98,32 @@ function start({ ui, rules, example }: Data) {
       case "report": {
         const r = a.report;
         const head = el("p", "chat-grade");
-        if (r.grade) head.append(el("strong", undefined, `${ui.grade} ${r.grade}`), r.hiddenCritical ? ` ${fill(r.hiddenCritical === 1 ? ui.hidden1 : ui.hiddenN, { n: r.hiddenCritical })}` : "", r.overall != null ? ` · ${r.overall} ${ui.of100}` : "", " · ");
+        if (r.grade) head.append(el("strong", undefined, `${r.shared ? ui.gradeClaimed : ui.grade} ${r.grade}`), r.hiddenCritical ? ` ${hiddenNote(r)}` : "", r.overall != null ? ` · ${r.overall} ${ui.of100}` : "", " · ");
         head.append(r.total === 1 ? ui.findings1 : fill(ui.findingsN, { n: r.total }));
-        return [head, ...(r.total ? r.groups.map(groupCard) : [el("p", undefined, ui.clean)])];
+        // A link can carry any numbers: never shown like a real scan.
+        const warn = r.shared ? el("p", "chat-unverified", el("strong", undefined, ui.unverifiedHead), " ", ui.unverified) : null;
+        return [...(warn ? [warn] : []), head, ...(r.total ? r.groups.map(groupCard) : [el("p", undefined, r.shared ? ui.cleanClaimed : ui.clean)])];
+      }
+    }
+  }
+
+  const hiddenNote = (r: { hiddenCritical: number; hiddenByConfig: boolean }) =>
+    fill(r.hiddenByConfig ? (r.hiddenCritical === 1 ? ui.hiddenCfg1 : ui.hiddenCfgN) : r.hiddenCritical === 1 ? ui.hidden1 : ui.hiddenN, { n: r.hiddenCritical });
+
+  // One short line for the live region.
+  function summary(a: Answer): string {
+    switch (a.kind) {
+      case "error":
+        return a.message === "badJson" ? ui.badJson : ui[a.message];
+      case "rules":
+        return a.ids.map((id) => byId.get(id)?.title ?? id).join("; ");
+      case "search":
+        return `${ui.related} ${a.ids.map((id) => byId.get(id)?.title ?? id).join("; ")}`;
+      case "report": {
+        const r = a.report;
+        const n = r.total === 1 ? ui.findings1 : fill(ui.findingsN, { n: r.total });
+        const g = r.grade ? `${r.shared ? ui.gradeClaimed : ui.grade} ${r.grade}${r.hiddenCritical ? ` ${hiddenNote(r)}` : ""}, ` : "";
+        return `${r.shared ? `${ui.unverifiedHead} ` : ""}${g}${n}`;
       }
     }
   }
@@ -115,9 +141,9 @@ function start({ ui, rules, example }: Data) {
     const out = el("input", "chat-link");
     out.readOnly = true;
     out.hidden = true;
-    out.setAttribute("aria-label", ui.share);
-    const status = el("span", "note");
-    status.setAttribute("role", "status");
+    out.setAttribute("aria-label", ui.shareLink);
+    const done = el("span", "note");
+    done.setAttribute("role", "status");
     btn.addEventListener("click", async () => {
       const s = toShared(a, paths?.checked ?? false);
       if (!s) return;
@@ -126,33 +152,39 @@ function start({ ui, rules, example }: Data) {
       out.hidden = false;
       try {
         await navigator.clipboard.writeText(url);
-        status.textContent = ui.copied;
+        done.textContent = ui.copied;
       } catch {
-        status.textContent = ui.copyFailed;
+        done.textContent = ui.copyFailed;
         out.select();
       }
     });
     box.prepend(btn);
-    box.append(status, out, el("p", "note", ui.shareNote));
+    box.append(done, out, el("p", "note", ui.shareNote));
     return box;
   }
 
-  function post(question: string | null, a: Answer, note?: string) {
+  function post(question: string | null, a: Answer, note?: string, focus = false) {
     const item = el("li", "chat-turn");
     if (question != null) {
       const q = question.length > 280 ? `${question.slice(0, 280)}…` : question;
       item.append(el("div", "chat-q", el("span", "chat-who", ui.you), el("pre", undefined, q)));
     }
     const reply = el("div", "chat-a", el("span", "chat-who", ui.bot), note ? el("p", "note", note) : null, ...render(a));
+    if (a.kind === "report" && a.report.shared) reply.classList.add("is-unverified");
     if (a.kind !== "error") reply.append(shareBox(a));
+    reply.tabIndex = -1;
+    reply.setAttribute("aria-label", ui.answer);
     item.append(reply);
     log.append(item);
-    item.scrollIntoView({ behavior: "smooth", block: "start" });
+    if (status) status.textContent = `${ui.answer}: ${summary(a)}`;
+    item.scrollIntoView({ behavior: calm.matches ? "auto" : "smooth", block: "start" });
+    // After "Explain", keyboard and screen reader users land on the answer.
+    if (focus) reply.focus({ preventScroll: true });
   }
 
   function ask(text: string) {
     if (!text.trim()) return;
-    post(text.trim(), answer(rules, text));
+    post(text.trim(), answer(rules, text), undefined, true);
   }
 
   form.addEventListener("submit", (e) => {
@@ -183,7 +215,6 @@ function start({ ui, rules, example }: Data) {
       askBtn.type = "button";
       askBtn.addEventListener("click", () => {
         ask(r.id);
-        input.focus();
       });
       stage.replaceChildren(el("p", undefined, sevTag(r.sev), " ", r.title), codePair(r) ?? "", rich("p", r.fix, "muted"), askBtn);
     };
