@@ -207,6 +207,10 @@
       )
       v(6pt)
       cells(d.score.overall, c)
+      if d.score.note != none {
+        v(6pt)
+        text(font: mono, size: 8pt, fill: tone.at("f"), d.score.note)
+      }
     } else {
       text(font: mono, size: 60pt, fill: fg3, "—")
     }

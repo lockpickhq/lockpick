@@ -631,6 +631,7 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                 CompiledDetector::Query {
                     filter,
                     query,
+                    unless,
                     message,
                     severity,
                     once_per_file,
@@ -649,6 +650,8 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     }
                     let Some(t) = tree.as_ref() else { continue };
                     let report_idx = query.capture_index_for_name("report");
+                    let body_idx = query.capture_index_for_name("body");
+                    let unless = unless.as_ref().and_then(|u| u.get(g));
                     let mut cursor = QueryCursor::new();
                     let mut matches = cursor.matches(query, t.root_node(), file.content.as_bytes());
                     let mut seen = HashSet::new();
@@ -660,6 +663,16 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                             .or_else(|| m.captures.first())
                             .map(|c| c.node);
                         let Some(node) = node else { continue };
+                        if let Some(u) = unless {
+                            let body = m
+                                .captures
+                                .iter()
+                                .find(|c| Some(c.index) == body_idx)
+                                .map_or(node, |c| c.node);
+                            if found_inside(u, body, file.content.as_bytes()) {
+                                continue;
+                            }
+                        }
                         if !seen.insert(node.start_byte()) {
                             continue;
                         }
@@ -683,6 +696,44 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
         }
     }
     out
+}
+
+/// Whether `query` matches inside `body`, every `@used` capture of the
+/// match being read again later in `body`.
+fn found_inside(query: &tree_sitter::Query, body: tree_sitter::Node, src: &[u8]) -> bool {
+    let used = query.capture_index_for_name("used");
+    let mut cursor = QueryCursor::new();
+    let mut matches = cursor.matches(query, body, src);
+    while let Some(m) = matches.next() {
+        let ok = m
+            .captures
+            .iter()
+            .filter(|c| Some(c.index) == used)
+            .all(|c| read_later(body, &src[c.node.byte_range()], c.node.end_byte(), src));
+        if ok {
+            return true;
+        }
+    }
+    false
+}
+
+/// Whether an identifier named `name` appears in `body` after byte `after`.
+fn read_later(body: tree_sitter::Node, name: &[u8], after: usize, src: &[u8]) -> bool {
+    let mut walk = body.walk();
+    let mut stack = vec![body];
+    while let Some(n) = stack.pop() {
+        if n.end_byte() <= after {
+            continue;
+        }
+        if n.start_byte() >= after
+            && matches!(n.kind(), "identifier" | "shorthand_property_identifier")
+            && &src[n.byte_range()] == name
+        {
+            return true;
+        }
+        stack.extend(n.children(&mut walk));
+    }
+    false
 }
 
 /// Builds a finding at a byte offset, with a masked snippet as proof.

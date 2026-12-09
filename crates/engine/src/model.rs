@@ -256,6 +256,13 @@ pub struct Hidden {
     /// The worst of them.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worst: Option<Severity>,
+    /// How many of them were critical.
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub critical: usize,
+}
+
+fn is_zero_usize(n: &usize) -> bool {
+    *n == 0
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]

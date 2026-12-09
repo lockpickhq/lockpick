@@ -25,7 +25,7 @@ use crate::render::{self, bold, dim, glyph, green, paint, sev, sev_style, t};
 use crate::term;
 use anyhow::Result;
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
-use lockpick_engine::{cache, output, scan_with_control, Lang, RuleSet, ScanControl, ScanOptions};
+use lockpick_engine::{output, scan_with_control, Lang, RuleSet, ScanControl, ScanOptions};
 use lockpick_engine::{Report, Severity};
 use lockpick_report_schema as schema;
 use notify::{Event, EventKind, RecursiveMode, Watcher};
@@ -473,7 +473,7 @@ pub fn run(s: &Settings, rules: &RuleSet, lang_out: &mut Lang) -> Result<()> {
     let mut st = load_state(s, &root, rules)?;
     *lang_out = st.lang;
     let control = ScanControl {
-        cache_dir: cache::default_dir(),
+        cache_dir: crate::cache_dir(st.lang),
         cancel: None,
     };
     let links = term::links(crate::stdout_colors(), &crate::env);

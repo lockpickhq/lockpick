@@ -100,7 +100,7 @@ tests:
 |---|---|---|
 | `regex` | config files, rules files, simple code patterns | `pattern`, `mask`, `message`, `once_per_file` |
 | `secret` | API keys and tokens | `pattern` with a `(?P<secret>...)` group, `jwt_role`, `min_entropy`, `env_name` |
-| `query` | code structure (JS/TS/TSX), via [tree-sitter queries](https://tree-sitter.github.io/tree-sitter/using-parsers/queries/) | `query` with a `@report` capture |
+| `query` | code structure (JS/TS/TSX), via [tree-sitter queries](https://tree-sitter.github.io/tree-sitter/using-parsers/queries/) | `query` with a `@report` capture; `unless`, a query run inside the `@body` capture that drops the match (a `@used` capture there must be read again later) |
 | `builtin` | checks that need the whole project (SQL migrations, lockfiles, headers) | `name` (see `BUILTINS` in `rule.rs`) |
 
 All kinds except `builtin` accept file filters:
