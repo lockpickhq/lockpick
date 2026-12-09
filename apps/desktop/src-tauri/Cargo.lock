@@ -4097,7 +4097,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-desktop"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4132,7 +4132,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -4162,7 +4162,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-report"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.22.1",
  "lockpick-report-schema",
@@ -4176,7 +4176,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-report-schema"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "serde",
 ]

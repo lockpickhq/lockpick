@@ -1964,7 +1964,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-cli"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anstream 0.6.21",
  "anstyle",
@@ -1992,7 +1992,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-engine"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -2023,7 +2023,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-mcp"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "futures",
@@ -2039,7 +2039,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-osvdb-build"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "lockpick-engine",
@@ -2050,7 +2050,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-report"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "base64 0.22.1",
  "lockpick-report-schema",
@@ -2064,7 +2064,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-report-schema"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "schemars",
  "serde",
@@ -2073,7 +2073,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-tui"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "anyhow",
  "lockpick-engine",

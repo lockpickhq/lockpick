@@ -15,7 +15,7 @@ include = ["src/**", "Cargo.toml"]
 
 [dependencies]
 anyhow = "1"
-lockpick-engine = { path = "../engine", version = "0.3.0" }
+lockpick-engine = { path = "../engine", version = "0.3.1" }
 # Only the crossterm backend (Windows Terminal, iTerm2, Alacritty, VS Code).
 ratatui = { version = "0.30", default-features = false, features = ["crossterm"] }
 

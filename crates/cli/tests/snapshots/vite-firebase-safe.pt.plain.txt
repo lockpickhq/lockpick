@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
+  ▚ lockpick 0.3.1 · varredura local · nada sai desta máquina
   Conferi   13 arquivos · 0 arquivos SQL (0 tabelas) · 3 pacotes · 34 regras · 0 ms
   Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 

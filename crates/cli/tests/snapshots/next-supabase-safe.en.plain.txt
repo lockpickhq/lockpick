@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.3.0 · local scan · nothing leaves this machine
+  ▚ lockpick 0.3.1 · local scan · nothing leaves this machine
   Checked   15 files · 1 SQL file (2 tables) · 7 packages · 34 rules · 0 ms
   Base      OSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)
 
