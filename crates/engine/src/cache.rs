@@ -55,9 +55,13 @@ pub type FileKey = [u8; 16];
 
 /// `<system cache folder>/lockpick/scan`, e.g. `~/.cache/lockpick/scan` on
 /// Linux, `~/Library/Caches/lockpick/scan` on macOS and
-/// `%LOCALAPPDATA%\lockpick\scan` on Windows.
+/// `%LOCALAPPDATA%\lockpick\scan` on Windows. `LOCKPICK_CACHE_DIR` replaces
+/// it (CI caches, tests).
 pub fn default_dir() -> Option<PathBuf> {
-    dirs::cache_dir().map(|d| d.join("lockpick").join("scan"))
+    match std::env::var_os("LOCKPICK_CACHE_DIR") {
+        Some(d) if !d.is_empty() => Some(PathBuf::from(d)),
+        _ => dirs::cache_dir().map(|d| d.join("lockpick").join("scan")),
+    }
 }
 
 /// Deletes every cache file and the key in `dir` (`lockpick cache clear`).

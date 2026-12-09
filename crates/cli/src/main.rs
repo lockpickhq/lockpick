@@ -167,6 +167,12 @@ enum Command {
         /// changed). A key that was deleted is still readable there.
         #[arg(long, conflicts_with_all = ["watch", "interactive"])]
         git_history: bool,
+        /// Skip files that were clean in an earlier scan with the same bytes,
+        /// rules and Lockpick binary. Same result, faster on big projects. The
+        /// cache keeps only keyed hashes, never code or findings
+        /// (`lockpick cache clear` empties it).
+        #[arg(long)]
+        incremental: bool,
         /// Keep watching: scan again on every save and print only what changed
         /// (same as `lockpick watch`). Ctrl-C stops.
         #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty", "interactive"])]
@@ -418,6 +424,19 @@ enum Command {
         #[arg(value_enum)]
         shell: clap_complete::Shell,
     },
+    /// The scan cache used by `watch` and `scan --incremental`.
+    Cache {
+        #[command(subcommand)]
+        action: CacheAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum CacheAction {
+    /// Print the cache folder.
+    Path,
+    /// Delete every cache file (only files Lockpick wrote there).
+    Clear,
 }
 
 #[derive(Subcommand)]
@@ -1026,6 +1045,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             verbose: false,
             allow_empty: false,
             git_history: false,
+            incremental: false,
             watch: false,
             interactive: false,
             config: ConfigArgs::default(),
@@ -1088,6 +1108,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             verbose,
             allow_empty,
             git_history,
+            incremental,
             watch,
             interactive,
             config,
@@ -1134,8 +1155,16 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 ),
                 lang,
             );
+            let control = lockpick_engine::ScanControl {
+                cache_dir: incremental
+                    .then(lockpick_engine::cache::default_dir)
+                    .flatten(),
+                cancel: None,
+            };
             let mut report =
-                lockpick_engine::scan_with_progress(rules, &path, &opts, &|p| steps.observe(p))?;
+                lockpick_engine::scan_with_control(rules, &path, &opts, &control, &|p| {
+                    steps.observe(p)
+                })?;
             steps.finish(&report);
             report.root = path.display().to_string();
             if git_history {
@@ -1290,6 +1319,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 verbose: false,
                 allow_empty: false,
                 git_history: false,
+                incremental: false,
                 watch: false,
                 interactive: true,
                 config,
@@ -1667,6 +1697,35 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             use clap::CommandFactory;
             let mut cmd = Cli::command();
             clap_complete::generate(shell, &mut cmd, "lockpick", &mut std::io::stdout());
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Cache { action } => {
+            let Some(dir) = lockpick_engine::cache::default_dir() else {
+                let _ = writeln!(
+                    anstream::stderr(),
+                    "{}",
+                    render::t(
+                        lang,
+                        "no cache folder on this system",
+                        "não há pasta de cache neste sistema"
+                    )
+                );
+                return Ok(ExitCode::from(2));
+            };
+            match action {
+                CacheAction::Path => println!("{}", dir.display()),
+                CacheAction::Clear => {
+                    let n = lockpick_engine::cache::clear(&dir)?;
+                    println!(
+                        "{}",
+                        render::t(
+                            lang,
+                            &format!("removed {n} file(s) from {}", dir.display()),
+                            &format!("{n} arquivo(s) removido(s) de {}", dir.display()),
+                        )
+                    );
+                }
+            }
             Ok(ExitCode::SUCCESS)
         }
     }

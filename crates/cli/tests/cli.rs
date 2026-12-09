@@ -293,3 +293,49 @@ fn fix_interactive_is_patch() {
     let o = lockpick(&["fix", "--interactive", "--yes", "."]);
     assert_eq!(o.status.code(), Some(2), "same conflicts as --patch");
 }
+
+#[test]
+fn incremental_scan_gives_the_same_report_and_cache_clear_empties_it() {
+    let cache = tempfile::tempdir().unwrap();
+    let dir = cache.path().to_str().unwrap();
+    let run = |args: &[&str]| {
+        Command::new(env!("CARGO_BIN_EXE_lockpick"))
+            .args(args)
+            .env("NO_COLOR", "1")
+            .env("LOCKPICK_NO_HISTORY", "1")
+            .env("LOCKPICK_LANG", "en")
+            .env("LOCKPICK_CACHE_DIR", dir)
+            .output()
+            .expect("run lockpick")
+    };
+    let project = examples().join("next-supabase-vulnerable");
+    let p = project.to_str().unwrap();
+    let fingerprints = |o: &Output| {
+        let v: serde_json::Value = serde_json::from_slice(&o.stdout).unwrap();
+        let mut f: Vec<String> = v["findings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| f["fingerprint"].as_str().unwrap().to_string())
+            .collect();
+        f.sort();
+        f
+    };
+    let plain = run(&["scan", p, "--json", "--fail-on", "none"]);
+    let first = run(&["scan", p, "--json", "--fail-on", "none", "--incremental"]);
+    let second = run(&["scan", p, "--json", "--fail-on", "none", "--incremental"]);
+    assert!(!fingerprints(&plain).is_empty());
+    assert_eq!(fingerprints(&plain), fingerprints(&first));
+    assert_eq!(fingerprints(&plain), fingerprints(&second));
+    assert!(
+        std::fs::read_dir(cache.path()).unwrap().count() > 0,
+        "nothing cached"
+    );
+
+    let path = run(&["cache", "path"]);
+    assert_eq!(stdout(&path).trim(), dir);
+    let clear = run(&["cache", "clear"]);
+    assert!(clear.status.success(), "{}", stderr(&clear));
+    assert!(stdout(&clear).contains("removed"), "{}", stdout(&clear));
+    assert_eq!(std::fs::read_dir(cache.path()).unwrap().count(), 0);
+}
