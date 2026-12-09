@@ -1,0 +1,210 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+format: 2
+id: LP-CFG-004
+name: cors-reflects-any-origin-with-credentials
+severity: high
+category: config
+stack: [nextjs, node, deno, supabase, vercel, netlify, cloudflare]
+cwe: [CWE-942, CWE-346]
+owasp: [A05:2021, API8:2023]
+lgpd: true
+confidence: high
+title:
+  en: CORS lets any website read your API with the visitor's login
+  pt: CORS deixa qualquer site ler a sua API com o login do visitante
+explain:
+  plain:
+    en: >
+      Your app tells browsers that every website may call it as if it were
+      your own site, with the visitor's login. If someone logged in to your
+      app opens a malicious page, that page can quietly read their data.
+    pt: >
+      O seu app diz aos navegadores que qualquer site pode chamá-lo como se
+      fosse o seu próprio site, com o login do visitante. Se alguém logado no
+      seu app abrir uma página maliciosa, essa página consegue ler os dados
+      dessa pessoa sem ela perceber.
+  dev:
+    en: >
+      The response copies the request's `Origin` header into
+      `Access-Control-Allow-Origin` (or uses `cors({ origin: true })`) and
+      also sends `Access-Control-Allow-Credentials: true`. Browsers then let
+      any origin send the user's cookies and read the answer. Compare the
+      origin against a fixed list of your own domains instead.
+    pt: >
+      A resposta copia o cabeçalho `Origin` da requisição para
+      `Access-Control-Allow-Origin` (ou usa `cors({ origin: true })`) e
+      ainda manda `Access-Control-Allow-Credentials: true`. Com isso o
+      navegador deixa qualquer origem enviar os cookies do usuário e ler a
+      resposta. Compare a origem com uma lista fixa dos seus domínios.
+  audit:
+    en: >
+      Permissive cross-origin resource sharing: the allowed origin is
+      reflected from the request (or `origin: true` / a callback that always
+      allows) while credentials are allowed, so any site can make
+      authenticated cross-origin reads (CWE-942). Precondition: the API
+      authenticates with cookies or other ambient credentials. Lockpick
+      looks for the reflection and the credentials flag in the same file. It
+      does not flag a plain `*` (browsers refuse `*` with credentials, and
+      Supabase Edge Functions use it with bearer tokens on purpose) and does
+      not follow an allow-list built in another file. Confidence: high for a
+      direct reflection, medium for `cors()` options.
+    pt: >
+      CORS permissivo: a origem permitida é copiada da requisição (ou
+      `origin: true` / um callback que sempre aceita) enquanto credenciais
+      são permitidas, então qualquer site faz leituras autenticadas entre
+      origens (CWE-942). Pré-condição: a API autentica por cookies ou outra
+      credencial automática. O Lockpick procura o reflexo e a flag de
+      credenciais no mesmo arquivo. Não marca um `*` simples (o navegador
+      recusa `*` com credenciais, e Edge Functions do Supabase usam isso de
+      propósito com tokens bearer) e não segue uma lista de origens montada
+      em outro arquivo. Confiança: alta para reflexo direto, média para
+      opções do `cors()`.
+attack:
+  en: "Hosts a page that calls your API with fetch(..., { credentials: 'include' }) and sends a logged-in visitor a link to it; the page reads their data and forwards it."
+  pt: "Hospeda uma página que chama a sua API com fetch(..., { credentials: 'include' }) e manda o link para um visitante logado; a página lê os dados dele e os repassa."
+fix:
+  en: >
+    Keep a fixed list of your own origins (e.g. `const allowed = ['https://app.example.com']`)
+    and only send `Access-Control-Allow-Origin` when the request's origin
+    is in it, with `Vary: Origin`. With the `cors` package, pass that list
+    as `origin`. If the API does not need cookies, drop
+    `Access-Control-Allow-Credentials`.
+  pt: >
+    Mantenha uma lista fixa das suas origens (por exemplo
+    `const permitidas = ['https://app.exemplo.com']`) e só envie
+    `Access-Control-Allow-Origin` quando a origem da requisição estiver
+    nela, com `Vary: Origin`. Com o pacote `cors`, passe essa lista em
+    `origin`. Se a API não precisa de cookies, tire
+    `Access-Control-Allow-Credentials`.
+references:
+  - https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CORS
+  - https://portswigger.net/web-security/cors
+  - https://cwe.mitre.org/data/definitions/942.html
+path:
+  entry:
+    - en: "Sends a logged-in visitor to a page on another site"
+      pt: "Leva um visitante logado a uma página de outro site"
+  impact:
+    - en: "Reads that visitor's data through your API, with their cookies"
+      pt: "Lê os dados desse visitante pela sua API, com os cookies dele"
+detect:
+  - kind: regex
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}']
+    file_must_match:
+      - '(?i)Access-Control-Allow-Credentials[''"]?\s*[,:]\s*[''"]?true|credentials:\s*true'
+    file_must_not_match:
+      - '(?i)\.includes\(\s*origin|\.has\(\s*origin|origin\s*[!=]==|[!=]==\s*origin|\.test\(\s*origin|allow_?list|white_?list|allowed_?origins|trusted_?origins'
+    pattern: '(?i)Access-Control-Allow-Origin[''"]?\s*[,:]\s*(?:(?:req|request|event|ctx|c)(?:\.req)?\.headers(?:\.get\(\s*[''"]origin[''"]\s*\)|\.origin\b|\[\s*[''"]origin[''"]\s*\])|(?:req|request|ctx|c)\.header\(\s*[''"]origin[''"]\s*\))'
+    message:
+      en: "The allowed origin is copied from the request."
+      pt: "A origem permitida é copiada da requisição."
+    why:
+      en: "The same file also allows credentials (cookies) on cross-origin calls, and never compares the origin with a list."
+      pt: "O mesmo arquivo também permite credenciais (cookies) em chamadas de outras origens e nunca compara a origem com uma lista."
+  - kind: regex
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}']
+    file_must_match:
+      - '(?i)Access-Control-Allow-Credentials[''"]?\s*[,:]\s*[''"]?true|credentials:\s*true'
+      - '(?i)\borigin\s*=\s*(?:await\s+)?(?:req|request|event|ctx|c)(?:\.req)?\.headers?(?:\.get\(\s*[''"]origin[''"]|\.origin\b|\[\s*[''"]origin[''"]|\(\s*[''"]origin[''"])'
+    file_must_not_match:
+      - '(?i)\.includes\(\s*origin|\.has\(\s*origin|origin\s*[!=]==|[!=]==\s*origin|\.test\(\s*origin|allow_?list|white_?list|allowed_?origins|trusted_?origins'
+    pattern: '(?i)Access-Control-Allow-Origin[''"]?\s*[,:]\s*origin\b'
+    confidence: medium
+    message:
+      en: "The allowed origin is the request's own Origin header."
+      pt: "A origem permitida é o próprio cabeçalho Origin da requisição."
+    why:
+      en: "The origin variable is read from the request, credentials are allowed and no list of trusted origins is checked."
+      pt: "A variável origin vem da requisição, credenciais são permitidas e nenhuma lista de origens confiáveis é conferida."
+  - kind: regex
+    files: ['**/*.{js,jsx,mjs,cjs,ts,tsx,mts,cts}']
+    file_must_match:
+      - 'credentials:\s*true'
+    pattern: '\bcors\(\s*\{[^}]*?\borigin:\s*(?:true\b|\([^)]*\)\s*=>\s*\w+\(\s*null\s*,\s*true\s*\)|function\s*\([^)]*\)\s*\{\s*\w+\(\s*null\s*,\s*true\s*\))'
+    confidence: medium
+    message:
+      en: "cors() accepts every origin and sends cookies."
+      pt: "cors() aceita qualquer origem e envia cookies."
+tests:
+  positive:
+    - name: next route reflects the origin
+      files:
+        app/api/me/route.ts: |
+          export async function GET(req: Request) {
+            const user = await getUserFromCookie(req);
+            return Response.json(user, {
+              headers: {
+                "Access-Control-Allow-Origin": req.headers.get("origin") ?? "",
+                "Access-Control-Allow-Credentials": "true",
+              },
+            });
+          }
+    - name: express sets headers by hand
+      files:
+        server/index.js: |
+          app.use((req, res, next) => {
+            res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+            res.setHeader("Access-Control-Allow-Credentials", "true");
+            next();
+          });
+    - name: origin variable read from the request
+      files:
+        api/session.js: |
+          export default function handler(req, res) {
+            const origin = req.headers.origin;
+            res.setHeader("Access-Control-Allow-Origin", origin);
+            res.setHeader("Access-Control-Allow-Credentials", "true");
+            res.json(req.session);
+          }
+    - name: cors package with origin true
+      files:
+        server.ts: |
+          import cors from "cors";
+          app.use(cors({ origin: true, credentials: true }));
+    - name: cors callback that always allows
+      files:
+        server.ts: |
+          app.use(cors({ origin: (origin, cb) => cb(null, true), credentials: true }));
+  negative:
+    - name: supabase edge function with a wildcard and bearer tokens
+      files:
+        supabase/functions/hello/index.ts: |
+          const corsHeaders = {
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+          };
+          Deno.serve(() => new Response("ok", { headers: corsHeaders }));
+    - name: checks the origin against a list
+      files:
+        middleware.ts: |
+          const allowed = ["https://app.example.com"];
+          export function middleware(req) {
+            const origin = req.headers.get("origin");
+            const headers = new Headers();
+            if (allowed.includes(origin)) {
+              headers.set("Access-Control-Allow-Origin", allowed[0]);
+              headers.set("Access-Control-Allow-Credentials", "true");
+            }
+            return NextResponse.next({ headers });
+          }
+    - name: reflects the origin without credentials
+      files:
+        api/public.js: |
+          res.setHeader("Access-Control-Allow-Origin", req.headers.origin);
+    - name: reflects only an origin from the allow-list
+      files:
+        app/api/me/route.ts: |
+          const ALLOWED_ORIGINS = ["https://app.example.com"];
+          export async function GET(req: Request) {
+            const origin = req.headers.get("origin") ?? "";
+            const headers: Record<string, string> = {};
+            if (ALLOWED_ORIGINS.includes(origin)) {
+              headers["Access-Control-Allow-Origin"] = origin;
+              headers["Access-Control-Allow-Credentials"] = "true";
+            }
+            return Response.json(await me(req), { headers });
+          }
+    - name: cors package with a fixed list
+      files:
+        server.ts: |
+          app.use(cors({ origin: ["https://app.example.com"], credentials: true }));

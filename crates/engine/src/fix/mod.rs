@@ -1058,6 +1058,8 @@ mod tests {
             message: None,
             evidence: None,
             client_exposed: false,
+            confidence: Default::default(),
+            why: Vec::new(),
             fingerprint: fp.into(),
             meta: BTreeMap::new(),
         };

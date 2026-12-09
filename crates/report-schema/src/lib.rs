@@ -321,6 +321,11 @@ pub struct Finding {
     /// not link findings. Added in 0.3; older reports have no `path`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub path: Vec<PathStep>,
+    /// "Why is this a finding?": the facts the scan saw, in order (what
+    /// matched and where, what it looked for and did not find). Added in
+    /// 0.3.1; older reports have no `why`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub why: Vec<String>,
 }
 
 /// One step of [`Finding::path`].

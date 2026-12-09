@@ -5,7 +5,7 @@ use crate::builtin;
 use crate::cache::{FileKey, ScanCache};
 use crate::i18n::L;
 use crate::lang;
-use crate::model::{Category, Finding, Report, Severity, SnippetLine};
+use crate::model::{Category, Confidence, Finding, Report, Severity, SnippetLine};
 use crate::project::{FileKind, LoadOptions, Project, SourceFile};
 use crate::rule::{CompiledDetector, CompiledRule, FileFilter, RuleSet, Scope};
 use crate::secrets;
@@ -298,6 +298,7 @@ fn finish(project: &Project, mut findings: Vec<Finding>) -> Vec<Finding> {
     });
     let mut seen = HashSet::new();
     findings.retain(|f| seen.insert((f.rule_id.clone(), f.file.clone(), f.line)));
+    findings.iter_mut().for_each(settle_confidence);
     fingerprint_all(project, &mut findings);
     findings
 }
@@ -484,6 +485,8 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     message,
                     severity,
                     once_per_file,
+                    confidence,
+                    why,
                 } => {
                     if !applies(filter, file) {
                         continue;
@@ -499,6 +502,14 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                         let mut f = new_finding(rule, file, m.start(), masked);
                         f.severity = severity.unwrap_or(rule.rule.severity);
                         f.message = message.as_ref().map(|l| l.fill(&vars));
+                        f.confidence = *confidence;
+                        let shown = if *mask {
+                            secrets::mask(m.as_str())
+                        } else {
+                            m.as_str().to_string()
+                        };
+                        f.why = why_lines(filter, file, f.line, &shown);
+                        f.why.extend(why.as_ref().map(|l| l.fill(&vars)));
                         for (k, v) in &vars {
                             f.meta.insert(k.to_string(), v.to_string());
                         }
@@ -516,6 +527,8 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     severity,
                     env_name,
                     message,
+                    confidence,
+                    why,
                 } => {
                     // Secret detectors also look inside build output.
                     if !(scope_ok(filter, file)
@@ -548,6 +561,32 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                         let mut f = new_finding(rule, file, secret.start(), Some(value));
                         f.severity = severity.unwrap_or(rule.rule.severity);
                         f.message = message.clone();
+                        f.confidence = *confidence;
+                        f.why = why_lines(filter, file, f.line, &secrets::mask(value));
+                        if jwt_role.is_some() {
+                            f.why.push(L::new(
+                                format!("It is a signed token whose role is `{}`.", jwt_role.as_deref().unwrap_or_default()),
+                                format!("É um token assinado cujo papel (role) é `{}`.", jwt_role.as_deref().unwrap_or_default()),
+                            ));
+                        }
+                        if *min_entropy > 0.0 {
+                            f.why.push(L::new(
+                                "The value is random enough to be a real key, not a placeholder.",
+                                "O valor é aleatório o bastante para ser uma chave real, não um exemplo.",
+                            ));
+                        }
+                        if public_env {
+                            f.why.push(L::new(
+                                "The variable name makes the framework ship it to the browser.",
+                                "O nome da variável faz o framework enviá-la ao navegador.",
+                            ));
+                        } else if file.kind == FileKind::Env && file.committed {
+                            f.why.push(L::new(
+                                "This .env file is not ignored by git, so it gets committed.",
+                                "Este arquivo .env não é ignorado pelo git, então vai para o repositório.",
+                            ));
+                        }
+                        f.why.extend(why.clone());
                         if file.client || public_env {
                             f.client_exposed = true;
                             f.severity = Severity::Critical;
@@ -567,6 +606,8 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     message,
                     severity,
                     once_per_file,
+                    confidence,
+                    why,
                 } => {
                     let Some(g) = file.grammar else { continue };
                     if !applies(filter, file) {
@@ -598,6 +639,10 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                         f.severity = severity.unwrap_or(rule.rule.severity);
                         let text = &file.content[node.byte_range()];
                         f.message = message.as_ref().map(|l| l.fill(&[("report", text)]));
+                        f.confidence = *confidence;
+                        f.why = why_lines(filter, file, f.line, text);
+                        f.why
+                            .extend(why.as_ref().map(|l| l.fill(&[("report", text)])));
                         f.meta.insert("report".into(), text.to_string());
                         out.push(f);
                         if *once_per_file {
@@ -630,8 +675,103 @@ pub fn new_finding(
         message: None,
         evidence: None,
         client_exposed: false,
+        confidence: rule.rule.confidence,
+        why: Vec::new(),
         fingerprint: String::new(),
         meta: BTreeMap::new(),
+    }
+}
+
+/// Longest piece of matched code quoted in a "why" line.
+const MAX_QUOTE: usize = 60;
+
+/// First line of `text`, trimmed and cut to [`MAX_QUOTE`] characters.
+fn quote(text: &str) -> String {
+    let first = text.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+    let first = secrets::mask_all(first);
+    let mut q: String = first.chars().take(MAX_QUOTE).collect();
+    if first.chars().count() > MAX_QUOTE || text.trim().lines().count() > 1 {
+        q.push('…');
+    }
+    q.replace('`', "'")
+}
+
+/// The facts behind a per-file finding: what matched and where, what else
+/// the detector required in the file, and that the safeguards it looks for
+/// are missing.
+fn why_lines(filter: &FileFilter, file: &SourceFile, line: usize, matched: &str) -> Vec<L> {
+    let q = quote(matched);
+    let mut out = vec![L::new(
+        format!("Line {line} has `{q}`."),
+        format!("A linha {line} tem `{q}`."),
+    )];
+    for re in filter.must() {
+        if let Some(m) = re.find(&file.content) {
+            let (l, _) = file.position(m.start());
+            if l == line {
+                continue;
+            }
+            let q = quote(m.as_str());
+            out.push(L::new(
+                format!("The same file has `{q}` (line {l}), which this rule needs to apply."),
+                format!("O mesmo arquivo tem `{q}` (linha {l}), que é o que faz a regra valer."),
+            ));
+        }
+    }
+    if filter.has_safeguards() {
+        out.push(L::new(
+            "None of the safeguards this rule looks for appear anywhere in the file.",
+            "Nenhuma das proteções que esta regra procura aparece no arquivo.",
+        ));
+    }
+    if file.client {
+        out.push(exposure_note());
+    }
+    out
+}
+
+/// Paths of tests, examples, fixtures and stories: code that usually does
+/// not run in production, so a finding there is less certain.
+pub fn is_test_like(rel: &str) -> bool {
+    const DIRS: &[&str] = &[
+        "test", "tests", "__tests__", "__mocks__", "mocks", "spec", "specs", "e2e", "cypress",
+        "playwright", "fixture", "fixtures", "example", "examples", "sample", "samples", "demo",
+        "stories", "storybook", "testdata", "test-data",
+    ];
+    let lower = rel.to_ascii_lowercase();
+    let mut parts: Vec<&str> = lower.split('/').collect();
+    let name = parts.pop().unwrap_or("");
+    parts.iter().any(|p| DIRS.contains(p))
+        || [".test.", ".spec.", ".stories.", ".e2e.", "_test."]
+            .iter()
+            .any(|m| name.contains(m))
+}
+
+/// Confidence and "why" lines that depend on where a finding is: lower in
+/// test and example code (except leaked secrets, which are real anywhere),
+/// and a fallback line for analyzers that do not explain themselves.
+fn settle_confidence(f: &mut Finding) {
+    if f.why.is_empty() {
+        if let Some(code) = f.snippet.iter().find(|s| s.highlight) {
+            let q = quote(&code.text);
+            if !q.is_empty() {
+                f.why.push(L::new(
+                    format!("Line {} has `{q}`.", f.line),
+                    format!("A linha {} tem `{q}`.", f.line),
+                ));
+            }
+        }
+        if let Some(m) = &f.message {
+            f.why.push(m.clone());
+        }
+    }
+    let secret = f.meta.contains_key("secret_start");
+    if !secret && is_test_like(&f.file) && f.confidence > Confidence::Low {
+        f.confidence = f.confidence.lower();
+        f.why.push(L::new(
+            "The file looks like a test, example or fixture, so it may never run in production: confidence lowered.",
+            "O arquivo parece ser de teste, exemplo ou fixture e pode nunca rodar em produção: confiança reduzida.",
+        ));
     }
 }
 

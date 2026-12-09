@@ -50,6 +50,8 @@ pub fn public_dotfiles(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
                 format!("Atacantes baixam e reconstroem seu código e histórico: curl https://<seu-site>{url}"),
             )),
             client_exposed: true,
+            confidence: Default::default(),
+            why: Vec::new(),
             fingerprint: String::new(),
             meta: BTreeMap::new(),
         });
