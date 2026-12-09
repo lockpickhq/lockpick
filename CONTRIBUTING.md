@@ -11,8 +11,8 @@ _Português: as regras seguem o mesmo formato; escreva os textos `en` e `pt`._
 Lockpick is AGPL-3.0 with a commercial option, so every contributor signs
 the [Contributor License Agreement](CLA.md). You keep the copyright; the CLA
 lets the project also offer a commercial license, and promises your
-contribution stays open source. CLA Assistant asks you to sign with one
-comment on your first pull request. Contributors under 18 sign together with
+contribution stays open source. On your first pull request a bot comment
+asks you to sign with one reply comment; the `CLA` check turns green after. Contributors under 18 sign together with
 a parent or guardian.
 
 Security problems in Lockpick itself: see [SECURITY.md](SECURITY.md), never
@@ -26,8 +26,9 @@ cargo test --workspace          # all rule test cases, examples, CLI
 cargo run -- scan examples/next-supabase-vulnerable
 ```
 
-Rust stable (1.82+) and a C compiler (for the tree-sitter grammars) are all
-you need.
+[rustup](https://rustup.rs) and a C compiler (for the tree-sitter grammars)
+are all you need: rustup installs the exact compiler pinned in
+`rust-toolchain.toml` on the first build.
 
 ## Anatomy of a rule
 
@@ -121,6 +122,36 @@ Example: `apiKey: "sk-proj-{{FILL:64}}"`.
 4. `cargo test --workspace` (runs every case of every rule, and checks that
    the `*-safe` example apps still have zero findings).
 5. `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings`.
+6. If the rule reproduces a pattern from a real app, add a case to the
+   precision benchmark too ([`bench/`](bench/README.md)), so its precision
+   and recall are tracked from day one.
+
+No time to write the rule? Open a
+[new rule issue](https://github.com/lockpickhq/lockpick/issues/new?template=new-rule.yml)
+with a vulnerable and a safe snippet; that is most of the work.
+
+## False positives and missed problems
+
+A finding that is wrong (false positive) or a real hole Lockpick did not see
+(false negative) is a bug in a rule, and the fix is always a test first:
+
+1. Reduce the case to the smallest files that still show it. Fake keys only
+   (see the placeholders above).
+2. Open a [false positive issue](https://github.com/lockpickhq/lockpick/issues/new?template=false-positive.yml)
+   with the rule id (`LP-...`), the snippet and why it is safe, or a
+   [bug report](https://github.com/lockpickhq/lockpick/issues/new?template=bug.yml)
+   for a missed problem.
+3. In the fix, add the snippet to the rule's `tests:` (a `safe` case for a
+   false positive, a `vulnerable` case for a miss), then change the rule
+   until `cargo test --workspace` passes. The case stays, so the bug cannot
+   come back.
+4. Prefer narrowing the rule (a `file_must_not_match`, a tighter query) over
+   lowering its `confidence`; lower it only when the pattern really is
+   ambiguous without running the app.
+
+To keep a finding you have reviewed out of your own reports without changing
+the rule, use a `lockpick-ignore` comment or `.lockpickignore` (see the
+README, "Usage").
 
 ## Other contributions
 

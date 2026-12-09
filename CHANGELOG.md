@@ -7,6 +7,28 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **Releases publish everywhere again.** 0.3.0 reached the GitHub release,
+  the install script and Homebrew, but not npm or crates.io. Publishing now
+  checks npm trusted publishing before it uploads anything, skips versions
+  that are already out, and can be re-run without duplicate uploads.
+- **Each release is checked after it ships.** A new step installs the new
+  version through npm, the install script, Homebrew and Cargo on Linux,
+  macOS and Windows, and fails the release when any of them installs a
+  different version.
+- **Contributor agreement check runs again** on pull requests, and CI jobs
+  that never started because no runner was free are retried automatically.
+
+### Changed
+
+- The Rust crate is `lockpick-cli`: install it with
+  `cargo install lockpick-cli`.
+- Dependency updates arrive through Dependabot, dependencies are audited
+  every day, and every pull request reports scan time against `main`.
+- New issue forms for bugs, false positives and rule ideas, and a guide to
+  reporting and fixing false positives in `CONTRIBUTING.md`.
+
 ## [0.3.0] - 2026-12-08
 
 Lockpick now shows how someone gets in, and fixes it with you. Every

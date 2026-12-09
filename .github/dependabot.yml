@@ -1,0 +1,66 @@
+# Dependency updates (Dependabot, built into GitHub: nothing to install).
+# renovate.json describes the same policy for Renovate, but the Renovate app
+# was never installed (no Renovate pull request or dashboard exists), so
+# updates did not arrive at all. Keep only one of the two active: if the
+# Renovate app is installed later, delete this file.
+#
+# Policy (as in renovate.json): weekly on Monday, grouped so review stays
+# small, a new version waits 7 days before it is proposed (3 for patches);
+# security fixes come at any time (Dependabot security updates, turned on in
+# Settings > Code security, ignore the cooldown and the schedule).
+version: 2
+
+updates:
+  - package-ecosystem: cargo
+    directories: ["/", "/bench", "/packaging/ci/minisign-sign"]
+    schedule: { interval: weekly, day: monday, time: "03:00", timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7, semver-patch-days: 3 }
+    open-pull-requests-limit: 4
+    groups:
+      rust-cli-engine:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: cargo
+    directory: /apps/desktop/src-tauri
+    schedule: { interval: weekly, day: monday, time: "03:00", timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7, semver-patch-days: 3 }
+    open-pull-requests-limit: 3
+    groups:
+      tauri:
+        patterns: ["tauri", "tauri-build", "tauri-plugin-*"]
+      rust-desktop:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /apps/desktop
+    schedule: { interval: weekly, day: monday, time: "03:00", timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7, semver-patch-days: 3 }
+    open-pull-requests-limit: 3
+    groups:
+      tauri:
+        patterns: ["@tauri-apps/*"]
+      desktop-npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /apps/site
+    schedule: { interval: weekly, day: monday, time: "03:00", timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7, semver-patch-days: 3 }
+    open-pull-requests-limit: 3
+    groups:
+      site-npm:
+        patterns: ["*"]
+        update-types: [minor, patch]
+
+  # Actions stay pinned by commit SHA with the version in a comment;
+  # Dependabot updates both.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly, day: monday, time: "03:00", timezone: America/Sao_Paulo }
+    cooldown: { default-days: 7 }
+    groups:
+      github-actions:
+        patterns: ["*"]
