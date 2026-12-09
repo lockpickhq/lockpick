@@ -15,6 +15,23 @@ contribution stays open source. On your first pull request a bot comment
 asks you to sign with one reply comment; the `CLA` check turns green after. Contributors under 18 sign together with
 a parent or guardian.
 
+How the check runs, and why it may wait on a first pull request:
+
+- On every push to a pull request, the `CLA (pull request)` workflow runs and
+  hands over to the `CLA` workflow, which checks the authors. GitHub holds a
+  **first-time contributor's** workflow runs until a maintainer clicks
+  "Approve and run", so on your very first pull request the bot comment and
+  the `CLA` status only appear after that approval.
+- Comments need no approval: posting the signing phrase, or `recheck`, runs
+  the check at once, even while that approval is pending.
+- Who must sign: you (the account that opened the pull request) and the
+  GitHub account of every commit's author. A commit's author account comes
+  from its email, which anyone can set, so an unsigned (unverified) commit
+  naming a maintainer still needs that person's signature; sign your commits
+  or author them yourself.
+- A pull request with 250 commits or more cannot be checked (GitHub lists at
+  most 250): squash it or split it.
+
 Security problems in Lockpick itself: see [SECURITY.md](SECURITY.md), never
 a public issue.
 

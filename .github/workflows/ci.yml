@@ -237,7 +237,13 @@ jobs:
       - run: rustup toolchain install
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
       - name: shellcheck
-        run: shellcheck -s sh apps/site/public/install packaging/*.sh packaging/ci/*.sh packaging/test/*.sh
+        run: |
+          shellcheck -s sh apps/site/public/install packaging/*.sh packaging/ci/*.sh packaging/test/*.sh
+          shellcheck .github/cla/cla.sh .github/retry/should-retry.sh .github/tests/run.sh .github/tests/fake-gh
+      # cla.sh, should-retry.sh, cla.yml and verify-release.sh against a fake
+      # `gh`: fail-closed CLA, signing, retries (no network, no token).
+      - name: GitHub automation simulations
+        run: bash .github/tests/run.sh
       - name: Installer parses under dash and bash
         run: dash -n apps/site/public/install && bash -n apps/site/public/install
       # B4: the installer must refuse plain http and http redirects.

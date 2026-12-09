@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# A stand-in for `gh api`, for .github/tests/run.sh. Answers from files in
+# $FAKE_GH, named after the request ("GET repos/o/r/pulls/1" becomes
+# GET_repos_o_r_pulls_1):
+#   <name>        the response body (piped through --jq when given)
+#   <name>.err    the request fails with this message (e.g. "HTTP 502")
+#   no file       a GET fails with HTTP 404; any other method answers {}
+# Every call is appended to $FAKE_GH/calls as "METHOD path field=value...";
+# a PUT's decoded content= goes to $FAKE_GH/put.json.
+set -euo pipefail
+[ "${1:-}" = api ] || { echo "fake gh: only 'gh api' is faked" >&2; exit 2; }
+shift
+method="" path="" expr="" fields=()
+while [ $# -gt 0 ]; do
+    case "$1" in
+        -X) method="$2"; shift 2 ;;
+        --jq) expr="$2"; shift 2 ;;
+        --paginate) shift ;;
+        -f|-F) fields+=("$2"); shift 2 ;;
+        *) path="$1"; shift ;;
+    esac
+done
+[ -n "$method" ] || { [ ${#fields[@]} -gt 0 ] && method=POST || method=GET; }
+key="$(printf '%s %s' "$method" "$path" | sed 's/[^A-Za-z0-9]/_/g')"
+printf '%s %s %s\n' "$method" "$path" "${fields[*]:-}" >>"$FAKE_GH/calls"
+for f in "${fields[@]:-}"; do
+    case "$method:$f" in PUT:content=*) printf '%s' "${f#content=}" | base64 -d >"$FAKE_GH/put.json" ;; esac
+done
+if [ -f "$FAKE_GH/$key.err" ]; then
+    echo "gh: $(cat "$FAKE_GH/$key.err")" >&2
+    exit 1
+fi
+if [ -f "$FAKE_GH/$key" ]; then
+    body="$(cat "$FAKE_GH/$key")"
+elif [ "$method" = GET ]; then
+    echo "gh: Not Found (HTTP 404)" >&2
+    exit 1
+else
+    body='{}'
+fi
+if [ -n "$expr" ]; then jq -r "$expr" <<<"$body"; else printf '%s\n' "$body"; fi

@@ -8,6 +8,9 @@
 #                  request: check its commit authors against the signatures.
 #   issue_comment  a pull request comment with the signing phrase records the
 #                  signature (cla-signatures branch); "recheck" checks again.
+#                  This trigger needs no approval, so `recheck` works even
+#                  while a first-time contributor's cla-pr.yml run waits for
+#                  a maintainer to approve it (see CONTRIBUTING.md).
 # Signatures: signatures/cla.json on the cla-signatures branch.
 name: CLA
 
@@ -20,15 +23,19 @@ on:
 
 permissions: {}
 
-concurrency:
-  group: cla-${{ github.event.workflow_run.head_sha || github.event.issue.number }}
-  cancel-in-progress: false
+# No workflow-level concurrency: GitHub keeps one pending run per group and
+# cancels the one before, so a "recheck" or any other comment could cancel a
+# signing run. Signing needs no lock (cla.sh retries when the file changed
+# under it); only checks of the same commit are grouped, below.
 
 jobs:
   check:
     name: CLA check
     if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
     runs-on: ubuntu-latest
+    concurrency:
+      group: cla-check-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
     permissions:
       contents: read
       pull-requests: write # the comment that explains how to sign

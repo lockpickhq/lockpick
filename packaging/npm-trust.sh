@@ -20,12 +20,26 @@ packages="@lockpickhq/cli
 
 npm whoami >/dev/null 2>&1 || { echo "run 'npm login' first (an owner of @lockpickhq)" >&2; exit 1; }
 
+err="$(mktemp)"
+trap 'rm -f "$err"' EXIT
 for p in $packages; do
     echo "== $p"
-    current="$(npm trust list "$p" --json 2>/dev/null || echo '[]')"
+    # A package not on npm yet has nothing to list (E404); any other error
+    # stops here instead of passing for "no trusted publisher".
+    if ! current="$(npm trust list "$p" --json 2>"$err")"; then
+        if grep -q 'E404' "$err"; then
+            current='[]'
+        else
+            cat "$err" >&2
+            echo "could not list the trusted publishers of $p" >&2
+            exit 1
+        fi
+    fi
     echo "$current"
     [ "${1:-}" = "--list" ] && continue
-    if printf '%s' "$current" | grep -q 'release.yml'; then
+    # The exact values, quoted: not any text that merely contains release.yml.
+    if printf '%s' "$current" | grep -q '"release\.yml"' &&
+        printf '%s' "$current" | grep -q "\"$repo\""; then
         echo "already trusts release.yml; check above that the environment is 'release' and publishing is allowed"
         continue
     fi

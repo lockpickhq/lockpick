@@ -44,8 +44,13 @@ if [ -z "${ACTIONS_ID_TOKEN_REQUEST_URL:-}" ] || [ -z "${ACTIONS_ID_TOKEN_REQUES
     echo "::error::no GitHub OIDC token: the job needs 'permissions: id-token: write'" >&2
     exit 1
 fi
-id_token="$(curl -fsS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-    "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org" | jq -r .value)"
+# Two steps, not a pipe: sh has no pipefail, so a failed curl piped into jq
+# would leave an empty token and every package would look "not trusted".
+oidc="$(curl -fsS --retry 3 -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+    "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=npm:registry.npmjs.org")" ||
+    { echo "::error::could not get a GitHub OIDC token" >&2; exit 1; }
+id_token="$(printf '%s' "$oidc" | jq -r '.value // empty')"
+[ -n "$id_token" ] || { echo "::error::GitHub answered without an OIDC token" >&2; exit 1; }
 echo "::add-mask::$id_token"
 not_trusted=""
 for dir in $todo; do

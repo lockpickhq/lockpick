@@ -41,7 +41,10 @@ published="" missing_crates="" todo=""
 tmp="$(mktemp)"
 trap 'rm -f "$tmp"' EXIT
 while read -r name version; do
-    code="$(curl -sS -o "$tmp" -w '%{http_code}' -A 'lockpick-release (github.com/lockpickhq/lockpick)' \
+    # Retries and a time limit: a hung or flaky index request must neither
+    # hang the release nor pass for "not published".
+    code="$(curl -sS --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 30 \
+        -o "$tmp" -w '%{http_code}' -A 'lockpick-release (github.com/lockpickhq/lockpick)' \
         "https://index.crates.io/$(index_path "$name")")"
     case "$code" in
         200)
@@ -68,8 +71,11 @@ if [ -n "$missing_crates" ]; then
     echo "::error::these crates are not on crates.io yet, so trusted publishing cannot publish them:$missing_crates"
     echo "One-time fix, by an owner: create a crates.io token that expires in a day"
     echo "(scopes publish-new + publish-update), then, from a checkout of the tag:"
-    echo "  CARGO_REGISTRY_TOKEN=<token> cargo publish --workspace --locked"
-    echo "(cargo orders the crates by dependency), revoke the token, and add the"
+    exclude=""
+    for c in $published; do exclude="$exclude --exclude $c"; done
+    echo "  CARGO_REGISTRY_TOKEN=<token> cargo publish --workspace --locked$exclude"
+    echo "(cargo orders the crates by dependency; --exclude skips the crates"
+    echo "already on crates.io at this version), revoke the token, and add the"
     echo "trusted publisher on every crate (docs/RELEASING.md, one-time setup)."
     exit 1
 fi

@@ -44,17 +44,21 @@ ch_npm() {
     [ "$got" = "$want" ]
 }
 
+# The installers read the version from LOCKPICK_VERSION, so this checks this
+# release and not whatever `latest` is (a pre-release never becomes latest).
 ch_script() {
     dir="$work/script"
     rm -rf "$dir"
     if $windows; then
-        LOCKPICK_INSTALL_DIR="$(cygpath -w "$dir")" LOCKPICK_NO_MODIFY_PATH=1 LOCKPICK_REQUIRE_SIGNATURE="${VERIFY_REQUIRE_SIGNATURE:-1}" \
+        LOCKPICK_VERSION="$version" LOCKPICK_INSTALL_DIR="$(cygpath -w "$dir")" LOCKPICK_NO_MODIFY_PATH=1 \
+            LOCKPICK_REQUIRE_SIGNATURE="${VERIFY_REQUIRE_SIGNATURE:-1}" \
             powershell -NoProfile -ExecutionPolicy Bypass -Command \
             'irm https://getlockpick.com/install.ps1 | iex' || return 1
         check_version "$dir/lockpick.exe"
     else
         curl -fsSL --proto '=https' --tlsv1.2 https://getlockpick.com/install |
-            LOCKPICK_INSTALL_DIR="$dir" LOCKPICK_NO_MODIFY_PATH=1 LOCKPICK_REQUIRE_SIGNATURE="${VERIFY_REQUIRE_SIGNATURE:-1}" sh || return 1
+            LOCKPICK_VERSION="$version" LOCKPICK_INSTALL_DIR="$dir" LOCKPICK_NO_MODIFY_PATH=1 \
+            LOCKPICK_REQUIRE_SIGNATURE="${VERIFY_REQUIRE_SIGNATURE:-1}" sh || return 1
         check_version "$dir/lockpick"
     fi
 }
@@ -66,6 +70,12 @@ ch_brew() {
     if brew list --formula lockpick >/dev/null 2>&1; then
         brew uninstall --formula lockpick >/dev/null 2>&1 || true
     fi
+    # A tap holds one version of a formula and cannot be pinned to another,
+    # so the tap must already hold exactly this release (the homebrew job
+    # pushes it before this runs).
+    tap="$(brew info --json=v2 lockpickhq/tap/lockpick 2>/dev/null |
+        sed -n 's/.*"stable": *"\([^"]*\)".*/\1/p' | head -1)"
+    [ "$tap" = "$version" ] || { echo "  the tap's formula is at '$tap'"; return 1; }
     brew install lockpickhq/tap/lockpick || return 1
     check_version "$(brew --prefix)/bin/lockpick"
 }
