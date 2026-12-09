@@ -83,9 +83,13 @@ pub fn render(v: &View) -> String {
     if let Some(s) = &v.score {
         let _ = writeln!(
             m,
-            "**{}: {} · {}/100**\n",
+            "**{}: {}{} · {}/100**\n",
             esc(w.overall),
             esc(&s.grade),
+            s.note
+                .as_ref()
+                .map(|x| format!(" {}", esc(x)))
+                .unwrap_or_default(),
             s.overall
         );
     }

@@ -484,9 +484,13 @@ pub fn markdown(
         });
     }
     if let Some(s) = &full.score {
+        let note = full
+            .grade_note(lang == Lang::Pt)
+            .map(|x| format!(" {x}"))
+            .unwrap_or_default();
         foot.push(match lang {
-            Lang::En => format!("score {} {}/100", s.grade, s.overall),
-            Lang::Pt => format!("nota {} {}/100", s.grade, s.overall),
+            Lang::En => format!("score {}{note} {}/100", s.grade, s.overall),
+            Lang::Pt => format!("nota {}{note} {}/100", s.grade, s.overall),
         });
     }
     foot.push(format!("lockpick {}", lockpick_engine::VERSION));

@@ -80,6 +80,8 @@ pub struct ScoreView {
     pub grade: String,
     /// `a`, `b`, `c`, `d` or `f`: which color the grade wears.
     pub tone: &'static str,
+    /// Shown right after the grade when an exception hides a critical finding.
+    pub note: Option<String>,
 }
 
 #[derive(Debug, Serialize)]
@@ -338,6 +340,7 @@ impl View {
             overall: s.overall,
             grade: s.grade.clone(),
             tone: tone(&s.grade),
+            note: report.grade_note(lang == Lang::Pt),
         });
 
         let sum = &report.summary;
@@ -624,6 +627,9 @@ fn hidden_view(h: &lockpick_report_schema::Hidden, lang: Lang) -> HiddenView {
     let n = lang.int(h.count);
     let count = match (lang, h.worst) {
         (Lang::En, Some(w)) => format!("{n} hidden, worst {}", lang.severity(w).to_lowercase()),
+        (Lang::Pt, Some(w)) if h.count == 1 => {
+            format!("1 oculto, pior {}", lang.severity(w).to_lowercase())
+        }
         (Lang::Pt, Some(w)) => format!("{n} ocultos, pior {}", lang.severity(w).to_lowercase()),
         (Lang::En, None) => "none hidden this time".into(),
         (Lang::Pt, None) => "nenhum oculto desta vez".into(),
@@ -670,6 +676,8 @@ fn summary(r: &Report, lang: Lang) -> (String, &'static str, Vec<String>) {
     if s.findings == 0 && s.hidden > 0 {
         // Never "clean" when something was hidden.
         let v = match lang {
+            Lang::En if s.hidden == 1 => "No problems shown, but 1 was hidden by the project's settings (lockpick.toml). Check that it is still right.".to_string(),
+            Lang::Pt if s.hidden == 1 => "Nenhum problema mostrado, mas 1 foi ocultado pela configuração do projeto (lockpick.toml). Confira se ainda faz sentido.".to_string(),
             Lang::En => format!(
                 "No problems shown, but {} were hidden by the project's settings (lockpick.toml). Check that each one is still right.",
                 n(s.hidden)

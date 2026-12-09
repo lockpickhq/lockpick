@@ -195,6 +195,7 @@ pub enum CompiledDetector {
     Query {
         filter: FileFilter,
         query: LazyQuery,
+        unless: Option<LazyQuery>,
         message: Option<L>,
         severity: Option<Severity>,
         once_per_file: bool,
@@ -265,6 +266,7 @@ impl CompiledRule {
                 Detector::Query {
                     filter,
                     query,
+                    unless,
                     message,
                     severity,
                     once_per_file,
@@ -273,6 +275,7 @@ impl CompiledRule {
                 } => CompiledDetector::Query {
                     filter: FileFilter::compile(filter, CODE_FILES).with_context(|| id.clone())?,
                     query: LazyQuery::new(query),
+                    unless: unless.as_deref().map(LazyQuery::new),
                     message: message.clone(),
                     severity: *severity,
                     once_per_file: *once_per_file,
@@ -307,8 +310,16 @@ impl CompiledRule {
                         r.check().with_context(|| id.clone())?;
                     }
                 }
-                CompiledDetector::Query { filter, query, .. } => {
+                CompiledDetector::Query {
+                    filter,
+                    query,
+                    unless,
+                    ..
+                } => {
                     query.check().with_context(|| id.clone())?;
+                    if let Some(u) = unless {
+                        u.check().with_context(|| format!("{id}: unless"))?;
+                    }
                     for r in filter.must.iter().chain(&filter.must_not) {
                         r.check().with_context(|| id.clone())?;
                     }

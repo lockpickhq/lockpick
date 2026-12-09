@@ -183,6 +183,9 @@ pub struct Hidden {
     /// The worst of them, `null` when it hid none.
     #[serde(default)]
     pub worst: Option<Severity>,
+    /// How many of them were critical (absent when none).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub critical: u64,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -439,6 +442,29 @@ pub struct SnippetLine {
 }
 
 impl Report {
+    /// Critical findings an `[[exceptions]]` entry hid in this scan.
+    pub fn critical_hidden_by_exceptions(&self) -> u64 {
+        self.hidden
+            .iter()
+            .filter(|h| h.kind == HiddenKind::Exception)
+            .map(|h| h.critical)
+            .sum()
+    }
+
+    /// What follows the grade wherever it is shown, so a good grade never
+    /// stands alone while an exception hides a critical finding:
+    /// `(with 1 critical finding hidden by an exception)`.
+    pub fn grade_note(&self, pt: bool) -> Option<String> {
+        let n = self.critical_hidden_by_exceptions();
+        Some(match (n, pt) {
+            (0, _) => return None,
+            (1, false) => "(with 1 critical finding hidden by an exception)".to_string(),
+            (_, false) => format!("(with {n} critical findings hidden by exceptions)"),
+            (1, true) => "(com 1 crítica ocultada por exceção)".to_string(),
+            (_, true) => format!("(com {n} críticas ocultadas por exceção)"),
+        })
+    }
+
     /// Replaces the absolute root with `.`, for reports that leave the machine.
     pub fn redact_root(&mut self) {
         self.root = ".".to_string();
