@@ -111,7 +111,10 @@
   .fixed h2 :global(.icon) { color: var(--ok); }
   .still h2 :global(.icon) { color: var(--fg-3); }
   .n { margin-left: auto; font-weight: 400; color: var(--fg-2); }
-  .col ul { overflow: auto; padding: 4px 0; }
+  /* position: relative keeps the hidden severity words (.sr, absolute) inside
+     the scrolling list; without it they hang below the window and make the
+     whole page taller than it (scrollable by focus or a screen reader). */
+  .col ul { overflow: auto; padding: 4px 0; position: relative; }
   .it { display: flex; gap: 10px; padding: var(--row-y) 14px; }
   .it + .it { border-top: 1px solid var(--line); }
   .sevcol { width: 12px; padding-top: 5px; flex: none; display: flex; justify-content: center; }
