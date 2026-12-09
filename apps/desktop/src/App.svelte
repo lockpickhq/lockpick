@@ -24,6 +24,7 @@
   import WhatsNew from "./components/WhatsNew.svelte";
   import PrintReport from "./components/PrintReport.svelte";
   import CommandPalette from "./components/CommandPalette.svelte";
+  import AskPanel from "./components/AskPanel.svelte";
   import Shortcuts from "./components/Shortcuts.svelte";
   import Tour from "./components/Tour.svelte";
 
@@ -56,6 +57,13 @@
   });
   $effect(() => {
     document.documentElement.style.setProperty("zoom", app.zoom);
+  });
+  // The tray icon follows the report on screen (0.3.1): its grade, and a warning
+  // when this scan is worse than the one before. Rust reads both from the history.
+  $effect(() => {
+    const r = app.report;
+    if (!r || app.historic || !r.scan_id || !r.project_id) return;
+    api.trayShow(r.project_id, r.scan_id, app.lang).catch(() => {});
   });
   // Leaving the narrow layout closes the sliding detail.
   $effect(() => {
@@ -161,6 +169,7 @@
         <Home {dragging} />
       {/if}
     </main>
+    {#if app.ask}<AskPanel />{/if}
   </div>
 
   {#if app.error && shownError}
@@ -195,19 +204,19 @@
   }
   .skip:focus { top: 8px; }
   .win { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; position: relative; }
-  .shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 0; }
+  .shell { display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr); min-height: 0; position: relative; }
   .main { min-width: 0; min-height: 0; overflow: hidden; display: flex; flex-direction: column; outline: none; }
 
   .error {
     position: absolute; right: 16px; bottom: 16px; z-index: var(--z-toast); max-width: 460px;
     display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-    background: var(--bg-2); border: 1px solid var(--sev-critical); box-shadow: var(--shadow);
+    background: var(--bg-1); border: 1px solid var(--sev-critical); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
   }
   .error > :global(.icon) { color: var(--sev-critical); margin-top: 2px; }
   .etitle { font: 500 var(--text-md) / 1.4 var(--sans); color: var(--sev-critical); margin-bottom: 4px; }
   .error p:last-child { font-size: var(--text-md); color: var(--fg-2); word-break: break-word; }
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
-  .toast { padding: 10px 14px; background: var(--btn-bg); color: var(--btn-fg); font: 400 var(--text-sm) / 1.4 var(--mono); word-break: break-all; }
+  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: 500 var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
 
   /* D10: in a narrow window the sidebar keeps only its icons. */
   .win.narrow { --sidebar: 56px; }

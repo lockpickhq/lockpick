@@ -19,6 +19,7 @@
 //   ?github         GitHub is already connected (as @ana)
 
 import fixture from "./fixture.json";
+import chatRules from "./chat-rules.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
 import { clock } from "../lib/clock";
@@ -206,7 +207,10 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
     case "window_control":
+    case "tray_show":
       return r(undefined);
+    case "chat_rules":
+      return r(args.lang === "en" ? chatRules.en : chatRules.pt);
     case "privacy_list":
     case "privacy_set":
       if (cmd === "privacy_set" && args.id === "updates") updates = args.enabled === true;

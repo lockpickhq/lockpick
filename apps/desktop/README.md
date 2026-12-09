@@ -20,10 +20,21 @@ machine.
   with where "Fix all" takes it, and the 3 things to do now, each with the
   area score it leads to. Every prediction is the engine's own formula on the
   findings that would be left.
-- **Window**: the app draws its own title bar (Windows has no system frame;
-  macOS keeps its traffic lights over it; Linux keeps the system bar) and a
-  sidebar with the open project, its screens and, at the foot, the advisory
-  base date and which network features are on.
+- **Window** (0.3.1): the app draws its own title bar (Windows has no system
+  frame; macOS keeps its traffic lights over it; Linux keeps the system bar)
+  and three panes: projects (each with its grade, the open one with its
+  screens; the network features at the foot) | findings | detail (the attack
+  path and the fix). Light or dark follows the system unless Settings picks
+  one; the colors are the v3 tokens (`packages/tokens/dist/v3.css`).
+- **Command palette**: `Ctrl+K` (`⌘K` on macOS) reaches every screen and action.
+- **Ask Lockpick** (0.3.1): `Ctrl+J` or the title bar button opens the same
+  local chat as the site: it explains any rule (by id or a few words) and the
+  open report, with the rules built into the app. Nothing typed leaves the
+  computer; it makes no request.
+- **Tray** (0.3.1): an icon with the current project's grade; its tooltip
+  names the project and score, and a scan whose score is lower than the one
+  before it adds a red dot and one system notification. Linux needs
+  `libappindicator3` (or the Ayatana one) for it; without a tray the app works the same.
 - **Attack paths** (0.3): for each rule whose findings have one, the
   attacker's path from the way in to the damage, the step where a fix breaks
   it (with that fix and the score it leads to) and what the path is built
@@ -84,6 +95,21 @@ recorded in `src/demo/fixture.json` (dev builds only; it is not in the app).
 `npm run capture` regenerates the screenshots in `capturas/` from it (with the
 dev server running and Chrome installed). Refresh the fixture with
 `cargo test write_demo_fixture -- --ignored` in `src-tauri`.
+
+`cargo test write_chat_rules -- --ignored` refreshes the rules the preview's
+Ask panel answers with (`src/demo/chat-rules.json`).
+
+## Signed updates
+
+The updater is ready: the app checks `latest.json` on GitHub Releases only
+when the user turns on **Updates** in Settings → Network, and installs only a
+package whose minisign signature matches the public key in
+`src-tauri/tauri.conf.json` (key id `C02DE9E95179E4D2`). The signing itself
+happens in the release workflow and depends on two secrets only the
+maintainer holds, in the `release` environment: `TAURI_SIGNING_PRIVATE_KEY`
+and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD` (see `docs/RELEASING.md`). No key is
+in this repository; a fork must make its own (`npx tauri signer generate`)
+and put its public key in `tauri.conf.json`.
 
 CI (`.github/workflows/desktop.yml`) builds unsigned installers for Windows
 (MSI, NSIS), macOS (universal DMG) and Linux (deb, rpm, AppImage) and uploads

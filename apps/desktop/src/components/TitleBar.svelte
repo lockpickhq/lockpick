@@ -39,6 +39,9 @@
     {/if}
   </div>
   <div class="right">
+    <button class="ask-open" class:on={app.ask} aria-pressed={app.ask} onclick={() => (app.ask = !app.ask)} title={`${t("cmd.ask")} (${keyLabel("Mod")} J)`}>
+      <Icon name="info" /><span class="pl">{t("cmd.ask")}</span>
+    </button>
     <button class="palette" onclick={() => (app.palette = true)}>
       <Icon name="search" /><span class="pl">{t("tb.palette")}</span><span class="kbd">{keyLabel("Mod")} K</span>
     </button>
@@ -58,8 +61,8 @@
   .tb.mac { grid-template-columns: calc(var(--sidebar) + 0px) minmax(0, 1fr) auto; }
   .tb.mac .brand { padding-left: 80px; }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); height: 100%; border-right: 1px solid var(--line); color: var(--fg); min-width: 0; }
-  .brand b { font: var(--weight-strong) var(--type-body) / 1 var(--font-mono); letter-spacing: -0.01em; }
-  .ver { margin-left: auto; display: inline-flex; align-items: center; height: 20px; padding: 0 6px; border: 1px solid var(--line-2); font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
+  .brand b { font: 600 var(--type-body) / 1 var(--font-sans); letter-spacing: -0.01em; }
+  .ver { margin-left: auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-pill); font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
   .narrow .brand { justify-content: center; padding: 0; }
   .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); min-width: 0; white-space: nowrap; }
   .crumbs b { color: var(--fg); font-weight: var(--weight-medium); }
@@ -69,9 +72,16 @@
   .palette {
     display: flex; align-items: center; gap: var(--space-2); height: 24px; padding: 0 var(--space-2); margin-right: var(--space-3);
     border: 1px solid var(--line); color: var(--fg-3); font: var(--type-label) / 1 var(--font-mono);
+    border-radius: var(--radius-control); height: 28px;
   }
+  .ask-open {
+    display: flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3); margin-right: var(--space-2);
+    border-radius: var(--radius-pill); color: var(--fg-2); font: var(--weight-medium) var(--type-label) / 1 var(--font-sans); background: var(--key-bg);
+  }
+  .ask-open:hover, .ask-open.on { color: var(--fg); background: color-mix(in srgb, var(--key) 22%, transparent); }
+  .ask-open :global(.icon) { color: var(--key); }
   .palette:hover { color: var(--fg); border-color: var(--line-2); }
-  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); color: var(--fg-3); }
+  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-3); }
   .narrow .pl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   .wc { display: grid; place-items: center; width: 44px; height: 100%; color: var(--fg-3); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
   .wc:hover { background: var(--bg-3); color: var(--fg); }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-chat-rules"
+description = "Enables the chat_rules command without any pre-configured scope."
+commands.allow = ["chat_rules"]
+
+[[permission]]
+identifier = "deny-chat-rules"
+description = "Denies the chat_rules command without any pre-configured scope."
+commands.deny = ["chat_rules"]

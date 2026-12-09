@@ -72,8 +72,7 @@ export const screenSetups: Record<string, Setup> = {
   } },
   "screen-switcher": { run: async () => {
     await overview();
-    (await until(".switcher")).click();
-    await until("#project-menu");
+    await until(".projects li.open .sub .item");
   } },
   "screen-whats-new": { run: async () => {
     await until(".recent .tr:not(.th)");
@@ -103,6 +102,12 @@ export const screenSetups: Record<string, Setup> = {
     await report();
     key("k", true);
     await until("dialog.pal[open]");
+  } },
+  "screen-ask": { run: async () => {
+    await report();
+    key("j", true);
+    (await until(".ask .chips button:not([disabled])")).click();
+    await until(".ask .msg.bot");
   } },
   "screen-shortcuts": { run: async () => {
     await report();

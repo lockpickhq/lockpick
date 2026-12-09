@@ -168,7 +168,7 @@
 <style>
   .page { padding: 56px 64px; overflow: auto; height: 100%; max-width: 1040px; }
   .back :global(.icon) { transform: scaleX(-1); }
-  h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; margin-top: 12px; }
+  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 12px; }
   .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--sev-medium) 45%, transparent); color: var(--sev-medium); }
   .huge p { color: var(--fg-2); font-size: var(--text-md); }
   .huge b { color: var(--fg); font-weight: 500; }

@@ -84,7 +84,7 @@
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .card { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .card + .card { border-left: 1px solid var(--line); }
-  .card h3 { font: var(--weight-medium) var(--type-body) / 1.3 var(--font-mono); }
+  .card h3 { font: 600 var(--type-body) / 1.3 var(--font-sans); }
   .card p { color: var(--fg-2); }
   .n { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); letter-spacing: var(--tracking-label); }
   .foot { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); }

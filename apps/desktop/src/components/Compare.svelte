@@ -92,7 +92,7 @@
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); }
   .back :global(.icon) { transform: scaleX(-1); }
   .back:hover { color: var(--fg); }
-  h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; margin-top: 14px; }
+  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 14px; }
   .lead { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--text-md); color: var(--fg-2); }
   .lead b { font-weight: 500; }
   .arrow { color: var(--fg-3); }
