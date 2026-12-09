@@ -37,6 +37,9 @@ fn run(args: &[&str], color: bool, cwd: &Path) -> Output {
         .env_remove("LOCKPICK_LANG")
         .env_remove("LOCKPICK_THEME")
         .env_remove("COLORFGBG")
+        .env_remove("COLORTERM")
+        .env_remove("WT_SESSION")
+        .env_remove("LOCKPICK_TRUECOLOR")
         .env_remove("LOCKPICK_ASCII")
         .env_remove("COLUMNS")
         .env_remove("CI");
@@ -148,6 +151,9 @@ fn score_cards_at_80_and_120_columns() {
                     .env("LOCKPICK_NO_HISTORY", "1")
                     .env("LOCKPICK_HYPERLINKS", "0")
                     .env("COLUMNS", cols.to_string())
+                    .env_remove("COLORTERM")
+                    .env_remove("WT_SESSION")
+                    .env_remove("LOCKPICK_TRUECOLOR")
                     .env_remove("LOCKPICK_LANG")
                     .env_remove("CI");
                 if color {
@@ -371,6 +377,9 @@ fn theme_ascii_and_palettes() {
             .env("LOCKPICK_NO_HISTORY", "1")
             .env_remove("LOCKPICK_THEME")
             .env_remove("COLORFGBG")
+            .env_remove("COLORTERM")
+            .env_remove("WT_SESSION")
+            .env_remove("LOCKPICK_TRUECOLOR")
             .env_remove("LOCKPICK_ASCII");
         if color {
             c.env_remove("NO_COLOR").env("CLICOLOR_FORCE", "1");
@@ -393,6 +402,28 @@ fn theme_ascii_and_palettes() {
     let dark = with(&[("LOCKPICK_THEME", "dark")], true);
     let light = with(&[("LOCKPICK_THEME", "light")], true);
     assert!(dark.contains("38;5;203") && light.contains("38;5;160"));
+    // Tokens v3: a truecolor terminal gets the app's own hex (#ff7a70 on
+    // dark, #b0261b on light); 16 colors never get 24-bit codes.
+    let dark24 = with(
+        &[("LOCKPICK_THEME", "dark"), ("COLORTERM", "truecolor")],
+        true,
+    );
+    let light24 = with(&[("LOCKPICK_THEME", "light"), ("COLORTERM", "24bit")], true);
+    assert!(
+        dark24.contains("38;2;255;122;112") && !dark24.contains("38;5;"),
+        "{dark24}"
+    );
+    assert!(light24.contains("38;2;176;38;27"), "{light24}");
+    let basic24 = with(
+        &[("LOCKPICK_THEME", "16"), ("COLORTERM", "truecolor")],
+        true,
+    );
+    assert!(!basic24.contains("38;2;"), "{basic24}");
+    let off = with(
+        &[("COLORTERM", "truecolor"), ("LOCKPICK_TRUECOLOR", "0")],
+        true,
+    );
+    assert!(!off.contains("38;2;"), "{off}");
 }
 
 /// CL8: `lockpick explain` for every rule, pt and en, without color (and

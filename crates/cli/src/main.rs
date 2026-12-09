@@ -605,8 +605,10 @@ fn env(key: &str) -> Option<String> {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let palette = lockpick_tui::theme::Palette::detect(&env);
     render::set_theme(
-        lockpick_tui::theme::Palette::detect(&env),
+        palette,
+        lockpick_tui::theme::truecolor(palette, &env),
         lockpick_tui::theme::ascii(&env),
     );
     render::set_width(columns());

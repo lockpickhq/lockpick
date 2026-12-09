@@ -30,6 +30,11 @@ Most of this release follows a community user's suggestion.
 - **`scan --incremental`** skips files that were clean last time (same
   bytes, rules and binary; same report), and `lockpick cache path|clear`.
 - `lockpick init` writes a commented exception example.
+- **Truecolor in the terminal**: when the terminal says it can
+  (`COLORTERM=truecolor` or Windows Terminal), the CLI and the TUI paint
+  with the same colors as the app, with xterm-256 and 16 colors as
+  fallbacks. `LOCKPICK_TRUECOLOR=0` turns it off; `NO_COLOR` still keeps
+  only words and shapes. The TUI panels have rounded frames.
 
 ### Fixed
 
