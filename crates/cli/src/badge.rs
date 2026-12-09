@@ -30,13 +30,19 @@ fn grade(doc: &schema::Report) -> &'static str {
 pub fn svg(doc: &schema::Report) -> String {
     let g = grade(doc);
     let fill = color(g);
+    // A critical hidden by an exception marks the grade with `*` and says
+    // why in the title: a good grade never stands alone over it.
+    let (mark, label) = match doc.grade_note(doc.lang == "pt") {
+        Some(note) => ("*", format!("lockpick: {g} {note}")),
+        None => ("", format!("lockpick: {g}")),
+    };
     // Fixed widths keep the file byte-for-byte stable for the same grade,
     // so a README badge only changes in a commit when the grade does.
     let (left, right) = (58, 32);
     let w = left + right;
     let (lx, rx) = (left * 5, (left * 2 + right) * 5);
     format!(
-        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" role="img" aria-label="lockpick: {g}"><title>lockpick: {g}</title><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="{w}" height="20" rx="3" fill="#fff"/></clipPath><g clip-path="url(#r)"><rect width="{left}" height="20" fill="#24292f"/><rect x="{left}" width="{right}" height="20" fill="{fill}"/><rect width="{w}" height="20" fill="url(#s)"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="110"><text x="{lx}" y="140" transform="scale(.1)">lockpick</text><text x="{rx}" y="140" transform="scale(.1)" font-weight="bold">{g}</text></g></svg>
+        r##"<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="20" role="img" aria-label="{label}"><title>{label}</title><linearGradient id="s" x2="0" y2="100%"><stop offset="0" stop-color="#bbb" stop-opacity=".1"/><stop offset="1" stop-opacity=".1"/></linearGradient><clipPath id="r"><rect width="{w}" height="20" rx="3" fill="#fff"/></clipPath><g clip-path="url(#r)"><rect width="{left}" height="20" fill="#24292f"/><rect x="{left}" width="{right}" height="20" fill="{fill}"/><rect width="{w}" height="20" fill="url(#s)"/></g><g fill="#fff" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,sans-serif" font-size="110"><text x="{lx}" y="140" transform="scale(.1)">lockpick</text><text x="{rx}" y="140" transform="scale(.1)" font-weight="bold">{g}{mark}</text></g></svg>
 "##
     )
 }
@@ -77,5 +83,30 @@ mod tests {
         assert!(svg(&report(None)).contains(">—</text>"));
         assert!(svg(&report(Some("<script>"))).contains(">—</text>"));
         assert!(!svg(&report(Some("<script>"))).contains("<script"));
+    }
+
+    #[test]
+    fn a_critical_hidden_by_an_exception_marks_the_grade() {
+        let mut doc = report(Some("A+"));
+        doc.hidden.push(schema::Hidden {
+            kind: schema::HiddenKind::Exception,
+            rule_id: Some("LP-SUPA-001".into()),
+            path: Some("supabase/**".into()),
+            fingerprint: None,
+            reason: Some("moving".into()),
+            expires: Some("2027-01-08".into()),
+            count: 1,
+            worst: Some(schema::Severity::Critical),
+            critical: 1,
+        });
+        let s = svg(&doc);
+        assert!(s.contains(">A+*</text>"), "{s}");
+        assert!(
+            s.contains(
+                "<title>lockpick: A+ (with 1 critical finding hidden by an exception)</title>"
+            ),
+            "{s}"
+        );
+        assert!(!s.contains("supabase") && !s.contains("moving"), "{s}");
     }
 }
