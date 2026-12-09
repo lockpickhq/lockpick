@@ -1,0 +1,531 @@
+<!doctype html>
+<!-- Lockpick 0.3.1: static prototype of the site home in the v3 "Claro" style.
+     Not product code: nothing imports this file. Colors, type, space and radius come
+     only from packages/tokens/dist/v3.css. No network: fonts are local, no scripts
+     beyond the language/theme switch. ?lang=pt|en  ?theme=light|dark  ?shot -->
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lockpick 0.3.1 · protótipo da home</title>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    var r = document.documentElement;
+    r.lang = q.get("lang") === "en" ? "en" : "pt-BR";
+    var t = q.get("theme");
+    if (t === "light" || t === "dark") r.dataset.theme = t;
+    if (q.has("shot")) r.classList.add("shot");
+  })();
+</script>
+<link rel="stylesheet" href="../../packages/tokens/dist/v3.css">
+<style>
+@font-face { font-family: "Geist Variable"; font-weight: 100 900; font-display: block;
+  src: url("../v0.3/assets/fonts/geist-latin-wght-normal.woff2") format("woff2-variations"); }
+@font-face { font-family: "Geist Mono Variable"; font-weight: 100 900; font-display: block;
+  src: url("../v0.3/assets/fonts/geist-mono-latin-wght-normal.woff2") format("woff2-variations"); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--fg);
+  font: var(--weight-regular) var(--type-body) / var(--leading-body) var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, p, ul, ol { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; border-radius: var(--radius-control); }
+html[lang="pt-BR"] [lang="en"], html[lang="en"] [lang="pt-BR"] { display: none !important; }
+
+.wrap { max-width: var(--grid-site-max); margin: 0 auto; padding: 0 var(--grid-margin); }
+.mono { font-family: var(--font-mono); }
+.label { font: var(--weight-medium) var(--type-label) / var(--leading-label) var(--font-mono);
+  letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-3); }
+.muted { color: var(--fg-2); }
+.h2 { font-size: var(--type-title-fluid); line-height: var(--leading-title); letter-spacing: var(--tracking-title);
+  font-weight: var(--weight-strong); max-width: 22ch; }
+.lead { font-size: var(--type-lead); line-height: var(--leading-lead); color: var(--fg-2); }
+section.wrap { margin-top: var(--space-10); }
+.head { display: grid; gap: var(--space-4); margin-bottom: var(--space-7); }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; gap: var(--space-2); height: var(--grid-control-lg);
+  padding: 0 var(--space-5); border-radius: var(--radius-pill); font-weight: var(--weight-medium);
+  border: 1px solid var(--line-2); background: var(--bg-1); box-shadow: var(--shadow-sm); white-space: nowrap; }
+.btn.key { background: var(--key); color: var(--key-ink); border-color: transparent; }
+.btn.dark { background: var(--fg); color: var(--bg-1); border-color: transparent; }
+.btn svg { width: 16px; height: 16px; }
+
+/* ---- nav ---- */
+.nav { position: relative; z-index: 2; display: flex; align-items: center; justify-content: space-between;
+  height: 72px; }
+.brand { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-strong); font-size: 17px; letter-spacing: -0.01em; }
+.brand svg { width: 20px; height: 20px; }
+.nav ul { display: flex; gap: var(--space-6); color: var(--fg-2); }
+.nav .right { display: flex; gap: var(--space-3); align-items: center; }
+.nav .btn { height: var(--grid-control); padding: 0 var(--space-4); }
+
+/* ---- hero with the sky ---- */
+.sky { position: relative; background: var(--gradient-sky); }
+.sky-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.clouds { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.clouds path { fill: var(--cloud); }
+.hero { position: relative; z-index: 1; display: grid; grid-template-columns: 1.25fr 1fr; gap: var(--space-8);
+  align-items: end; padding: var(--space-9) 0 var(--space-8); }
+.hero .eyebrow { display: inline-flex; gap: var(--space-2); align-items: center; padding: 6px 12px 6px 8px;
+  border-radius: var(--radius-pill); background: color-mix(in srgb, var(--bg-1) 70%, transparent);
+  border: 1px solid var(--line); font-size: var(--type-small); color: var(--fg-2); margin-bottom: var(--space-5); }
+.hero .eyebrow b { font: var(--weight-medium) 11px/1 var(--font-mono); padding: 4px 8px; border-radius: var(--radius-pill);
+  background: var(--key); color: var(--key-ink); letter-spacing: 0.02em; }
+.hero h1 { font-size: var(--type-display-fluid); line-height: var(--leading-display); letter-spacing: var(--tracking-display);
+  font-weight: var(--weight-strong); }
+.hero .side { display: grid; gap: var(--space-5); padding-bottom: 6px; }
+.hero .cta { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.hero .fine { font-size: var(--type-small); color: var(--fg-2); }
+
+/* ---- the app window ---- */
+.stage { position: relative; z-index: 1; padding-bottom: var(--space-8); }
+.window { max-width: var(--grid-window-max); margin: 0 auto; background: var(--bg-1); border: 1px solid var(--line);
+  border-radius: var(--radius-window); box-shadow: var(--shadow-lg); overflow: hidden; }
+.titlebar { height: var(--grid-titlebar); display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--line); background: var(--bg-2); font-size: var(--type-small); color: var(--fg-2); }
+.dots { display: flex; gap: 8px; } .dots i { width: 12px; height: 12px; border-radius: 50%; background: var(--line-2); }
+.titlebar .tb-mid { flex: 1; text-align: center; }
+.titlebar .seg { display: flex; gap: 2px; background: var(--bg-3); padding: 3px; border-radius: var(--radius-control); }
+.titlebar .seg span { padding: 3px 10px; border-radius: 7px; font-size: 12px; }
+.titlebar .seg .on { background: var(--bg-1); color: var(--fg); box-shadow: var(--shadow-sm); }
+.panes { display: grid; grid-template-columns: 216px 340px 1fr; min-height: 560px; }
+.pane { border-right: 1px solid var(--line); padding: var(--space-4) var(--space-3); }
+.pane:last-child { border-right: 0; padding: var(--space-5) var(--space-6); }
+.pane .label { padding: 0 var(--space-2); margin: var(--space-2) 0; }
+.proj { display: flex; align-items: center; gap: var(--space-3); padding: 8px var(--space-2); border-radius: var(--radius-control);
+  font-size: 14px; color: var(--fg-2); }
+.proj.on { background: var(--key-bg); color: var(--fg); }
+.grade { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 8px; font: var(--weight-strong) 13px/1 var(--font-mono);
+  background: var(--bg-3); color: var(--fg); flex: none; }
+.grade.d { background: color-mix(in srgb, var(--sev-critical) 12%, var(--bg-1)); color: var(--sev-critical); }
+.grade.b { background: var(--ok-bg); color: var(--ok); }
+.proj small { margin-left: auto; font: 12px var(--font-mono); color: var(--fg-3); }
+.score { margin: var(--space-5) var(--space-2) 0; padding: var(--space-4); border-radius: var(--radius-card); background: var(--bg-2); }
+.score .row { display: flex; align-items: baseline; gap: var(--space-2); }
+.score .big { font: var(--weight-strong) 40px/1 var(--font-sans); letter-spacing: -0.04em; color: var(--sev-critical); }
+.score .to { font: var(--weight-strong) 40px/1 var(--font-sans); letter-spacing: -0.04em; color: var(--ok); }
+.score p { font-size: 12px; color: var(--fg-2); margin-top: var(--space-2); }
+
+.find { display: grid; grid-template-columns: 84px 1fr; gap: 2px var(--space-3); padding: var(--space-3); border-radius: var(--radius-card);
+  margin-bottom: 4px; border: 1px solid transparent; }
+.find.on { background: var(--bg-1); border-color: var(--line); box-shadow: var(--shadow); }
+.find b { font-weight: var(--weight-medium); font-size: 14px; line-height: 1.35; }
+.find .meta { grid-column: 2; font: 12px var(--font-mono); color: var(--fg-3); }
+.sev { justify-self: start; display: inline-flex; align-items: center; gap: 6px; font: var(--weight-medium) 11px/1 var(--font-mono); letter-spacing: 0.04em; text-transform: uppercase;
+  padding: 5px 8px; border-radius: var(--radius-pill); white-space: nowrap; height: fit-content; }
+.sev.c { color: var(--sev-critical); background: color-mix(in srgb, var(--sev-critical) 10%, transparent); }
+.sev.h { color: var(--sev-high); background: color-mix(in srgb, var(--sev-high) 10%, transparent); }
+.sev.m { color: var(--sev-medium); background: color-mix(in srgb, var(--sev-medium) 10%, transparent); }
+.find-list .find:not(.on) { background: transparent; }
+.pane.list { background: var(--bg-2); }
+
+.detail h3 { font-size: 22px; line-height: 1.2; letter-spacing: -0.02em; font-weight: var(--weight-strong); margin: var(--space-3) 0 var(--space-2); }
+.detail .why { color: var(--fg-2); max-width: 54ch; }
+.path { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin: var(--space-5) 0; }
+.stop { position: relative; padding: var(--space-3); border-radius: var(--radius-card); background: var(--bg-2); border: 1px solid var(--line); font-size: 13px; }
+.stop:not(:last-child)::after { content: "→"; position: absolute; right: -14px; top: 50%; transform: translateY(-50%); color: var(--fg-3); font-size: 12px; z-index: 1; }
+.stop b { display: block; font-weight: var(--weight-medium); margin-bottom: 4px; line-height: 1.3; }
+.stop code { font: 11px var(--font-mono); color: var(--fg-3); }
+.stop.break { border-color: var(--key); background: var(--key-bg); }
+.stop.break b { color: var(--key); }
+.code { background: var(--t-bg); color: var(--t-fg); border-radius: var(--radius-card); padding: var(--space-4); font: 12.5px/1.6 var(--font-mono); overflow-x: auto; white-space: nowrap; }
+.code .add { color: var(--t-g); } .code .dim { color: var(--t-dim); } .code .k { color: var(--t-key); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-4); }
+.actions .btn { height: var(--grid-control); padding: 0 var(--space-4); font-size: 14px; }
+
+/* ---- under the window ---- */
+.after-stage.wrap { padding-top: var(--space-6); }
+.logos { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-7); align-items: center; justify-content: center;
+  color: var(--fg-3); font: var(--weight-medium) 14px var(--font-mono); }
+.logos span:first-child { color: var(--fg-2); font-family: var(--font-sans); font-weight: var(--weight-regular); }
+
+/* attacker path */
+.attack { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-4); counter-reset: s; }
+.card { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); box-shadow: var(--shadow); padding: var(--space-5); }
+.attack .card { display: grid; gap: var(--space-2); align-content: start; position: relative; }
+.attack .card::before { counter-increment: s; content: "0" counter(s); font: var(--weight-medium) 12px var(--font-mono); color: var(--fg-3); }
+.attack .card b { font-size: 17px; font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.attack .card p { color: var(--fg-2); font-size: 14px; }
+.attack .card code { font: 12px var(--font-mono); color: var(--fg-3); margin-top: var(--space-2); }
+.attack .card.break { border-color: var(--key); box-shadow: 0 0 0 4px var(--key-bg), var(--shadow); }
+.attack .card.break b { color: var(--key); }
+.fixline { margin-top: var(--space-5); display: flex; gap: var(--space-3); align-items: center; color: var(--fg-2); font-size: 14px; }
+.fixline .sev { background: var(--ok-bg); color: var(--ok); }
+
+/* chat */
+.chat-grid { display: grid; grid-template-columns: 1fr 1.35fr; gap: var(--space-8); align-items: start; }
+.points { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
+.points li { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); color: var(--fg-2); }
+.points li svg { width: 20px; height: 20px; color: var(--key); margin-top: 2px; }
+.points li b { color: var(--fg); font-weight: var(--weight-medium); display: block; }
+.chat { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-window); box-shadow: var(--shadow-lg); overflow: hidden; }
+.chat .top { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.chat .top b { font-weight: var(--weight-medium); }
+.chat .local { margin-left: auto; display: inline-flex; gap: 6px; align-items: center; font: 12px var(--font-mono); color: var(--ok);
+  background: var(--ok-bg); padding: 4px 10px; border-radius: var(--radius-pill); }
+.chat .local i { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); }
+.msgs { display: grid; gap: var(--space-4); padding: var(--space-5); background: var(--bg-2); }
+.msg { max-width: 88%; padding: var(--space-3) var(--space-4); border-radius: 14px; font-size: 14px; }
+.msg.me { justify-self: end; background: var(--key); color: var(--key-ink); border-bottom-right-radius: 4px; }
+.msg.me code { font: 12px var(--font-mono); background: rgba(255,255,255,.16); padding: 1px 6px; border-radius: 6px; }
+.msg.bot { background: var(--bg-1); border: 1px solid var(--line); border-bottom-left-radius: 4px; box-shadow: var(--shadow-sm); }
+.msg.bot p + p, .msg.bot p + ol, .msg.bot ol + p { margin-top: var(--space-2); }
+.msg.bot ol { list-style: decimal; padding-left: 20px; color: var(--fg-2); }
+.msg.bot .t { display: flex; gap: var(--space-2); align-items: center; margin-bottom: var(--space-2); }
+.msg.bot .t b { font-weight: var(--weight-medium); }
+.msg .snippet { margin-top: var(--space-3); background: var(--t-bg); color: var(--t-fg); border-radius: 10px; padding: var(--space-3); font: 12px/1.55 var(--font-mono); }
+.msg .snippet .add { color: var(--t-g); }
+.composer { display: flex; gap: var(--space-2); align-items: center; padding: var(--space-3); border-top: 1px solid var(--line); }
+.composer .in { flex: 1; height: var(--grid-control-lg); border-radius: var(--radius-control); border: 1px solid var(--line-2); background: var(--bg-1);
+  display: flex; align-items: center; padding: 0 var(--space-4); color: var(--fg-3); font-size: 14px; }
+.composer .btn { height: var(--grid-control-lg); }
+.chips { display: flex; gap: var(--space-2); flex-wrap: wrap; padding: 0 var(--space-5) var(--space-4); background: var(--bg-2); }
+.chips span { font: 12px var(--font-mono); padding: 5px 10px; border-radius: var(--radius-pill); border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg-2); }
+
+/* features */
+.feats { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.feats .card { display: grid; gap: var(--space-3); align-content: start; }
+.feats .ico { width: 40px; height: 40px; border-radius: var(--radius-control); background: var(--key-bg); color: var(--key); display: grid; place-items: center; }
+.feats .ico svg { width: 20px; height: 20px; }
+.feats b { font-size: 17px; font-weight: var(--weight-medium); letter-spacing: -0.01em; }
+.feats p { color: var(--fg-2); font-size: 14px; }
+.feats .tag { justify-self: start; font: 11px var(--font-mono); color: var(--fg-3); border: 1px solid var(--line-2); border-radius: var(--radius-pill); padding: 2px 8px; }
+.feats .wide { grid-column: span 2; display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); align-items: center; }
+.term { background: var(--t-bg); color: var(--t-fg); border-radius: var(--radius-card); padding: var(--space-4); font: 12.5px/1.6 var(--font-mono); }
+.term .d { color: var(--t-dim); } .term .r { color: var(--t-r); } .term .o { color: var(--t-o); } .term .g { color: var(--t-g); } .term .k { color: var(--t-key); }
+
+/* privacy */
+.privacy { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-window); padding: var(--space-8); display: grid;
+  grid-template-columns: 1.1fr 1fr; gap: var(--space-8); box-shadow: var(--shadow); }
+.facts { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-4); }
+.fact { padding: var(--space-5); border-radius: var(--radius-card); background: var(--bg-2); }
+.fact .n { font: var(--weight-strong) 40px/1 var(--font-sans); letter-spacing: -0.04em; }
+.fact p { color: var(--fg-2); font-size: 14px; margin-top: var(--space-2); }
+
+/* pricing */
+.plans { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-4); }
+.plan { display: grid; gap: var(--space-4); align-content: start; }
+.plan.key { border-color: var(--key); box-shadow: 0 0 0 4px var(--key-bg), var(--shadow); }
+.plan .price { font: var(--weight-strong) 40px/1 var(--font-sans); letter-spacing: -0.04em; }
+.plan .price small { font-size: 15px; font-weight: var(--weight-regular); color: var(--fg-3); letter-spacing: 0; }
+.plan ul { display: grid; gap: var(--space-2); color: var(--fg-2); font-size: 14px; }
+.plan li::before { content: "✓"; color: var(--ok); margin-right: var(--space-2); }
+.plan .btn { justify-content: center; }
+.oss { margin-top: var(--space-5); display: flex; gap: var(--space-4); align-items: center; justify-content: space-between; flex-wrap: wrap;
+  padding: var(--space-5) var(--space-6); border-radius: var(--radius-card); border: 1px dashed var(--line-2); color: var(--fg-2); }
+.oss code { font: 13px var(--font-mono); color: var(--fg); background: var(--bg-2); padding: 6px 10px; border-radius: 8px; }
+
+/* final + footer */
+.final { text-align: center; padding: var(--space-10) 0; display: grid; justify-items: center; gap: var(--space-5); }
+.final .h2 { max-width: 20ch; }
+footer { border-top: 1px solid var(--line); padding: var(--space-7) 0; color: var(--fg-3); font-size: 14px; }
+footer .wrap { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); gap: var(--space-6); }
+footer b { display: block; color: var(--fg); font-weight: var(--weight-medium); margin-bottom: var(--space-3); }
+footer li { margin-bottom: var(--space-2); }
+footer .brand { color: var(--fg); margin-bottom: var(--space-3); }
+
+/* prototype bar */
+.proto-bar { position: fixed; right: 16px; bottom: 16px; z-index: 9; display: flex; gap: 4px; padding: 4px; border-radius: var(--radius-pill);
+  background: var(--fg); color: var(--bg-1); font: 12px var(--font-mono); box-shadow: var(--shadow-lg); }
+.proto-bar a { padding: 6px 10px; border-radius: var(--radius-pill); }
+.proto-bar a[aria-current] { background: var(--bg-1); color: var(--fg); }
+.shot .proto-bar { display: none; }
+
+/* phone */
+@media (max-width: 860px) {
+  .wrap { padding: 0 var(--grid-margin-sm); }
+  .nav ul, .nav .right .btn.ghost { display: none; }
+  .hero { grid-template-columns: 1fr; gap: var(--space-5); padding: var(--space-7) 0 var(--space-7); }
+  .panes { grid-template-columns: 1fr; min-height: 0; }
+  .pane.projects, .pane.list .find:not(.on) { display: none; }
+  .pane { border-right: 0; border-bottom: 1px solid var(--line); }
+  .pane:last-child { padding: var(--space-4); }
+  .path, .attack, .feats, .plans, .facts { grid-template-columns: 1fr; }
+  .stop:not(:last-child)::after { content: "↓"; right: auto; left: 50%; top: auto; bottom: -15px; transform: none; }
+  .feats .wide { grid-column: auto; grid-template-columns: 1fr; }
+  .chat-grid, .privacy { grid-template-columns: 1fr; gap: var(--space-6); }
+  .privacy { padding: var(--space-5); }
+  .titlebar .seg { display: none; }
+  footer .wrap { grid-template-columns: 1fr 1fr; }
+  section.wrap { margin-top: var(--space-9); }
+  .stage { padding-bottom: var(--space-6); }
+  .after-stage { padding-top: var(--space-4); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .btn { transition: transform var(--duration-fast) var(--ease), box-shadow var(--duration-fast) var(--ease); }
+  .btn:hover { transform: translateY(-1px); box-shadow: var(--shadow); }
+}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="lp" viewBox="0 0 24 24"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m-5-5 5 5 5-5M5 20h14"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M8 5.5v13a1 1 0 0 0 1.5.86l10.4-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5Z"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3"/></symbol>
+  <symbol id="i-off" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M3 3l18 18M8.5 8.6A5 5 0 0 0 12 17h5a4 4 0 0 0 1.6-7.7M6 9.5A4 4 0 0 0 7 17"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M5 19a2 2 0 1 0 0-.01M19 5a2 2 0 1 0 0-.01M7 19h7a3.5 3.5 0 0 0 0-7h-4a3.5 3.5 0 0 1 0-7h7"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M14.5 6.5a4 4 0 0 0 5 5L12 19a2.1 2.1 0 0 1-3-3l7.5-7.5zM14.5 6.5l3-3a4 4 0 0 0-3 3z"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12zm10 3a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" d="M12 7v5l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M4 5h16v11H9l-5 4z"/></symbol>
+</svg>
+
+<header class="sky">
+  <!-- Our own clouds: soft lobes drawn here, painted with --cloud. -->
+  <div class="sky-clip"><svg class="clouds" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMin slice" aria-hidden="true">
+    <path transform="translate(-40,-70)" d="M1010 170c18-40 70-52 104-28 22-34 82-36 104 4 40-8 70 22 62 56H980c-12-22 6-40 30-32z"/>
+    <path d="M90 300c12-28 50-36 74-18 16-26 60-26 76 4 30-6 52 16 46 40H70c-10-16 4-30 20-26z" opacity=".8"/>
+    <path d="M1180 420c14-30 54-40 80-20 18-28 64-28 82 4 32-6 56 18 50 44h-232c-10-18 4-32 20-28z" opacity=".7"/>
+    <path d="M560 96c10-22 40-28 60-14 12-20 46-20 58 3 24-4 42 12 38 32H546c-8-14 3-24 14-21z" opacity=".6"/>
+  </svg></div>
+  <div class="wrap">
+    <nav class="nav" aria-label="Principal">
+      <a class="brand" href="#"><svg><use href="#lp"/></svg>lockpick</a>
+      <ul>
+        <li><span lang="pt-BR">Como funciona</span><span lang="en">How it works</span></li>
+        <li><span lang="pt-BR">Regras</span><span lang="en">Rules</span></li>
+        <li><span lang="pt-BR">Pergunte</span><span lang="en">Ask</span></li>
+        <li><span lang="pt-BR">Preços</span><span lang="en">Pricing</span></li>
+        <li>GitHub</li>
+      </ul>
+      <div class="right">
+        <a class="btn ghost" href="#">PT · EN</a>
+        <a class="btn dark" href="#"><span lang="pt-BR">Instalar</span><span lang="en">Install</span></a>
+      </div>
+    </nav>
+
+    <div class="hero">
+      <div>
+        <a class="eyebrow" href="#"><b>0.3.1</b><span lang="pt-BR">Novo: pergunte ao Lockpick, direto no navegador</span><span lang="en">New: ask Lockpick, right in your browser</span></a>
+        <h1><span lang="pt-BR">Ache o caminho antes do invasor.</span><span lang="en">Find the way in before someone else does.</span></h1>
+      </div>
+      <div class="side">
+        <p class="lead"><span lang="pt-BR">O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria e corrige com conferência. De graça, na sua máquina.</span><span lang="en">Lockpick reads your code, your database and your keys, shows how someone would get in and fixes it with a re-check. Free, on your machine.</span></p>
+        <div class="cta">
+          <a class="btn key" href="#"><svg><use href="#i-down"/></svg><span lang="pt-BR">Instalar</span><span lang="en">Install</span></a>
+          <a class="btn" href="#"><svg><use href="#i-play"/></svg><span lang="pt-BR">Ver o app</span><span lang="en">See the app</span></a>
+        </div>
+        <p class="fine"><span lang="pt-BR">Windows · macOS · Linux · código aberto · sem conta, sem telemetria, funciona offline</span><span lang="en">Windows · macOS · Linux · open source · no account, no telemetry, works offline</span></p>
+      </div>
+    </div>
+
+    <!-- The large app window: projects | findings | detail with the attack path and the fix. -->
+    <div class="stage">
+      <div class="window" role="img" aria-label="Lockpick desktop app, light theme: projects, findings and the attack path of a critical finding">
+        <div class="titlebar">
+          <span class="dots"><i></i><i></i><i></i></span>
+          <span class="tb-mid mono">shop-next · ~/code/shop-next</span>
+          <span class="seg"><span class="on" lang="pt-BR">Achados</span><span class="on" lang="en">Findings</span><span lang="pt-BR">Corrigir tudo</span><span lang="en">Fix all</span><span lang="pt-BR">Histórico</span><span lang="en">History</span></span>
+        </div>
+        <div class="panes">
+          <div class="pane projects">
+            <p class="label"><span lang="pt-BR">Projetos</span><span lang="en">Projects</span></p>
+            <div class="proj on"><span class="grade d">D</span>shop-next<small>7</small></div>
+            <div class="proj"><span class="grade b">B</span>landing-ai<small>2</small></div>
+            <div class="proj"><span class="grade">C</span>admin-panel<small>4</small></div>
+            <div class="proj"><span class="grade b">A</span>docs<small>0</small></div>
+            <div class="score">
+              <p class="label" style="padding:0;margin:0 0 8px"><span lang="pt-BR">Nota</span><span lang="en">Grade</span></p>
+              <div class="row"><span class="big">D</span><span class="muted">→</span><span class="to">B</span></div>
+              <p><span lang="pt-BR">depois das 3 correções sugeridas</span><span lang="en">after the 3 suggested fixes</span></p>
+            </div>
+          </div>
+          <div class="pane list find-list">
+            <p class="label"><span lang="pt-BR">7 achados · 3 para agora</span><span lang="en">7 findings · 3 to fix now</span></p>
+            <div class="find on"><span class="sev c">■ <span lang="pt-BR">crítico</span><span lang="en">critical</span></span><b><span lang="pt-BR">Tabela orders sem RLS</span><span lang="en">orders table without RLS</span></b><span class="meta">LP-SUPA-001 · _init.sql:11</span></div>
+            <div class="find"><span class="sev c">■ <span lang="pt-BR">crítico</span><span lang="en">critical</span></span><b><span lang="pt-BR">Chave service_role no cliente</span><span lang="en">service_role key in the client</span></b><span class="meta">LP-SEC-001 · lib/admin.ts:3</span></div>
+            <div class="find"><span class="sev h">◆ <span lang="pt-BR">alto</span><span lang="en">high</span></span><b><span lang="pt-BR">Rota de IA sem login nem limite</span><span lang="en">AI route with no login or limit</span></b><span class="meta">LP-AI-001 · api/chat/route.ts</span></div>
+            <div class="find"><span class="sev h">◆ <span lang="pt-BR">alto</span><span lang="en">high</span></span><b><span lang="pt-BR">Policy que libera geral</span><span lang="en">Policy that allows everyone</span></b><span class="meta">LP-SUPA-002 · policies.sql:4</span></div>
+            <div class="find"><span class="sev m">▲ <span lang="pt-BR">médio</span><span lang="en">medium</span></span><b><span lang="pt-BR">Webhook sem assinatura</span><span lang="en">Webhook without a signature</span></b><span class="meta">api/stripe/route.ts</span></div>
+          </div>
+          <div class="pane detail">
+            <span class="sev c">■ <span lang="pt-BR">crítico</span><span lang="en">critical</span></span>
+            <h3><span lang="pt-BR">Qualquer visitante lê todos os pedidos</span><span lang="en">Any visitor can read every order</span></h3>
+            <p class="why"><span lang="pt-BR">A tabela orders não tem Row Level Security. Com a chave anon, que é pública, dá para listar endereço e valor de cada cliente.</span><span lang="en">The orders table has no Row Level Security. With the anon key, which is public, anyone can list every customer's address and total.</span></p>
+            <div class="path">
+              <div class="stop"><b><span lang="pt-BR">Chave anon no bundle</span><span lang="en">anon key in the bundle</span></b><code>lib/supabase.ts:5</code></div>
+              <div class="stop"><b>GET /rest/v1/orders</b><code><span lang="pt-BR">sem login</span><span lang="en">no login</span></code></div>
+              <div class="stop break"><b><span lang="pt-BR">Sem RLS</span><span lang="en">No RLS</span></b><code><span lang="pt-BR">quebre aqui</span><span lang="en">break it here</span></code></div>
+              <div class="stop"><b><span lang="pt-BR">Lê tudo</span><span lang="en">Reads it all</span></b><code>LGPD</code></div>
+            </div>
+            <div class="code"><span class="dim">-- supabase/migrations/0002_orders_rls.sql</span>
+<br><span class="add">+ alter table orders enable row level security;</span>
+<br><span class="add">+ create policy "own orders" on orders for select</span>
+<br><span class="add">+   to authenticated using (auth.uid() = user_id);</span></div>
+            <div class="actions">
+              <a class="btn key" href="#"><span lang="pt-BR">Aplicar e reconferir</span><span lang="en">Apply and re-check</span></a>
+              <a class="btn" href="#"><span lang="pt-BR">Abrir PR</span><span lang="en">Open PR</span></a>
+              <a class="btn" href="#"><svg><use href="#i-chat"/></svg><span lang="pt-BR">Perguntar</span><span lang="en">Ask</span></a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="after-stage wrap">
+    <p class="logos"><span lang="pt-BR">Feito para o que a turma de IA usa:</span><span lang="en">Built for what AI builders use:</span><span>Supabase</span><span>Firebase</span><span>Stripe</span><span>Next.js</span><span>OpenAI</span><span>Vercel</span></p>
+  </div>
+
+  <!-- How the attacker gets in -->
+  <section class="wrap" id="attack">
+    <div class="head">
+      <p class="label"><span lang="pt-BR">Como o invasor entra</span><span lang="en">How the attacker gets in</span></p>
+      <h2 class="h2"><span lang="pt-BR">Não é uma lista de avisos. É o caminho, passo a passo.</span><span lang="en">Not a list of warnings. The path, step by step.</span></h2>
+      <p class="lead" style="max-width:var(--grid-prose-max)"><span lang="pt-BR">Cada achado crítico vem com o arquivo e a linha de cada passo, e com o ponto onde quebrar o caminho inteiro.</span><span lang="en">Each critical finding comes with the file and line of every step, and the one point that breaks the whole path.</span></p>
+    </div>
+    <ol class="attack">
+      <li class="card"><b><span lang="pt-BR">A chave anon está no bundle</span><span lang="en">The anon key is in the bundle</span></b><p><span lang="pt-BR">Pública por design. Qualquer visitante copia.</span><span lang="en">Public by design. Any visitor copies it.</span></p><code>lib/supabase.ts:5</code></li>
+      <li class="card"><b>GET /rest/v1/orders</b><p><span lang="pt-BR">Direto na API do Supabase, sem login.</span><span lang="en">Straight to the Supabase API, no login.</span></p><code>supabase.co</code></li>
+      <li class="card break"><b><span lang="pt-BR">orders não tem RLS</span><span lang="en">orders has no RLS</span></b><p><span lang="pt-BR">Quebre aqui e o caminho inteiro some.</span><span lang="en">Break it here and the whole path is gone.</span></p><code>…_init.sql:11</code></li>
+      <li class="card"><b><span lang="pt-BR">Lê todos os pedidos</span><span lang="en">Reads every order</span></b><p><span lang="pt-BR">Endereço e valor do pedido de cada cliente.</span><span lang="en">Every customer's address and order total.</span></p><code>LGPD · GDPR</code></li>
+    </ol>
+    <p class="fixline"><span class="sev">✓ <span lang="pt-BR">corrigido</span><span lang="en">fixed</span></span><span lang="pt-BR">Depois do <span class="mono">lockpick fix</span>, a varredura roda de novo e só então grava.</span><span lang="en">After <span class="mono">lockpick fix</span>, the scan runs again before anything is written.</span></p>
+  </section>
+
+  <!-- Live chat (step 1a: explains a report or a rule, in the browser) -->
+  <section class="wrap" id="ask">
+    <div class="chat-grid">
+      <div>
+        <div class="head" style="margin-bottom:0">
+          <p class="label"><span lang="pt-BR">Pergunte ao Lockpick</span><span lang="en">Ask Lockpick</span></p>
+          <h2 class="h2"><span lang="pt-BR">Cole o relatório. Entenda em português claro.</span><span lang="en">Paste the report. Get it in plain words.</span></h2>
+          <p class="lead"><span lang="pt-BR">Cole a saída do <span class="mono">lockpick scan --json</span> ou o id de uma regra. O chat explica o problema, o caminho do invasor e a correção.</span><span lang="en">Paste the output of <span class="mono">lockpick scan --json</span> or a rule id. The chat explains the problem, the attacker's path and the fix.</span></p>
+        </div>
+        <ul class="points">
+          <li><svg><use href="#i-off"/></svg><div><b><span lang="pt-BR">Roda no seu navegador</span><span lang="en">Runs in your browser</span></b><span lang="pt-BR">Nada do que você cola vai para um servidor. Dá para conferir no painel de rede.</span><span lang="en">Nothing you paste goes to a server. Check it in the network panel.</span></div></li>
+          <li><svg><use href="#i-book"/></svg><div><b><span lang="pt-BR">Responde com as regras abertas</span><span lang="en">Answers from the open rules</span></b><span lang="pt-BR">O mesmo texto das 34 regras e do <span class="mono">lockpick ask</span> no terminal.</span><span lang="en">The same text as the 34 rules and <span class="mono">lockpick ask</span> in the terminal.</span></div></li>
+        </ul>
+      </div>
+      <div class="chat" role="img" aria-label="Chat example">
+        <div class="top"><svg width="18" height="18"><use href="#lp"/></svg><b><span lang="pt-BR">Pergunte ao Lockpick</span><span lang="en">Ask Lockpick</span></b><span class="local"><i></i><span lang="pt-BR">local · nada é enviado</span><span lang="en">local · nothing is sent</span></span></div>
+        <div class="msgs">
+          <div class="msg me"><span lang="pt-BR">O que é <code>LP-SUPA-001</code> e como eu corrijo?</span><span lang="en">What is <code>LP-SUPA-001</code> and how do I fix it?</span></div>
+          <div class="msg bot">
+            <div class="t"><span class="sev c">■ <span lang="pt-BR">crítico</span><span lang="en">critical</span></span><b><span lang="pt-BR">Tabela do Supabase sem RLS</span><span lang="en">Supabase table without RLS</span></b></div>
+            <p><span lang="pt-BR">Sem Row Level Security, quem tem a chave anon (todo visitante do seu site) lê e escreve a tabela inteira pela API.</span><span lang="en">Without Row Level Security, anyone with the anon key (every visitor of your site) can read and write the whole table through the API.</span></p>
+            <ol>
+              <li><span lang="pt-BR">Ligue o RLS na tabela.</span><span lang="en">Turn RLS on for the table.</span></li>
+              <li><span lang="pt-BR">Crie uma policy só para o dono da linha.</span><span lang="en">Add a policy for the row's owner only.</span></li>
+              <li><span lang="pt-BR">Rode <span class="mono">lockpick scan</span> de novo.</span><span lang="en">Run <span class="mono">lockpick scan</span> again.</span></li>
+            </ol>
+            <div class="snippet">alter table orders <span class="add">enable row level security</span>;</div>
+          </div>
+        </div>
+        <div class="chips"><span>LP-SEC-001</span><span>LP-AI-001</span><span lang="pt-BR">colar relatório JSON</span><span lang="en">paste a JSON report</span></div>
+        <div class="composer"><span class="in"><span lang="pt-BR">Cole um relatório ou digite o id de uma regra…</span><span lang="en">Paste a report or type a rule id…</span></span><a class="btn key" href="#"><span lang="pt-BR">Explicar</span><span lang="en">Explain</span></a></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Features -->
+  <section class="wrap" id="features">
+    <div class="head">
+      <p class="label"><span lang="pt-BR">Recursos</span><span lang="en">Features</span></p>
+      <h2 class="h2"><span lang="pt-BR">Acha, prova, corrige. Depois vigia.</span><span lang="en">Finds, proves, fixes. Then watches.</span></h2>
+    </div>
+    <div class="feats">
+      <div class="card wide">
+        <div style="display:grid;gap:var(--space-3)">
+          <span class="ico"><svg><use href="#i-eye"/></svg></span>
+          <b><span lang="pt-BR">Um binário no terminal</span><span lang="en">One binary in the terminal</span></b>
+          <p><span lang="pt-BR">Rode <span class="mono">lockpick</span> na pasta e veja a nota e o que corrigir primeiro. Também por MCP no seu agente e com SARIF na CI.</span><span lang="en">Run <span class="mono">lockpick</span> in the folder and see the grade and what to fix first. Also over MCP in your agent and as SARIF in CI.</span></p>
+        </div>
+        <div class="term"><span class="k">$</span> lockpick scan
+<br><span class="d">  shop-next · 214 files · 0.4 s</span>
+<br>  <span class="r">■ CRITICAL</span>  LP-SUPA-001  orders without RLS
+<br>  <span class="r">■ CRITICAL</span>  LP-SEC-001   service_role in client
+<br>  <span class="o">◆ HIGH</span>      LP-AI-001    AI route, no limit
+<br><span class="d">  grade</span> D <span class="d">→</span> <span class="g">B</span> <span class="d">after 3 fixes</span></div>
+      </div>
+      <div class="card"><span class="ico"><svg><use href="#i-wrench"/></svg></span><b><span lang="pt-BR">Corrigir com conferência</span><span lang="en">Fix with a re-check</span></b><p><span lang="pt-BR">O patch, a nova varredura e só então a gravação. Ou um pull request.</span><span lang="en">The patch, a new scan, and only then the write. Or a pull request.</span></p></div>
+      <div class="card"><span class="ico"><svg><use href="#i-file"/></svg></span><b><span lang="pt-BR">Relatório de um arquivo só</span><span lang="en">One-file report</span></b><p><span lang="pt-BR">Um HTML para mandar a quem não usa terminal. Abre offline.</span><span lang="en">One HTML file for people who don't use a terminal. Opens offline.</span></p><span class="tag">0.3.1</span></div>
+      <div class="card"><span class="ico"><svg><use href="#i-clock"/></svg></span><b><span lang="pt-BR">Aceitar um risco com prazo</span><span lang="en">Accept a risk until a date</span></b><p><span lang="pt-BR">A exceção vence e o achado volta, em vez de desligar a regra para sempre.</span><span lang="en">The exception expires and the finding comes back, instead of muting a rule forever.</span></p><span class="tag">0.3.1</span></div>
+      <div class="card"><span class="ico"><svg><use href="#i-eye"/></svg></span><b><span lang="pt-BR">Vigia enquanto você salva</span><span lang="en">Watches as you save</span></b><p><span lang="pt-BR"><span class="mono">lockpick watch</span> confere cada arquivo, inclusive o que o seu agente escreve.</span><span lang="en"><span class="mono">lockpick watch</span> checks every file, including what your agent writes.</span></p></div>
+    </div>
+  </section>
+
+  <!-- Privacy -->
+  <section class="wrap" id="privacy">
+    <div class="privacy">
+      <div class="head" style="margin:0;align-content:start">
+        <p class="label"><span lang="pt-BR">Privacidade</span><span lang="en">Privacy</span></p>
+        <h2 class="h2"><span lang="pt-BR">Seu código nunca sai da máquina.</span><span lang="en">Your code never leaves your machine.</span></h2>
+        <p class="lead"><span lang="pt-BR">Local-first. Sem conta, sem telemetria, funciona offline. O chat do site roda inteiro no navegador.</span><span lang="en">Local-first. No account, no telemetry, works offline. The site's chat runs entirely in your browser.</span></p>
+      </div>
+      <div class="facts">
+        <div class="fact"><div class="n">0</div><p><span lang="pt-BR">conexões de rede durante a varredura</span><span lang="en">network connections during a scan</span></p></div>
+        <div class="fact"><div class="n">0</div><p><span lang="pt-BR">contas para criar</span><span lang="en">accounts to create</span></p></div>
+        <div class="fact"><div class="n">0</div><p><span lang="pt-BR">bytes de telemetria</span><span lang="en">bytes of telemetry</span></p></div>
+        <div class="fact"><div class="n">34</div><p><span lang="pt-BR">regras abertas, cada uma com casos de teste</span><span lang="en">open rules, each with test cases</span></p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Open source and price -->
+  <section class="wrap" id="pricing">
+    <div class="head">
+      <p class="label"><span lang="pt-BR">Código aberto e preço</span><span lang="en">Open source and pricing</span></p>
+      <h2 class="h2"><span lang="pt-BR">O scanner é grátis. A nuvem é opcional.</span><span lang="en">The scanner is free. The cloud is optional.</span></h2>
+    </div>
+    <div class="plans">
+      <div class="card plan"><b>Free</b><div class="price"><span lang="pt-BR">R$ 0</span><span lang="en">$0</span> <small><span lang="pt-BR">para sempre</span><span lang="en">forever</span></small></div>
+        <ul><li><span lang="pt-BR">CLI, desktop e todas as regras</span><span lang="en">CLI, desktop and every rule</span></li><li><span lang="pt-BR">Corrigir tudo, caminho do invasor</span><span lang="en">Fix all, attack path</span></li><li><span lang="pt-BR">Chat no navegador</span><span lang="en">Chat in the browser</span></li></ul>
+        <a class="btn" href="#"><span lang="pt-BR">Instalar</span><span lang="en">Install</span></a></div>
+      <div class="card plan key"><b>Pro</b><div class="price"><span lang="pt-BR">R$ 59</span><span lang="en">$19</span> <small><span lang="pt-BR">/mês</span><span lang="en">/mo</span></small></div>
+        <ul><li><span lang="pt-BR">Varredura a cada push, com histórico</span><span lang="en">A scan on every push, with history</span></li><li><span lang="pt-BR">Correções em pull request, reatacadas</span><span lang="en">Fixes as pull requests, re-attacked</span></li><li><span lang="pt-BR">Página pública “Verified by Lockpick”</span><span lang="en">Public “Verified by Lockpick” page</span></li></ul>
+        <a class="btn key" href="#"><span lang="pt-BR">Entrar na lista</span><span lang="en">Join the waitlist</span></a></div>
+      <div class="card plan"><b><span lang="pt-BR">Time</span><span lang="en">Team</span></b><div class="price"><span lang="pt-BR">R$ 249</span><span lang="en">$79</span> <small><span lang="pt-BR">/mês</span><span lang="en">/mo</span></small></div>
+        <ul><li><span lang="pt-BR">Tudo do Pro, 20 projetos, 5 pessoas</span><span lang="en">Everything in Pro, 20 projects, 5 people</span></li><li><span lang="pt-BR">Laudo com a sua marca</span><span lang="en">Reports with your brand</span></li><li><span lang="pt-BR">Painel compartilhado</span><span lang="en">Shared dashboard</span></li></ul>
+        <a class="btn" href="#"><span lang="pt-BR">Entrar na lista</span><span lang="en">Join the waitlist</span></a></div>
+    </div>
+    <div class="oss"><span><span lang="pt-BR">Código aberto (AGPL-3.0). Leia cada regra, rode os testes, mande a sua.</span><span lang="en">Open source (AGPL-3.0). Read every rule, run the tests, send your own.</span></span><code>npx @lockpickhq/cli scan</code></div>
+  </section>
+
+  <div class="wrap final">
+    <h2 class="h2"><span lang="pt-BR">Leva um minuto para saber por onde entrariam.</span><span lang="en">It takes a minute to know the way in.</span></h2>
+    <div class="cta" style="display:flex;gap:var(--space-3)">
+      <a class="btn key" href="#"><svg><use href="#i-down"/></svg><span lang="pt-BR">Instalar</span><span lang="en">Install</span></a>
+      <a class="btn" href="#"><svg><use href="#i-play"/></svg><span lang="pt-BR">Ver o app</span><span lang="en">See the app</span></a>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div><a class="brand" href="#"><svg width="20" height="20"><use href="#lp"/></svg>lockpick</a><p><span lang="pt-BR">Ache o caminho antes do invasor.</span><span lang="en">Find the way in before someone else does.</span></p></div>
+    <div><b><span lang="pt-BR">Produto</span><span lang="en">Product</span></b><ul><li><span lang="pt-BR">Baixar</span><span lang="en">Download</span></li><li><span lang="pt-BR">Regras</span><span lang="en">Rules</span></li><li>Changelog</li></ul></div>
+    <div><b><span lang="pt-BR">Projeto</span><span lang="en">Project</span></b><ul><li>GitHub</li><li><span lang="pt-BR">Segurança</span><span lang="en">Security</span></li><li><span lang="pt-BR">Contato</span><span lang="en">Contact</span></li></ul></div>
+    <div><b>Legal</b><ul><li><span lang="pt-BR">Privacidade</span><span lang="en">Privacy</span></li><li><span lang="pt-BR">Termos</span><span lang="en">Terms</span></li><li><span lang="pt-BR">Reembolso</span><span lang="en">Refunds</span></li></ul></div>
+  </div>
+</footer>
+
+<nav class="proto-bar" aria-label="Prototype">
+  <a href="?lang=pt" data-k="lang" data-v="pt">PT</a><a href="?lang=en" data-k="lang" data-v="en">EN</a>
+  <a href="?theme=light" data-k="theme" data-v="light">☀</a><a href="?theme=dark" data-k="theme" data-v="dark">☾</a>
+</nav>
+<script>
+  (function () {
+    var q = new URLSearchParams(location.search);
+    document.querySelectorAll(".proto-bar a").forEach(function (a) {
+      var p = new URLSearchParams(q); p.set(a.dataset.k, a.dataset.v); a.href = "?" + p.toString();
+      var cur = a.dataset.k === "lang" ? (q.get("lang") || "pt") : (q.get("theme") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+      if (cur === a.dataset.v) a.setAttribute("aria-current", "true");
+    });
+  })();
+</script>
+</body>
+</html>

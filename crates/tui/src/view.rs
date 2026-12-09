@@ -22,6 +22,7 @@ const SIDEBAR: u16 = 26;
 struct Paint {
     on: bool,
     palette: Palette,
+    truecolor: bool,
 }
 
 impl Paint {
@@ -39,7 +40,10 @@ impl Paint {
 
     /// The color of a role of the shared theme (packages/tokens).
     fn role(&self, r: Role) -> Style {
-        self.fg(Color::Indexed(self.palette.index(r)))
+        match self.palette.rgb(r).filter(|_| self.truecolor) {
+            Some((red, green, blue)) => self.fg(Color::Rgb(red, green, blue)),
+            None => self.fg(Color::Indexed(self.palette.index(r))),
+        }
     }
 
     fn bold(&self) -> Style {
@@ -59,6 +63,7 @@ pub(crate) fn draw(f: &mut Frame<'_>, app: &App<'_>) {
     let paint = Paint {
         on: app.color,
         palette: app.palette,
+        truecolor: app.truecolor,
     };
     // Plain arithmetic instead of ratatui's Layout: its constraint solver
     // costs more binary size than these few rectangles are worth (C15).
@@ -232,12 +237,13 @@ fn sidebar(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) {
     )));
     let b = Block::default()
         .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .border_style(paint.role(Role::Line))
         .title(format!(" {} ", t(lang, "Categories", "Categorias")));
     f.render_widget(Paragraph::new(lines).block(b), area);
 }
 
-/// A panel's frame: heavier border and a `*` when focused, so the focus
-/// shows without color.
+/// A panel's frame: a `*` and the key color when focused.
 fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
     let lang = app.lang;
     let (n, name) = match pane {
@@ -251,13 +257,17 @@ fn block(app: &App<'_>, paint: &Paint, pane: Pane) -> Block<'static> {
     } else {
         format!(" {n} {name} ")
     };
-    let b = Block::default().borders(Borders::ALL).title(title);
+    // Rounded frames (tokens v3). Focus: the `*`, the key color and a bold
+    // title, so it still shows without color.
+    let b = Block::default()
+        .borders(Borders::ALL)
+        .border_type(BorderType::Rounded)
+        .title(title);
     if focused {
-        b.border_type(BorderType::Thick)
-            .border_style(paint.role(Role::Key))
+        b.border_style(paint.role(Role::Key))
             .title_style(paint.bold())
     } else {
-        b.border_type(BorderType::Plain)
+        b.border_style(paint.role(Role::Line))
     }
 }
 
@@ -667,7 +677,8 @@ fn help(f: &mut Frame<'_>, area: Rect, app: &App<'_>, paint: &Paint) -> Position
         .collect();
     let b = Block::default()
         .borders(Borders::ALL)
-        .border_type(BorderType::Thick)
+        .border_type(BorderType::Rounded)
+        .border_style(paint.role(Role::Key))
         .title(format!(" {} ", t(lang, "Keys", "Teclas")));
     let inner = b.inner(r);
     f.render_widget(Clear, r);
