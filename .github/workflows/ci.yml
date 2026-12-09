@@ -173,6 +173,14 @@ jobs:
       # #anchor resolves. test-worker.mjs checks the served headers too.
       - name: Security headers, CSP and links (dist/)
         run: node scripts/test-static.mjs
+      # The /chat page answers in the browser: no request carries what was
+      # pasted, checked in a real Chromium with every request recorded.
+      - name: Install Chromium for the chat check
+        run: npx playwright-core install --with-deps chromium
+      - name: Chat runs offline (logic, built pages, browser network)
+        run: node scripts/test-chat.mjs
+        env:
+          LOCKPICK_REQUIRE_BROWSER: "1"
       - name: Worker types
         run: npm run typecheck:worker
       - name: Worker API end to end (wrangler dev, local D1)

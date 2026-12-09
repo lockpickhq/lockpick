@@ -15,6 +15,7 @@ const at = (id: string) => (home ? `#${id}` : `${base}#${id}`);
 const items: [string, string][] = [
   [at("how"), t.nav.how],
   [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
+  [paths.chat[lang], t.nav.ask],
   [paths.docs[lang], t.nav.docs],
   [at("pricing"), t.nav.pricing],
   [paths.changelog[lang], "Changelog"],

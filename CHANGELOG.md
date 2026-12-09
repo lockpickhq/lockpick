@@ -58,6 +58,20 @@ Most of this release follows a community user's suggestion.
   with the same colors as the app, with xterm-256 and 16 colors as
   fallbacks. `LOCKPICK_TRUECOLOR=0` turns it off; `NO_COLOR` still keeps
   only words and shapes. The TUI panels have rounded frames.
+- **"Ask Lockpick" on the website** (`/chat`, `/pt/chat`): paste a
+  `lockpick scan --json` report or a rule id, or type a question, and get
+  what the problem is, how it is attacked and how to fix it, from the rule
+  texts, with ready-made examples. It runs entirely in the browser: the
+  page makes no request after it loads, and a test opens it in Chromium
+  and fails if any request leaves, or carries what was pasted. Each rule
+  has a playground with its vulnerable code and its fix, taken from the
+  rule's own tests.
+- **Share an answer as a link**: the data is compressed into the part after
+  `#`, which browsers never send to a server. Only rule ids, severities
+  and the grade go in; file paths only when you tick the box.
+- **`lockpick report --format badge`** writes an SVG grade badge for a
+  README, made on your machine: no badge server, no path or finding
+  inside. The grade gets a `*` when an exception hides a critical finding.
 
 ### Fixed
 
@@ -101,6 +115,8 @@ Most of this release follows a community user's suggestion.
 
 ### Changed
 
+- The website no longer prefetches pages when a link is hovered or in
+  view, so it makes no request you did not click.
 - Rules can drop a match with `unless:`, a second query run inside the
   matched handler (see `CONTRIBUTING.md`).
 - The Rust crate is `lockpick-cli`: install it with

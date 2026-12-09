@@ -2,6 +2,7 @@
 //! `lockpick`: we pick your app's locks before attackers do.
 
 mod ask;
+mod badge;
 mod ci;
 mod config;
 mod db;
@@ -314,14 +315,15 @@ enum Command {
         #[arg(short, long)]
         verbose: bool,
     },
-    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF.
+    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown, PDF
+    /// or an SVG grade badge for a README.
     Report {
         /// The report file (lockpick.report.v1 JSON).
         file: PathBuf,
         /// Document format.
         #[arg(long, value_enum, default_value = "html")]
         format: document::Format,
-        /// Where to write it (stdout for html and md when left out).
+        /// Where to write it (stdout for html, md and badge when left out).
         #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
         output: Option<PathBuf>,
         #[command(flatten)]
