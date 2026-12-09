@@ -46,6 +46,9 @@ jobs:
         working-directory: apps/desktop
       - run: npm run check
         working-directory: apps/desktop
+      - name: UI logic tests (score, compare, Ask panel rules)
+        run: node --import ./src/lib/test/register.mjs --test src/lib/test/*.test.mjs
+        working-directory: apps/desktop
       - run: npm run build
         working-directory: apps/desktop
       # The state catalog and the mock engine are for development only.

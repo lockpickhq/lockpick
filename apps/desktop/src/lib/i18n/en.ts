@@ -562,4 +562,6 @@ export const en = {
   "ask.findings": { one: "{n} finding", other: "{n} findings" },
   "ask.clean": "No findings in this report. That is good news, though not proof that the app is secure.",
   "ask.hello": "Ask about a finding of this project, a rule id or a few words. The answer comes from Lockpick's own rules.",
+  "ask.loadFailed": "Could not load the rules. Nothing was sent anywhere.",
+  "ask.retry": "Try again",
 } as const;

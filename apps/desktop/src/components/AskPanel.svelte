@@ -5,6 +5,7 @@
   // computer. Chips ask about the open project's worst findings.
   import { answer, type Answer, type Rule } from "../../../../packages/chat-core/chat-core";
   import { api } from "../lib/api";
+  import { rulesCache } from "../lib/ask";
   import { sevLabel, type Lang } from "../lib/i18n";
   import { catLabel } from "../lib/labels";
   import { categoryOf } from "../lib/score";
@@ -15,7 +16,6 @@
   type Msg = { id: number; who: "you" | "bot"; text?: string; a?: Answer };
 
   let rules = $state<Rule[]>([]);
-  let loadedFor = $state<Lang | null>(null);
   let input = $state("");
   let msgs = $state<Msg[]>([]);
   let seq = 0;
@@ -24,19 +24,28 @@
 
   const RANK: Record<string, number> = { critical: 0, high: 1, medium: 2, low: 3, info: 4 };
 
-  // The rules in the page's language, loaded once per language.
+  // The rules in the page's language, loaded once per language. A failed load
+  // (Rust refused or is gone) says so and can be tried again.
+  const load = rulesCache((lang) => api.chatRules(lang as Lang));
+  let failed = $state(false);
+  let attempt = $state(0);
   $effect(() => {
     const lang = app.lang;
-    if (loadedFor === lang) return;
-    loadedFor = lang;
-    void api.chatRules(lang).then((raw) => {
-      rules = raw.map((r) => ({
-        ...r,
-        sevLabel: sevLabel(lang, r.sev as Sev),
-        cat: catLabel(lang, categoryOf(r.cat, r.id)),
-        url: "",
-      }));
-    });
+    void attempt;
+    failed = false;
+    load(lang)
+      .then((raw) => {
+        if (app.lang !== lang) return;
+        rules = raw.map((r) => ({
+          ...r,
+          sevLabel: sevLabel(lang, r.sev as Sev),
+          cat: catLabel(lang, categoryOf(r.cat, r.id)),
+          url: "",
+        }));
+      })
+      .catch(() => {
+        if (app.lang === lang) failed = true;
+      });
   });
   $effect(() => {
     if (app.ask) queueMicrotask(() => field?.focus());
@@ -117,6 +126,9 @@
   <div class="log" bind:this={log} role="log" aria-live="polite">
     {#if !msgs.length}
       <p class="hello">{t("ask.hello")}</p>
+    {/if}
+    {#if failed}
+      <p class="err" role="alert">{t("ask.loadFailed")} <button class="btn ghost sm" onclick={() => attempt++}>{t("ask.retry")}</button></p>
     {/if}
     {#each msgs as m (m.id)}
       {#if m.who === "you"}

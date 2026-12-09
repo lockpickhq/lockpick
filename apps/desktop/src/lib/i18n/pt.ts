@@ -562,4 +562,6 @@ export const pt = {
   "ask.findings": { one: "{n} achado", other: "{n} achados" },
   "ask.clean": "Nenhum achado neste relatório. É uma boa notícia, mas não prova que o app é seguro.",
   "ask.hello": "Pergunte sobre um achado deste projeto, o id de uma regra ou algumas palavras. A resposta vem das próprias regras do Lockpick.",
+  "ask.loadFailed": "Não deu para carregar as regras. Nada foi enviado.",
+  "ask.retry": "Tentar de novo",
 } as const satisfies Catalog;
