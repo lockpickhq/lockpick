@@ -7,23 +7,14 @@
 
 use crate::store::{ScanSummary, Store};
 use lockpick_engine::Lang;
-use std::collections::HashSet;
-use std::sync::Mutex;
 use tauri::image::Image;
 use tauri::menu::{Menu, MenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 use tauri_plugin_notification::NotificationExt;
 
 const ID: &str = "main";
 const SIZE: u32 = 32;
-
-/// The scans the tray already warned about, so showing the same report again
-/// (opening the project, switching screens) never warns twice.
-#[derive(Default)]
-pub struct Tray {
-    warned: Mutex<HashSet<String>>,
-}
 
 /// What the tray shows for one scan, read from the history.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -39,6 +30,13 @@ pub struct Shown {
 /// the rule is tested without a tray.
 pub fn worse(before: Option<u32>, now: u32) -> bool {
     before.is_some_and(|b| now < b)
+}
+
+/// The same rule as the watcher's notifications: only when the user left
+/// them on (Settings, `watch_notify`) and the window is in the background
+/// (in front, the page already shows the grade).
+pub fn should_notify(enabled: bool, in_front: bool) -> bool {
+    enabled && !in_front
 }
 
 /// The tray's view of `scan_id` in a history (newest first), and the scan right
@@ -103,6 +101,32 @@ pub fn notice(s: &Shown, lang: Lang) -> Option<(String, String)> {
             format!("The new scan scored {}/100; the one before, {}/100. Open Lockpick to see what changed.", s.score, before),
         )
     })
+}
+
+/// Whether this system can show a tray icon. Linux: tray-icon loads
+/// libayatana-appindicator3 (or libappindicator3) when the icon is built and
+/// panics when neither is installed; without them the app opens with no tray.
+#[cfg(target_os = "linux")]
+pub fn available() -> bool {
+    ["libayatana-appindicator3.so.1", "libappindicator3.so.1"]
+        .iter()
+        // SAFETY: both are plain GTK libraries with no load-time side effects;
+        // the handle is dropped (dlclose) right away.
+        .any(|name| unsafe { libloading::Library::new(name) }.is_ok())
+}
+
+#[cfg(not(target_os = "linux"))]
+pub fn available() -> bool {
+    true
+}
+
+/// Runs `make` (the tray's creation) so that neither an error nor a panic in
+/// it stops the app: true when the tray is there.
+pub fn guarded(make: impl FnOnce() -> tauri::Result<()>) -> bool {
+    matches!(
+        std::panic::catch_unwind(std::panic::AssertUnwindSafe(make)),
+        Ok(Ok(()))
+    )
 }
 
 /// Creates the tray icon: no project yet, "Open" and "Quit" in its menu, a
@@ -181,13 +205,10 @@ pub fn show<R: Runtime>(
     let Some((title, body)) = notice(&s, lang) else {
         return;
     };
-    let first = app.try_state::<Tray>().is_some_and(|t| {
-        t.warned
-            .lock()
-            .map(|mut w| w.insert(scan_id.to_string()))
-            .unwrap_or(false)
-    });
-    if first {
+    // Once per scan, also across restarts (the store keeps the id). A scan
+    // seen with the window in front counts as warned: the page showed it.
+    let first = store.mark_tray_warned(project_id, scan_id).unwrap_or(false);
+    if first && should_notify(store.watch_notify(), crate::in_front(app)) {
         let _ = app.notification().builder().title(title).body(body).show();
     }
 }
@@ -296,6 +317,21 @@ mod tests {
             high: 0,
             categories: Vec::new(),
         }
+    }
+
+    #[test]
+    fn a_failing_tray_never_stops_the_app() {
+        assert!(guarded(|| Ok(())));
+        assert!(!guarded(|| Err(tauri::Error::FailedToReceiveMessage)));
+        assert!(!guarded(|| panic!("libayatana-appindicator3 not found")));
+    }
+
+    #[test]
+    fn notifies_like_the_watcher() {
+        assert!(should_notify(true, false));
+        assert!(!should_notify(true, true), "in front: the page shows it");
+        assert!(!should_notify(false, false), "turned off in Settings");
+        assert!(!should_notify(false, true));
     }
 
     #[test]

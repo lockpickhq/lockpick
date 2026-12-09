@@ -156,6 +156,10 @@ struct Settings {
     /// Language of those notifications, the page's.
     #[serde(default)]
     watch_lang: Lang,
+    /// The last scan of each project the tray warned about ("the grade got
+    /// worse"), by project id: a restart never warns about it again.
+    #[serde(default)]
+    tray_warned: BTreeMap<String, String>,
 }
 
 fn yes() -> bool {
@@ -171,6 +175,7 @@ impl Default for Settings {
             watched: BTreeSet::new(),
             watch_notify: true,
             watch_lang: Lang::default(),
+            tray_warned: BTreeMap::new(),
         }
     }
 }
@@ -534,6 +539,20 @@ impl Store {
         })
     }
 
+    /// Marks `scan` as the project's scan the tray warned about. False when it
+    /// already was: the caller does not warn again.
+    pub fn mark_tray_warned(&self, project: &str, scan: &str) -> Result<bool> {
+        check_id(project)?;
+        let mut first = false;
+        self.edit_settings(|s| {
+            if s.tray_warned.get(project).map(String::as_str) != Some(scan) {
+                s.tray_warned.insert(project.to_string(), scan.to_string());
+                first = true;
+            }
+        })?;
+        Ok(first)
+    }
+
     pub fn set_watch_lang(&self, lang: Lang) -> Result<()> {
         if self.watch_lang() == lang {
             return Ok(());
@@ -712,5 +731,22 @@ mod tests {
     fn hash_is_stable() {
         assert_eq!(hash(&["abc"]), hash(&["abc"]));
         assert_ne!(hash(&["ab", "c"]), hash(&["a", "bc"]));
+    }
+
+    /// QA 0.3.1: the tray warns once per scan, also after a restart.
+    #[test]
+    fn tray_warning_is_remembered() {
+        let dir = tempfile::tempdir().unwrap();
+        let store = Store::new(dir.path().to_path_buf());
+        assert!(store.mark_tray_warned("p1", "s1").unwrap());
+        assert!(!store.mark_tray_warned("p1", "s1").unwrap());
+        let again = Store::new(dir.path().to_path_buf());
+        assert!(!again.mark_tray_warned("p1", "s1").unwrap(), "restart");
+        assert!(again.mark_tray_warned("p1", "s2").unwrap(), "a new scan");
+        assert!(
+            again.mark_tray_warned("p2", "s1").unwrap(),
+            "another project"
+        );
+        assert!(again.mark_tray_warned("../x", "s1").is_err());
     }
 }

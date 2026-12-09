@@ -59,6 +59,12 @@ tauri-plugin-updater = { version = "~2.12", default-features = false, features =
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
 
+# Linux: the tray needs libayatana-appindicator3 (or libappindicator3), which
+# tray-icon loads at run time and panics without. Checked first (already in
+# the tree through libappindicator-sys).
+[target.'cfg(target_os = "linux")'.dependencies]
+libloading = "0.7"
+
 [dev-dependencies]
 proptest = { version = "1", default-features = false, features = ["std"] }
 tauri = { version = "2", features = ["isolation", "tray-icon", "test"] }

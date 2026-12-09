@@ -4107,6 +4107,7 @@ dependencies = [
  "globset",
  "ignore",
  "keyring",
+ "libloading",
  "lockpick-engine",
  "lockpick-report",
  "memchr",

@@ -550,6 +550,13 @@ fn watch_get_notify(watchers: Watching<'_>) -> bool {
     watchers.notify_enabled()
 }
 
+/// The main window is focused and not minimized: the page itself shows what
+/// a system notification would say.
+fn in_front<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.get_webview_window("main")
+        .is_some_and(|w| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+}
+
 /// The watcher's reports, as page events and system notifications.
 struct AppSink<R: Runtime> {
     app: AppHandle<R>,
@@ -577,11 +584,7 @@ impl<R: Runtime> watch::Sink for AppSink<R> {
     /// Only while the window is in the background: in front, the page
     /// already shows the alert.
     fn notify(&self, notice: &Notice) {
-        let in_front = self
-            .app
-            .get_webview_window("main")
-            .is_some_and(|w| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
-        if in_front {
+        if in_front(&self.app) {
             return;
         }
         let (title, body) = notice.text();
@@ -944,9 +947,14 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             });
             app.manage(Scans::default());
             // The tray icon (0.3.1): a system without a tray (some Linux
-            // desktops) just has none; the app works the same.
-            app.manage(tray::Tray::default());
-            let _ = tray::create(app.handle(), lang);
+            // desktops, no appindicator library) just has none; the app
+            // works the same. Checked first, and never a panic out of it.
+            if tray::available() {
+                let handle = app.handle().clone();
+                if !tray::guarded(|| tray::create(&handle, lang)) {
+                    eprintln!("lockpick: no tray icon on this system");
+                }
+            }
             // Like the backup key: debug runs with their own data folder
             // (the tests) keep the GitHub token in memory, not the keychain.
             #[cfg(debug_assertions)]
