@@ -252,11 +252,11 @@
   .wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
   .top { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--pad-x) 0 20px; border-bottom: 1px solid var(--line); }
   .crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .pname { font: 600 var(--text-lg) / 1 var(--sans); white-space: nowrap; }
+  .pname { font: 500 var(--text-lg) / 1 var(--mono); white-space: nowrap; }
   .ppath { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
-  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-1); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-2); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow); }
   .menu button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 9px 10px; font-size: var(--text-md); }
   .menu button:hover, .menu button:focus-visible { background: var(--bg-3); }
   .menu span { font: 400 var(--text-xs) / 1.6 var(--mono); color: var(--fg-3); }
@@ -264,7 +264,7 @@
   .summary { flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--pad-summary) 20px; border-bottom: 1px solid var(--line); }
   .overall { display: flex; gap: 20px; align-items: center; min-width: 0; }
   .sum-txt { min-width: 0; }
-  .headline { font: 600 var(--text-2xl) / 1.25 var(--sans); letter-spacing: -0.02em; margin-top: 8px; text-wrap: balance; }
+  .headline { font: 400 var(--text-2xl) / 1.25 var(--mono); letter-spacing: -0.02em; margin-top: 8px; text-wrap: balance; }
   .sub { margin-top: 8px; font: 400 var(--text-xs) / 1.5 var(--mono); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; }
   .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); margin-left: 6px; }
 
@@ -272,8 +272,7 @@
   .banner.ok { color: var(--ok); background: var(--ok-bg); }
   .bt { display: inline-flex; align-items: center; gap: 8px; }
 
-  /* Panes 2 and 3 of the v3 layout: findings at the token width, the detail fills the rest. */
-  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--grid-pane-findings) minmax(0, 1fr); position: relative; }
+  .split { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); position: relative; }
   .list { overflow: auto; border-right: 1px solid var(--line); min-height: 0; }
   .detail { overflow: auto; min-width: 0; min-height: 0; outline: none; }
   .pick { padding: 32px; color: var(--fg-3); }

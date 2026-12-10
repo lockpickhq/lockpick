@@ -41,7 +41,7 @@ export const dl = (file: string) => `/dl/latest/download/${file}`;
 
 const en = {
   nav: {
-    how: "How it works", rules: "Rules", ask: "Ask", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download", free: "Download free", install: "Install",
+    how: "How it works", rules: "Rules", ask: "Ask", demo: "Demo", who: "Who it's for", pricing: "Pricing", faq: "FAQ", docs: "Docs", download: "Download", free: "Download free",
     other: "PT", otherHref: "/pt/", otherLabel: "Português", theme: "Dark theme", menu: "Menu",
   },
   skip: "Skip to content",
@@ -59,7 +59,7 @@ const en = {
     ],
   },
   footer: {
-    product: "Product", project: "Project", legal: "Legal", tagline: "Find the way in before someone else does.", oss: "open source", security: "Security", company: "Lockpick", brand: "Brand", contact: "Contact", privacy: "Privacy", terms: "Terms", refund: "Refunds",
+    product: "Product", oss: "open source", security: "Security", company: "Lockpick", brand: "Brand", contact: "Contact", privacy: "Privacy", terms: "Terms", refund: "Refunds",
     disclaimer: "Lockpick is an automated check of common holes. It does not prove that an app is secure.",
   },
 };
@@ -68,7 +68,7 @@ type Dict = typeof en;
 
 const pt: Dict = {
   nav: {
-    how: "Como funciona", rules: "Regras", ask: "Pergunte", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar", free: "Baixar grátis", install: "Instalar",
+    how: "Como funciona", rules: "Regras", ask: "Pergunte", demo: "Demo", who: "Para quem", pricing: "Preços", faq: "Dúvidas", docs: "Docs", download: "Baixar", free: "Baixar grátis",
     other: "EN", otherHref: "/", otherLabel: "English", theme: "Tema escuro", menu: "Menu",
   },
   skip: "Pular para o conteúdo",
@@ -86,7 +86,7 @@ const pt: Dict = {
     ],
   },
   footer: {
-    product: "Produto", project: "Projeto", legal: "Legal", tagline: "Ache o caminho antes do invasor.", oss: "código aberto", security: "Segurança", company: "Lockpick", brand: "Marca", contact: "Contato", privacy: "Privacidade", terms: "Termos", refund: "Reembolso",
+    product: "Produto", oss: "código aberto", security: "Segurança", company: "Lockpick", brand: "Marca", contact: "Contato", privacy: "Privacidade", terms: "Termos", refund: "Reembolso",
     disclaimer: "O Lockpick é uma checagem automática das falhas comuns. Ele não prova que um app é seguro.",
   },
 };

@@ -1,47 +1,32 @@
 ---
-// The site footer, v3: the lockup and the tagline, then product, project and legal.
 import { dict, paths, GITHUB, type Lang } from "../i18n";
 
 interface Props { lang: Lang; home?: boolean; other?: string }
 const { lang, other } = Astro.props;
 const t = dict[lang];
-const cols: [string, [string, string][]][] = [
-  [t.footer.product, [
-    [paths.download[lang], t.nav.download],
-    [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
-    [paths.chat[lang], t.nav.ask],
-    [paths.docs[lang], t.nav.docs],
-    [paths.changelog[lang], "Changelog"],
-  ]],
-  [t.footer.project, [
-    [GITHUB, "GitHub"],
-    [paths.security[lang], t.footer.security],
-    [paths.contact[lang], t.footer.contact],
-    ["/logos.html", t.footer.brand],
-  ]],
-  [t.footer.legal, [
-    [paths.privacy[lang], t.footer.privacy],
-    [paths.terms[lang], t.footer.terms],
-    [paths.refund[lang], t.footer.refund],
-  ]],
+const links: [string, string][] = [
+  [paths.download[lang], t.nav.download],
+  [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
+  [paths.docs[lang], t.nav.docs],
+  [GITHUB, "GitHub"],
+  [paths.changelog[lang], "Changelog"],
+  [paths.security[lang], t.footer.security],
+  [paths.privacy[lang], t.footer.privacy],
+  [paths.terms[lang], t.footer.terms],
+  [paths.refund[lang], t.footer.refund],
+  [paths.contact[lang], t.footer.contact],
+  ["/logos.html", t.footer.brand],
 ];
 ---
 <footer class="site">
   <div class="wrap">
-    <div class="about">
-      <a class="lockup" href={paths.home[lang]}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z" /></svg>lockpick
-      </a>
-      <p>{t.footer.tagline}</p>
-      <p class="fine">Lockpick · {t.footer.oss}, AGPL-3.0 · © 2026</p>
-      <p class="fine">{t.footer.disclaimer}</p>
-      <p><a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}>{t.nav.otherLabel}</a></p>
+    <div>
+      <span>Lockpick · {t.footer.oss}, AGPL-3.0 · © 2026</span>
+      <p>{t.footer.disclaimer}</p>
     </div>
-    {cols.map(([head, links]) => (
-      <nav aria-label={head}>
-        <b>{head}</b>
-        <ul>{links.map(([href, label]) => <li><a href={href}>{label}</a></li>)}</ul>
-      </nav>
-    ))}
+    <nav aria-label={t.footer.company}>
+      {links.map(([href, label]) => <a href={href}>{label}</a>)}
+      <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}>{t.nav.otherLabel}</a>
+    </nav>
   </div>
 </footer>

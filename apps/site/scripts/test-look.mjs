@@ -1,10 +1,14 @@
-// The v3 "Claro" look, checked in a real browser on the built site (dist/):
-// - light by default, dark when the system asks for it (and the toggle wins);
+// The 0.3.2 look (the 0.3.0 identity, back), checked in a real browser on the
+// built site (dist/):
+// - dark by default, whatever the system prefers (the toggle and the docs'
+//   select choose light, under one key);
 // - no request leaves the origin (local fonts, no CDN, no analytics);
 // - every severity pill keeps WCAG AA (4.5:1) on the background it sits on;
-// - the product window on the home keeps its "example numbers" note;
+// - axe finds nothing (WCAG 2.1 AA rules, color contrast included) in either
+//   theme, when axe-core is installed (apps/desktop/tests has it);
+// - the home's hero keeps its real attack path;
 // - no page scrolls sideways on a phone.
-// Screenshots go to design/v0.3.1/shots-site/ (SHOTS=0 skips them).
+// Screenshots go to design/v0.3.2/shots-site/ (SHOTS=0 skips them).
 // Run after `npm run build`: node scripts/test-look.mjs
 import fs from "node:fs";
 import http from "node:http";
@@ -14,7 +18,7 @@ import { parseHeaders } from "./security-headers.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.resolve(here, "../dist");
-const shotsDir = path.resolve(here, "../../../design/v0.3.1/shots-site");
+const shotsDir = path.resolve(here, "../../../design/v0.3.2/shots-site");
 const shots = process.env.SHOTS !== "0";
 let passed = 0, failed = 0;
 const check = (name, ok, extra = "") => {
@@ -81,10 +85,23 @@ const pages = [
   ["chat", "/chat"], ["chat", "/pt/chat"], ["docs", "/docs/getting-started"], ["docs", "/pt/docs/getting-started"],
   ["download", "/download"], ["download", "/pt/download"],
 ];
+// axe-core, taken from the desktop tests' install (no new dependency here).
+const axePath = [path.resolve(here, "../node_modules/axe-core/axe.min.js"), path.resolve(here, "../../desktop/tests/node_modules/axe-core/axe.min.js")].find((f) => fs.existsSync(f));
+const axeSource = axePath ? fs.readFileSync(axePath, "utf8") : null;
+if (!axeSource) console.log("  skip  axe: axe-core is not installed (npm ci in apps/desktop/tests)");
+const axeRun = async (page) => {
+  // Evaluated over the DevTools protocol, which the page's CSP does not block
+  // (an injected <script> would be, and would count as a CSP violation).
+  if (!(await page.evaluate(() => !!window.axe))) await page.evaluate(`${axeSource};0`);
+  return page.evaluate(async () => {
+    const r = await window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"] }, resultTypes: ["violations"] });
+    return r.violations.map((v) => `${v.id} x${v.nodes.length}: ${v.nodes[0]?.target?.join(" ")}`);
+  });
+};
 const exists = (p) => [p, `${p}.html`, path.join(p, "index.html")].some((f) => fs.existsSync(path.join(dist, f)));
 
-for (const scheme of ["light", "dark"]) {
-  console.log(`${scheme} (system preference)`);
+for (const scheme of ["dark", "light"]) {
+  console.log(`system prefers ${scheme}`);
   for (const [kind, url] of pages) {
     if (!exists(url)) { check(`${url}: page exists`, false); continue; }
     for (const [w, h, tag] of [[1440, 900, "desktop"], [390, 844, "phone"]]) {
@@ -104,15 +121,24 @@ for (const scheme of ["light", "dark"]) {
       if (tag === "desktop") {
         const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
         const dark = await page.evaluate(() => { const m = getComputedStyle(document.body).backgroundColor.match(/\d+/g).map(Number); return (m[0] + m[1] + m[2]) / 3 < 100; });
-        check(`${label}: follows the system (${scheme})`, dark === (scheme === "dark"), bg);
+        check(`${label}: dark by default (system: ${scheme})`, dark, bg);
         const sev = await page.evaluate(sevContrast);
         const bad = sev.filter((s) => s.ratio < 4.5);
         check(`${label}: ${sev.length} severity pill(s) at AA 4.5:1`, bad.length === 0, bad.slice(0, 3).map((s) => `${s.text} ${s.ratio}`).join(", "));
         if (kind === "home") {
-          const note = await page.evaluate(() => document.querySelector("#app figcaption")?.textContent?.trim() ?? "");
-          check(`${label}: the product window says the numbers are an example`, /example|exemplo/i.test(note), note);
+          const stops = await page.evaluate(() => document.querySelectorAll(".hero .route .stop").length);
+          check(`${label}: the hero shows the attack path (${stops} stops)`, stops >= 3, String(stops));
           const fonts = await page.evaluate(() => [...document.fonts].filter((f) => f.status === "loaded").map((f) => f.family));
           check(`${label}: local fonts loaded`, fonts.some((f) => /Geist/.test(f)), fonts.join(","));
+        }
+        if (axeSource && scheme === "dark") {
+          for (const theme of ["dark", "light"]) {
+            await page.evaluate((t) => { document.documentElement.dataset.theme = t; }, theme);
+            await page.waitForTimeout(400); // the color transitions (220 ms at most) settle first
+            const v = await axeRun(page);
+            check(`${label}: axe clean (${theme} theme)`, v.length === 0, v.slice(0, 3).join(" | "));
+          }
+          await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
         }
       } else {
         const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -128,41 +154,51 @@ for (const scheme of ["light", "dark"]) {
   }
 }
 
-// The toggle wins over the system, survives a reload and is the docs' choice
-// too: one preference, under Starlight's key.
+// Dark by default; the toggle picks light, it survives a reload and it is the
+// docs' choice too: one preference, under Starlight's key.
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
   const page = await ctx.newPage();
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
   const pressed = () => page.getAttribute("[data-theme-toggle]", "aria-pressed");
-  check("theme toggle: not pressed while light shows", (await pressed()) === "false", String(await pressed()));
+  check("theme toggle: pressed while dark shows (the default)", (await pressed()) === "true", String(await pressed()));
   await page.click("[data-theme-toggle]");
-  check("theme toggle: pressed once dark shows", (await pressed()) === "true", String(await pressed()));
+  check("theme toggle: not pressed once light shows", (await pressed()) === "false", String(await pressed()));
   const keys = await page.evaluate(() => ({ sl: localStorage.getItem("starlight-theme"), old: localStorage.getItem("theme") }));
-  check("theme toggle: kept under starlight-theme only", keys.sl === "dark" && keys.old === null, JSON.stringify(keys));
+  check("theme toggle: kept under starlight-theme only", keys.sl === "light" && keys.old === null, JSON.stringify(keys));
   await page.reload({ waitUntil: "networkidle" });
   const theme = await page.evaluate(() => document.documentElement.dataset.theme);
-  check("theme toggle: chosen theme survives a reload", theme === "dark", String(theme));
-  check("theme toggle: still pressed after a reload", (await pressed()) === "true", String(await pressed()));
+  check("theme toggle: chosen theme survives a reload", theme === "light", String(theme));
+  check("theme toggle: still not pressed after a reload", (await pressed()) === "false", String(await pressed()));
   await page.goto(`${origin}/pt/docs/getting-started`, { waitUntil: "networkidle" });
-  const docs = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, select: document.querySelector("starlight-theme-select select")?.value }));
-  check("theme: the docs follow the site's choice", docs.theme === "dark" && docs.select === "dark", JSON.stringify(docs));
-  // The docs' own select (light) is the site's choice too.
-  await page.selectOption("starlight-theme-select select", "light");
+  const docs = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, select: document.querySelector("lp-theme-select select")?.value }));
+  check("theme: the docs follow the site's choice", docs.theme === "light" && docs.select === "light", JSON.stringify(docs));
+  // The docs' own select (dark) is the site's choice too.
+  await page.selectOption("lp-theme-select select", "dark");
   await page.goto(`${origin}/pt/`, { waitUntil: "networkidle" });
   const back = await page.evaluate(() => document.documentElement.dataset.theme);
-  check("theme: the site follows the docs' choice", back === "light", String(back));
+  check("theme: the site follows the docs' choice", back === "dark", String(back));
+  await ctx.close();
+}
+
+// The docs open dark too, with no choice saved, whatever the system prefers.
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
+  const page = await ctx.newPage();
+  await page.goto(`${origin}/docs/getting-started`, { waitUntil: "networkidle" });
+  const docs = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, select: document.querySelector("lp-theme-select select")?.value }));
+  check("theme: the docs are dark by default", docs.theme === "dark" && docs.select === "dark", JSON.stringify(docs));
   await ctx.close();
 }
 
 // A preference saved by 0.3.0 (key "theme") moves to the shared key.
 {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, colorScheme: "light" });
-  await ctx.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("theme", "dark"); } });
+  await ctx.addInitScript(() => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.setItem("theme", "light"); } });
   const page = await ctx.newPage();
   await page.goto(`${origin}/`, { waitUntil: "networkidle" });
   const r = await page.evaluate(() => ({ theme: document.documentElement.dataset.theme, sl: localStorage.getItem("starlight-theme"), old: localStorage.getItem("theme") }));
-  check("theme: the old key is migrated", r.theme === "dark" && r.sl === "dark" && r.old === null, JSON.stringify(r));
+  check("theme: the old key is migrated", r.theme === "light" && r.sl === "light" && r.old === null, JSON.stringify(r));
   await ctx.close();
 }
 

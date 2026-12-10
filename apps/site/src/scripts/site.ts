@@ -34,20 +34,16 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
   });
 }
 
-// Theme: system by default; the toggle pins the opposite of what is showing.
+// Theme: dark by default (0.3.2; html carries data-theme="dark" from the
+// server); the toggle pins the opposite of what is showing.
 // The choice is kept under Starlight's key ("starlight-theme"), so the site
 // and the docs share one preference (Base.astro reads it before paint).
 const themeKey = "starlight-theme";
 const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
-const system = matchMedia("(prefers-color-scheme: dark)");
-const isDark = () => {
-  const t = document.documentElement.dataset.theme;
-  return t ? t === "dark" : system.matches;
-};
+const isDark = () => document.documentElement.dataset.theme !== "light";
 // A toggle button: pressed while the dark theme shows (its label says "Dark theme").
 const showState = () => toggle?.setAttribute("aria-pressed", String(isDark()));
 showState();
-system.addEventListener("change", showState);
 toggle?.addEventListener("click", () => {
   const root = document.documentElement;
   root.dataset.theme = isDark() ? "light" : "dark";

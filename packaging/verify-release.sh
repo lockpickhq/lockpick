@@ -70,6 +70,10 @@ ch_brew() {
     if brew list --formula lockpick >/dev/null 2>&1; then
         brew uninstall --formula lockpick >/dev/null 2>&1 || true
     fi
+    # Tap it again before asking: after the untap, `brew info` knows no
+    # lockpickhq/tap/lockpick and prints nothing (0.3.1: the channel failed
+    # for 900 s on a tap that held the release).
+    brew tap lockpickhq/tap || { echo "  brew tap lockpickhq/tap failed"; return 1; }
     # A tap holds one version of a formula and cannot be pinned to another,
     # so the tap must already hold exactly this release (the homebrew job
     # pushes it before this runs).

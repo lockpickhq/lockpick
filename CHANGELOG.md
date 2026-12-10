@@ -7,6 +7,25 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Changed
+
+- **The site and the desktop app look like 0.3.0 again.** If you used
+  0.3.1, the look changes once more: dark is the default (light is one
+  click away and is remembered, on the site and in the docs alike), the
+  desktop app is back to the sidebar and the overview, and the type and
+  colors are 0.3.0's. Everything 0.3.1 added stays: "Ask Lockpick" on the
+  site (`/chat`) and in the app (`Ctrl+J`), the rule playground and share
+  link, the tray, and Compare fitting the window.
+- Spacing on one scale, a clearer heading order, hover, pressed, focus and
+  disabled states on every control, and motion that stops when the system
+  asks for reduced motion.
+
+### Fixed
+
+- Site: on a narrow window the menu opened empty (its links were hidden by
+  the header's own rule). The terminal-style code boxes in "Ask Lockpick"
+  had captions below AA contrast in the light theme.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added

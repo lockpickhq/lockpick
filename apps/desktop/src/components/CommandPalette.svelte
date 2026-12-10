@@ -182,7 +182,7 @@
 <style>
   .pal { padding: 0; border: 0; background: transparent; margin: 12vh auto auto; width: min(620px, calc(100vw - 48px)); max-height: none; overflow: visible; color: var(--fg); }
   .pal::backdrop { background: var(--scrim); }
-  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-window); overflow: hidden; display: flex; flex-direction: column; max-height: 66vh; }
+  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow); display: flex; flex-direction: column; max-height: 66vh; }
   .field { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 48px; border-bottom: 1px solid var(--line); color: var(--fg-3); }
   input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fg); font: 400 var(--text-xl) / 1 var(--sans); }
   input::placeholder { color: var(--fg-3); }

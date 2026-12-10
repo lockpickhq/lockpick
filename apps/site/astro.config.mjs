@@ -26,8 +26,13 @@ export default defineConfig({
       customCss: ["@fontsource-variable/geist/wght.css", "@fontsource-variable/geist-mono/wght.css", "./src/styles/docs.css"],
       // The site has its own 404 page (src/pages/404.astro).
       disable404Route: true,
-      components: { SiteTitle: "./src/components/docs/SiteTitle.astro" },
-      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "12px" } },
+      // Dark by default on the docs too (0.3.2): own ThemeProvider and ThemeSelect.
+      components: {
+        SiteTitle: "./src/components/docs/SiteTitle.astro",
+        ThemeProvider: "./src/components/docs/ThemeProvider.astro",
+        ThemeSelect: "./src/components/docs/ThemeSelect.astro",
+      },
+      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "0" } },
       sidebar: [
         { ...t("Start", "Começo"), items: [
           { slug: "docs" },

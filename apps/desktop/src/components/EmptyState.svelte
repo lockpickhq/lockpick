@@ -46,8 +46,11 @@
   .tone-warn .mark { color: var(--sev-medium); border-color: color-mix(in srgb, var(--sev-medium) 40%, transparent); }
   .tone-error .mark { color: var(--sev-critical); border-color: color-mix(in srgb, var(--sev-critical) 40%, transparent); }
   .tone-ok .mark { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  /* The code line says the kind of state in its tone too; the words carry it, the color helps. */
+  .tone-warn .eyebrow { color: var(--sev-medium); }
+  .tone-error .eyebrow { color: var(--sev-critical); }
   h2 {
-    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: var(--tracking-title);
+    font: var(--weight-medium) var(--text-3xl) / var(--leading-tight) var(--mono); letter-spacing: var(--tracking-title);
     margin-top: var(--space-3); text-wrap: balance;
   }
   .body { margin-top: var(--space-3); color: var(--fg-2); font-size: var(--text-lg); max-width: 52ch; }
@@ -56,5 +59,7 @@
     font-size: var(--text-sm); color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line);
     word-break: break-all; white-space: pre-wrap;
   }
+  .tone-error .detail { border-left: 2px solid var(--sev-critical); }
+  .tone-warn .detail { border-left: 2px solid var(--sev-medium); }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }
 </style>

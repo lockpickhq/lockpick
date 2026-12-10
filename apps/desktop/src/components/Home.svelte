@@ -157,16 +157,16 @@
   .ways { display: grid; grid-template-columns: 1fr 1fr; gap: var(--grid-gutter); }
   .way {
     position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-3); min-height: 212px;
-    padding: var(--space-5); border: 1px solid var(--line-2); background: var(--bg-1); text-align: left; color: var(--fg); border-radius: var(--radius-card);
+    padding: var(--space-5); border: 1px solid var(--line-2); background: var(--bg-1); text-align: left; color: var(--fg);
   }
   button.way:hover:not(:disabled), .way.focus { border-color: var(--key); }
   .way.focus { box-shadow: inset 0 0 0 1px var(--key); }
-  .ic { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); border-radius: var(--radius-control); }
+  .ic { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); }
   .body { display: block; }
   .body .title { display: block; margin-top: var(--space-3); }
   .body .p { display: block; margin-top: var(--space-2); color: var(--fg-2); max-width: 44ch; }
   .go { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line-2); font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); }
-  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-3); white-space: nowrap; }
+  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); color: var(--fg-3); white-space: nowrap; }
 
   .example { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); color: var(--fg-2); }
   .example :global(.icon) { color: var(--fg-3); }
@@ -174,7 +174,7 @@
   .ex:hover { text-decoration: underline; }
 
   .recent { margin-top: var(--space-6); }
-  .table { border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+  .table { border: 1px solid var(--line); }
   .tr { display: grid; grid-template-columns: 32px minmax(0, 1.4fr) minmax(0, 1fr) 132px 64px 112px 24px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
   .tr.th { height: 32px; background: var(--bg-1); }

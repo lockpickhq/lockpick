@@ -92,7 +92,7 @@
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); }
   .back :global(.icon) { transform: scaleX(-1); }
   .back:hover { color: var(--fg); }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 14px; }
+  h1 { font: var(--weight-medium) 28px/1.15 var(--mono); letter-spacing: var(--tracking-title); margin-top: var(--space-3); }
   .lead { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--text-md); color: var(--fg-2); }
   .lead b { font-weight: 500; }
   .arrow { color: var(--fg-3); }
@@ -106,7 +106,7 @@
   .cols { margin-top: 24px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); }
   .col { min-width: 0; display: flex; flex-direction: column; min-height: 240px; }
   .col + .col { border-left: 1px solid var(--line); }
-  h2 { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font: 500 var(--text-md) / 1 var(--mono); background: var(--bg-1); }
+  h2 { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font: var(--weight-medium) var(--text-md) / 1 var(--mono); background: var(--bg-1); }
   .new h2 :global(.icon) { color: var(--sev-high); }
   .fixed h2 :global(.icon) { color: var(--ok); }
   .still h2 :global(.icon) { color: var(--fg-3); }

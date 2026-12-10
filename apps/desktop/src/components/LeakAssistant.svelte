@@ -106,7 +106,7 @@
 
 <style>
   .leak { margin-top: var(--section-gap); border: 1px solid var(--line); border-left: 2px solid var(--sev-critical); padding: var(--space-4) var(--space-5); background: var(--bg-1); }
-  h3 { display: flex; align-items: center; gap: 8px; font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-2); letter-spacing: 0.02em; margin-bottom: 10px; }
+  h3 { display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-sm) / 1 var(--mono); color: var(--fg-2); letter-spacing: 0.02em; margin-bottom: 10px; }
   .lead { font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg); }
   .steps { margin-top: 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; max-width: 70ch; }
   .steps li::marker { font-family: var(--mono); color: var(--fg-3); font-size: 12px; }
