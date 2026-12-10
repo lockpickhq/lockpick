@@ -80,7 +80,7 @@
   .steps { display: flex; gap: 4px; margin-bottom: 12px; }
   .steps span { flex: 1; height: 2px; background: var(--line-2); transition: background-color var(--duration) var(--ease); }
   .steps span.on { background: var(--fg); }
-  h2 { margin-top: 8px; font: 500 var(--text-lg) / 1.3 var(--sans); display: flex; align-items: center; gap: 8px; }
+  h2 { margin-top: 8px; font: var(--weight-medium) var(--text-lg) / 1.3 var(--sans); display: flex; align-items: center; gap: 8px; }
   h2.ok { color: var(--ok); }
   p:not(.eyebrow) { margin-top: 6px; font-size: var(--text-md); color: var(--fg-2); }
   .acts { display: flex; gap: 8px; margin-top: 14px; }

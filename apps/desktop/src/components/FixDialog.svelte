@@ -203,7 +203,7 @@
   dialog:not([open]) { display: none; }
   dialog::backdrop { background: rgba(0, 0, 0, 0.6); }
   header { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); }
-  h2 { font: 400 19px/1.3 var(--mono); letter-spacing: -0.02em; margin-top: 8px; }
+  h2 { font: var(--weight-medium) 19px/1.3 var(--mono); letter-spacing: -0.02em; margin-top: 8px; }
   .body { padding: 20px 24px; overflow: auto; min-height: 120px; flex: 1; }
   .wait { font: 400 13px/1.5 var(--mono); color: var(--fg-2); }
   .err { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--sev-critical) 45%, transparent); background: var(--bg-1); }

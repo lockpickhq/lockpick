@@ -56,6 +56,19 @@ code, pre, kbd { font-family: var(--mono); }
 button { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--radius-none); padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+
+/* Control states (0.3.2), as a floor under every control: a component's own rule
+   wins (these weigh nothing, :where), so only controls that had no state get one.
+   Hover lifts the text, pressed darkens the surface, disabled dims and says so. */
+:where(button, a[href], summary, [role="button"], [role="tab"], [role="option"], [role="menuitem"]) {
+  transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease);
+}
+:where(button:not(.btn):not(:disabled), summary, [role="tab"], [role="option"], [role="menuitem"]):hover { color: var(--fg); }
+:where(button:not(.btn):not(:disabled), summary, [role="tab"], [role="option"], [role="menuitem"]):active { background-color: color-mix(in srgb, var(--fg) 8%, transparent); }
+:where(button:not(.btn):disabled, [aria-disabled="true"]) { opacity: 0.45; cursor: not-allowed; }
+:where(input, select, textarea):not(:disabled):hover { border-color: var(--fg-3); }
+:where(input, select, textarea):disabled { opacity: 0.5; cursor: not-allowed; }
+:where(input, select, textarea)::placeholder { color: var(--fg-3); }
 [hidden] { display: none !important; }
 .sel { user-select: text; -webkit-user-select: text; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -83,7 +96,7 @@ button:disabled { cursor: default; }
 }
 .btn:hover:not(:disabled) { filter: brightness(1.06); }
 .btn:active:not(:disabled) { filter: brightness(0.94); }
-.btn:disabled { opacity: 0.45; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .btn.ghost { background: var(--bg-2); color: var(--fg); border-color: var(--line-2); padding: 0 var(--space-3); clip-path: none; }
 .btn.ghost:hover:not(:disabled) { background: var(--bg-3); filter: none; }
 .btn.ghost:active:not(:disabled) { background: var(--line); filter: none; }

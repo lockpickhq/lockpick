@@ -66,7 +66,7 @@
   .keys::backdrop { background: var(--scrim); }
   .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow); max-height: 78vh; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--line); }
-  h2 { font: 400 var(--text-xl) / 1.2 var(--mono); letter-spacing: -0.02em; }
+  h2 { font: var(--weight-medium) var(--text-xl) / 1.2 var(--mono); letter-spacing: -0.02em; }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; padding: 12px 20px 16px; }
   section { padding-top: 10px; }
   dl { margin: 10px 0 0; }

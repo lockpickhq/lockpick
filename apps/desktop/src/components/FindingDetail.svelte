@@ -174,11 +174,11 @@
   .sevtag { display: inline-flex; align-items: center; gap: 7px; font: 500 var(--text-xs) / 1 var(--mono); color: var(--c); border: 1px solid color-mix(in srgb, var(--c) 50%, transparent); padding: 4px 7px; text-transform: uppercase; letter-spacing: 0.04em; }
   .warn { color: var(--sev-high); border-color: color-mix(in srgb, var(--sev-high) 45%, transparent); }
   .conf { font: 400 var(--text-2xs) / 1 var(--mono); color: var(--fg-3); margin-left: 4px; }
-  h2 { font: 400 var(--text-2xl) / 1.25 var(--mono); letter-spacing: -0.025em; margin-top: 14px; text-wrap: balance; }
+  h2 { font: var(--weight-medium) var(--text-2xl) / 1.25 var(--mono); letter-spacing: -0.025em; margin-top: 14px; text-wrap: balance; }
   h2.struck { text-decoration: line-through; text-decoration-color: var(--fg-3); color: var(--fg-2); }
   .msg { margin-top: 8px; color: var(--fg-2); font-size: var(--text-lg); }
   section { margin-top: var(--section-gap); }
-  h3 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); letter-spacing: 0.02em; margin-bottom: 10px; }
+  h3 { font: var(--weight-medium) var(--text-sm) / 1 var(--mono); color: var(--fg-3); letter-spacing: 0.02em; margin-bottom: 10px; }
   .h3row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: 10px; }
   .h3row h3 { margin: 0; }
   .levels { display: inline-flex; align-items: center; border: 1px solid var(--line-2); }

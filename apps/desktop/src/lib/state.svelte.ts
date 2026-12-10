@@ -74,7 +74,7 @@ export interface Resolved {
 
 export const app = $state({
   lang: stored<Lang>("lp.lang", systemLang(), ["pt", "en"]),
-  theme: stored<Theme>("lp.theme", "system", ["system", "dark", "light"]),
+  theme: stored<Theme>("lp.theme", "dark", ["system", "dark", "light"]),
   density: stored<Density>("lp.density", "comfortable", ["comfortable", "compact"]),
   zoom: stored<Zoom>("lp.zoom", "1", ZOOMS),
   /** The example tour (D1) was finished or dismissed once. */
