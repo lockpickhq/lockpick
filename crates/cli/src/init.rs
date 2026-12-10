@@ -91,22 +91,24 @@ pub fn config_text(stack: &Stack, lang: Lang) -> String {
     } else {
         stack.parts.join(", ")
     };
-    let (head, rules, paths, ci) = match lang {
+    let (head, rules, paths, ci, exc) = match lang {
         Lang::En => (
             format!("# Lockpick settings. Detected: {detected}.\n# Every option: {}", crate::config::SCHEMA_URL),
             "# Turn rules off or change their severity (lockpick rules lists them).\n# Whatever is turned off here is shown at the top of every report.",
             "# Findings in these files are not reported (globs). To skip reading\n# files at all, list them in .lockpickignore.",
             "# `lockpick ci` reports only what is new compared with this baseline:\n# a git ref, or a file written by `lockpick ci --write-baseline`.",
+            "# Accept one finding for a while, with a reason. It is listed at the top of\n# every report and comes back the day after `expires`.\n# [[exceptions]]\n# rule = \"LP-CFG-004\"\n# path = \"api/legacy/**\"\n# reason = \"internal tool, behind the VPN until the migration\"\n# expires = \"2027-03-01\"",
         ),
         Lang::Pt => (
             format!("# Configuração do Lockpick. Detectado: {detected}.\n# Todas as opções: {}", crate::config::SCHEMA_URL),
             "# Desligue regras ou mude a gravidade (lockpick rules lista todas).\n# O que for desligado aqui aparece no topo de todo laudo.",
             "# Achados nestes arquivos não entram no laudo (globs). Para nem ler os\n# arquivos, liste-os no .lockpickignore.",
             "# `lockpick ci` mostra só o que é novo em relação a esta base:\n# uma ref do git, ou um arquivo gravado por `lockpick ci --write-baseline`.",
+            "# Aceite um achado por um tempo, com motivo. Ele aparece no topo de todo\n# laudo e volta no dia seguinte a `expires`.\n# [[exceptions]]\n# rule = \"LP-CFG-004\"\n# path = \"api/legacy/**\"\n# reason = \"ferramenta interna, atrás da VPN até a migração\"\n# expires = \"2027-03-01\"",
         ),
     };
     format!(
-        "#:schema {url}\n{head}\n\nlang = \"{lang}\"\nfail-on = \"high\"\n\n[rules]\n{rules}\ndisable = []\n# severity = {{ \"LP-CFG-001\" = \"medium\" }}\n\n[paths]\n{paths}\nignore = []\n\n[ci]\n{ci}\n# baseline = \"origin/main\"\n",
+        "#:schema {url}\n{head}\n\nlang = \"{lang}\"\nfail-on = \"high\"\n\n[rules]\n{rules}\ndisable = []\n# severity = {{ \"LP-CFG-001\" = \"medium\" }}\n\n[paths]\n{paths}\nignore = []\n\n[ci]\n{ci}\n# baseline = \"origin/main\"\n\n{exc}\n",
         url = crate::config::SCHEMA_URL,
     )
 }

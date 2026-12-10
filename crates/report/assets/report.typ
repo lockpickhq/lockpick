@@ -207,6 +207,10 @@
       )
       v(6pt)
       cells(d.score.overall, c)
+      if d.score.note != none {
+        v(6pt)
+        text(font: mono, size: 8pt, fill: tone.at("f"), d.score.note)
+      }
     } else {
       text(font: mono, size: 60pt, fill: fg3, "—")
     }
@@ -386,6 +390,14 @@
             text(font: mono, size: 7.5pt, rich(loc.evidence))
           })
         }
+        if loc.why.len() > 0 {
+          block(inset: (x: 9pt, y: 7pt), above: 0pt, below: 0pt, width: 100%, stroke: (top: 0.6pt + hair), {
+            eyebrow(w.why_found)
+            v(2pt)
+            set text(size: 8pt, fill: fg2)
+            list(..loc.why.map(l => rich(l)))
+          })
+        }
       })
     }
     if g.references.len() > 0 {
@@ -449,7 +461,28 @@
     rule()
   }
 }
-#if d.groups.len() == 0 and not d.empty {
+#if d.hidden.len() > 0 {
+  sub(w.hidden)
+  text(size: 8.5pt, fill: fg2, w.hidden_note)
+  v(4pt)
+  rule()
+  for x in d.hidden {
+    block(above: 0pt, below: 0pt, inset: (y: 5pt), grid(
+      columns: (1fr, auto),
+      text(font: mono, size: 8pt, x.what),
+      text(size: 8.5pt, fill: fg3, x.count),
+    ))
+    if x.why != "" { block(above: 0pt, below: 4pt, text(size: 8.5pt, fill: fg2, x.why)) }
+    rule()
+  }
+}
+#if d.notices.len() > 0 {
+  sub(w.notices)
+  for n in d.notices {
+    block(above: 4pt, below: 4pt, text(size: 8.5pt, fill: fg2, n))
+  }
+}
+#if d.groups.len() == 0 and not d.empty and d.hidden_total == 0 and d.notices.len() == 0 {
   v(12pt)
   text(size: 8.5pt, fill: fg2, w.clean_note)
 }

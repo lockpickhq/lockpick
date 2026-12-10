@@ -1,0 +1,57 @@
+# Runs a workflow's failed jobs again, once or twice, when they failed
+# because GitHub had no runner for them, not because of the code: on main,
+# CI's macOS test was "not acquired by Runner of type hosted even after
+# multiple attempts" (macOS arm64 capacity) and main had no macOS result.
+#
+# A job counts as an infrastructure failure only when it failed (never
+# "cancelled": that is a person or a newer push) without a runner or without
+# any step having run; .github/retry/should-retry.sh decides. A job that ran
+# and failed (a real test failure) is never retried, a run with a cancelled
+# job is never retried, and nothing is retried after attempt 3.
+# Like cla.yml, this runs from the default branch and never runs pull
+# request code: re-running only queues the same jobs again.
+name: Retry runner failures
+
+on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] default-branch code only; it only re-queues jobs
+    workflows: [CI, Desktop, Quality, Reproducible build]
+    types: [completed]
+
+permissions: {}
+
+jobs:
+  retry:
+    name: retry jobs that got no runner
+    if: >-
+      github.event.workflow_run.conclusion == 'failure' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write # re-run the failed jobs
+      contents: read # check out should-retry.sh
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+      WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+      BRANCH: ${{ github.event.workflow_run.head_branch }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/retry
+      - name: Re-run when every failed job never got going
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" >jobs.json
+          bash .github/retry/should-retry.sh <jobs.json || exit 0
+          # A run cancelled on purpose (a newer push to the same pull request)
+          # has a newer run behind it; do not bring the old one back.
+          newer="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/$WORKFLOW_ID/runs" -X GET \
+            -f branch="$BRANCH" -f per_page=20 --jq "[.workflow_runs[] | select(.id > $RUN_ID)] | length")"
+          if [ "$newer" -gt 0 ]; then
+            echo "A newer run of this workflow exists on the branch: no retry."
+            exit 0
+          fi
+          echo "Re-running the failed jobs (attempt $((ATTEMPT + 1)))."
+          gh run rerun "$RUN_ID" --failed --repo "$GITHUB_REPOSITORY"

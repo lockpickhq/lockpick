@@ -89,12 +89,13 @@ pub fn run(
     lang: Lang,
     env: &dyn Fn(&str) -> Option<String>,
 ) -> Result<ExitCode> {
-    let opts = ScanOptions {
+    let mut opts = ScanOptions {
         only_rules: cfg.rules_to_run(&[], rules),
         osv_paths: o.osv_db.clone(),
         advisory_db: crate::db::for_scan(env, lang),
         ..ScanOptions::new()
     };
+    opts.load.supabase = cfg.config.project.supabase;
     let mut full = scan_with_config(&o.path, &opts, cfg)?;
     full.root = o.path.display().to_string();
     let full_doc = output::to_report(&full, rules, lang);
@@ -170,6 +171,16 @@ pub fn run(
     let mut out = anstream::stdout().lock();
     out.write_all(crate::render::report(&doc, &view).as_bytes())?;
     out.flush()?;
+    if let Some(warn) = hidden_warning(&full_doc, lang) {
+        writeln!(anstream::stderr(), "  {}", crate::render::clean(&warn))?;
+    }
+    for n in &full_doc.notices {
+        writeln!(
+            anstream::stderr(),
+            "  ! {}",
+            crate::render::clean(&n.message)
+        )?;
+    }
 
     let summary = markdown(&doc, &full_doc, base.as_ref(), known, lang);
     if let Some(p) = env("GITHUB_STEP_SUMMARY") {
@@ -399,6 +410,10 @@ pub fn markdown(
     out.push_str(MARKER);
     out.push('\n');
     let title = match (n, base.is_some()) {
+        (0, _) if full.summary.hidden > 0 => t(
+            "No security problems shown",
+            "Nenhuma falha de segurança mostrada",
+        ),
         (0, true) => t(
             "No new security problems",
             "Nenhuma falha de segurança nova",
@@ -421,6 +436,12 @@ pub fn markdown(
         },
     };
     out.push_str(&format!("### ▚ Lockpick · {title}\n\n"));
+    if let Some(warn) = hidden_warning(full, lang) {
+        out.push_str(&format!("> [!WARNING]\n> {}\n\n", md(&warn)));
+    }
+    for n in &full.notices {
+        out.push_str(&format!("> [!NOTE]\n> {}\n\n", md(&n.message)));
+    }
     if n > 0 {
         out.push_str(&t(
             "| Severity | Problem | Where | Rule |\n|---|---|---|---|\n",
@@ -463,9 +484,13 @@ pub fn markdown(
         });
     }
     if let Some(s) = &full.score {
+        let note = full
+            .grade_note(lang == Lang::Pt)
+            .map(|x| format!(" {x}"))
+            .unwrap_or_default();
         foot.push(match lang {
-            Lang::En => format!("score {} {}/100", s.grade, s.overall),
-            Lang::Pt => format!("nota {} {}/100", s.grade, s.overall),
+            Lang::En => format!("score {}{note} {}/100", s.grade, s.overall),
+            Lang::Pt => format!("nota {}{note} {}/100", s.grade, s.overall),
         });
     }
     foot.push(format!("lockpick {}", lockpick_engine::VERSION));
@@ -474,6 +499,35 @@ pub fn markdown(
     out.push_str(&crate::render::disclaimer(lang));
     out.push_str("</sub>\n");
     out
+}
+
+/// The warning when `lockpick.toml` hid findings. In CI the file comes from
+/// the pull request itself, so a pull request can waive its own findings:
+/// the warning says so, every time.
+fn hidden_warning(full: &schema::Report, lang: Lang) -> Option<String> {
+    let n = full.summary.hidden;
+    if n == 0 {
+        return None;
+    }
+    let worst = full
+        .hidden
+        .iter()
+        .filter_map(|h| h.worst)
+        .max()
+        .map(|w| {
+            sev_word(w, lang)
+                .trim_start_matches(|c: char| !c.is_alphabetic())
+                .to_lowercase()
+        })
+        .unwrap_or_default();
+    Some(match lang {
+        Lang::En => format!(
+            "{n} finding(s) hidden by lockpick.toml (worst: {worst}). The file is read from this checkout, so a pull request that edits it can hide its own findings: review changes to lockpick.toml."
+        ),
+        Lang::Pt => format!(
+            "{n} achado(s) ocultado(s) pelo lockpick.toml (pior: {worst}). O arquivo é lido deste checkout, então um pull request que o altera pode ocultar os próprios achados: revise mudanças no lockpick.toml."
+        ),
+    })
 }
 
 /// Appends to `$GITHUB_STEP_SUMMARY`.
@@ -637,7 +691,11 @@ pub fn run_staged(
         lang,
     };
     let mut outcome = hook::run(dir, &opts)?;
-    cfg.apply_to_findings(&mut outcome.findings, rules);
+    let hidden: usize = cfg
+        .apply_to_findings(&mut outcome.findings, rules)
+        .iter()
+        .map(|h| h.count)
+        .sum();
     let blocking: Vec<&schema::Finding> = outcome
         .findings
         .iter()
@@ -656,7 +714,13 @@ pub fn run_staged(
     }
     // Plain text (agents read it too); control characters from the scanned
     // files are neutralized, CRLF lines in the diff shown as LF.
-    let text = outcome.render().replace("\r\n", "\n");
+    let mut text = outcome.render().replace("\r\n", "\n");
+    if hidden > 0 {
+        text.push_str(&match lang {
+            Lang::En => format!("lockpick: {hidden} finding(s) hidden by lockpick.toml\n"),
+            Lang::Pt => format!("lockpick: {hidden} achado(s) ocultado(s) pelo lockpick.toml\n"),
+        });
+    }
     let mut out = anstream::stdout().lock();
     out.write_all(crate::render::clean(&text).as_bytes())?;
     out.flush()?;

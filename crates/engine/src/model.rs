@@ -80,13 +80,60 @@ impl FromStr for Severity {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// How sure Lockpick is that a finding is real. Ordered: `Low < Medium < High`.
+#[derive(
+    Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize,
+)]
 #[serde(rename_all = "lowercase")]
 pub enum Confidence {
     Low,
     Medium,
     #[default]
     High,
+}
+
+impl Confidence {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Confidence::Low => "low",
+            Confidence::Medium => "medium",
+            Confidence::High => "high",
+        }
+    }
+
+    pub fn label(self) -> L {
+        match self {
+            Confidence::Low => L::new("low", "baixa"),
+            Confidence::Medium => L::new("medium", "média"),
+            Confidence::High => L::new("high", "alta"),
+        }
+    }
+
+    /// One step less sure (`Low` stays `Low`).
+    pub fn lower(self) -> Confidence {
+        match self {
+            Confidence::High => Confidence::Medium,
+            _ => Confidence::Low,
+        }
+    }
+}
+
+impl fmt::Display for Confidence {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.write_str(self.as_str())
+    }
+}
+
+impl FromStr for Confidence {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.to_ascii_lowercase().as_str() {
+            "low" => Ok(Confidence::Low),
+            "medium" => Ok(Confidence::Medium),
+            "high" => Ok(Confidence::High),
+            _ => Err(format!("unknown confidence {s:?}")),
+        }
+    }
 }
 
 /// One line of source shown as proof.
@@ -115,6 +162,14 @@ pub struct Finding {
     pub evidence: Option<L>,
     /// True when the code ships to every visitor's browser.
     pub client_exposed: bool,
+    /// How sure Lockpick is about this one finding: the rule's (or the
+    /// detector's) confidence, lowered in test and example files.
+    #[serde(default)]
+    pub confidence: Confidence,
+    /// "Why is this a finding?": the facts the scan saw, in order (what
+    /// matched and where, what it looked for and did not find).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub why: Vec<L>,
     pub fingerprint: String,
     /// Machine-readable details used by fixers (table name, variable, ...).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
@@ -143,6 +198,85 @@ pub struct Report {
     /// run, and in reports saved before v0.2).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub advisory_db: Option<AdvisoryDbInfo>,
+    /// What the project's settings (`lockpick.toml`) hid from this report,
+    /// so no output can look clean when something was left out.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<Hidden>,
+    /// What the reader must know about how the scan ran: a check that did
+    /// not run, a history that was cut short. Every output shows them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<Notice>,
+}
+
+/// One thing about the scan itself, e.g. "the Supabase checks did not run".
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Notice {
+    /// Stable id, e.g. `supabase-not-detected`, `shallow-history`.
+    pub code: String,
+    pub en: String,
+    pub pt: String,
+}
+
+impl Notice {
+    pub fn new(code: &str, en: impl Into<String>, pt: impl Into<String>) -> Self {
+        Notice {
+            code: code.into(),
+            en: en.into(),
+            pt: pt.into(),
+        }
+    }
+
+    pub fn text(&self, lang: crate::i18n::Lang) -> &str {
+        match lang {
+            crate::i18n::Lang::Pt => &self.pt,
+            _ => &self.en,
+        }
+    }
+}
+
+/// One setting that hides findings: an exception or a `[paths] ignore` glob.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Hidden {
+    pub kind: HiddenKind,
+    /// The rule an exception applies to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    /// The exception's `path`, or the ignore glob.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// Last day an exception holds (YYYY-MM-DD).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Findings it hid in this scan.
+    pub count: usize,
+    /// The worst of them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worst: Option<Severity>,
+    /// How many of them were critical.
+    #[serde(default, skip_serializing_if = "is_zero_usize")]
+    pub critical: usize,
+}
+
+fn is_zero_usize(n: &usize) -> bool {
+    *n == 0
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum HiddenKind {
+    Exception,
+    Ignore,
+}
+
+impl Report {
+    /// Findings the project's settings hid.
+    pub fn hidden_count(&self) -> usize {
+        self.hidden.iter().map(|h| h.count).sum()
+    }
 }
 
 /// Which OSV base a scan matched packages against, and how old it is.

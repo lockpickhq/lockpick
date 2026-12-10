@@ -215,6 +215,9 @@ pub struct Project {
     pub skipped: Vec<Skipped>,
     /// Whether this looks like a project at all (M-Q2).
     pub info: ProjectInfo,
+    /// `[project] supabase` from the settings: `Some(true)` runs the
+    /// Supabase checks without other evidence, `Some(false)` never runs them.
+    pub supabase: Option<bool>,
     /// Migrations split into statements once per scan (M-P1).
     sql: crate::incremental::SqlIndex,
 }
@@ -227,6 +230,9 @@ pub struct LoadOptions {
     /// Read `.git/index` to learn which files are tracked. Git itself is
     /// never run: a project's `.git/config` could make it execute commands.
     pub use_git: bool,
+    /// Whether the project uses Supabase, when the user said so
+    /// (`[project] supabase` in `lockpick.toml`). `None`: guess from the files.
+    pub supabase: Option<bool>,
 }
 
 fn rel_of(root: &Path, p: &Path) -> Option<String> {
@@ -536,6 +542,7 @@ impl Project {
             served_git_dirs,
             skipped,
             info,
+            supabase: opts.supabase,
             sql: Default::default(),
         })
     }

@@ -285,6 +285,12 @@ pub enum Detector {
         severity: Option<Severity>,
         #[serde(default)]
         once_per_file: bool,
+        /// Overrides the rule's confidence for findings of this detector.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        /// One more line for "why is this a finding?" (same placeholders as `message`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Secret {
         #[serde(flatten)]
@@ -303,18 +309,33 @@ pub enum Detector {
         env_name: Option<String>,
         #[serde(default)]
         message: Option<L>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Query {
         #[serde(flatten)]
         filter: FileFilterSpec,
         /// tree-sitter query. The `@report` capture marks the location.
         query: String,
+        /// A second query, run inside the match's `@body` capture (the
+        /// `@report` node when there is none): when it matches, the match is
+        /// not a finding. It reads code structure, so a name in a comment or
+        /// a string does not count. A capture named `@used` must be read
+        /// again later in the body (`const s = await check(); if (!s) ...`).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        unless: Option<String>,
         #[serde(default)]
         message: Option<L>,
         #[serde(default)]
         severity: Option<Severity>,
         #[serde(default)]
         once_per_file: bool,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        confidence: Option<Confidence>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        why: Option<L>,
     },
     Builtin {
         name: String,
@@ -391,8 +412,15 @@ impl Rule {
                         .map(|_| ())
                         .map_err(|e| format!("bad pattern: {e}"))
                 }),
-                Detector::Query { filter, query, .. } => {
-                    if query.trim().is_empty() {
+                Detector::Query {
+                    filter,
+                    query,
+                    unless,
+                    ..
+                } => {
+                    if query.trim().is_empty()
+                        || unless.as_ref().is_some_and(|u| u.trim().is_empty())
+                    {
                         Err("empty query".to_string())
                     } else {
                         filter.validate()

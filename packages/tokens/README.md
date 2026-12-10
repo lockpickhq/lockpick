@@ -9,8 +9,26 @@ scripts/build.mjs   writes dist/ (no dependencies)
 dist/tokens.css     custom properties, both themes, reduced motion
 dist/tokens.js      the same values for scripts (+ tokens.d.ts)
 tokens-v2.json      the v0.3 system (DZ1): dist/v2.css, v2.js, v2.d.ts, ansi.json
+tokens-v3.json      the 0.3.1 system "Claro": dist/v3.css, v3.js, v3.d.ts, ansi-v3.json
 test/               AA contrast, square corners, motion limits, ANSI, dist/ in sync
 ```
+
+## v3 "Claro" (0.3.1)
+
+`tokens-v3.json` is the 0.3.1 style (plan, section 4): **light by default, dark follows the
+system** (`data-theme` still wins). It reverses two v0.3 rules on purpose: corners are round
+(`--radius-control` 10 px, `--radius-card` 12 px, `--radius-window` 16 px, `--radius-pill`)
+with soft shadows (`--shadow-sm`, `--shadow`, `--shadow-lg`), and the site's opening may use
+one gradient, `--gradient-sky`. Sans (Geist) carries titles and reading; mono is for code,
+numbers and labels. Severity colors have darker variants for white (the v2 `#ff6b61` red
+fails AA on white). The CLI palette in `dist/ansi-v3.json` adds truecolor values per role
+(dark and light terminal) in front of the xterm-256 and basic-16 fallbacks, and rounded box
+glyphs. Prototype: `design/v0.3.1/`. Nothing imports v3 yet.
+
+`test/v3.test.mjs` checks AA for every text color on every surface, on the tints and over
+each stop of the sky (also under a cloud); 12 to 16 px on cards and windows; the sky as the
+only gradient; soft shadow alpha; truecolor and 256 AA on both terminal backgrounds; and that
+the CLI's light severities equal the app's.
 
 ## v2 (v0.3)
 

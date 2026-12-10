@@ -9,6 +9,11 @@
 //     'unsafe-hashes', so the attribute has to go; and one file instead of a
 //     <style> per page keeps the CSP short (Cloudflare caps a _headers value
 //     at 2,000 characters, which test-static checks).
+//  3. every code block of the docs (Expressive Code, <pre data-language>)
+//     starts keyboard-focusable (tabindex="0"), so one that scrolls sideways
+//     can be scrolled with the keys (axe scrollable-region-focusable). EC's own
+//     script would add it only after the page settles, and removes it again
+//     from a block that does not scroll.
 //
 // scripts/test-static.mjs checks the result.
 import { createHash } from "node:crypto";
@@ -41,18 +46,22 @@ const files = html(dist);
 const pagesWithAttrs = [];
 for (const file of files) {
   let changed = false;
-  const page = readFileSync(file, "utf8").replace(/<([a-zA-Z][\w-]*)(\s[^<>]*?)?\sstyle="([^"]*)"([^<>]*)>/g, (_, tag, before = "", decls, after) => {
-    changed = true;
-    const cls = classFor(decls.replaceAll("&quot;", '"').replaceAll("&#39;", "'").trim());
-    let attrs = `${before}${after}`;
-    if (/\sclass="/.test(attrs)) attrs = attrs.replace(/\sclass="([^"]*)"/, (_m, c) => ` class="${c} ${cls}"`);
-    else attrs = ` class="${cls}"${attrs}`;
-    return `<${tag}${attrs}>`;
-  });
-  if (changed) {
-    writeFileSync(file, page);
-    pagesWithAttrs.push(file);
-  }
+  let focusable = false;
+  const page = readFileSync(file, "utf8")
+    .replace(/<pre data-language="([^"]*)"(?![^<>]*\stabindex=)/g, (_, l) => {
+      focusable = true;
+      return `<pre data-language="${l}" tabindex="0"`;
+    })
+    .replace(/<([a-zA-Z][\w-]*)(\s[^<>]*?)?\sstyle="([^"]*)"([^<>]*)>/g, (_, tag, before = "", decls, after) => {
+      changed = true;
+      const cls = classFor(decls.replaceAll("&quot;", '"').replaceAll("&#39;", "'").trim());
+      let attrs = `${before}${after}`;
+      if (/\sclass="/.test(attrs)) attrs = attrs.replace(/\sclass="([^"]*)"/, (_m, c) => ` class="${c} ${cls}"`);
+      else attrs = ` class="${cls}"${attrs}`;
+      return `<${tag}${attrs}>`;
+    });
+  if (changed || focusable) writeFileSync(file, page);
+  if (changed) pagesWithAttrs.push(file);
 }
 if (attrClasses.size) {
   const css = [...attrClasses].map(([decls, cls]) => `.${cls}{${important(decls)}}`).join("\n") + "\n";

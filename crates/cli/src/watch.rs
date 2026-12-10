@@ -25,7 +25,7 @@ use crate::render::{self, bold, dim, glyph, green, paint, sev, sev_style, t};
 use crate::term;
 use anyhow::Result;
 use ignore::gitignore::{Gitignore, GitignoreBuilder};
-use lockpick_engine::{cache, output, scan_with_control, Lang, RuleSet, ScanControl, ScanOptions};
+use lockpick_engine::{output, scan_with_control, Lang, RuleSet, ScanControl, ScanOptions};
 use lockpick_engine::{Report, Severity};
 use lockpick_report_schema as schema;
 use notify::{Event, EventKind, RecursiveMode, Watcher};
@@ -259,11 +259,12 @@ fn load_state(s: &Settings, root: &Path, rules: &RuleSet) -> Result<State> {
         .lang_flag
         .or(cfg.lang())
         .unwrap_or_else(|| crate::locale::detect(None));
-    let opts = ScanOptions {
+    let mut opts = ScanOptions {
         only_rules: cfg.rules_to_run(&s.only, rules),
         osv_paths: s.osv_db.clone(),
         ..ScanOptions::new()
     };
+    opts.load.supabase = cfg.config.project.supabase;
     let min = s.min.or(cfg.min_severity());
     let filter = Filter::new(root, &cfg);
     Ok(State {
@@ -472,7 +473,7 @@ pub fn run(s: &Settings, rules: &RuleSet, lang_out: &mut Lang) -> Result<()> {
     let mut st = load_state(s, &root, rules)?;
     *lang_out = st.lang;
     let control = ScanControl {
-        cache_dir: cache::default_dir(),
+        cache_dir: crate::cache_dir(st.lang),
         cancel: None,
     };
     let links = term::links(crate::stdout_colors(), &crate::env);

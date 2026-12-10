@@ -58,6 +58,8 @@ const COMMANDS: &[&str] = &[
     "app_info",
     "window_ready",
     "window_control",
+    "tray_show",
+    "chat_rules",
 ];
 
 struct Harness {
@@ -380,4 +382,40 @@ proptest! {
             }
         }
     }
+}
+
+/// The quoted names in the first `[ ... ]` after `start` in `text`.
+fn quoted_list(text: &str, start: &str) -> Vec<String> {
+    let from = text.find(start).expect(start);
+    // The list after `=` (not the `&[&str]` of the type).
+    let eq = from + text[from..].find('=').unwrap();
+    let open = eq + text[eq..].find('[').unwrap();
+    let close = open + text[open..].find(']').unwrap();
+    let mut names: Vec<String> = text[open..close]
+        .lines()
+        .map(|l| l.split("//").next().unwrap().trim())
+        .filter_map(|l| l.strip_prefix('"')?.split('"').next().map(str::to_string))
+        .collect();
+    names.sort();
+    names
+}
+
+/// The isolation hook forwards only the commands it lists: one left out
+/// works in the tests (they skip the hook) and fails in the app.
+#[test]
+fn isolation_hook_lists_every_command() {
+    let built = quoted_list(include_str!("../build.rs"), "const COMMANDS");
+    let hook = quoted_list(
+        include_str!("../isolation/index.js"),
+        "const COMMANDS = new Set(",
+    );
+    let mut listed: Vec<String> = COMMANDS.iter().map(|c| c.to_string()).collect();
+    listed.sort();
+    assert!(
+        built.len() > 40,
+        "parsed {} commands from build.rs",
+        built.len()
+    );
+    assert_eq!(hook, built, "isolation/index.js and build.rs");
+    assert_eq!(listed, built, "tests/ipc.rs and build.rs");
 }

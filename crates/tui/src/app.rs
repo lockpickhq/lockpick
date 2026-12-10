@@ -66,6 +66,8 @@ pub struct App<'a> {
     pub(crate) lang: Lang,
     pub(crate) color: bool,
     pub(crate) palette: crate::theme::Palette,
+    /// 24-bit color (tokens v3), see [`crate::theme::truecolor`].
+    pub(crate) truecolor: bool,
     pub(crate) report: Report,
     rescan: Rescan<'a>,
     /// Index into [`App::findings`] (the findings the filter lets through).
@@ -89,13 +91,13 @@ const PAGE: usize = 10;
 
 impl<'a> App<'a> {
     pub fn new(opts: Options<'a>) -> App<'a> {
+        let env = |k: &str| std::env::var(k).ok().filter(|v| !v.is_empty());
         let mut app = App {
             root: opts.root,
             lang: opts.lang,
             color: opts.color,
-            palette: crate::theme::Palette::detect(&|k| {
-                std::env::var(k).ok().filter(|v| !v.is_empty())
-            }),
+            palette: crate::theme::Palette::detect(&env),
+            truecolor: crate::theme::truecolor(crate::theme::Palette::detect(&env), &env),
             report: opts.report,
             rescan: opts.rescan,
             selected: 0,

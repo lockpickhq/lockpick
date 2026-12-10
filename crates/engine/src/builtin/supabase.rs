@@ -40,6 +40,58 @@ fn normalize(s: &str) -> String {
         .to_lowercase()
 }
 
+/// Whether the project talks to Supabase (or another PostgREST setup that
+/// hands out an `anon` role). Plain Postgres behind an ORM (Drizzle, Prisma,
+/// Rails...) never exposes tables to browsers, so "RLS off" means nothing
+/// there. Found in the hunt on real apps (a Drizzle starter).
+pub fn uses_supabase(project: &Project) -> bool {
+    if let Some(said) = project.supabase {
+        return said;
+    }
+    // `lockpick scan supabase/migrations`: the folder name is the evidence.
+    let near_root = project.root.components().rev().take(3).any(|c| {
+        c.as_os_str()
+            .to_string_lossy()
+            .to_lowercase()
+            .contains("supabase")
+    });
+    if near_root {
+        return true;
+    }
+    static SQL: OnceLock<Regex> = OnceLock::new();
+    let sql = SQL.get_or_init(|| {
+        Regex::new(r"(?i)\bauth\.(?:uid|jwt|role)\(\)|\bauth\.users\b|\bto\s+(?:anon|authenticated)\b|\bservice_role\b|\bstorage\.objects\b").unwrap()
+    });
+    static WORD: OnceLock<Regex> = OnceLock::new();
+    let word = WORD.get_or_init(|| Regex::new(r"(?i)supabase").unwrap());
+    project.files.iter().any(|f| {
+        word.is_match(&f.rel)
+            || if f.kind == FileKind::Sql {
+                sql.is_match(&f.content)
+            } else {
+                word.is_match(&f.content)
+            }
+    })
+}
+
+/// Tables or views the Supabase checks would have looked at, when they did
+/// not run because nothing in the project says it uses Supabase. Zero when
+/// they ran, or when there is nothing for them.
+pub fn skipped_objects(project: &Project) -> usize {
+    if uses_supabase(project) {
+        return 0;
+    }
+    static RE: OnceLock<Regex> = OnceLock::new();
+    let re = RE.get_or_init(|| {
+        Regex::new(r"^create (?:or replace )?(?:unlogged )?(?:table|(?:materialized )?view) ")
+            .unwrap()
+    });
+    statements(project)
+        .iter()
+        .filter(|s| re.is_match(&s.norm))
+        .count()
+}
+
 /// Every statement of every migration, in replay order. The split (tree-sitter
 /// SQL grammar, see `incremental::split_sql`) is shared by the whole scan.
 pub fn statements(project: &Project) -> Vec<Stmt<'_>> {
@@ -513,6 +565,9 @@ fn is_exposed_schema(schema: &str) -> bool {
 }
 
 pub fn missing_rls(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    if !uses_supabase(project) {
+        return Vec::new();
+    }
     let schema = replay(project);
     let (url, loc) = anon_exposure(project);
     let url = url.unwrap_or_else(|| "https://<your-project>.supabase.co".into());
@@ -753,6 +808,24 @@ pub fn anon_grants(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
                 format!("`grant {}` para anon em {}: visitantes sem conta podem gravar ali, e nenhum RLS os segura.", g.privileges, what.pt),
             )
         });
+        // RLS on and no policy lets anon write: the grant opens nothing
+        // today. `supabase db diff` writes these grants for every table, so
+        // this is mostly noise. Found in the hunt on real apps.
+        if let Some(k) = g.table.as_ref().filter(|_| rls_on) {
+            let anon_writes = schema.policies.iter().any(|((pk, _), p)| {
+                pk == k
+                    && !p.restrictive
+                    && p.cmd != "select"
+                    && (p.roles.is_empty() || p.roles.iter().any(|r| r == "anon" || r == "public"))
+            });
+            if !anon_writes {
+                f.confidence = crate::model::Confidence::Low;
+                f.why.push(L::new(
+                    "Row Level Security is on and no policy lets visitors without an account write, so today the grant opens nothing; it is still one policy away.",
+                    "O Row Level Security está ligado e nenhuma policy deixa visitantes sem conta gravarem, então hoje o grant não abre nada; basta uma policy para abrir.",
+                ));
+            }
+        }
         if let Some((sch, t)) = &g.table {
             f.meta.insert("schema".into(), sch.clone());
             f.meta.insert("table".into(), t.clone());
@@ -763,6 +836,36 @@ pub fn anon_grants(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
         out.push(f);
     }
     out
+}
+
+/// A column that holds personal or account data.
+fn personal_column(c: &str) -> bool {
+    static RE: OnceLock<Regex> = OnceLock::new();
+    RE.get_or_init(|| {
+        Regex::new(r"(?i)user|owner|author|member|customer|account|profile|email|phone|address|password|token|secret|key|birth|cpf|ssn|salary|ip_?addr|stripe_customer|created_by").unwrap()
+    })
+    .is_match(c)
+}
+
+/// A table that exists to be read by everyone: a price list, product
+/// catalog, plans... The name alone proves nothing (QA: `public_orders`,
+/// `plans` with `internal_notes`), so every column must also be one a
+/// catalog shows. Anything else stays a finding, with low confidence.
+fn public_catalog(name: &str, t: &Table) -> bool {
+    static NAME: OnceLock<Regex> = OnceLock::new();
+    let name_re = NAME.get_or_init(|| {
+        Regex::new(r"(?i)^(?:products?|prices?|pricing|plans?|tiers?|features?|categor(?:y|ies)|tags?|countries|currencies|languages|locales|faqs?|changelog|announcements?)$").unwrap()
+    });
+    static COLUMN: OnceLock<Regex> = OnceLock::new();
+    let column_re = COLUMN.get_or_init(|| {
+        Regex::new(r"(?i)^(?:id|uuid|slug|code|name|title|label|description|summary|body|question|answer|price|amount|unit_amount|currency|interval|interval_count|period|trial_days|active|is_active|enabled|visible|published|position|sort_order|order|rank|image|image_url|icon|color|features|metadata|category|category_id|product_id|plan_id|parent_id|tier|level|limit|quota|lookup_key|stripe_price_id|stripe_product_id|locale|lang|language|country|iso|symbol|version|date|published_at|created_at|updated_at)$").unwrap()
+    });
+    name_re.is_match(name)
+        && t.owner.is_none()
+        && !t.columns.is_empty()
+        && t.columns
+            .iter()
+            .all(|c| column_re.is_match(c.trim_matches('"')))
 }
 
 pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
@@ -792,7 +895,14 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
         if !open {
             continue;
         }
-        let only_logged_in = p.roles.iter().all(|r| r == "authenticated");
+        let tdef = schema.tables.get(table);
+        // Reading a public catalog (prices, products...) is what the table
+        // is for. Found in the hunt on real apps (a Stripe pricing table).
+        if !writes && tdef.is_some_and(|t| public_catalog(&table.1, t)) {
+            continue;
+        }
+        // No `to` clause means `to public`: everyone, not only logged-in users.
+        let only_logged_in = !p.roles.is_empty() && p.roles.iter().all(|r| r == "authenticated");
         let who = if only_logged_in {
             L::new("any logged-in user", "qualquer usuário logado")
         } else {
@@ -820,6 +930,18 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
                 table.1, who.pt, action.pt, p.cmd
             ),
         ));
+        if !writes
+            && tdef
+                .is_some_and(|t| t.owner.is_none() && !t.columns.iter().any(|c| personal_column(c)))
+        {
+            // Nothing in the table ties a row to a person: it may well be
+            // public on purpose.
+            f.confidence = crate::model::Confidence::Low;
+            f.why.push(L::new(
+                "No column ties a row to a user, so the table may be public on purpose.",
+                "Nenhuma coluna liga a linha a um usuário, então a tabela pode ser pública de propósito.",
+            ));
+        }
         if !writes {
             f.evidence = Some(L::new(
                 "Fine only if this table holds public data (e.g. a product catalog). Otherwise, scope it to the row owner.",
@@ -879,6 +1001,9 @@ pub fn permissive_policies(rule: &CompiledRule, project: &Project) -> Vec<Findin
 }
 
 pub fn insecure_views(rule: &CompiledRule, project: &Project) -> Vec<Finding> {
+    if !uses_supabase(project) {
+        return Vec::new();
+    }
     let schema = replay(project);
     let (_, loc) = anon_exposure(project);
     let mut out = Vec::new();
@@ -1076,5 +1201,96 @@ alter function public.g() reset search_path",
         assert_eq!(norms.len(), 3, "{norms:?}");
         assert!(norms[0].contains("set search_path") && norms[0].contains("pg_temp"));
         assert!(norms[2].starts_with("alter function") && norms[2].contains("reset search_path"));
+    }
+}
+
+#[cfg(test)]
+mod evidence_tests {
+    use crate::scan::{scan, ScanOptions};
+
+    fn ids(r: &crate::model::Report) -> Vec<&str> {
+        r.findings.iter().map(|f| f.rule_id.as_str()).collect()
+    }
+
+    #[test]
+    fn skipped_supabase_checks_say_so() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(dir.path().join("db/migrations")).unwrap();
+        std::fs::write(
+            dir.path().join("db/migrations/1.sql"),
+            "create table public.orders (id bigint primary key, total int);",
+        )
+        .unwrap();
+        let r = scan(dir.path(), &ScanOptions::new()).unwrap();
+        assert!(!ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        let n = r
+            .notices
+            .iter()
+            .find(|n| n.code == "supabase-not-detected")
+            .expect("a notice when the Supabase checks are skipped");
+        assert!(n.en.contains("[project] supabase = true"), "{}", n.en);
+
+        // Said in the settings: the checks run, and no notice.
+        let mut opts = ScanOptions::new();
+        opts.load.supabase = Some(true);
+        let r = scan(dir.path(), &opts).unwrap();
+        assert!(ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        assert!(r.notices.is_empty(), "{:?}", r.notices);
+    }
+
+    #[test]
+    fn scanning_the_supabase_folder_itself_runs_the_checks() {
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().join("supabase/migrations");
+        std::fs::create_dir_all(&root).unwrap();
+        std::fs::write(
+            root.join("1.sql"),
+            "create table public.orders (id bigint primary key, total int);",
+        )
+        .unwrap();
+        let r = scan(&root, &ScanOptions::new()).unwrap();
+        assert!(ids(&r).contains(&"LP-SUPA-001"), "{:?}", ids(&r));
+        assert!(r.notices.is_empty(), "{:?}", r.notices);
+    }
+}
+
+#[cfg(test)]
+mod catalog_tests {
+    use crate::scan::{scan, ScanOptions};
+
+    fn supa002(sql: &str) -> Vec<crate::model::Finding> {
+        let dir = tempfile::tempdir().unwrap();
+        let d = dir.path().join("supabase/migrations");
+        std::fs::create_dir_all(&d).unwrap();
+        std::fs::write(d.join("1.sql"), sql).unwrap();
+        let r = scan(dir.path(), &ScanOptions::new()).unwrap();
+        r.findings
+            .into_iter()
+            .filter(|f| f.rule_id == "LP-SUPA-002")
+            .collect()
+    }
+
+    #[test]
+    fn a_catalog_name_alone_does_not_hide_an_open_table() {
+        // QA repros: both were dropped in silence.
+        for sql in [
+            "create table public.public_orders (id bigint primary key, total int, status text, delivery text);
+alter table public.public_orders enable row level security;
+create policy \"read\" on public.public_orders for select using (true);",
+            "create table public.plans (id text primary key, name text, price int, internal_notes text, partner_discount int);
+alter table public.plans enable row level security;
+create policy \"read\" on public.plans for select using (true);",
+        ] {
+            let f = supa002(sql);
+            assert_eq!(f.len(), 1, "{sql}");
+            assert_eq!(f[0].confidence, crate::model::Confidence::Low);
+        }
+        // A real price list stays quiet.
+        assert!(supa002(
+            "create table public.prices (id text primary key, amount int not null, currency text);
+alter table public.prices enable row level security;
+create policy \"read\" on public.prices for select using (true);"
+        )
+        .is_empty());
     }
 }

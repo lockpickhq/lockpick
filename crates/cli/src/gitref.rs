@@ -21,7 +21,7 @@ use std::process::{Command, Stdio};
 const MAX_BLOB: u64 = 4 * 1024 * 1024;
 
 /// `git` with every command-running setting neutralized.
-fn git(dir: &Path) -> Command {
+pub(crate) fn git(dir: &Path) -> Command {
     let mut c = Command::new("git");
     c.current_dir(dir)
         .args([
@@ -41,6 +41,16 @@ fn git(dir: &Path) -> Command {
             "diff.external=",
             "-c",
             "protocol.allow=never",
+            // `log.showSignature` + a commit with a `gpgsig` header would run
+            // `gpg.program` from the scanned repository's config.
+            "-c",
+            "log.showSignature=false",
+            "-c",
+            "gpg.program=",
+            "-c",
+            "gpg.ssh.program=",
+            "-c",
+            "gpg.x509.program=",
         ])
         .env("GIT_CONFIG_NOSYSTEM", "1")
         .env("GIT_TERMINAL_PROMPT", "0")
@@ -57,7 +67,7 @@ fn git(dir: &Path) -> Command {
     c
 }
 
-fn output(mut c: Command, what: &str) -> Result<Vec<u8>> {
+pub(crate) fn output(mut c: Command, what: &str) -> Result<Vec<u8>> {
     let o = c
         .output()
         .with_context(|| format!("running git ({what}); is git installed?"))?;
@@ -81,7 +91,7 @@ pub fn valid_rev(rev: &str) -> bool {
 }
 
 /// A path from a git tree that is safe to create under the copy's root.
-fn safe_rel(rel: &str) -> bool {
+pub(crate) fn safe_rel(rel: &str) -> bool {
     let p = Path::new(rel);
     !rel.is_empty()
         && !rel.contains('\\')

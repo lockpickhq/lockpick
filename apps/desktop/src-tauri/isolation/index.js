@@ -53,6 +53,8 @@ const COMMANDS = new Set([
   "app_info",
   "window_ready",
   "window_control",
+  "tray_show",
+  "chat_rules",
 ]);
 
 // Internal commands @tauri-apps/api uses for events and channels.

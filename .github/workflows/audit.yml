@@ -1,0 +1,40 @@
+# Daily dependency audit. CI's supply-chain job checks every push and pull
+# request; this catches an advisory published for a dependency that did not
+# change, on a day nobody pushed. A failure here means: update or replace
+# that dependency (or record a reasoned exception in deny.toml).
+name: Dependency audit
+
+on:
+  schedule:
+    - cron: "41 7 * * *" # daily
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  audit:
+    name: advisories (cargo-deny, npm audit)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - name: Install cargo-deny (pinned, checksum verified)
+        run: sh packaging/ci/install-tool.sh cargo-deny
+      - name: cargo deny advisories (CLI and engine)
+        run: cargo deny --locked check advisories
+      - name: cargo deny advisories (desktop app)
+        run: cargo deny --locked --manifest-path apps/desktop/src-tauri/Cargo.toml --config deny.toml check advisories
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - name: npm audit (desktop)
+        working-directory: apps/desktop
+        run: npm audit --omit=dev --audit-level=high
+      - name: npm audit (site)
+        working-directory: apps/site
+        run: npm audit --omit=dev --audit-level=high

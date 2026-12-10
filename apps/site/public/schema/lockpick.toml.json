@@ -13,6 +13,44 @@
       },
       "type": "object"
     },
+    "Exception": {
+      "additionalProperties": false,
+      "description": "One accepted risk, e.g.\n`{ rule = \"LP-CFG-004\", path = \"api/legacy/**\", reason = \"...\", expires = \"2027-03-01\" }`.",
+      "properties": {
+        "expires": {
+          "description": "The last day it holds (YYYY-MM-DD, UTC). From the next day on, the\nfindings are back.",
+          "type": "string"
+        },
+        "fingerprint": {
+          "description": "Only the finding with this fingerprint (`lockpick scan --json`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "path": {
+          "description": "Only findings in files matching this glob [default: any file].",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reason": {
+          "description": "Why the risk is accepted, shown in the report.",
+          "type": "string"
+        },
+        "rule": {
+          "description": "The rule it applies to, e.g. \"LP-CFG-004\".",
+          "type": "string"
+        }
+      },
+      "required": [
+        "rule",
+        "reason",
+        "expires"
+      ],
+      "type": "object"
+    },
     "FailOn": {
       "oneOf": [
         {
@@ -63,6 +101,19 @@
       },
       "type": "object"
     },
+    "ProjectSettings": {
+      "additionalProperties": false,
+      "properties": {
+        "supabase": {
+          "description": "Whether the project uses Supabase. Unset: Lockpick looks for it\n(`supabase/` folder, `auth.uid()` in the SQL, the client library).\n`true` runs the Supabase checks (SUPA-*) on any SQL; `false` never.",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "type": "object"
+    },
     "Rules": {
       "additionalProperties": false,
       "properties": {
@@ -101,6 +152,13 @@
     "ci": {
       "$ref": "#/$defs/Ci"
     },
+    "exceptions": {
+      "description": "Accepted risks with an end date: each hides the findings it matches\nuntil `expires`, then they are reported again. Every exception is\nlisted at the top of the report.",
+      "items": {
+        "$ref": "#/$defs/Exception"
+      },
+      "type": "array"
+    },
     "fail-on": {
       "anyOf": [
         {
@@ -136,6 +194,9 @@
     },
     "paths": {
       "$ref": "#/$defs/Paths"
+    },
+    "project": {
+      "$ref": "#/$defs/ProjectSettings"
     },
     "rules": {
       "$ref": "#/$defs/Rules"

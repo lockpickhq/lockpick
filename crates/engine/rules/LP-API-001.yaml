@@ -41,8 +41,10 @@ explain:
       which the bundle discloses. Lockpick looks for a data sink and for the
       absence of a session or credential check (`getUser`, `auth()`,
       `getServerSession`, `currentUser`, a 401 response, an API key or cron
-      secret...) in the same file, and skips webhooks. It does not follow
-      helpers imported from other files and does not check object-level
+      secret...) in the same file, and skips webhooks and login callbacks
+      (`exchangeCodeForSession`). It does not read helpers imported from
+      other files, but trusts a call such as `getServerProfile()` or
+      `requireUser()` by its name, and does not check object-level
       authorization (BOLA) when a session lookup exists. Confidence: medium.
     pt: >
       Falta de autenticação num route handler do Next.js ou endpoint
@@ -51,8 +53,10 @@ explain:
       conheça a URL, que o bundle revela. O Lockpick procura um destino de dados
       e a ausência de checagem de sessão ou credencial (`getUser`, `auth()`,
       `getServerSession`, `currentUser`, uma resposta 401, chave de API ou
-      segredo de cron...) no mesmo arquivo, e ignora webhooks. Não segue
-      helpers importados de outros arquivos e não confere autorização por
+      segredo de cron...) no mesmo arquivo, e ignora webhooks e callbacks de
+      login (`exchangeCodeForSession`). Não lê helpers importados de outros
+      arquivos, mas confia numa chamada como `getServerProfile()` ou
+      `requireUser()` pelo nome, e não confere autorização por
       objeto (BOLA) quando há busca de sessão. Confiança: média.
 attack:
   en: "Opens DevTools, copies the route's URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people's data."
@@ -76,27 +80,65 @@ references:
 detect:
   - kind: query
     files: ['**/app/**/route.{js,jsx,ts,tsx,mjs}']
-    file_must_match: ['\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|createClient\(|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(']
+    file_must_match: &data ['\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|createClient\(|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(']
     file_must_not_match:
-      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|\bauthorization\b|x-api-key|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify'
-      - '(?i)webhook|stripe-signature|constructEvent|svix|checkout\.session\.completed|customer\.subscription\.|invoice\.pa(?:id|yment)'
+      # Checks known by name (a library's own call, a 401 answer), or a
+      # helper whose name says it throws or redirects without a user.
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|\bauthorization\b|x-api-key|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify|\b(?:assert|ensure)\w*(?:User|Profile|Session|Auth)\w*\s*\(|\w+Or(?:Throw|Redirect)\s*\('
+      - &webhook '(?i)webhook|stripe-signature|constructEvent|svix|checkout\.session\.completed|customer\.subscription\.|invoice\.pa(?:id|yment)'
     query: |
       (export_statement
-        declaration: (function_declaration name: (identifier) @report)
+        declaration: (function_declaration name: (identifier) @report body: (_) @body)
         (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
       (export_statement
-        declaration: (lexical_declaration (variable_declarator name: (identifier) @report))
+        declaration: (lexical_declaration (variable_declarator name: (identifier) @report value: (_) @body))
         (#match? @report "^(GET|POST|PUT|PATCH|DELETE)$"))
+    # Inside the handler (code, not comments or strings): a login callback
+    # (code exchange, OTP check) is the sign-in itself; a login helper
+    # counts when its answer is read (`const s = await checkAuth(); if (!s)`),
+    # not on its name alone (`await getProfile();` checks nothing).
+    unless: &checked |
+      (call_expression
+        function: (member_expression property: (property_identifier) @m)
+        (#match? @m "^(exchangeCodeForSession|verifyOtp)$"))
+      (variable_declarator
+        name: (identifier) @used
+        value: (await_expression (call_expression function: (_) @f arguments: (arguments) @a))
+        (#match? @f "^([A-Za-z_$]+[.])*(get|check|verify|require|validate|fetch|load|ensure|assert)[A-Za-z]*(Auth|User|Session|Profile|Login|Admin|Account)[A-Za-z]*$")
+        (#match? @a "^[(][ ]*((req|request|ctx|context|event)([ ]*,[ ]*res)?)?[ ]*[)]$"))
+      (variable_declarator
+        name: (object_pattern (shorthand_property_identifier_pattern) @used)
+        value: (await_expression (call_expression function: (_) @f arguments: (arguments) @a))
+        (#match? @f "^([A-Za-z_$]+[.])*(get|check|verify|require|validate|fetch|load|ensure|assert)[A-Za-z]*(Auth|User|Session|Profile|Login|Admin|Account)[A-Za-z]*$")
+        (#match? @a "^[(][ ]*((req|request|ctx|context|event)([ ]*,[ ]*res)?)?[ ]*[)]$"))
+      (if_statement
+        condition: (parenthesized_expression (unary_expression argument: (parenthesized_expression (await_expression (call_expression function: (_) @f arguments: (arguments) @a)))))
+        (#match? @f "^([A-Za-z_$]+[.])*(get|check|verify|require|validate|fetch|load|ensure|assert)[A-Za-z]*(Auth|User|Session|Profile|Login|Admin|Account)[A-Za-z]*$")
+        (#match? @a "^[(][ ]*((req|request|ctx|context|event)([ ]*,[ ]*res)?)?[ ]*[)]$"))
     message:
       en: "The {report} handler never checks the logged-in user."
       pt: "O handler {report} nunca confere o usuário logado."
-  - kind: regex
+  - kind: query
     files: ['**/pages/api/**/*.{js,ts}']
-    file_must_match: ['\.from\(|\bprisma\.|\bdb\.|\bsql`|supabaseAdmin|createClient\(|\.(?:insert|update|upsert|delete)\(|\bstripe\.|\bknex\b|\bmongoose\b|\bcollection\(|\bfirestore\b|\badminDb\b|\.query\(']
+    file_must_match: *data
     file_must_not_match:
-      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status\(401\)|\bauthorization\b|x-api-key|CRON_SECRET|verifyJwt|jwt\.verify'
-      - '(?i)webhook|stripe-signature|constructEvent|svix|checkout\.session\.completed|customer\.subscription\.|invoice\.pa(?:id|yment)'
-    pattern: 'export\s+default'
+      - '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status\(401\)|\bauthorization\b|x-api-key|CRON_SECRET|verifyJwt|jwt\.verify|\b(?:assert|ensure)\w*(?:User|Profile|Session|Auth)\w*\s*\(|\w+Or(?:Throw|Redirect)\s*\('
+      - *webhook
+    # The default export is the handler: a function, or a name declared in
+    # the file. The same check as above runs inside it.
+    query: |
+      (export_statement "default" (function_declaration body: (_) @body)) @report
+      (export_statement "default" (function_expression body: (_) @body)) @report
+      (export_statement "default" (arrow_function body: (_) @body)) @report
+      (program
+        (lexical_declaration (variable_declarator name: (identifier) @n value: [(arrow_function body: (_) @body) (function_expression body: (_) @body)]))
+        (export_statement "default" (identifier) @e) @report
+        (#eq? @n @e))
+      (program
+        (function_declaration name: (identifier) @n body: (_) @body)
+        (export_statement "default" (identifier) @e) @report
+        (#eq? @n @e))
+    unless: *checked
     once_per_file: true
 tests:
   positive:
@@ -109,6 +151,14 @@ tests:
             const { data } = await admin.from("profiles").select("*");
             return Response.json(data);
           }
+    - name: a lookup by id is not a login check
+      files:
+        app/api/users/[id]/route.ts: |
+          export async function GET(req: Request, { params }: { params: { id: string } }) {
+            const user = await getUserById(params.id);
+            const rows = await db.select().from(orders).where(eq(orders.userId, user.id));
+            return Response.json(rows);
+          }
     - name: pages router
       files:
         pages/api/delete-user.js: |
@@ -116,7 +166,98 @@ tests:
             await prisma.user.delete({ where: { id: req.query.id } });
             res.json({ ok: true });
           }
+    - name: a profile lookup is not a login check
+      files:
+        app/api/admin/route.ts: |
+          import { getProfile } from "@/lib/branding";
+          export async function GET() {
+            const brand = await getProfile();
+            return Response.json(brand);
+          }
+          export async function DELETE(req: Request) {
+            await admin.from("users").delete().eq("id", new URL(req.url).searchParams.get("id"));
+            return Response.json({ ok: true });
+          }
+    - name: a login callback does not cover the other handlers of its file
+      files:
+        app/auth/route.ts: |
+          export async function GET(request: Request) {
+            const token_hash = new URL(request.url).searchParams.get("token_hash");
+            await supabase.auth.verifyOtp({ type: "email", token_hash });
+            return Response.redirect(new URL("/", request.url));
+          }
+          export async function DELETE(req: Request) {
+            await admin.from("users").delete().eq("id", new URL(req.url).searchParams.get("id"));
+            return Response.json({ ok: true });
+          }
+    - name: a check whose answer is thrown away
+      files:
+        app/api/users/route.ts: |
+          export async function DELETE(req: Request) {
+            await checkAuth();
+            await prisma.user.delete({ where: { id: new URL(req.url).searchParams.get("id") } });
+            return Response.json({ ok: true });
+          }
+    - name: a callback named only in a comment
+      files:
+        app/api/users/route.ts: |
+          export async function DELETE(req: Request) {
+            // TODO verifyOtp before deleting
+            await admin.from("users").delete().eq("id", new URL(req.url).searchParams.get("id"));
+            return Response.json({ ok: true });
+          }
+    - name: a helper trusted by its name alone
+      files:
+        app/api/users/route.ts: |
+          export async function DELETE(req: Request) {
+            await requireProfile();
+            await admin.from("users").delete().eq("id", new URL(req.url).searchParams.get("id"));
+            return Response.json({ ok: true });
+          }
+    - name: pages router, a callback in another function of the file
+      files:
+        pages/api/users.ts: |
+          async function confirm(token_hash: string) {
+            return supabase.auth.verifyOtp({ type: "email", token_hash });
+          }
+          export default async function handler(req, res) {
+            await prisma.user.delete({ where: { id: req.query.id } });
+            res.json({ ok: true });
+          }
+    - name: pages router, a callback named only in a string
+      files:
+        pages/api/users.js: |
+          const handler = async (req, res) => {
+            console.log("skipping exchangeCodeForSession");
+            await prisma.user.delete({ where: { id: req.query.id } });
+            res.json({ ok: true });
+          };
+          export default handler;
   negative:
+    - name: a check whose answer is tested
+      files:
+        app/api/users/route.ts: |
+          export async function DELETE(req: Request) {
+            const session = await checkAuth();
+            if (!session) throw new Error("Unauthorized");
+            await prisma.user.delete({ where: { id: new URL(req.url).searchParams.get("id") } });
+            return Response.json({ ok: true });
+          }
+    - name: a helper whose answer is used
+      files:
+        app/api/notes/route.ts: |
+          export async function GET() {
+            const { user } = await requireProfile();
+            return Response.json(await db.note.findMany({ where: { userId: user.id } }));
+          }
+    - name: pages router login callback
+      files:
+        pages/api/auth/confirm.ts: |
+          export default async function handler(req, res) {
+            const supabase = createClient(req, res);
+            await supabase.auth.verifyOtp({ type: "email", token_hash: String(req.query.token_hash) });
+            res.redirect("/");
+          }
     - name: checks the user
       files:
         app/api/orders/route.ts: |
@@ -126,6 +267,45 @@ tests:
             if (!user) return new Response("Unauthorized", { status: 401 });
             const { data } = await supabase.from("orders").select("*").eq("user_id", user.id);
             return Response.json(data);
+          }
+    - name: login callback is the auth flow itself (Supabase SSR)
+      files:
+        app/auth/callback/route.ts: |
+          import { createClient } from "@/utils/supabase/server";
+          export async function GET(request: Request) {
+            const code = new URL(request.url).searchParams.get("code");
+            if (code) {
+              const supabase = createClient();
+              await supabase.auth.exchangeCodeForSession(code);
+            }
+            return Response.redirect(new URL("/", request.url));
+          }
+    - name: auth checked by a helper imported from another file
+      files:
+        app/api/retrieval/route.ts: |
+          import { getServerProfile } from "@/lib/server/server-chat-helpers";
+          import { createClient } from "@supabase/supabase-js";
+          export async function POST(request: Request) {
+            const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+            const profile = await getServerProfile();
+            const { data } = await admin.from("file_items").select("*").eq("user_id", profile.user_id);
+            return Response.json(data);
+          }
+    - name: a helper that throws without a user
+      files:
+        app/api/orders/route.ts: |
+          export async function GET() {
+            const user = await requireUser();
+            return Response.json(await db.order.findMany({ where: { userId: user.id } }));
+          }
+    - name: an OTP check route on its own
+      files:
+        app/auth/confirm/route.ts: |
+          export async function GET(request: Request) {
+            const token_hash = new URL(request.url).searchParams.get("token_hash");
+            const supabase = await createClient();
+            await supabase.auth.verifyOtp({ type: "email", token_hash });
+            return Response.redirect(new URL("/", request.url));
           }
     - name: no data access
       files:

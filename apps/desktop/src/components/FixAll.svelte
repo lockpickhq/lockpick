@@ -278,7 +278,7 @@
   .fdir :global(.sv) { text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); color: var(--fg-3); }
   .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .fhead h2 { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-mono); overflow-wrap: anywhere; }
+  .fhead h2 { font: 600 var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
   .why { color: var(--fg-2); }
   .shared { font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
   .dbox { border: 1px solid var(--line); min-width: 0; }

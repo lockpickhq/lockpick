@@ -1,7 +1,10 @@
 ---
-// The site header of the v0.3 prototype (design/v0.3/site/landing.html): the
-// lockup, the main pages, GitHub, language, theme and "Download free". Under
-// 960 px the links fold into a <details> menu (no JS needed).
+// The site header of the v3 "Claro" system (design/v0.3.1/home.html): the lockup,
+// the main pages, GitHub, language, theme and "Install". On the home page it sits on
+// the sky (transparent, not sticky); elsewhere it sticks to the top. Under 960 px the
+// links fold into a <details> menu (no JS needed; site.ts adds Esc, click
+// outside and Tab out to close it). The theme button is a toggle: "Dark theme",
+// aria-pressed while dark shows (site.ts keeps it current).
 import { dict, paths, GITHUB, type Lang } from "../i18n";
 import Icon from "./Icon.astro";
 
@@ -15,33 +18,36 @@ const at = (id: string) => (home ? `#${id}` : `${base}#${id}`);
 const items: [string, string][] = [
   [at("how"), t.nav.how],
   [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
+  [paths.chat[lang], t.nav.ask],
   [paths.docs[lang], t.nav.docs],
   [at("pricing"), t.nav.pricing],
+];
+const more: [string, string][] = [
   [paths.changelog[lang], "Changelog"],
   [paths.download[lang], t.nav.download],
+  [GITHUB, "GitHub"],
 ];
 const current = (href: string) => (href === here || (href !== "/" && href !== "/pt/" && here.startsWith(`${href}/`)) ? "page" : undefined);
 ---
-<header class="top">
+<header class:list={["top", home && "on-sky"]}>
   <div class="wrap">
     <a class="lockup" href={base}>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z" /></svg>Lockpick
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z" /></svg>lockpick
     </a>
     <nav aria-label={t.nav.menu}>
       {items.map(([href, label]) => <a href={href} aria-current={current(href)}>{label}</a>)}
+      <a class="gh" href={GITHUB}>GitHub</a>
     </nav>
     <div class="right">
-      <a class="gh" href={GITHUB}><Icon name="repo" />GitHub</a>
-      <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>{t.nav.other}</a>
-      <button class="icon-btn" type="button" aria-label={t.nav.theme} data-theme-toggle>
+      <a class="btn btn-ghost lang" href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>PT · EN</a>
+      <button class="icon-btn" type="button" aria-label={t.nav.theme} aria-pressed="false" data-theme-toggle>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" /></svg>
       </button>
-      <a class="btn btn-key" href={paths.download[lang]}><Icon name="export" />{t.nav.free}</a>
+      <a class="btn btn-dark install-btn" href={paths.download[lang]}>{t.nav.install}</a>
       <details class="menu">
-        <summary class="btn" aria-label={t.nav.menu}><Icon name="menu" /></summary>
+        <summary class="btn icon-only" aria-label={t.nav.menu}><Icon name="menu" /></summary>
         <nav class="menu-panel" aria-label={t.nav.menu}>
-          {items.map(([href, label]) => <a href={href}>{label}</a>)}
-          <a href={GITHUB}>GitHub</a>
+          {[...items, ...more].map(([href, label]) => <a href={href}>{label}</a>)}
         </nav>
       </details>
     </div>

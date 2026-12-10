@@ -1,14 +1,8 @@
 # zizmor (https://docs.zizmor.sh) audits the workflows in CI.
 rules:
   # Every action is pinned to a full commit SHA, with the version in a
-  # comment; Renovate keeps both up to date.
+  # comment; Dependabot keeps both up to date.
   unpinned-uses:
     config:
       policies:
         "*": hash-pin
-  # contributor-assistant/github-action was archived upstream. It still works
-  # and is pinned, but gets no fixes: replace it (the hosted CLA Assistant app
-  # or a small workflow of our own) before external contributions open up.
-  archived-uses:
-    ignore:
-      - cla.yml

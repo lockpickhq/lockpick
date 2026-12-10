@@ -1,0 +1,32 @@
+
+  ◆ HIGH      Admin route checks the login but not that the user is an admin
+              LP-API-003 · routes and auth · nextjs · CWE-285 · CWE-862 · OWASP A01:2021 · OWASP
+              API5:2023 · personal data (LGPD)
+
+              WHAT IT MEANS
+              A part of your app meant only for admins lets in anyone who has an account.
+              Creating an account is free, so in practice anyone can use the admin tools.
+
+              IN THE CODE
+              This route or server action lives under an `admin` path and touches data. It
+              checks that someone is logged in, but never checks their role (an `admin` flag, a
+              role claim, an allow-list of ids). Any signed-up user can call it directly.
+
+              HOW IT IS ATTACKED
+              Creates a free account, then calls the admin route with their own session to list,
+              edit or delete other users' data.
+
+              HOW TO FIX IT
+              After getting the user, check the role on the server and return 403 when it is
+              missing, e.g. `if (user.app_metadata?.role !== 'admin') return new
+              Response('Forbidden', { status: 403 })`. Keep roles somewhere the user cannot edit
+              (`app_metadata`, a table only the server writes, Clerk `sessionClaims`). If the
+              role check lives in `middleware.ts`, add `// lockpick-ignore LP-API-003` with a
+              note.
+
+              No automatic fix: this one is fixed by hand.
+
+              page   https://getlockpick.com/rules/LP-API-003
+              more   https://owasp.org/API-Security/editions/2023/en/0xa5-broken-function-level-authorization/
+              more   https://supabase.com/docs/guides/database/postgres/custom-claims-and-role-based-access-control-rbac
+

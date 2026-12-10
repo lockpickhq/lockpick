@@ -302,7 +302,12 @@ fn scorecard(out: &mut String, r: &schema::Report, score: &schema::Score, v: &Re
             )
         })
         .unwrap_or_default();
-    // The grade is spelled out next to its colored badge.
+    // The grade is spelled out next to its colored badge, with what an
+    // exception hides right after it.
+    let note = r
+        .grade_note(lang == Lang::Pt)
+        .map(|x| format!(" {x}"))
+        .unwrap_or_default();
     let _ = writeln!(
         out,
         "
@@ -312,8 +317,8 @@ fn scorecard(out: &mut String, r: &schema::Report, score: &schema::Score, v: &Re
             bold(),
             &t(
                 lang,
-                &format!("GRADE {} · {} of 100", score.grade, score.overall),
-                &format!("NOTA {} · {} de 100", score.grade, score.overall),
+                &format!("GRADE {}{note} · {} of 100", score.grade, score.overall),
+                &format!("NOTA {}{note} · {} de 100", score.grade, score.overall),
             )
         ),
         overall_delta
@@ -450,6 +455,23 @@ fn group_block(out: &mut String, r: &schema::Report, g: &schema::Group, v: &Repo
             snippet(out, f, false);
             if let Some(e) = &f.evidence {
                 labelled(out, &t(lang, "proof", "prova"), dim(), e, Style::new());
+            }
+            // "Why is this a finding?": what the scan saw at this place.
+            for (i, line) in f.why.iter().enumerate() {
+                let label = if i == 0 {
+                    t(lang, "seen", "visto")
+                } else {
+                    String::new()
+                };
+                labelled(out, &label, dim(), line, Style::new());
+            }
+            let sure = match f.confidence {
+                schema::Confidence::High => None,
+                schema::Confidence::Medium => Some(t(lang, "medium confidence", "confiança média")),
+                schema::Confidence::Low => Some(t(lang, "low confidence", "confiança baixa")),
+            };
+            if let Some(s) = sure {
+                labelled(out, "", dim(), &format!("({s})"), dim());
             }
         }
         if !first.explain.is_empty() {
@@ -634,14 +656,44 @@ fn footer(out: &mut String, r: &schema::Report, v: &ReportView, hidden: usize) {
                         plural(hidden, "problem", "problems")
                     ),
                     &format!(
-                        "{} ocultos por --min-severity",
-                        plural(hidden, "problema", "problemas")
+                        "{} por --min-severity",
+                        plural(hidden, "problema oculto", "problemas ocultos")
                     )
                 )
             )
         );
     }
+    if r.summary.hidden > 0 {
+        let _ = write!(out, "  {blank}");
+        hidden_by_config(out, r, lang);
+    }
     let _ = writeln!(out, "  {blank}{}", paint(dim(), &disclaimer(lang)));
+}
+
+/// What `lockpick.toml` hid: never silent, so a quiet report cannot pass
+/// for a clean one.
+fn hidden_by_config(out: &mut String, r: &schema::Report, lang: Lang) {
+    let n = r.summary.hidden as usize;
+    let worst = r.hidden.iter().filter_map(|h| h.worst).max();
+    let style = match worst {
+        Some(schema::Severity::Critical) => sev_style(Severity::Critical),
+        Some(schema::Severity::High) => sev_style(Severity::High),
+        _ => sev_style(Severity::Medium),
+    };
+    let worst_word = worst
+        .map(|w| sev(w).label().get(lang).to_lowercase())
+        .unwrap_or_default();
+    let text = match lang {
+        Lang::En => format!(
+            "! {} hidden by lockpick.toml (worst: {worst_word}): see the exceptions at the top",
+            plural(n, "problem", "problems")
+        ),
+        Lang::Pt => format!(
+            "! {} pelo lockpick.toml (pior: {worst_word}): veja as exceções no topo",
+            plural(n, "problema oculto", "problemas ocultos")
+        ),
+    };
+    let _ = writeln!(out, "{}", paint(style, &text));
 }
 
 /// "critical" / "crítica", "críticas": the severity word agreeing with a count.
@@ -763,8 +815,19 @@ pub fn report(r: &schema::Report, v: &ReportView) -> String {
         previous_compact = compact;
         group_block(&mut out, r, g, v);
     }
+    if !r.notices.is_empty() {
+        let _ = writeln!(out);
+        for n in &r.notices {
+            let _ = writeln!(out, "  {}", paint(brass(), &format!("! {}", n.message)));
+        }
+    }
     if r.findings.is_empty() {
-        let _ = writeln!(out, "\n  {}", paint(dim(), &disclaimer(lang)));
+        let _ = writeln!(out);
+        if r.summary.hidden > 0 {
+            let _ = write!(out, "  ");
+            hidden_by_config(&mut out, r, lang);
+        }
+        let _ = writeln!(out, "  {}", paint(dim(), &disclaimer(lang)));
     } else {
         footer(&mut out, r, v, hidden);
     }

@@ -89,7 +89,7 @@ detect:
     file_must_match:
       - &ai_call '\bnew\s+(?:OpenAI|Anthropic|Groq|Mistral|GoogleGenerativeAI|GoogleGenAI|Together|Replicate)\s*\(|from\s+["''](?:openai|@anthropic-ai/sdk|@google/genai|@google/generative-ai|groq-sdk|@mistralai/mistralai|ai|@ai-sdk/[\w-]+)["'']|\b(?:streamText|generateText|streamObject|generateObject)\s*\(|chat\.completions\.create\(|\bmessages\.create\(|generateContent(?:Stream)?\(|api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com'
     file_must_not_match:
-      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify'
+      - &auth '(?i)getServerSession|\bauth\(\)|auth\.getUser|\bgetUser\(|getSession\(|currentUser\(|getAuth\(|verifyIdToken|getToken\(|withAuth|requireAuth|requireUser|requireSession|clerkClient|validateRequest|\bunauthori[sz]ed\b|status:\s*401|status\(401\)|headers\.get\(\s*["''](?:authorization|x-api-key)["'']\s*\)|headers\.(?:authorization|\[["'']x-api-key["'']\])|CRON_SECRET|auth\.protect|verifyJwt|jwt\.verify|\bgetServer(?:User|Profile|Session|Auth)\s*\(\s*\)|\b(?:require|assert|ensure)(?:Server|Current|Authenticated|LoggedIn|SignedIn)?(?:User|Profile|Session|Auth)(?:OrThrow|OrRedirect)?\s*\('
       - &limit '(?i)ratelimit|rate[_-]?limit|\blimiter\b|throttl|slidingWindow|fixedWindow|tokenBucket|\bquota\b|\bcredits?\b|usage_?count|max_?requests|arcjet|status:\s*429|status\(429\)'
     pattern: &handler 'export\s+(?:async\s+function\s+(?:POST|GET)|const\s+(?:POST|GET)|default)|\bDeno\.serve\(|\bserve\(|\b(?:app|router)\.(?:post|get)\(|onRequest\('
     once_per_file: true
@@ -104,12 +104,37 @@ detect:
       - *auth
     file_must_not_match:
       - *limit
+      # Bring your own key: each user's calls spend that user's own key, not
+      # your budget. Found in the hunt on real apps (a multi-provider chat).
+      # Only when the file never reads a server key: `user.key ?? env.KEY`
+      # falls back to your budget (next detector).
+      - &byo_key '(?i)\b(?:profile|user|settings|account|customer|workspace)\??\.\w*api_?key'
     pattern: *handler
     once_per_file: true
     severity: medium
-    message:
+    message: &limit_msg
       en: "Checks the user but never limits how often they call the AI model: any free account can loop it."
       pt: "Confere o usuário mas nunca limita quantas vezes ele chama o modelo de IA: qualquer conta grátis pode chamá-lo em loop."
+  # Login, the user's own key, but your server key as a fallback: a user
+  # without a key spends yours. Lower confidence: the fallback may be off.
+  - kind: regex
+    files: *routes
+    file_must_match:
+      - *ai_call
+      - *auth
+      - *byo_key
+      # A server key read anywhere when its name says AI (OPENAI_KEY,
+      # ANTHROPIC_SECRET, *_API_KEY), with dots or brackets; any *_KEY,
+      # *_SECRET or *_TOKEN when it is the fallback itself (`?? env.X`).
+      # Not a bare SUPABASE_SERVICE_ROLE_KEY read for the database.
+      - '(?i)(?:(?:process\.env|import\.meta\.env|\benv)(?:\.\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))\b|\[\s*["''`]\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))["''`]\s*\])|\bDeno\.env\.get\(\s*["''`]\w*(?:api_?key|(?:openai|anthropic|claude|gemini|google_?ai|groq|mistral|cohere|deepseek|openrouter|replicate|together|perplexity|xai|llm|ai)_\w*(?:key|secret|token))["''`])|(?:\?\?|\|\|)\s*(?:(?:process\.env|import\.meta\.env|\benv)(?:\.\w*_(?:key|secret|token)\b|\[\s*["''`]\w*_(?:key|secret|token)["''`]\s*\])|\bDeno\.env\.get\(\s*["''`]\w*_(?:key|secret|token)["''`])'
+    file_must_not_match:
+      - *limit
+    pattern: *handler
+    once_per_file: true
+    severity: medium
+    confidence: low
+    message: *limit_msg
 tests:
   positive:
     - name: Next.js chat route with the AI SDK, no login
@@ -146,6 +171,45 @@ tests:
             const msg = await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages: [{ role: "user", content: prompt }] });
             return Response.json(msg);
           }
+    - name: the user's own key with your server key as a fallback
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          export async function POST(req: Request) {
+            const session = await getServerSession();
+            if (!session) return new Response(null, { status: 401 });
+            const settings = await db.settings.findUnique({ where: { userId: session.user.id } });
+            const openai = new OpenAI({ apiKey: settings.x_api_key ?? process.env.OPENAI_API_KEY });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: the fallback read with brackets
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          export async function POST(req: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key || process.env["OPENAI_API_KEY"] });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: a fallback key named without API
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          const serverKey = process.env.OPENAI_KEY;
+          export async function POST(req: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key ?? serverKey });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: a fallback secret from the Workers env
+      files:
+        server/chat.ts: |
+          import Anthropic from "@anthropic-ai/sdk";
+          export default async function handler(req, env) {
+            const user = await requireUser(req);
+            const anthropic = new Anthropic({ apiKey: user.anthropic_api_key || env.MODEL_SECRET });
+            return Response.json(await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages: [] }));
+          }
   negative:
     - name: login and rate limit
       files:
@@ -170,6 +234,39 @@ tests:
             await db.user.update({ where: { id: session.user.id }, data: { credits: { decrement: 1 } } });
             const out = await new OpenAI().chat.completions.create({ model: "gpt-4o-mini", messages: [] });
             return Response.json(out);
+          }
+    - name: auth helper from another file plus a usage limit
+      files:
+        app/api/chat/openai/route.ts: |
+          import { checkApiKey, getServerProfile } from "@/lib/server/server-chat-helpers";
+          import OpenAI from "openai";
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            await checkRateLimit(profile.user_id);
+            const openai = new OpenAI({ apiKey: profile.openai_api_key });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
+          }
+    - name: logged in and the user brings their own key
+      files:
+        app/api/chat/anthropic/route.ts: |
+          import Anthropic from "@anthropic-ai/sdk";
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            const anthropic = new Anthropic({ apiKey: profile.anthropic_api_key || "" });
+            const { messages } = await request.json();
+            return Response.json(await anthropic.messages.create({ model: "claude-sonnet-4-5", max_tokens: 1024, messages }));
+          }
+    - name: the user's own key, the server key read only for the database
+      files:
+        app/api/chat/route.ts: |
+          import OpenAI from "openai";
+          import { createClient } from "@supabase/supabase-js";
+          const admin = createClient(process.env.SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+          export async function POST(request: Request) {
+            const profile = await getServerProfile();
+            const openai = new OpenAI({ apiKey: profile.openai_api_key });
+            await admin.from("logs").insert({ user_id: profile.user_id });
+            return Response.json(await openai.chat.completions.create({ model: "gpt-4o", messages: [] }));
           }
     - name: a route that does not call AI
       files:

@@ -1,0 +1,52 @@
+name: Bug report
+description: Lockpick crashed, gave a wrong result, or missed a real problem.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Two rules before you write:
+        - **Never paste real keys, tokens or passwords.** Replace them with `xxxx`.
+        - A security problem **in Lockpick itself** goes to a [private advisory](https://github.com/lockpickhq/lockpick/security/advisories/new), not here.
+        - A finding you think is wrong? Use the **False positive** template instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you ran, what you expected, what you got.
+      placeholder: |
+        I ran `lockpick scan .` on a Next.js + Supabase app and ...
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Smallest files that show it
+      description: The fewer files the better. Fake keys only. For a missed problem, the vulnerable code and why it is vulnerable.
+      render: text
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: The command's output, or `lockpick scan --json` (it contains no file contents, but check it for anything private).
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`lockpick --version`, or the desktop app's About screen"
+      placeholder: lockpick 0.3.0
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: Where
+      options: [CLI, Terminal UI (TUI), Desktop app, MCP server, GitHub Action, Website, Installer (npm, brew, script, cargo)]
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: Windows 11, macOS 15, Ubuntu 24.04 ...

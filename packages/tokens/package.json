@@ -1,6 +1,6 @@
 {
   "name": "@lockpick/tokens",
-  "version": "0.2.0",
+  "version": "0.3.1",
   "private": true,
   "description": "Lockpick design tokens: one source for the site and the desktop app.",
   "license": "AGPL-3.0-only",
@@ -12,17 +12,28 @@
       "types": "./dist/v2.d.ts",
       "default": "./dist/v2.js"
     },
+    "./v3.css": "./dist/v3.css",
+    "./v3": {
+      "types": "./dist/v3.d.ts",
+      "default": "./dist/v3.js"
+    },
     "./ansi.json": "./dist/ansi.json",
+    "./ansi-v3.json": "./dist/ansi-v3.json",
     ".": {
       "types": "./dist/tokens.d.ts",
       "default": "./dist/tokens.js"
     }
   },
-  "files": ["dist", "tokens.json", "tokens-v2.json"],
+  "files": [
+    "dist",
+    "tokens.json",
+    "tokens-v2.json",
+    "tokens-v3.json"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check",
-    "test": "node --test test/tokens.test.mjs test/v2.test.mjs"
+    "test": "node --test test/tokens.test.mjs test/v2.test.mjs test/v3.test.mjs"
   },
   "engines": {
     "node": ">=20"

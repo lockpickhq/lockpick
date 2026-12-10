@@ -1,4 +1,9 @@
 {
+  "advisories": {
+    "count": 11846,
+    "date": "2026-12-05",
+    "source": "bundled"
+  },
   "findings": [
     {
       "attack": "Runs a bot that requests /.env and /.git/config on every site it finds. Yours answers with the file: keys first, then the whole source code.",
@@ -12,6 +17,27 @@
       "fingerprint": "d81af93ee5745439fe93ad215a9773c4",
       "fix": "Delete the file or folder from the served directory, make sure your static server denies dotfiles, redeploy, and rotate any key that was in it.",
       "line": 1,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "A bot requests /.env and /.git/config on every site it finds"
+        },
+        {
+          "kind": "entry",
+          "title": "Your site answers with the file"
+        },
+        {
+          "file": "public/.env.production",
+          "finding": "d81af93ee5745439fe93ad215a9773c4",
+          "kind": "weakness",
+          "line": 1,
+          "title": ".env or .git published with the website"
+        },
+        {
+          "kind": "impact",
+          "title": "Takes the keys inside it, then the whole source code"
+        }
+      ],
       "references": [
         "https://owasp.org/www-project-web-security-testing-guide/latest/4-Web_Application_Security_Testing/02-Configuration_and_Deployment_Management_Testing/04-Review_Old_Backup_and_Unreferenced_Files_for_Sensitive_Information"
       ],
@@ -29,7 +55,11 @@
           "text": ""
         }
       ],
-      "title": ".env or .git published with the website: `public/.env.production` is published with your site."
+      "title": ".env or .git published with the website: `public/.env.production` is published with your site.",
+      "why": [
+        "Line 1 has `NEXT_PUBLIC_SITE_URL=https://demo-shop.example.com`.",
+        "`public/.env.production` is published with your site."
+      ]
     },
     {
       "attack": "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.",
@@ -37,12 +67,33 @@
       "client_exposed": false,
       "column": 5,
       "confidence": "high",
-      "evidence": "Installed version 14.1.0 (from package-lock.json). Fixed in 14.2.25: run `npm install next@14.2.25`.",
+      "evidence": "Installed version 14.1.0 (from package-lock.json). Fixed in 15.5.29: run `npm install next@15.5.29`.",
       "explain": "A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.",
       "file": "package.json",
       "fingerprint": "e1292cd110ad1f8d55a7fd95f3d5ed8e",
       "fix": "Upgrade to the fixed version shown (`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.",
       "line": 10,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Looks up the version your site runs"
+        },
+        {
+          "kind": "entry",
+          "title": "Downloads the public exploit for that advisory"
+        },
+        {
+          "file": "package.json",
+          "finding": "e1292cd110ad1f8d55a7fd95f3d5ed8e",
+          "kind": "weakness",
+          "line": 10,
+          "title": "Dependency with a known vulnerability"
+        },
+        {
+          "kind": "impact",
+          "title": "Points it at your site: what it gets depends on the advisory"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -65,7 +116,11 @@
           "text": "    \"react\": \"18.2.0\","
         }
       ],
-      "title": "Dependency with a known vulnerability: next@14.1.0 has 3 known vulnerabilities: CVE-2025-29927 (critical): Authorization bypass in Next.js middleware; CVE-2024-34351 (high): Server-Side Request Forgery in Next.js Server Actions; CVE-2024-46982 (high): Next.js cache poisoning"
+      "title": "Dependency with a known vulnerability: next@14.1.0 has 36 known vulnerabilities: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting",
+      "why": [
+        "Line 10 has `\"next\": \"14.1.0\",`.",
+        "next@14.1.0 has 36 known vulnerabilities: GHSA-2464-fhr4-w9xw (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 (critical): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 (critical): Authorization Bypass in Next.js Middleware; CVE-2026-75604 (critical): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 (high): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 (high): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 (high): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj (high): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 (high): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 (high): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 (high): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf (high): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 (high): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c (high): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 (high): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 (high): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 (high): Next.js has a Denial of Service with Server Components; CVE-2026-27980 (medium): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 (medium): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 (medium): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 (medium): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 (medium): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 (medium): Next.js Allows a Denial of Service (DoS) with Server Actions; CVE-2026-64643 (medium): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 (medium): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 (medium): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 (medium): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 (medium): Denial of Service condition in Next.js image optimization; CVE-2026-29057 (medium): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 (medium): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 (medium): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 (medium): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 (medium): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 (low): Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 (low): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 (low): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting"
+      ]
     },
     {
       "attack": "Finds the key in your repository or in the site's JavaScript and uses it with the Supabase API, which then ignores every RLS rule.",
@@ -79,6 +134,27 @@
       "fingerprint": "aa9de8fd0a7d60563ca50987981b8235",
       "fix": "1) In Supabase, go to Project Settings > API keys and roll (rotate) the service_role / secret key now. 2) Put the new key only in a server-side, git-ignored environment variable (SUPABASE_SERVICE_ROLE_KEY, never with a NEXT_PUBLIC_ or VITE_ prefix). 3) In the browser, use the anon/publishable key plus RLS policies.",
       "line": 4,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Finds the service_role key in the repository or in the site's JavaScript"
+        },
+        {
+          "kind": "entry",
+          "title": "Calls the Supabase API directly with it, skipping your app"
+        },
+        {
+          "file": ".env",
+          "finding": "aa9de8fd0a7d60563ca50987981b8235",
+          "kind": "weakness",
+          "line": 4,
+          "title": "Supabase service_role key exposed"
+        },
+        {
+          "kind": "impact",
+          "title": "Reads, changes and deletes every row of every table: RLS does not apply to this key"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/api/api-keys"
       ],
@@ -101,7 +177,12 @@
           "text": ""
         }
       ],
-      "title": "Supabase service_role key exposed"
+      "title": "Supabase service_role key exposed",
+      "why": [
+        "Line 4 has `eyJhbGciOi…lYWw`.",
+        "It is a signed token whose role is `service_role`.",
+        "The variable name makes the framework ship it to the browser."
+      ]
     },
     {
       "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
@@ -115,6 +196,27 @@
       "fingerprint": "74f787e07e63189db32f6a421763cf0c",
       "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
       "line": 4,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Opens your site and the JavaScript every visitor downloads"
+        },
+        {
+          "kind": "entry",
+          "title": "Searches it for the variable's value and copies the key"
+        },
+        {
+          "file": ".env",
+          "finding": "74f787e07e63189db32f6a421763cf0c",
+          "kind": "weakness",
+          "line": 4,
+          "title": "Secret stored in a public (browser) environment variable"
+        },
+        {
+          "kind": "impact",
+          "title": "Uses the key as you: everything it is allowed to do, billed to you"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -138,7 +240,11 @@
           "text": ""
         }
       ],
-      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.",
+      "why": [
+        "Line 4 has `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      ]
     },
     {
       "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
@@ -152,6 +258,27 @@
       "fingerprint": "f2a288a29627b184cfb2255f2b1d376e",
       "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
       "line": 6,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Opens your site and the JavaScript every visitor downloads"
+        },
+        {
+          "kind": "entry",
+          "title": "Searches it for the variable's value and copies the key"
+        },
+        {
+          "file": "app/api/admin/users/route.ts",
+          "finding": "f2a288a29627b184cfb2255f2b1d376e",
+          "kind": "weakness",
+          "line": 6,
+          "title": "Secret stored in a public (browser) environment variable"
+        },
+        {
+          "kind": "impact",
+          "title": "Uses the key as you: everything it is allowed to do, billed to you"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -175,7 +302,11 @@
           "text": ");"
         }
       ],
-      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.",
+      "why": [
+        "Line 6 has `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      ]
     },
     {
       "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
@@ -189,6 +320,27 @@
       "fingerprint": "464be8e98c6366a940fd364e04e6694e",
       "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
       "line": 6,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Opens your site and the JavaScript every visitor downloads"
+        },
+        {
+          "kind": "entry",
+          "title": "Searches it for the variable's value and copies the key"
+        },
+        {
+          "file": "app/api/webhooks/stripe/route.ts",
+          "finding": "464be8e98c6366a940fd364e04e6694e",
+          "kind": "weakness",
+          "line": 6,
+          "title": "Secret stored in a public (browser) environment variable"
+        },
+        {
+          "kind": "impact",
+          "title": "Uses the key as you: everything it is allowed to do, billed to you"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -212,7 +364,11 @@
           "text": ");"
         }
       ],
-      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.",
+      "why": [
+        "Line 6 has `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      ]
     },
     {
       "attack": "Opens your site, searches the downloaded JavaScript for the variable's value and copies the key. No hacking needed.",
@@ -226,6 +382,27 @@
       "fingerprint": "ba6a47f0c13c860258b1864bee1a146a",
       "fix": "Rename the variable without the public prefix (lockpick fix does it), rotate the key because it was already published, and move the code that uses it to the server (a Next.js route handler, a Supabase Edge Function or a Firebase Function). Then rebuild and redeploy.",
       "line": 8,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Opens your site and the JavaScript every visitor downloads"
+        },
+        {
+          "kind": "entry",
+          "title": "Searches it for the variable's value and copies the key"
+        },
+        {
+          "file": "app/dashboard/page.tsx",
+          "finding": "ba6a47f0c13c860258b1864bee1a146a",
+          "kind": "weakness",
+          "line": 8,
+          "title": "Secret stored in a public (browser) environment variable"
+        },
+        {
+          "kind": "impact",
+          "title": "Uses the key as you: everything it is allowed to do, billed to you"
+        }
+      ],
       "references": [
         "https://nextjs.org/docs/app/guides/environment-variables#bundling-environment-variables-for-the-browser",
         "https://vite.dev/guide/env-and-mode"
@@ -249,7 +426,11 @@
           "text": ");"
         }
       ],
-      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      "title": "Secret stored in a public (browser) environment variable: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser.",
+      "why": [
+        "Line 8 has `process.env.NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY!,`.",
+        "NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY is inlined into the JavaScript sent to every browser."
+      ]
     },
     {
       "attack": "Sends a POST with a fake checkout.session.completed to your webhook URL and receives the order or the subscription for free.",
@@ -263,6 +444,27 @@
       "fingerprint": "970cf60d1aa2639f3eebb5680b956af3",
       "fix": "Read the raw body (`await req.text()`), then call `stripe.webhooks.constructEvent(body, req.headers.get(\"stripe-signature\"), process.env.STRIPE_WEBHOOK_SECRET)` and return 400 if it throws. `lockpick fix` rewrites App Router handlers for you.",
       "line": 9,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Finds your webhook URL, a public address by design"
+        },
+        {
+          "kind": "entry",
+          "title": "Sends a POST with a made-up checkout.session.completed"
+        },
+        {
+          "file": "app/api/webhooks/stripe/route.ts",
+          "finding": "970cf60d1aa2639f3eebb5680b956af3",
+          "kind": "weakness",
+          "line": 9,
+          "title": "Stripe webhook does not verify the signature"
+        },
+        {
+          "kind": "impact",
+          "title": "Gets the order or the subscription without paying"
+        }
+      ],
       "references": [
         "https://docs.stripe.com/webhooks#verify-official-libraries"
       ],
@@ -285,7 +487,13 @@
           "text": "  const event = await req.json();"
         }
       ],
-      "title": "Stripe webhook does not verify the signature"
+      "title": "Stripe webhook does not verify the signature",
+      "why": [
+        "Line 9 has `export async function POST`.",
+        "The same file has `\"checkout.session.completed\"` (line 12), which this rule needs to apply.",
+        "The same file has `event.type ===` (line 12), which this rule needs to apply.",
+        "None of the safeguards this rule looks for appear anywhere in the file."
+      ]
     },
     {
       "attack": "Copies the anon key from your site's JavaScript and requests /rest/v1/<table>?select=*: the API returns every row, and the same key can edit or delete them.",
@@ -300,6 +508,25 @@
       "fingerprint": "808292ffaaafeac4dd0519fb2172da90",
       "fix": "Run `alter table <table> enable row level security;` and add policies that only let users reach their own rows, e.g. `using ((select auth.uid()) = user_id)`. `lockpick fix` writes this migration for you.",
       "line": 11,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copies the Supabase anon key your app ships to every visitor's browser"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "808292ffaaafeac4dd0519fb2172da90",
+          "kind": "weakness",
+          "line": 11,
+          "title": "Table `public.orders` has Row Level Security off"
+        },
+        {
+          "kind": "impact",
+          "title": "Reads and changes every row of `orders` through https://lkpkdemoexample00000.supabase.co/rest/v1/orders"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security",
         "https://supabase.com/docs/guides/database/database-advisors?lint=0013_rls_disabled_in_public"
@@ -323,7 +550,11 @@
           "text": "  id bigint generated always as identity primary key,"
         }
       ],
-      "title": "Supabase table without Row Level Security: Table `public.orders` has Row Level Security turned off."
+      "title": "Supabase table without Row Level Security: Table `public.orders` has Row Level Security turned off.",
+      "why": [
+        "Line 11 has `create table public.orders (`.",
+        "Table `public.orders` has Row Level Security turned off."
+      ]
     },
     {
       "attack": "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through.",
@@ -336,6 +567,25 @@
       "fingerprint": "4f2e2c6641d31013f54c8ab9e78a3be6",
       "fix": "Replace `true` with a real condition, usually ownership: `using ((select auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for SELECT on data that is meant to be public.",
       "line": 27,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copies the Supabase anon key your app ships to every visitor's browser"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "4f2e2c6641d31013f54c8ab9e78a3be6",
+          "kind": "weakness",
+          "line": 27,
+          "title": "Policy \"Enable all access\" on `notes` allows every row (all using true)"
+        },
+        {
+          "kind": "impact",
+          "title": "Can change or delete every row of `notes`, not only their own"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
       ],
@@ -358,7 +608,11 @@
           "text": "  for all using (true) with check (true);"
         }
       ],
-      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Enable all access\" on `notes` lets anyone on the internet change or delete every row (all using true)."
+      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Enable all access\" on `notes` lets anyone on the internet change or delete every row (all using true).",
+      "why": [
+        "Line 27 has `create policy \"Enable all access\" on public.notes`.",
+        "Policy \"Enable all access\" on `notes` lets anyone on the internet change or delete every row (all using true)."
+      ]
     },
     {
       "attack": "Opens DevTools, takes the service_role key from the page and uses it to read and change everything, as an admin.",
@@ -371,6 +625,27 @@
       "fingerprint": "0a4777ce51cd381c047a2dcf3bfe87ad",
       "fix": "Use the anon/publishable key in the browser and protect data with RLS. Move admin operations to a server route or Supabase Edge Function that checks the user first, and rotate the service_role key.",
       "line": 8,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Opens DevTools on any page of your site"
+        },
+        {
+          "kind": "entry",
+          "title": "Takes the service_role key the page loads"
+        },
+        {
+          "file": "app/dashboard/page.tsx",
+          "finding": "0a4777ce51cd381c047a2dcf3bfe87ad",
+          "kind": "weakness",
+          "line": 8,
+          "title": "Browser code uses the Supabase service_role / admin API"
+        },
+        {
+          "kind": "impact",
+          "title": "Acts as an admin: reads and changes every user's data"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/api/api-keys#the-servicerole-key"
       ],
@@ -393,7 +668,11 @@
           "text": ");"
         }
       ],
-      "title": "Browser code uses the Supabase service_role / admin API"
+      "title": "Browser code uses the Supabase service_role / admin API",
+      "why": [
+        "Line 8 has `SERVICE_ROLE`.",
+        "This code is shipped to every visitor's browser, where anyone can read it."
+      ]
     },
     {
       "attack": "Opens DevTools, copies the route's URL from the Network tab, then calls it with curl, without logging in, changing ids in the request to read or edit other people's data.",
@@ -429,7 +708,12 @@
           "text": "  const { data } = await admin.from(\"profiles\").select(\"*, orders(*)\");"
         }
       ],
-      "title": "API route touches data without checking who is calling: The GET handler never checks the logged-in user."
+      "title": "API route touches data without checking who is calling: The GET handler never checks the logged-in user.",
+      "why": [
+        "Line 9 has `GET`.",
+        "The same file has `createClient(` (line 4), which this rule needs to apply.",
+        "None of the safeguards this rule looks for appear anywhere in the file."
+      ]
     },
     {
       "attack": "Finds the action's id in the page's JavaScript, then sends it hand-crafted arguments (another user's id, a negative price, a huge text) that your form would never send.",
@@ -464,7 +748,12 @@
           "text": "  await supabase.from(\"orders\").update({ shipping_address: address }).eq(\"id\", orderId);"
         }
       ],
-      "title": "Server Action writes data without validating input: Actions in this file (starting with updateOrderAddress) neither check the user nor validate input."
+      "title": "Server Action writes data without validating input: Actions in this file (starting with updateOrderAddress) neither check the user nor validate input.",
+      "why": [
+        "Line 5 has `updateOrderAddress`.",
+        "The same file has `.update(` (line 6), which this rule needs to apply.",
+        "None of the safeguards this rule looks for appear anywhere in the file."
+      ]
     },
     {
       "attack": "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.",
@@ -478,6 +767,27 @@
       "fingerprint": "d7337d87bea78a93ec201127163f7559",
       "fix": "Upgrade to the fixed version shown (`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.",
       "line": 15,
+      "path": [
+        {
+          "kind": "entry",
+          "title": "Looks up the version your site runs"
+        },
+        {
+          "kind": "entry",
+          "title": "Downloads the public exploit for that advisory"
+        },
+        {
+          "file": "package.json",
+          "finding": "d7337d87bea78a93ec201127163f7559",
+          "kind": "weakness",
+          "line": 15,
+          "title": "Dependency with a known vulnerability"
+        },
+        {
+          "kind": "impact",
+          "title": "Points it at your site: what it gets depends on the advisory"
+        }
+      ],
       "references": [
         "https://osv.dev"
       ],
@@ -500,7 +810,11 @@
           "text": "  }"
         }
       ],
-      "title": "Dependency with a known vulnerability: jsonwebtoken@8.5.1 has 1 known vulnerability: CVE-2022-23540 (high): jsonwebtoken accepts unsigned tokens when no algorithm is set"
+      "title": "Dependency with a known vulnerability: jsonwebtoken@8.5.1 has 3 known vulnerabilities: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()",
+      "why": [
+        "Line 15 has `\"jsonwebtoken\": \"8.5.1\"`.",
+        "jsonwebtoken@8.5.1 has 3 known vulnerabilities: CVE-2022-23539 (high): jsonwebtoken unrestricted key type could lead to legacy keys usage; CVE-2022-23541 (medium): jsonwebtoken's insecure implementation of key retrieval function could lead to Forgeable Public/Private Tokens from RSA to HMAC; CVE-2022-23540 (medium): jsonwebtoken vulnerable to signature validation bypass due to insecure default algorithm in jwt.verify()"
+      ]
     },
     {
       "attack": "Uses the secret to sign their own session token saying \"I am the admin\", and your server trusts it.",
@@ -535,7 +849,10 @@
           "text": "}"
         }
       ],
-      "title": "JWT / session secret written in the code: The signing secret is the literal \"my-super-secret-jwt-key-2024\"."
+      "title": "JWT / session secret written in the code: The signing secret is the literal \"my-super-secret-jwt-key-2024\".",
+      "why": [
+        "Line 4 has `\"my-super-secret-jwt-key-2024\"`."
+      ]
     },
     {
       "attack": "Gets access to the repository (a public fork, an ex-collaborator, a leaked zip) and reads every key from the file or from git history.",
@@ -570,7 +887,11 @@
           "text": ""
         }
       ],
-      "title": ".env file with secrets goes into git: `.env` is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY."
+      "title": ".env file with secrets goes into git: `.env` is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY.",
+      "why": [
+        "Line 4 has `NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=eyJhbGciOi…lYWw`.",
+        "`.env` is committed to git with: NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY."
+      ]
     },
     {
       "attack": "Requests the view through /rest/v1/<view> with the anon key and receives rows that RLS hides in the original tables.",
@@ -583,6 +904,25 @@
       "fingerprint": "c5830cc59072c8654caabc4880fd35af",
       "fix": "Recreate the view with `with (security_invoker = true)` (Postgres 15+), or run `alter view <name> set (security_invoker = true);`, or move it to a schema that is not exposed. Materialized views cannot use RLS: revoke access with `revoke select on <name> from anon, authenticated;`.",
       "line": 30,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copies the Supabase anon key your app ships to every visitor's browser"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "c5830cc59072c8654caabc4880fd35af",
+          "kind": "weakness",
+          "line": 30,
+          "title": "View `public.order_totals` skips the RLS of the tables it reads"
+        },
+        {
+          "kind": "impact",
+          "title": "Reads every row `order_totals` returns, from every user"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/database-advisors?lint=0010_security_definer_view"
       ],
@@ -605,7 +945,11 @@
           "text": "  select user_id, sum(total_cents) as total from public.orders group by user_id;"
         }
       ],
-      "title": "Supabase view bypasses Row Level Security: View `public.order_totals` runs with its owner's rights, bypassing the RLS of the tables it reads."
+      "title": "Supabase view bypasses Row Level Security: View `public.order_totals` runs with its owner's rights, bypassing the RLS of the tables it reads.",
+      "why": [
+        "Line 30 has `create view public.order_totals as`.",
+        "View `public.order_totals` runs with its owner's rights, bypassing the RLS of the tables it reads."
+      ]
     },
     {
       "attack": "Copies the key and calls the Stripe API directly: lists your customers, issues refunds to their own card or reads your payouts.",
@@ -641,7 +985,10 @@
           "text": ""
         }
       ],
-      "title": "Stripe secret key exposed"
+      "title": "Stripe secret key exposed",
+      "why": [
+        "Line 3 has `sk_test_51…nly9`."
+      ]
     },
     {
       "attack": "Uses the public anon key (or any free account) to read or change rows that belong to other users; the `true` policy lets it through.",
@@ -655,6 +1002,25 @@
       "fingerprint": "1a54dc5233f23ff1cea21e9505de63dd",
       "fix": "Replace `true` with a real condition, usually ownership: `using ((select auth.uid()) = user_id)` and the same in `with check`. Keep `using (true)` only for SELECT on data that is meant to be public.",
       "line": 8,
+      "path": [
+        {
+          "file": "lib/supabase.ts",
+          "kind": "entry",
+          "line": 5,
+          "title": "Copies the Supabase anon key your app ships to every visitor's browser"
+        },
+        {
+          "file": "supabase/migrations/20240501120000_init.sql",
+          "finding": "1a54dc5233f23ff1cea21e9505de63dd",
+          "kind": "weakness",
+          "line": 8,
+          "title": "Policy \"Profiles are viewable by everyone\" on `profiles` allows every row (select using true)"
+        },
+        {
+          "kind": "impact",
+          "title": "Can read every row of `profiles`, not only their own"
+        }
+      ],
       "references": [
         "https://supabase.com/docs/guides/database/postgres/row-level-security#policies"
       ],
@@ -677,7 +1043,11 @@
           "text": "  for select using (true);"
         }
       ],
-      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Profiles are viewable by everyone\" on `profiles` lets anyone on the internet read every row (select using true)."
+      "title": "Supabase RLS policy that allows everyone (using true): Policy \"Profiles are viewable by everyone\" on `profiles` lets anyone on the internet read every row (select using true).",
+      "why": [
+        "Line 8 has `create policy \"Profiles are viewable by everyone\" on public.…`.",
+        "Policy \"Profiles are viewable by everyone\" on `profiles` lets anyone on the internet read every row (select using true)."
+      ]
     },
     {
       "attack": "Uses another weakness, such as an XSS or a page loaded inside an invisible frame on their site, and nothing in the browser stops it.",
@@ -708,7 +1078,11 @@
           "text": "const nextConfig = {"
         }
       ],
-      "title": "Browser security headers are not configured: Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      "title": "Browser security headers are not configured: Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options.",
+      "why": [
+        "Line 1 has `/** @type {import('next').NextConfig} */`.",
+        "Missing headers: Content-Security-Policy, X-Frame-Options, X-Content-Type-Options."
+      ]
     },
     {
       "attack": "Opens DevTools > Sources and reads your original code, comments included, looking for hidden routes, admin checks and keys.",
@@ -744,7 +1118,10 @@
           "text": "};"
         }
       ],
-      "title": "Source maps published in production"
+      "title": "Source maps published in production",
+      "why": [
+        "Line 5 has `productionBrowserSourceMaps: true`."
+      ]
     }
   ],
   "groups": [
@@ -972,19 +1349,27 @@
         "score": 38,
         "tenths": 376,
         "worst": "critical"
+      },
+      {
+        "findings": 0,
+        "grade": "A+",
+        "id": "ai-cost",
+        "score": 100,
+        "tenths": 1000,
+        "worst": null
       }
     ],
     "grade": "F",
-    "overall": 28
+    "overall": 36
   },
   "skipped": [],
   "stats": {
-    "code_rules": 21,
+    "code_rules": 28,
     "duration_ms": 0,
     "files_scanned": 15,
     "files_skipped": 0,
     "packages": 6,
-    "rules_run": 27,
+    "rules_run": 34,
     "secret_rules": 6,
     "sql_files": 1,
     "tables": 3
@@ -1004,7 +1389,7 @@
   },
   "tool": {
     "name": "lockpick",
-    "rules": "5424a1a2b798d9c0",
-    "version": "0.1.2"
+    "rules": "db42ba1eb24a139c",
+    "version": "0.3.0"
   }
 }

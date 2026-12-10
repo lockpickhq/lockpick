@@ -54,6 +54,16 @@ pub struct Report {
     /// Files the scan could not look at, and why.
     #[serde(default)]
     pub skipped: Vec<Skipped>,
+    /// What the project's settings (`lockpick.toml`) hid from this report:
+    /// every exception in force, and each `[paths] ignore` glob that hid
+    /// something. `summary.hidden` is the total. Left out when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hidden: Vec<Hidden>,
+    /// What the reader must know about how the scan ran: a check that did
+    /// not run for lack of evidence, a git history cut short by a shallow
+    /// clone. Left out when empty.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub notices: Vec<Notice>,
     /// `null` when `status` is `empty`: a folder with no project gets no grade.
     pub score: Option<Score>,
     /// Every count shown anywhere comes from here.
@@ -135,6 +145,57 @@ pub enum AdvisorySource {
     Bundled,
     /// The full base, installed with `lockpick db update` (signature verified).
     Downloaded,
+    #[serde(other)]
+    Other,
+}
+
+/// One thing about the scan itself.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Notice {
+    /// Stable id: `supabase-not-detected`, `shallow-history`, ...
+    pub code: String,
+    /// In the report's language.
+    pub message: String,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct Hidden {
+    pub kind: HiddenKind,
+    /// The rule an exception applies to.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
+    /// The exception's `path` glob, or the ignore glob.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// The one finding an exception names.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fingerprint: Option<String>,
+    /// Why the risk is accepted.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// The last day an exception holds, `YYYY-MM-DD` (UTC).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub expires: Option<String>,
+    /// Findings it hid in this scan.
+    pub count: u64,
+    /// The worst of them, `null` when it hid none.
+    #[serde(default)]
+    pub worst: Option<Severity>,
+    /// How many of them were critical (absent when none).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub critical: u64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+#[serde(rename_all = "kebab-case")]
+pub enum HiddenKind {
+    /// An `[[exceptions]]` entry (accepted risk with an end date).
+    Exception,
+    /// A `[paths] ignore` glob.
+    Ignore,
     #[serde(other)]
     Other,
 }
@@ -238,6 +299,10 @@ pub struct Summary {
     pub by_severity: BySeverity,
     /// Locations with an automatic fix.
     pub fixable: u64,
+    /// Findings the project's settings hid (not in `findings`): a report
+    /// with hidden findings is never "clean". Left out when 0.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub hidden: u64,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -248,6 +313,10 @@ pub struct BySeverity {
     pub medium: u64,
     pub low: u64,
     pub info: u64,
+}
+
+fn is_zero(n: &u64) -> bool {
+    *n == 0
 }
 
 impl BySeverity {
@@ -321,6 +390,11 @@ pub struct Finding {
     /// not link findings. Added in 0.3; older reports have no `path`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub path: Vec<PathStep>,
+    /// "Why is this a finding?": the facts the scan saw, in order (what
+    /// matched and where, what it looked for and did not find). Added in
+    /// 0.3.1; older reports have no `why`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub why: Vec<String>,
 }
 
 /// One step of [`Finding::path`].
@@ -368,6 +442,35 @@ pub struct SnippetLine {
 }
 
 impl Report {
+    /// Critical findings the project's settings hid in this scan: an
+    /// `[[exceptions]]` entry, a `[paths] ignore` glob or anything else.
+    pub fn critical_hidden(&self) -> u64 {
+        self.hidden.iter().map(|h| h.critical).sum()
+    }
+
+    /// What follows the grade wherever it is shown, so a good grade never
+    /// stands alone while the settings hide a critical finding:
+    /// `(with 1 critical finding hidden by an exception)`, or `by
+    /// lockpick.toml` when a `[paths] ignore` glob hid one.
+    pub fn grade_note(&self, pt: bool) -> Option<String> {
+        let n = self.critical_hidden();
+        let only_exceptions = self
+            .hidden
+            .iter()
+            .all(|h| h.critical == 0 || h.kind == HiddenKind::Exception);
+        Some(match (n, pt, only_exceptions) {
+            (0, _, _) => return None,
+            (1, false, true) => "(with 1 critical finding hidden by an exception)".to_string(),
+            (_, false, true) => format!("(with {n} critical findings hidden by exceptions)"),
+            (1, true, true) => "(com 1 crítica ocultada por exceção)".to_string(),
+            (_, true, true) => format!("(com {n} críticas ocultadas por exceção)"),
+            (1, false, false) => "(with 1 critical finding hidden by lockpick.toml)".to_string(),
+            (_, false, false) => format!("(with {n} critical findings hidden by lockpick.toml)"),
+            (1, true, false) => "(com 1 crítica ocultada pelo lockpick.toml)".to_string(),
+            (_, true, false) => format!("(com {n} críticas ocultadas pelo lockpick.toml)"),
+        })
+    }
+
     /// Replaces the absolute root with `.`, for reports that leave the machine.
     pub fn redact_root(&mut self) {
         self.root = ".".to_string();
@@ -410,6 +513,10 @@ impl Report {
                 s.groups,
                 self.groups.len()
             ));
+        }
+        let hidden: u64 = self.hidden.iter().map(|h| h.count).sum();
+        if s.hidden != hidden {
+            return Err(format!("summary.hidden is {}, not {hidden}", s.hidden));
         }
         if s.fixable > n {
             return Err("summary.fixable is larger than summary.findings".into());

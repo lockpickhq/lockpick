@@ -403,6 +403,8 @@ fn filter_follows_the_engine_and_the_project_files() {
         message: None,
         evidence: None,
         client_exposed: false,
+        confidence: Default::default(),
+        why: Vec::new(),
         fingerprint: "x".into(),
         meta: Default::default(),
     };
@@ -485,6 +487,8 @@ fn the_alert_is_capped_worst_first() {
             message: None,
             evidence: None,
             client_exposed: false,
+            confidence: Default::default(),
+            why: Vec::new(),
             fingerprint: format!("fp{i}"),
             meta: Default::default(),
         })

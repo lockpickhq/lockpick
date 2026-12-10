@@ -107,6 +107,8 @@ export const app = $state({
   /** Overlays (D8). */
   palette: false,
   shortcuts: false,
+  /** "Ask Lockpick" (0.3.1): the local chat panel, open or not. */
+  ask: false,
   /** Ask the report to open the fix dialog for the selected group (palette, F key). */
   fixRequest: 0,
   /** Ask the report to focus its search field (the / key). */

@@ -7,6 +7,129 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-09
+
+### Added
+
+Most of this release follows a community user's suggestion.
+
+- **"Why is this a finding?" and a confidence level on every finding**, in
+  the terminal, HTML, Markdown, PDF and JSON reports.
+  `scan --min-confidence medium` hides the unsure ones.
+- **`scan --git-history`** looks for secrets in every old version of every
+  file, on all branches and tags. A key that was deleted is still readable
+  there; the finding says which commit added it. Git is only read, with
+  every setting that could run a command turned off (`core.fsmonitor`,
+  `gpg.program` with `log.showSignature`...). A shallow clone, or a
+  history past 20,000 versions, 256 MiB or 2 minutes
+  (`--git-history-timeout <seconds>` changes the time), is said in the
+  report (JSON `notices` too) and on stderr (`fetch-depth: 0` in CI): the
+  newest versions are read first, and the notice says how many were read
+  and that older ones were not checked.
+- **Exceptions that expire**: `[[exceptions]]` in `lockpick.toml` with a
+  reason and an `expires` date, at most a year away. The report and
+  `lockpick doctor` warn two weeks before one ends; after that the finding
+  is back. A critical or secret rule can only be waived for a `path` or a
+  `fingerprint`, never for the whole project. Every exception, and how many
+  findings it hid, is in every output (terminal, JSON `hidden`, SARIF,
+  Markdown, HTML, PDF): a report with hidden findings never reads as clean,
+  and `lockpick ci` warns that a pull request can edit `lockpick.toml`.
+  When an exception or a `[paths] ignore` glob hides a critical finding,
+  the grade itself says so in every format, the README badge and the
+  website chat: `A+ (with 1 critical finding hidden by an exception)`, or
+  `hidden by lockpick.toml` for a glob (JSON: `hidden[].critical`).
+- **`lockpick ask <rule> "<question>"`** answers what a rule means, how it
+  is attacked, how to fix it and what to do about a false positive, from
+  the rule itself, offline.
+- **`lockpick completions <shell>`** for bash, zsh, fish, PowerShell and
+  elvish, and `lockpick fix --interactive` (`-i`) as another name for
+  `fix --patch`.
+- **`scan --incremental`** skips files that were clean last time (same
+  bytes, rules and binary; same report), and `lockpick cache path|clear`.
+  The cache's key sits in its folder, so treat that folder as trusted (in
+  CI, never restore it from a fork's pull request). `cache clear` deletes
+  only files Lockpick wrote, and `LOCKPICK_CACHE_DIR` pointing at a folder
+  with other files is not used (a warning on stderr says why).
+- **A report says when a check did not run**: SQL with no sign of Supabase
+  skips the SUPA checks, and the report now says so, with
+  `[project] supabase = true` in `lockpick.toml` to run them (JSON
+  `notices`, SARIF, terminal, CI summary, Markdown, HTML, PDF). Scanning
+  `supabase/migrations` itself counts as a sign.
+- `lockpick init` writes a commented exception example.
+- **Truecolor in the terminal**: when the terminal says it can
+  (`COLORTERM=truecolor` or Windows Terminal), the CLI and the TUI paint
+  with the same colors as the app, with xterm-256 and 16 colors as
+  fallbacks. `LOCKPICK_TRUECOLOR=0` turns it off; `NO_COLOR` still keeps
+  only words and shapes. The TUI panels have rounded frames.
+- **"Ask Lockpick" on the website** (`/chat`, `/pt/chat`): paste a
+  `lockpick scan --json` report or a rule id, or type a question, and get
+  what the problem is, how it is attacked and how to fix it, from the rule
+  texts, with ready-made examples. It runs entirely in the browser: the
+  page makes no request after it loads, and a test opens it in Chromium
+  and fails if any request leaves, or carries what was pasted. Each rule
+  has a playground with its vulnerable code and its fix, taken from the
+  rule's own tests.
+- **Share an answer as a link**: the data is compressed into the part after
+  `#`, which browsers never send to a server. Only rule ids, severities
+  and the grade go in; file paths only when you tick the box. Since anyone
+  can write a link, a grade opened from one is marked "not verified".
+- **`lockpick report --format badge`** writes an SVG grade badge for a
+  README, made on your machine: no badge server, no path or finding
+  inside. The grade gets a `*` when the settings hide a critical finding.
+
+### Fixed
+
+- **Fewer false positives, found by scanning public starter apps.** Each
+  one is now a rule test and part of a corpus of clean projects that CI
+  scans on every change:
+  - login callbacks (`exchangeCodeForSession`, `verifyOtp`) and routes that
+    check the user through a helper such as `getServerProfile()` or
+    `requireUser()` are no longer "routes without auth". A callback skips
+    only its own handler, in `app/` and in `pages/api`; a mention in a
+    comment or a string does not count. A helper counts only when its
+    result is tested or used (`const session = await checkAuth(); if
+    (!session) throw ...`), not when it is called and thrown away;
+  - "AI route without a usage limit" skips routes where each user brings
+    their own API key, unless the server's key is the fallback (also read
+    as `process.env["..."]`, or any `*_KEY`, `*_SECRET` or `*_TOKEN` after
+    `??` or `||`);
+  - the fixed local keys printed by `supabase start` (checked by their
+    signature, not only their issuer) are not reported as a
+    leaked `service_role` key;
+  - "table without RLS" and "view bypasses RLS" need signs that the project
+    uses Supabase (plain Postgres behind an ORM is not exposed);
+  - a read-only open policy on a public catalog (prices, products... with
+    only catalog columns) is not reported, and other read-only open tables with no user column, or
+    `GRANT ... TO anon` on a table whose RLS lets anon write nothing, get
+    low confidence.
+
+- **Releases publish everywhere again.** 0.3.0 reached the GitHub release,
+  the install script and Homebrew, but not npm or crates.io. Publishing now
+  checks npm trusted publishing before it uploads anything, skips versions
+  that are already out, and can be re-run without duplicate uploads.
+- **Each release is checked after it ships.** A new step installs the new
+  version through npm, the install script, Homebrew and Cargo on Linux,
+  macOS and Windows, and fails the release when any of them installs a
+  different version.
+- **Contributor agreement check runs again** on pull requests, and CI jobs
+  that never started because no runner was free are retried automatically.
+  The check fails closed when GitHub cannot be read, cannot be passed by
+  putting someone else's email on a commit, and never loses a signature;
+  runs that a person cancelled are not retried.
+
+### Changed
+
+- The website no longer prefetches pages when a link is hovered or in
+  view, so it makes no request you did not click.
+- Rules can drop a match with `unless:`, a second query run inside the
+  matched handler (see `CONTRIBUTING.md`).
+- The Rust crate is `lockpick-cli`: install it with
+  `cargo install lockpick-cli`.
+- Dependency updates arrive through Dependabot, dependencies are audited
+  every day, and every pull request reports scan time against `main`.
+- New issue forms for bugs, false positives and rule ideas, and a guide to
+  reporting and fixing false positives in `CONTRIBUTING.md`.
+
 ## [0.3.0] - 2026-12-08
 
 Lockpick now shows how someone gets in, and fixes it with you. Every
@@ -406,7 +529,8 @@ First public release: a local, offline scanner for apps built with AI tools.
 - `cargo install lockpick-cli`.
 - Homebrew (`brew install lockpickhq/tap/lockpick`) and winget manifests.
 
-[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/lockpickhq/lockpick/compare/v0.3.1...HEAD
+[0.3.1]: https://github.com/lockpickhq/lockpick/releases/tag/v0.3.1
 [0.3.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.3.0
 [0.2.0]: https://github.com/lockpickhq/lockpick/releases/tag/v0.2.0
 [0.1.2]: https://github.com/lockpickhq/lockpick/releases/tag/v0.1.2

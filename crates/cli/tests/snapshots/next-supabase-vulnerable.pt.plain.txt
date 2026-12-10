@@ -1,8 +1,9 @@
 
-  ▚ lockpick 0.3.0 · varredura local · nada sai desta máquina
-  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 27 regras · 0 ms
+  ▚ lockpick 0.3.1 · varredura local · nada sai desta máquina
+  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 0 ms
+  Base      alertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)
 
-   F   NOTA F · 28 de 100
+   F   NOTA F · 36 de 100
        16 problemas em 21 lugares
 
   Segredos         ██░░░░░░░░   16  ■ crítica  Segredo guardado numa variável de ambiente públi…
@@ -11,6 +12,7 @@
   Configuração     ████░░░░░░   38  ■ crítica  .env ou .git publicado junto com o site
   Pagamentos       ████░░░░░░   40  ■ crítica  Webhook da Stripe não confere a assinatura
   Rotas e auth     █████░░░░░   46  ◆ alta     Server Action grava dados sem validar a entrada
+  Custo de IA      ██████████  100  ✓ nada encontrado
 
   ■ CRÍTICA   .env ou .git publicado junto com o site
               LP-CFG-002 · public/.env.production:1

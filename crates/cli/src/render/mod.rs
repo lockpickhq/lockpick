@@ -7,7 +7,7 @@
 //! `packages/tokens` generates for every surface (CL4); `LOCKPICK_THEME`
 //! picks light, dark or 16 colors and `LOCKPICK_ASCII=1` plain shapes.
 
-use anstyle::{Ansi256Color, Color, Style};
+use anstyle::{Ansi256Color, Color, RgbColor, Style};
 use lockpick_engine::fix::{FixAll, FixPlan, Patch, Verification};
 use lockpick_engine::{CompiledRule, Lang, Report, RuleSet, Severity};
 use lockpick_tui::theme::{Glyph, Palette, Role};
@@ -38,9 +38,12 @@ pub(crate) const COL: usize = 14;
 
 static PALETTE: std::sync::atomic::AtomicU8 = std::sync::atomic::AtomicU8::new(0);
 static ASCII: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+static TRUECOLOR: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
 
-/// Sets the palette and whether glyphs are drawn in ASCII (CL4).
-pub fn set_theme(palette: Palette, ascii: bool) {
+/// Sets the palette, whether it is drawn in 24-bit color and whether glyphs
+/// are drawn in ASCII (CL4, tokens v3).
+pub fn set_theme(palette: Palette, truecolor: bool, ascii: bool) {
+    TRUECOLOR.store(truecolor, std::sync::atomic::Ordering::Relaxed);
     let n = match palette {
         Palette::Dark => 0,
         Palette::Light => 1,
@@ -65,6 +68,11 @@ pub(crate) fn shape(g: Glyph) -> &'static str {
 
 /// The color of a role of the shared theme (packages/tokens).
 pub(crate) fn role(r: Role) -> Style {
+    if TRUECOLOR.load(std::sync::atomic::Ordering::Relaxed) {
+        if let Some((red, green, blue)) = palette().rgb(r) {
+            return Style::new().fg_color(Some(Color::Rgb(RgbColor(red, green, blue))));
+        }
+    }
     let n = palette().index(r);
     // 16-color terminals get the basic SGR codes, not 38;5.
     let c = match Ansi256Color(n).into_ansi() {

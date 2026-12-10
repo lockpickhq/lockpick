@@ -135,19 +135,29 @@ jobs:
           else
             sh packaging/build-cli.sh "$TARGET"
           fi
-      # The size budget, on every target. 15 MB as in reproducible.yml;
-      # 15.5 MB for x86_64 macOS and Windows, whose code is the largest: the
-      # release profile unwinds on panic so `lockpick mcp` survives a bug in
-      # one tool call (F6), and that costs 0.1 to 1.6 MB per target.
-      # aarch64 macOS also gets 15.5 MB: main was already over 15 MB there
-      # (15,042,128 bytes); cutting the size waits until after 0.3.0.
+      # The size budget, on every target. Raised for 0.3.1 only: the 0.3.1
+      # CLI plus about 3%, rounded up to the next 0.5 MB. 0.3.1 grew 0.35 to
+      # 0.55 MB per target over 0.3.0 with the exceptions file, the
+      # git-history secret scan, `lockpick ask` and the incremental scan
+      # cache. The unwinding release profile (F6, so `lockpick mcp` survives
+      # a bug in one tool call) still costs 0.1 to 1.6 MB per target.
+      # Bringing the size back down is planned for 0.4 (docs/RELEASING.md).
+      #   target                      0.3.0 bytes  0.3.1 bytes  budget
+      #   x86_64-unknown-linux-musl   14,640,688   15,052,608   15,500,000
+      #   aarch64-unknown-linux-musl  13,915,240   14,258,120   15,000,000
+      #   x86_64-pc-windows-msvc      15,475,712   16,038,912   16,500,000
+      #   aarch64-pc-windows-msvc     14,622,720   15,086,592   15,500,000
+      #   x86_64-apple-darwin         15,439,272   15,909,672   16,500,000
+      #   aarch64-apple-darwin        15,082,528   15,517,248   16,000,000
       - name: Size budget
         shell: bash
         run: |
           bin="target/$TARGET/release/lockpick"
           [[ "$TARGET" == *windows* ]] && bin="$bin.exe"
           case "$TARGET" in
-            x86_64-apple-darwin|aarch64-apple-darwin|x86_64-pc-windows-msvc) budget=15500000 ;;
+            x86_64-apple-darwin|x86_64-pc-windows-msvc) budget=16500000 ;;
+            aarch64-apple-darwin) budget=16000000 ;;
+            x86_64-unknown-linux-musl|aarch64-pc-windows-msvc) budget=15500000 ;;
             *) budget=15000000 ;;
           esac
           size="$(wc -c < "$bin" | tr -d ' ')"
@@ -534,15 +544,27 @@ jobs:
           fi
           prerelease=""
           case "$TAG" in *-*) prerelease="--prerelease" ;; esac
-          # Never replace a published file (B5): a release that already has
-          # files fails; fix it by hand and publish a new version.
+          # Never replace a published file (B5). A re-run uploads only the
+          # files that are missing; a file already there must be byte for
+          # byte the one built now (same SHA-256), or the job fails.
           if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
-            assets="$(gh release view "$TAG" --repo "$RELEASES_REPO" --json assets --jq '.assets | length')"
-            if [ "$assets" != "0" ]; then
-              echo "::error::release $TAG in $RELEASES_REPO already has $assets files; refusing to overwrite them"
-              exit 1
-            fi
-            gh release upload "$TAG" dist/* --repo "$RELEASES_REPO"
+            gh api "repos/$RELEASES_REPO/releases/tags/$TAG" \
+              --jq '.assets[] | "\(.name) \(.digest // "")"' > existing.txt
+            missing=""
+            for f in dist/*; do
+              name="$(basename "$f")"
+              digest="$(awk -v n="$name" '$1 == n { print $2 }' existing.txt)"
+              if ! grep -q "^$name " existing.txt; then
+                missing="$missing $f"
+              elif [ "$digest" != "sha256:$(sha256sum "$f" | cut -d' ' -f1)" ]; then
+                echo "::error::$name is already in release $TAG with different contents ($digest); refusing to replace it"
+                exit 1
+              else
+                echo "already published, same contents: $name"
+              fi
+            done
+            # shellcheck disable=SC2086 # one argument per file
+            [ -z "$missing" ] || gh release upload "$TAG" $missing --repo "$RELEASES_REPO"
           else
             gh release create "$TAG" dist/* --repo "$RELEASES_REPO" --title "lockpick $TAG" --notes-file notes.md $prerelease
           fi
@@ -620,20 +642,12 @@ jobs:
           path: dist
       - name: Build the npm packages
         run: node packaging/npm/build.mjs --version "$VERSION" --dist dist --out npm-out
+      # Skips versions already on npm, checks every package trusts this
+      # workflow before publishing any (0.3.0 failed with E404 on the first
+      # one: no trusted publisher), then platform packages first, launcher
+      # last. See packaging/npm-publish.sh.
       - name: Publish @lockpickhq/cli and the platform packages
-        run: |
-          # Platform packages first: @lockpickhq/cli depends on them. A
-          # version that is already on npm (a re-run) is skipped, not replaced.
-          for dir in npm-out/cli-*/ npm-out/cli/; do
-            name="$(node -p "require('./$dir/package.json').name")"
-            if npm view "$name@$VERSION" version >/dev/null 2>&1; then
-              echo "$name@$VERSION is already published, skipping"
-              continue
-            fi
-            echo "::group::$name@$VERSION"
-            (cd "$dir" && npm publish --access public --provenance)
-            echo "::endgroup::"
-          done
+        run: sh packaging/npm-publish.sh npm-out "$VERSION"
 
   # crates.io trusted publishing: the auth action trades this job's OIDC token
   # for a short-lived token, revoked when the job ends (S3).
@@ -651,12 +665,17 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
+      # Before asking for a token: fails early, publishing nothing, when a
+      # crate is not on crates.io yet (trusted publishing cannot create one).
+      - name: Which crates to publish
+        run: sh packaging/publish-crates.sh --check
       - uses: rust-lang/crates-io-auth-action@3268eb413133e2960fa4ae0e963ca76380c54cd9 # v1.0.6
         id: auth
+      # Versions already on crates.io (a re-run) are skipped, not retried.
       - name: Publish the workspace crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
-        run: cargo publish --workspace --locked
+        run: sh packaging/publish-crates.sh
 
   manifests:
     name: homebrew + winget manifests
@@ -717,3 +736,47 @@ jobs:
           git add Formula/lockpick.rb
           git diff --cached --quiet || git commit -m "lockpick $VERSION"
           git -c "http.extraheader=Authorization: Basic $auth" push origin HEAD
+
+  # The last word on a release: install it the ways users do and check the
+  # version. A registry that did not get the new version (0.3.0 never reached
+  # npm or crates.io) turns the release red here. Runs even when a publishing
+  # job failed, so one run shows every channel that is behind.
+  verify:
+    name: verify installs (${{ matrix.os }})
+    needs: [meta, publish-binaries, npm, crates, homebrew]
+    if: ${{ !cancelled() && github.event_name == 'push' && github.ref_type == 'tag' && needs.meta.result == 'success' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, channels: "npm script brew cargo" }
+          - { os: macos-latest, channels: "npm script brew" }
+          - { os: windows-latest, channels: "npm script" }
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      VERSION: ${{ needs.meta.outputs.version }}
+      CHANNELS: ${{ matrix.channels }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          package-manager-cache: false
+      # The installers then check the Sigstore signature too, as a careful
+      # user would with LOCKPICK_REQUIRE_SIGNATURE=1.
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+      - name: Homebrew on PATH (Linux)
+        if: runner.os == 'Linux'
+        run: echo "/home/linuxbrew/.linuxbrew/bin" >> "$GITHUB_PATH"
+      - name: Rust (for cargo install)
+        if: runner.os == 'Linux'
+        run: rustup toolchain install
+      - name: Install and check the version
+        shell: bash
+        run: |
+          # shellcheck disable=SC2086 # one argument per channel
+          sh packaging/verify-release.sh "$VERSION" $CHANNELS

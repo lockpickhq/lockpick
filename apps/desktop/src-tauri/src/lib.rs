@@ -6,6 +6,7 @@
 //! (D19, `watch`) is local too.
 
 mod advisories;
+mod ask;
 mod browser;
 mod error;
 mod github;
@@ -15,6 +16,7 @@ mod ops;
 mod pull;
 mod remote;
 mod store;
+mod tray;
 mod update;
 mod vault;
 mod view;
@@ -548,6 +550,13 @@ fn watch_get_notify(watchers: Watching<'_>) -> bool {
     watchers.notify_enabled()
 }
 
+/// The main window is focused and not minimized: the page itself shows what
+/// a system notification would say.
+fn in_front<R: Runtime>(app: &AppHandle<R>) -> bool {
+    app.get_webview_window("main")
+        .is_some_and(|w| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false))
+}
+
 /// The watcher's reports, as page events and system notifications.
 struct AppSink<R: Runtime> {
     app: AppHandle<R>,
@@ -560,6 +569,12 @@ impl<R: Runtime> watch::Sink for AppSink<R> {
 
     fn update(&self, update: &WatchUpdate) {
         let _ = self.app.emit_to("main", "watch-update", update);
+        // The tray follows the watcher too: a re-scan in the background that
+        // makes the grade worse is the case it exists for.
+        if let Some(store) = self.app.try_state::<Arc<Store>>() {
+            let lang = store.watch_lang();
+            tray::show(&self.app, &store, &update.project_id, &update.scan_id, lang);
+        }
     }
 
     fn regressed(&self, regressed: &WatchRegressed) {
@@ -569,11 +584,7 @@ impl<R: Runtime> watch::Sink for AppSink<R> {
     /// Only while the window is in the background: in front, the page
     /// already shows the alert.
     fn notify(&self, notice: &Notice) {
-        let in_front = self
-            .app
-            .get_webview_window("main")
-            .is_some_and(|w| w.is_focused().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
-        if in_front {
+        if in_front(&self.app) {
             return;
         }
         let (title, body) = notice.text();
@@ -735,6 +746,32 @@ struct AppInfo {
     advisories: usize,
     /// From the start of the process to this call (D29).
     startup_ms: u64,
+}
+
+/// The tray shows this scan's grade, and warns once when it is worse than the
+/// scan before it (0.3.1). The page calls it whenever it shows a report; the
+/// tray reads the grades from the history, not from the page.
+#[tauri::command]
+async fn tray_show<R: Runtime>(
+    app: AppHandle<R>,
+    db: Db<'_>,
+    project_id: String,
+    scan_id: String,
+    lang: Lang,
+) -> Res<()> {
+    let store = db.inner().clone();
+    blocking(move || {
+        tray::show(&app, &store, &project_id, &scan_id, lang);
+        Ok(())
+    })
+    .await
+}
+
+/// "Ask Lockpick" (0.3.1): the built-in rules in the shape of the site's chat,
+/// so the same chat core answers in the window, offline.
+#[tauri::command]
+fn chat_rules(lang: Lang) -> Vec<ask::ChatRule> {
+    ask::rules(lang)
 }
 
 #[tauri::command]
@@ -900,6 +937,7 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                     resume_watching(&store, &access, &watchers)
                 });
             }
+            let lang = store.watch_lang();
             tauri::async_runtime::spawn(async move {
                 loop {
                     let s = store.clone();
@@ -908,6 +946,15 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
                 }
             });
             app.manage(Scans::default());
+            // The tray icon (0.3.1): a system without a tray (some Linux
+            // desktops, no appindicator library) just has none; the app
+            // works the same. Checked first, and never a panic out of it.
+            if tray::available() {
+                let handle = app.handle().clone();
+                if !tray::guarded(|| tray::create(&handle, lang)) {
+                    eprintln!("lockpick: no tray icon on this system");
+                }
+            }
             // Like the backup key: debug runs with their own data folder
             // (the tests) keep the GitHub token in memory, not the keychain.
             #[cfg(debug_assertions)]
@@ -998,6 +1045,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             export_report,
             print_report,
             app_info,
+            tray_show,
+            chat_rules,
             window_ready,
             window_control,
         ])

@@ -83,9 +83,13 @@ pub fn render(v: &View) -> String {
     if let Some(s) = &v.score {
         let _ = writeln!(
             m,
-            "**{}: {} · {}/100**\n",
+            "**{}: {}{} · {}/100**\n",
             esc(w.overall),
             esc(&s.grade),
+            s.note
+                .as_ref()
+                .map(|x| format!(" {}", esc(x)))
+                .unwrap_or_default(),
             s.overall
         );
     }
@@ -172,6 +176,13 @@ pub fn render(v: &View) -> String {
                 if let Some(e) = &loc.evidence {
                     let _ = writeln!(m, "  {}: {}\n", esc(w.proof), rich(e));
                 }
+                if !loc.why.is_empty() {
+                    let _ = writeln!(m, "  {}\n", esc(w.why_found));
+                    for line in &loc.why {
+                        let _ = writeln!(m, "  - {}", rich(line));
+                    }
+                    m.push('\n');
+                }
             }
             let links: Vec<String> = g
                 .references
@@ -217,7 +228,19 @@ pub fn render(v: &View) -> String {
             let _ = writeln!(m, "- {} ({})", code(&s.path), esc(s.reason));
         }
     }
-    if v.groups.is_empty() && !v.empty {
+    if !v.hidden.is_empty() {
+        let _ = writeln!(m, "\n{}\n\n{}\n", esc(w.hidden), esc(w.hidden_note));
+        for x in &v.hidden {
+            let _ = writeln!(m, "- {} ({}) {}", code(&x.what), esc(&x.count), esc(&x.why));
+        }
+    }
+    if !v.notices.is_empty() {
+        let _ = writeln!(m, "\n{}\n", esc(w.notices));
+        for n in &v.notices {
+            let _ = writeln!(m, "- {}", esc(n));
+        }
+    }
+    if v.groups.is_empty() && !v.empty && v.hidden_total == 0 && v.notices.is_empty() {
         let _ = writeln!(m, "\n{}", esc(w.clean_note));
     }
     m

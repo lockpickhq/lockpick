@@ -90,7 +90,7 @@ const verify: Record<Os, string> = {
           <p>{d.verifyD}</p>
           <div class="verify-cmds">
             {oses.map((os) => (
-              <div class="install-cmd"><span class="vos">{d.os[os]}</span><code>{verify[os]}</code><button type="button" class="copy" data-copy={verify[os]} data-done={d.copied}>{d.copy}</button></div>
+              <div class="install-cmd"><span class="vos">{d.os[os]}</span><code tabindex="0">{verify[os]}</code><button type="button" class="copy" data-copy={verify[os]} data-done={d.copied}>{d.copy}</button></div>
             ))}
           </div>
         </div>
@@ -109,7 +109,7 @@ const verify: Record<Os, string> = {
           {cli.map((m, i) => (
             <div role="tabpanel" id={`cc-${m.id}`} aria-labelledby={`ct-${m.id}`} hidden={i !== 0}>
               <div class="install-cmd">
-                <code><span class="D">$ </span>{m.cmd}</code>
+                <code tabindex="0"><span class="D">$ </span>{m.cmd}</code>
                 <button type="button" class="copy" data-copy={m.cmd} data-done={d.copied}>{d.copy}</button>
               </div>
               <p class="cli-note">{d.cliNotes[m.id]}</p>

@@ -92,7 +92,7 @@
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); }
   .back :global(.icon) { transform: scaleX(-1); }
   .back:hover { color: var(--fg); }
-  h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; margin-top: 14px; }
+  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 14px; }
   .lead { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--text-md); color: var(--fg-2); }
   .lead b { font-weight: 500; }
   .arrow { color: var(--fg-3); }
@@ -111,7 +111,10 @@
   .fixed h2 :global(.icon) { color: var(--ok); }
   .still h2 :global(.icon) { color: var(--fg-3); }
   .n { margin-left: auto; font-weight: 400; color: var(--fg-2); }
-  .col ul { overflow: auto; padding: 4px 0; }
+  /* position: relative keeps the hidden severity words (.sr, absolute) inside
+     the scrolling list; without it they hang below the window and make the
+     whole page taller than it (scrollable by focus or a screen reader). */
+  .col ul { overflow: auto; padding: 4px 0; position: relative; }
   .it { display: flex; gap: 10px; padding: var(--row-y) 14px; }
   .it + .it { border-top: 1px solid var(--line); }
   .sevcol { width: 12px; padding-top: 5px; flex: none; display: flex; justify-content: center; }

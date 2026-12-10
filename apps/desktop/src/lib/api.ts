@@ -29,6 +29,7 @@ import type {
   UpdateInfo,
   WatchState,
   WatchUpdate,
+  ChatRuleRaw,
 } from "./types";
 
 export const inTauri = typeof window !== "undefined" && "__TAURI_INTERNALS__" in window;
@@ -108,6 +109,10 @@ export const api = {
     call<string | null>("export_report", { projectId, scanId, format, lang }),
   print: () => call<void>("print_report"),
   info: () => call<AppInfo>("app_info"),
+  /** The tray icon shows this scan's grade; Rust reads it from the history and warns once when it got worse (0.3.1). */
+  trayShow: (projectId: string, scanId: string, lang: string) => call<void>("tray_show", { projectId, scanId, lang }),
+  /** "Ask Lockpick" (0.3.1): the built-in rules, for the chat core. Local: no request. */
+  chatRules: (lang: string) => call<ChatRuleRaw[]>("chat_rules", { lang }),
   /** Network features and their switches (D26). Rust does the connecting. */
   privacy: () => call<NetFeature[]>("privacy_list"),
   setPrivacy: (id: NetFeatureId, enabled: boolean) => call<NetFeature[]>("privacy_set", { id, enabled }),

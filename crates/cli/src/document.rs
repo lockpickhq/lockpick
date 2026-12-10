@@ -16,6 +16,9 @@ pub enum Format {
     Md,
     /// PDF, tagged for screen readers.
     Pdf,
+    /// SVG badge with the grade alone, for a README. Made here, no badge
+    /// server: it holds no path or finding.
+    Badge,
 }
 
 /// How the document looks: who signs it, for whom, and when.
@@ -111,8 +114,12 @@ pub fn render(
     args: &DocArgs,
     date: Option<Date>,
 ) -> anyhow::Result<Vec<u8>> {
+    if format == Format::Badge {
+        return Ok(crate::badge::svg(doc).into_bytes());
+    }
     let opts = args.options(date)?;
     Ok(match format {
+        Format::Badge => unreachable!("handled above"),
         Format::Html => lockpick_report::html(doc, &opts).map_err(bad)?.into_bytes(),
         Format::Md => lockpick_report::markdown(doc, &opts)
             .map_err(bad)?

@@ -1,16 +1,23 @@
 
-  ▚ lockpick 0.3.0 · local scan · nothing leaves this machine
-  Checked   14 files · 0 SQL files (0 tables) · 4 packages · 27 rules · 0 ms
+  ▚ lockpick 0.3.1 · local scan · nothing leaves this machine
+  Checked   14 files · 0 SQL files (0 tables) · 4 packages · 34 rules · 0 ms
+  Base      OSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)
 
-   D   GRADE D · 44 of 100
-       9 problems in 13 places
+   D   GRADE D · 46 of 100
+       9 problems in 14 places
 
-  Secrets          ██░░░░░░░░   19  ■ critical Secret stored in a public (browser) environment…
   Data             ██░░░░░░░░   21  ■ critical Firebase Realtime Database open to everyone
-  Dependencies     █████░░░░░   49  ◆ high     Dependency with a known vulnerability
+  Secrets          ██░░░░░░░░   24  ■ critical OpenAI API key exposed
+  AI cost          ███░░░░░░░   30  ■ critical AI key shipped to the browser (anyone can spend…
+  Dependencies     ████░░░░░░   40  ◆ high     Dependency with a known vulnerability
   Config           █████████░   86  ● low      Source maps published in production
   Routes and auth  ██████████  100  ✓ nothing found
   Payments         ██████████  100  ✓ nothing found
+
+  ■ CRITICAL  AI key shipped to the browser (anyone can spend on your account)  ×2
+              LP-AI-002 · .env:3 · src/lib/ai.ts:7
+              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
+              fix    Rotate the key in the provider's dashboard (it is already public).
 
   ■ CRITICAL  Firestore security rules open to everyone
               LP-FB-001 · firestore.rules:5
@@ -27,13 +34,8 @@
               ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
               fix    Revoke the key at platform.openai.com/api-keys, create a new one, keep it…
 
-  ■ CRITICAL  Secret stored in a public (browser) environment variable  ×2
-              LP-SEC-009 · .env:3 · src/lib/ai.ts:7
-              ▶ 3 │ VITE_OPENAI_API_KEY=sk-proj-Lk…3Kd5
-              fix    Rename the variable without the public prefix (lockpick fix does it),…
-
-  ◆ HIGH      Dependency with a known vulnerability  ×2
-              LP-DEP-001 · package.json:13 · package.json:14
+  ◆ HIGH      Dependency with a known vulnerability  ×3
+              LP-DEP-001 · package.json:13 · package.json:14 · package.json:10
               ▶ 13 │     "axios": "1.6.0",
 
   ◆ HIGH      Firebase Storage rules open to everyone
@@ -47,7 +49,7 @@
   ● LOW       Browser security headers are not configured · firebase.json:1  LP-CFG-001
   ● LOW       Source maps published in production · vite.config.ts:6  LP-CFG-003
 
-  Found     ■ 7 critical · ◆ 3 high · ▲ 1 medium · ● 2 low   all details: --verbose
+  Found     ■ 7 critical · ◆ 4 high · ▲ 1 medium · ● 2 low   all details: --verbose
             Lockpick is an automated check of common holes. It does not prove that an app is secure.
   Next      lockpick fix . --dry-run   # fixes 4 places and re-checks
 

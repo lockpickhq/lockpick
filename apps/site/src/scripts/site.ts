@@ -35,9 +35,46 @@ for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
 }
 
 // Theme: system by default; the toggle pins the opposite of what is showing.
-document.querySelector("[data-theme-toggle]")?.addEventListener("click", () => {
+// The choice is kept under Starlight's key ("starlight-theme"), so the site
+// and the docs share one preference (Base.astro reads it before paint).
+const themeKey = "starlight-theme";
+const toggle = document.querySelector<HTMLButtonElement>("[data-theme-toggle]");
+const system = matchMedia("(prefers-color-scheme: dark)");
+const isDark = () => {
+  const t = document.documentElement.dataset.theme;
+  return t ? t === "dark" : system.matches;
+};
+// A toggle button: pressed while the dark theme shows (its label says "Dark theme").
+const showState = () => toggle?.setAttribute("aria-pressed", String(isDark()));
+showState();
+system.addEventListener("change", showState);
+toggle?.addEventListener("click", () => {
   const root = document.documentElement;
-  const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
-  root.dataset.theme = dark ? "light" : "dark";
-  try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+  root.dataset.theme = isDark() ? "light" : "dark";
+  try { localStorage.setItem(themeKey, root.dataset.theme); } catch {}
+  showState();
 });
+
+// The small-screen menu (<details>): Esc, a click outside it or Tab out of it
+// closes it, like any other menu. Esc puts the focus back on its button.
+const menu = document.querySelector<HTMLDetailsElement>("details.menu");
+if (menu) {
+  const summary = menu.querySelector("summary");
+  const close = (refocus: boolean) => {
+    if (!menu.open) return;
+    menu.open = false;
+    if (refocus) summary?.focus();
+  };
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") close(menu.contains(document.activeElement));
+  });
+  document.addEventListener("click", (e) => {
+    if (!menu.contains(e.target as Node)) close(false);
+  });
+  // Only when the focus lands outside: a click on the panel's own padding moves
+  // it nowhere (relatedTarget null) and is handled above.
+  menu.addEventListener("focusout", (e) => {
+    const to = e.relatedTarget as Node | null;
+    if (to && !menu.contains(to)) close(false);
+  });
+}

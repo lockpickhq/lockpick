@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! `lockpick`: we pick your app's locks before attackers do.
 
+mod ask;
+mod badge;
 mod ci;
 mod config;
 mod db;
@@ -9,6 +11,7 @@ mod document;
 mod errors;
 mod fixing;
 mod folder;
+mod githistory;
 mod gitref;
 mod history;
 mod home;
@@ -144,6 +147,10 @@ enum Command {
         /// Hide problems below this severity in the terminal report.
         #[arg(long, value_name = "SEVERITY")]
         min_severity: Option<Severity>,
+        /// Leave out findings Lockpick is less sure about than this (low, medium,
+        /// high) everywhere: report, grade and exit code.
+        #[arg(long, value_name = "LEVEL")]
+        min_confidence: Option<lockpick_engine::model::Confidence>,
         /// Only run these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
         rules: Vec<String>,
@@ -156,6 +163,21 @@ enum Command {
         /// A folder with nothing to scan is not an error (exit 0 instead of 2).
         #[arg(long)]
         allow_empty: bool,
+        /// Also look for secrets in the git history: every old version of every
+        /// file, on all branches and tags (read with git plumbing, nothing is
+        /// changed). A key that was deleted is still readable there.
+        #[arg(long, conflicts_with_all = ["watch", "interactive"])]
+        git_history: bool,
+        /// Stop reading the git history after this many seconds (the oldest
+        /// versions are the ones left out, and the report says so).
+        #[arg(long, value_name = "SECONDS", requires = "git_history", default_value_t = githistory::DEFAULT_TIMEOUT_SECS)]
+        git_history_timeout: u64,
+        /// Skip files that were clean in an earlier scan with the same bytes,
+        /// rules and Lockpick binary. Same result, faster on big projects. The
+        /// cache keeps only keyed hashes, never code or findings
+        /// (`lockpick cache clear` empties it).
+        #[arg(long)]
+        incremental: bool,
         /// Keep watching: scan again on every save and print only what changed
         /// (same as `lockpick watch`). Ctrl-C stops.
         #[arg(short, long, conflicts_with_all = ["json", "sarif", "format", "output", "fail_on", "allow_empty", "interactive"])]
@@ -293,14 +315,15 @@ enum Command {
         #[arg(short, long)]
         verbose: bool,
     },
-    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown or PDF.
+    /// Turn a saved report (`lockpick scan --json`) into HTML, Markdown, PDF
+    /// or an SVG grade badge for a README.
     Report {
         /// The report file (lockpick.report.v1 JSON).
         file: PathBuf,
         /// Document format.
         #[arg(long, value_enum, default_value = "html")]
         format: document::Format,
-        /// Where to write it (stdout for html and md when left out).
+        /// Where to write it (stdout for html, md and badge when left out).
         #[arg(short, long, value_name = "FILE", required_if_eq("format", "pdf"))]
         output: Option<PathBuf>,
         #[command(flatten)]
@@ -322,7 +345,7 @@ enum Command {
         undo: bool,
         /// Ask about each patch (y/n/a/d/q), also when stdin is not a terminal
         /// [default in a terminal].
-        #[arg(short, long, conflicts_with_all = ["yes", "dry_run"])]
+        #[arg(short, long, visible_alias = "interactive", short_alias = 'i', conflicts_with_all = ["yes", "dry_run"])]
         patch: bool,
         /// Only fix these rules (repeatable).
         #[arg(long = "rule", value_name = "ID")]
@@ -383,6 +406,43 @@ enum Command {
         /// Rule id, e.g. LP-SUPA-001.
         id: String,
     },
+    /// Ask about a rule: what it means, how it is attacked, how to fix it,
+    /// what to do about a false positive.
+    ///
+    /// Answers come from the rule itself, offline; without a question, all
+    /// of them. Example: lockpick ask LP-SUPA-001 how do I fix it
+    #[command(verbatim_doc_comment)]
+    Ask {
+        /// Rule id, e.g. LP-SUPA-001.
+        id: String,
+        /// The question, in English or Portuguese.
+        question: Vec<String>,
+    },
+    /// Print the shell completion script for bash, zsh, fish, powershell or elvish.
+    ///
+    /// bash: lockpick completions bash > ~/.local/share/bash-completion/completions/lockpick
+    /// zsh:  lockpick completions zsh > "${fpath[1]}/_lockpick"
+    /// fish: lockpick completions fish > ~/.config/fish/completions/lockpick.fish
+    /// PowerShell: lockpick completions powershell >> $PROFILE
+    #[command(verbatim_doc_comment)]
+    Completions {
+        /// The shell.
+        #[arg(value_enum)]
+        shell: clap_complete::Shell,
+    },
+    /// The scan cache used by `watch` and `scan --incremental`.
+    Cache {
+        #[command(subcommand)]
+        action: CacheAction,
+    },
+}
+
+#[derive(Subcommand)]
+enum CacheAction {
+    /// Print the cache folder.
+    Path,
+    /// Delete every cache file (only files Lockpick wrote there).
+    Clear,
 }
 
 #[derive(Subcommand)]
@@ -551,8 +611,10 @@ fn env(key: &str) -> Option<String> {
 
 fn main() -> ExitCode {
     let cli = Cli::parse();
+    let palette = lockpick_tui::theme::Palette::detect(&env);
     render::set_theme(
-        lockpick_tui::theme::Palette::detect(&env),
+        palette,
+        lockpick_tui::theme::truecolor(palette, &env),
         lockpick_tui::theme::ascii(&env),
     );
     render::set_width(columns());
@@ -604,7 +666,11 @@ fn news_line_allowed(command: &Command) -> bool {
             ..
         } => *json || *sarif || format.is_some() || output.is_some(),
         Command::Rules { json } => *json,
-        Command::Ci { .. } | Command::Hook { .. } | Command::Report { .. } | Command::News => true,
+        Command::Ci { .. }
+        | Command::Hook { .. }
+        | Command::Report { .. }
+        | Command::News
+        | Command::Completions { .. } => true,
         _ => false,
     };
     !machine && std::io::stderr().is_terminal() && std::io::stdout().is_terminal()
@@ -626,6 +692,34 @@ fn write_out(output: Option<&Path>, text: impl AsRef<[u8]>) -> Result<()> {
             Ok(())
         }
     }
+}
+
+/// The scan cache folder, or `None` (with one line on stderr) when it holds
+/// files Lockpick did not write: the scan then runs without a cache.
+pub(crate) fn cache_dir(lang: Lang) -> Option<PathBuf> {
+    let dir = lockpick_engine::cache::default_dir()?;
+    if let Some(warning) = cache_warning(&dir, lang) {
+        let _ = writeln!(anstream::stderr(), "  ! {warning}");
+        return None;
+    }
+    Some(dir)
+}
+
+fn cache_warning(dir: &Path, lang: Lang) -> Option<String> {
+    lockpick_engine::cache::holds_other_files(dir).then(|| {
+        let shown = dir.display().to_string();
+        let d = render::clean(&shown);
+        match lang {
+            Lang::Pt => format!(
+                "A pasta do cache ({d}) tem arquivos que não são do Lockpick, então a varredura segue sem cache. \
+                 Aponte LOCKPICK_CACHE_DIR para uma pasta só dele."
+            ),
+            _ => format!(
+                "The cache folder ({d}) holds files that are not Lockpick's, so the scan runs without a cache. \
+                 Point LOCKPICK_CACHE_DIR at a folder of its own."
+            ),
+        }
+    })
 }
 
 /// Reads and checks a saved `lockpick.report.v1` file.
@@ -981,10 +1075,14 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             doc: document::DocArgs::default(),
             fail_on: Some(FailOn::None),
             min_severity: None,
+            min_confidence: None,
             rules: Vec::new(),
             osv_db: Vec::new(),
             verbose: false,
             allow_empty: false,
+            git_history: false,
+            git_history_timeout: githistory::DEFAULT_TIMEOUT_SECS,
+            incremental: false,
             watch: false,
             interactive: false,
             config: ConfigArgs::default(),
@@ -1041,10 +1139,14 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             doc: doc_args,
             fail_on,
             min_severity,
+            min_confidence,
             rules: only,
             osv_db,
             verbose,
             allow_empty,
+            git_history,
+            git_history_timeout,
+            incremental,
             watch,
             interactive,
             config,
@@ -1077,12 +1179,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             let min_severity = min_severity.or(cfg.min_severity());
             let to_run = cfg.rules_to_run(&only, rules);
             let filtered = !to_run.is_empty();
-            let opts = ScanOptions {
+            let mut opts = ScanOptions {
                 only_rules: to_run,
                 osv_paths: osv_db,
                 advisory_db: db::for_scan(&env, lang),
                 ..ScanOptions::new()
             };
+            opts.load.supabase = cfg.config.project.supabase;
             let steps = progress::Steps::new(
                 progress::Mode::pick(
                     std::io::stderr().is_terminal(),
@@ -1091,11 +1194,72 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 ),
                 lang,
             );
+            let control = lockpick_engine::ScanControl {
+                cache_dir: if incremental { cache_dir(lang) } else { None },
+                cancel: None,
+            };
             let mut report =
-                lockpick_engine::scan_with_progress(rules, &path, &opts, &|p| steps.observe(p))?;
+                lockpick_engine::scan_with_control(rules, &path, &opts, &control, &|p| {
+                    steps.observe(p)
+                })?;
             steps.finish(&report);
             report.root = path.display().to_string();
+            if git_history {
+                let limits = githistory::Limits {
+                    time: std::time::Duration::from_secs(git_history_timeout),
+                    ..Default::default()
+                };
+                let h = githistory::scan_history(&path, rules, &report.findings, limits)
+                    .map_err(|e| CliError::git_history_failed(format!("{e:#}")))?;
+                if !(json || sarif || format.is_some()) {
+                    let _ = writeln!(
+                        anstream::stderr(),
+                        "  {}",
+                        render::t(
+                            lang,
+                            &format!(
+                                "git history: {} commits, {} old file versions, {} secret(s) only there",
+                                h.commits,
+                                h.versions,
+                                h.findings.len()
+                            ),
+                            &format!(
+                                "histórico do git: {} commits, {} versões antigas de arquivos, {} segredo(s) só lá",
+                                h.commits,
+                                h.versions,
+                                h.findings.len()
+                            ),
+                        )
+                    );
+                }
+                report.findings.extend(h.findings);
+                if h.shallow {
+                    report.notices.push(lockpick_engine::Notice::new(
+                        "shallow-history",
+                        "This is a shallow clone: most of the git history is not here, so old secrets can be missed. In CI, check out with `fetch-depth: 0`.",
+                        "Este é um clone raso: a maior parte do histórico do git não está aqui, então segredos antigos podem passar. No CI, faça o checkout com `fetch-depth: 0`.",
+                    ));
+                }
+                if h.truncated {
+                    report.notices.push(lockpick_engine::Notice::new(
+                        "history-truncated",
+                        format!("The git history is too large for one scan: only the {} most recent old file versions were read; older ones were not checked. Raise --git-history-timeout to read more.", h.versions),
+                        format!("O histórico do git é grande demais para uma varredura: só as {} versões antigas de arquivos mais recentes foram lidas; as mais antigas não foram conferidas. Aumente --git-history-timeout para ler mais.", h.versions),
+                    ));
+                }
+                // Also on stderr, where a CI log shows it whatever the format.
+                for n in report
+                    .notices
+                    .iter()
+                    .filter(|n| n.code == "shallow-history" || n.code == "history-truncated")
+                {
+                    let _ = writeln!(anstream::stderr(), "  ! {}", n.text(lang));
+                }
+            }
             cfg.apply(&mut report);
+            if let Some(min) = min_confidence {
+                report.findings.retain(|f| f.confidence >= min);
+            }
             let doc = output::to_report(&report, rules, lang);
             let empty = doc.status == schema::Status::Empty;
             if interactive && !(empty && !allow_empty) {
@@ -1212,10 +1376,14 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 doc: document::DocArgs::default(),
                 fail_on,
                 min_severity: None,
+                min_confidence: None,
                 rules: only,
                 osv_db,
                 verbose: false,
                 allow_empty: false,
+                git_history: false,
+                git_history_timeout: githistory::DEFAULT_TIMEOUT_SECS,
+                incremental: false,
                 watch: false,
                 interactive: true,
                 config,
@@ -1409,9 +1577,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             write_fix(&path, &before, &plan, &opts, lang)
         }
         Command::Doctor { path } => {
+            let mut config_attention = false;
             let config = match config::load(&path, None, rules) {
                 Ok(l) if l.path.is_none() => None,
-                Ok(l) => Some(Ok(l.summary(lang).unwrap_or_default())),
+                Ok(l) => {
+                    config_attention = l.exceptions_need_attention();
+                    Some(Ok(l.summary(lang).unwrap_or_default()))
+                }
                 Err(e) => Some(Err(errors::classify(&e)
                     .detail
                     .unwrap_or_else(|| format!("{e:#}")))),
@@ -1422,6 +1594,7 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
                 copies: install::on_path(std::env::var_os("PATH").as_deref()),
                 folder: &path,
                 config,
+                config_attention,
                 colors: stdout_colors(),
                 links: term::links(stdout_colors(), &env) != term::Links::Off,
                 long_paths: doctor::long_paths(),
@@ -1572,5 +1745,74 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             out.write_all(render::explain(r, lang).as_bytes())?;
             Ok(ExitCode::SUCCESS)
         }
+        Command::Ask { id, question } => {
+            let Some(r) = rules.get(&id) else {
+                return Err(CliError::unknown_rule(
+                    &id,
+                    rules.rules.iter().map(|r| r.rule.id.as_str()),
+                )
+                .into());
+            };
+            let mut out = anstream::stdout().lock();
+            out.write_all(ask::reply(r, &question.join(" "), lang).as_bytes())?;
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Completions { shell } => {
+            use clap::CommandFactory;
+            let mut cmd = Cli::command();
+            clap_complete::generate(shell, &mut cmd, "lockpick", &mut std::io::stdout());
+            Ok(ExitCode::SUCCESS)
+        }
+        Command::Cache { action } => {
+            let Some(dir) = lockpick_engine::cache::default_dir() else {
+                let _ = writeln!(
+                    anstream::stderr(),
+                    "{}",
+                    render::t(
+                        lang,
+                        "no cache folder on this system",
+                        "não há pasta de cache neste sistema"
+                    )
+                );
+                return Ok(ExitCode::from(2));
+            };
+            match action {
+                CacheAction::Path => println!("{}", dir.display()),
+                CacheAction::Clear => {
+                    let n = lockpick_engine::cache::clear(&dir)?;
+                    println!(
+                        "{}",
+                        render::t(
+                            lang,
+                            &format!("removed {n} file(s) from {}", dir.display()),
+                            &format!("{n} arquivo(s) removido(s) de {}", dir.display()),
+                        )
+                    );
+                }
+            }
+            Ok(ExitCode::SUCCESS)
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_cache_folder_with_other_files_is_not_refused_in_silence() {
+        // QA: LOCKPICK_CACHE_DIR at a folder of other files ran without a
+        // cache and said nothing.
+        let tmp = tempfile::tempdir().unwrap();
+        assert_eq!(cache_warning(tmp.path(), Lang::En), None);
+        std::fs::write(tmp.path().join("notes.txt"), "mine").unwrap();
+        let en = cache_warning(tmp.path(), Lang::En).unwrap();
+        assert!(
+            en.contains("without a cache") && en.contains("LOCKPICK_CACHE_DIR"),
+            "{en}"
+        );
+        let pt = cache_warning(tmp.path(), Lang::Pt).unwrap();
+        assert!(pt.contains("sem cache"), "{pt}");
+        assert!(tmp.path().join("notes.txt").exists());
     }
 }

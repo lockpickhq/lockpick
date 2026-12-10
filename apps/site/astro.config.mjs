@@ -11,6 +11,10 @@ export default defineConfig({
   // Pages are files (download.html is served at /download): links without a slash.
   trailingSlash: "never",
   compressHTML: true,
+  // No prefetch (Starlight turns it on for every link): a page makes no
+  // request the reader did not ask for, and /chat none at all after it loads
+  // (scripts/test-chat.mjs).
+  prefetch: false,
   integrations: [
     starlight({
       title: { en: "Lockpick docs", "pt-BR": "Docs do Lockpick" },
@@ -23,7 +27,7 @@ export default defineConfig({
       // The site has its own 404 page (src/pages/404.astro).
       disable404Route: true,
       components: { SiteTitle: "./src/components/docs/SiteTitle.astro" },
-      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "0" } },
+      expressiveCode: { themes: ["github-dark", "github-light"], styleOverrides: { borderRadius: "12px" } },
       sidebar: [
         { ...t("Start", "Começo"), items: [
           { slug: "docs" },

@@ -11,9 +11,26 @@ _Português: as regras seguem o mesmo formato; escreva os textos `en` e `pt`._
 Lockpick is AGPL-3.0 with a commercial option, so every contributor signs
 the [Contributor License Agreement](CLA.md). You keep the copyright; the CLA
 lets the project also offer a commercial license, and promises your
-contribution stays open source. CLA Assistant asks you to sign with one
-comment on your first pull request. Contributors under 18 sign together with
+contribution stays open source. On your first pull request a bot comment
+asks you to sign with one reply comment; the `CLA` check turns green after. Contributors under 18 sign together with
 a parent or guardian.
+
+How the check runs, and why it may wait on a first pull request:
+
+- On every push to a pull request, the `CLA (pull request)` workflow runs and
+  hands over to the `CLA` workflow, which checks the authors. GitHub holds a
+  **first-time contributor's** workflow runs until a maintainer clicks
+  "Approve and run", so on your very first pull request the bot comment and
+  the `CLA` status only appear after that approval.
+- Comments need no approval: posting the signing phrase, or `recheck`, runs
+  the check at once, even while that approval is pending.
+- Who must sign: you (the account that opened the pull request) and the
+  GitHub account of every commit's author. A commit's author account comes
+  from its email, which anyone can set, so an unsigned (unverified) commit
+  naming a maintainer still needs that person's signature; sign your commits
+  or author them yourself.
+- A pull request with 250 commits or more cannot be checked (GitHub lists at
+  most 250): squash it or split it.
 
 Security problems in Lockpick itself: see [SECURITY.md](SECURITY.md), never
 a public issue.
@@ -26,8 +43,9 @@ cargo test --workspace          # all rule test cases, examples, CLI
 cargo run -- scan examples/next-supabase-vulnerable
 ```
 
-Rust stable (1.82+) and a C compiler (for the tree-sitter grammars) are all
-you need.
+[rustup](https://rustup.rs) and a C compiler (for the tree-sitter grammars)
+are all you need: rustup installs the exact compiler pinned in
+`rust-toolchain.toml` on the first build.
 
 ## Anatomy of a rule
 
@@ -82,7 +100,7 @@ tests:
 |---|---|---|
 | `regex` | config files, rules files, simple code patterns | `pattern`, `mask`, `message`, `once_per_file` |
 | `secret` | API keys and tokens | `pattern` with a `(?P<secret>...)` group, `jwt_role`, `min_entropy`, `env_name` |
-| `query` | code structure (JS/TS/TSX), via [tree-sitter queries](https://tree-sitter.github.io/tree-sitter/using-parsers/queries/) | `query` with a `@report` capture |
+| `query` | code structure (JS/TS/TSX), via [tree-sitter queries](https://tree-sitter.github.io/tree-sitter/using-parsers/queries/) | `query` with a `@report` capture; `unless`, a query run inside the `@body` capture that drops the match (a `@used` capture there must be read again later) |
 | `builtin` | checks that need the whole project (SQL migrations, lockfiles, headers) | `name` (see `BUILTINS` in `rule.rs`) |
 
 All kinds except `builtin` accept file filters:
@@ -121,6 +139,36 @@ Example: `apiKey: "sk-proj-{{FILL:64}}"`.
 4. `cargo test --workspace` (runs every case of every rule, and checks that
    the `*-safe` example apps still have zero findings).
 5. `cargo fmt --all && cargo clippy --workspace --all-targets -- -D warnings`.
+6. If the rule reproduces a pattern from a real app, add a case to the
+   precision benchmark too ([`bench/`](bench/README.md)), so its precision
+   and recall are tracked from day one.
+
+No time to write the rule? Open a
+[new rule issue](https://github.com/lockpickhq/lockpick/issues/new?template=new-rule.yml)
+with a vulnerable and a safe snippet; that is most of the work.
+
+## False positives and missed problems
+
+A finding that is wrong (false positive) or a real hole Lockpick did not see
+(false negative) is a bug in a rule, and the fix is always a test first:
+
+1. Reduce the case to the smallest files that still show it. Fake keys only
+   (see the placeholders above).
+2. Open a [false positive issue](https://github.com/lockpickhq/lockpick/issues/new?template=false-positive.yml)
+   with the rule id (`LP-...`), the snippet and why it is safe, or a
+   [bug report](https://github.com/lockpickhq/lockpick/issues/new?template=bug.yml)
+   for a missed problem.
+3. In the fix, add the snippet to the rule's `tests:` (a `safe` case for a
+   false positive, a `vulnerable` case for a miss), then change the rule
+   until `cargo test --workspace` passes. The case stays, so the bug cannot
+   come back.
+4. Prefer narrowing the rule (a `file_must_not_match`, a tighter query) over
+   lowering its `confidence`; lower it only when the pattern really is
+   ambiguous without running the app.
+
+To keep a finding you have reviewed out of your own reports without changing
+the rule, use a `lockpick-ignore` comment or `.lockpickignore` (see the
+README, "Usage").
 
 ## Other contributions
 

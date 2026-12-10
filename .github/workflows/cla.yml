@@ -1,36 +1,95 @@
-# CLA Assistant: asks every external contributor to sign CLA.md once.
-# Signatures are stored in the `cla-signatures` branch of this repository.
+# CLA: asks every external contributor to sign CLA.md once, and sets the
+# "CLA" commit status on each pull request.
+#
+# Both triggers run this file and .github/cla/cla.sh from the default branch,
+# with this repository's token, and never check out or run a pull request's
+# code: cla.sh reads commit authors and comments through the API.
+#   workflow_run   after "CLA (pull request)" (cla-pr.yml) finishes on a pull
+#                  request: check its commit authors against the signatures.
+#   issue_comment  a pull request comment with the signing phrase records the
+#                  signature (cla-signatures branch); "recheck" checks again.
+#                  This trigger needs no approval, so `recheck` works even
+#                  while a first-time contributor's cla-pr.yml run waits for
+#                  a maintainer to approve it (see CONTRIBUTING.md).
+# Signatures: signatures/cla.json on the cla-signatures branch.
 name: CLA
 
-#
-# pull_request_target runs with this repository's token on pull requests from
-# forks. That is safe here only because the job never checks out or runs the
-# pull request's code: the action reads the PR's commit authors and comments
-# through the API. Keep it that way.
 on:
+  workflow_run: # zizmor: ignore[dangerous-triggers] runs default-branch code only, never the PR's
+    workflows: ["CLA (pull request)"]
+    types: [completed]
   issue_comment:
     types: [created]
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no PR code is checked out or run
-    types: [opened, closed, synchronize]
 
 permissions: {}
 
+# No workflow-level concurrency: GitHub keeps one pending run per group and
+# cancels the one before, so a "recheck" or any other comment could cancel a
+# signing run. Signing needs no lock (cla.sh retries when the file changed
+# under it); only checks of the same commit are grouped, below.
+
 jobs:
-  cla:
+  check:
+    name: CLA check
+    if: github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: cla-check-${{ github.event.workflow_run.head_sha }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      pull-requests: write # the comment that explains how to sign
+      statuses: write # the "CLA" status
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/cla
+      - name: Check the authors of the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          # The pull request whose head is this commit (forks included: the
+          # event's own pull_requests list is empty for them).
+          pr="$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls?state=open&per_page=100" \
+            --jq ".[] | select(.head.sha == \"$SHA\") | .number" | head -1)"
+          if [ -z "$pr" ]; then
+            echo "no open pull request has $SHA as its head (closed or pushed again); nothing to check"
+            exit 0
+          fi
+          bash .github/cla/cla.sh check "$pr" "$SHA"
+
+  sign:
+    name: CLA signature
+    if: >-
+      github.event_name == 'issue_comment' && github.event.issue.pull_request &&
+      (github.event.comment.body == 'recheck' ||
+       github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA')
     runs-on: ubuntu-latest
     permissions:
-      actions: write
       contents: write # signatures are committed to the cla-signatures branch
       pull-requests: write
       statuses: write
     steps:
-      - if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA') || github.event_name == 'pull_request_target'
-        # Archived upstream (see .github/zizmor.yml); to be replaced.
-        uses: contributor-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # v2.6.1
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          path-to-signatures: signatures/cla.json
-          path-to-document: https://github.com/lockpickhq/lockpick/blob/main/CLA.md
-          branch: cla-signatures
-          allowlist: EduardoxDev,dependabot[bot]
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: .github/cla
+      - name: Record the signature, then check
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.issue.number }}
+          BODY: ${{ github.event.comment.body }}
+          COMMENTER_LOGIN: ${{ github.event.comment.user.login }}
+          COMMENTER_ID: ${{ github.event.comment.user.id }}
+          COMMENT_ID: ${{ github.event.comment.id }}
+          REPO_ID: ${{ github.event.repository.id }}
+        run: |
+          if [ "$BODY" = "recheck" ]; then
+            bash .github/cla/cla.sh recheck "$PR"
+          else
+            bash .github/cla/cla.sh sign "$PR"
+          fi
