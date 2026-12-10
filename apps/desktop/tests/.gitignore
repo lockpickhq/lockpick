@@ -1,3 +1,6 @@
 node_modules/
 results/
 report/
+# Baselines are compared on Linux only (CI); other OSes make local ones.
+__screenshots__/win32/
+__screenshots__/darwin/
