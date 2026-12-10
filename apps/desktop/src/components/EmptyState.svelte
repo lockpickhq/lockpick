@@ -47,7 +47,7 @@
   .tone-error .mark { color: var(--sev-critical); border-color: color-mix(in srgb, var(--sev-critical) 40%, transparent); }
   .tone-ok .mark { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
   h2 {
-    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: var(--tracking-title);
+    font: 400 var(--text-3xl) / var(--leading-tight) var(--mono); letter-spacing: var(--tracking-title);
     margin-top: var(--space-3); text-wrap: balance;
   }
   .body { margin-top: var(--space-3); color: var(--fg-2); font-size: var(--text-lg); max-width: 52ch; }

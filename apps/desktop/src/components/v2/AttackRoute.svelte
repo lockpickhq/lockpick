@@ -52,12 +52,12 @@
   .route { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; }
   .stop {
     flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3);
-    padding: var(--space-4); border: 1px solid var(--line-2); background: var(--bg-1); border-radius: var(--radius-card);
+    padding: var(--space-4); border: 1px solid var(--line-2); background: var(--bg-1);
   }
   .stop .label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
   .stop .label :global(.icon) { color: var(--fg-3); }
   .stop b {
-    font: var(--weight-strong) var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere;
+    font: var(--weight-medium) var(--type-body) / 1.4 var(--font-mono); overflow-wrap: anywhere;
     display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
   }
   .stop p { color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
@@ -76,7 +76,7 @@
   .join svg { width: 40px; height: 100%; max-height: 120px; }
   .join path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
   .join.hot path { stroke: var(--sev-critical); }
-  /* Stacked: in the finding's detail pane (v3), and in any window under 1000 px. */
+  /* Stacked: in the finding's detail (0.3.1), and in any window under 1000 px. */
   .route.vertical { flex-direction: column; }
   .route.vertical .stop { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
   .route.vertical .join { flex-basis: 20px; justify-content: center; }

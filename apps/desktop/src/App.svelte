@@ -210,13 +210,13 @@
   .error {
     position: absolute; right: 16px; bottom: 16px; z-index: var(--z-toast); max-width: 460px;
     display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-    background: var(--bg-1); border: 1px solid var(--sev-critical); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
+    background: var(--bg-2); border: 1px solid var(--sev-critical); box-shadow: var(--shadow);
   }
   .error > :global(.icon) { color: var(--sev-critical); margin-top: 2px; }
   .etitle { font: 500 var(--text-md) / 1.4 var(--sans); color: var(--sev-critical); margin-bottom: 4px; }
   .error p:last-child { font-size: var(--text-md); color: var(--fg-2); word-break: break-word; }
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
-  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: 500 var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
+  .toast { padding: 10px 14px; background: var(--btn-bg); color: var(--btn-fg); font: 400 var(--text-sm) / 1.4 var(--mono); word-break: break-all; }
 
   /* D10: in a narrow window the sidebar keeps only its icons. */
   .win.narrow { --sidebar: 56px; }

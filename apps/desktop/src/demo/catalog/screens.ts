@@ -72,7 +72,8 @@ export const screenSetups: Record<string, Setup> = {
   } },
   "screen-switcher": { run: async () => {
     await overview();
-    await until(".projects li.open .sub .item");
+    (await until(".switcher")).click();
+    await until("#project-menu");
   } },
   "screen-whats-new": { run: async () => {
     await until(".recent .tr:not(.th)");

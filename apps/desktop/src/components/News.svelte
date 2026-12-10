@@ -43,7 +43,7 @@
   .ver .title { margin-top: 6px; }
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gutter); margin-top: var(--space-5); }
   .card { display: grid; gap: var(--space-3); align-content: start; }
-  .card h3 { font: 600 var(--type-body) / 1.3 var(--font-sans); }
+  .card h3 { font: var(--weight-medium) var(--type-body) / 1.3 var(--font-mono); }
   .card p { color: var(--fg-2); }
   .notes { margin-top: var(--space-5); display: grid; gap: var(--space-2); max-width: 80ch; }
   .notes li { position: relative; padding-left: var(--space-4); color: var(--fg-2); }

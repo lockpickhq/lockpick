@@ -234,7 +234,7 @@
   @media (max-width: 1100px) {
     .now.split, .side-route { grid-column: 1 / -1; }
   }
-  .todo { border: 1px solid var(--line); background: var(--bg-1); margin: 0; padding: 0; list-style: none; border-radius: var(--radius-card); overflow: hidden; }
+  .todo { border: 1px solid var(--line); background: var(--bg-1); margin: 0; padding: 0; list-style: none; }
   .todo li { display: grid; grid-template-columns: 32px minmax(0, 1fr) 176px auto; gap: var(--space-4); align-items: start; padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); }
   .todo li:first-child { border-top: 0; }
   .ix { font: var(--weight-medium) var(--type-title) / 1 var(--font-mono); color: var(--fg-3); letter-spacing: var(--tracking-title); }

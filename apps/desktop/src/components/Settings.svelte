@@ -210,7 +210,7 @@
 
 <style>
   .page { padding: 48px 56px; overflow: auto; height: 100%; max-width: 820px; }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; }
+  h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; }
   section { margin-top: var(--section-gap); padding-top: 24px; border-top: 1px solid var(--line); }
   h2 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); margin-bottom: 14px; }
   .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); }

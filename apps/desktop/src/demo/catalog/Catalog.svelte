@@ -60,7 +60,7 @@
   const surfaces = ["bg", "bg-1", "bg-2", "bg-3"];
   const inks = ["fg", "fg-2", "fg-3", "ok", "del", "sev-critical", "sev-high", "sev-medium", "sev-low", "sev-info"];
   const lines = ["line", "line-2", "btn-bg", "btn-fg"];
-  const terminal = ["t-fg", "t-dim", "t-r", "t-o", "t-y", "t-b", "t-key", "t-m", "t-g"];
+  const terminal = ["t-fg", "t-dim", "t-r", "t-o", "t-y", "t-b", "t-b2", "t-m", "t-g"];
   const severities = ["critical", "high", "medium", "low", "info"] as const;
   const categories = ["data", "secrets", "auth", "payments", "dependencies", "config", "ai-cost", "privacy", "other"] as const;
   const sevName: Record<(typeof severities)[number], [string, string]> = {
@@ -216,7 +216,7 @@
           {/each}
         </div>
         <dl class="kv mono">
-          {#each ["control-sm", "control", "control-lg", "icon-sm", "icon", "icon-stroke", "focus-ring", "scrollbar", "titlebar", "duration-instant", "duration-fast", "duration", "duration-slow", "duration-max", "stagger", "stagger-max", "progress-cycle", "ease", "radius-control", "radius-card", "radius-window"] as k (k)}
+          {#each ["control-sm", "control", "control-lg", "icon-sm", "icon", "icon-stroke", "focus-ring", "scrollbar", "titlebar", "duration-instant", "duration-fast", "duration", "duration-slow", "duration-max", "stagger", "stagger-max", "progress-cycle", "ease", "radius-none"] as k (k)}
             <div><dt class="dim">--{k}</dt><dd>{ready ? css(k) : ""}</dd></div>
           {/each}
         </dl>

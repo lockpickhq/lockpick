@@ -117,7 +117,7 @@
 
 <style>
   .page { padding: 48px 56px; overflow: auto; height: 100%; max-width: 1040px; }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 12px; }
+  h1 { font: 400 28px/1.15 var(--mono); letter-spacing: -0.03em; margin-top: 12px; }
   .lead { margin-top: 10px; color: var(--fg-2); }
   .ph { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
   .ph i { display: block; height: 44px; }
