@@ -36,7 +36,7 @@ const current = (href: string) => (href === here || (href !== "/" && href !== "/
     <div class="right">
       <a class="gh" href={GITHUB}><Icon name="repo" />GitHub</a>
       <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"} title={t.nav.otherLabel}>{t.nav.other}</a>
-      <button class="icon-btn" type="button" aria-label={t.nav.theme} aria-pressed="false" data-theme-toggle>
+      <button class="icon-btn" type="button" aria-label={t.nav.theme} aria-pressed="true" data-theme-toggle>
         <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" /></svg>
       </button>
       <a class="btn btn-key" href={paths.download[lang]}><Icon name="export" />{t.nav.free}</a>

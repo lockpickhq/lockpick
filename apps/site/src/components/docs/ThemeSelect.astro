@@ -1,0 +1,55 @@
+---
+// Replaces Starlight's ThemeSelect (0.3.2): two choices, dark (the default) and
+// light, kept under the same key as the site's toggle ("starlight-theme"), so
+// the site and the docs share one preference. No "auto": the default is dark,
+// not the system's scheme.
+import Select from "@astrojs/starlight/components/Select.astro";
+import { Icon } from "@astrojs/starlight/components";
+---
+<lp-theme-select>
+	<Select
+		label={Astro.locals.t("themeSelect.accessibleLabel")}
+		options={[
+			{ label: Astro.locals.t("themeSelect.dark"), selected: true, value: "dark" },
+			{ label: Astro.locals.t("themeSelect.light"), selected: false, value: "light" },
+		]}
+		width="6.25em"
+	>
+		<Fragment slot="icon">
+			<Icon name="moon" class="lp-theme-icon-dark" />
+			<Icon name="sun" class="lp-theme-icon-light" />
+		</Fragment>
+	</Select>
+</lp-theme-select>
+
+<style>
+	@layer starlight.components {
+		lp-theme-select:has([value="dark"]:not(:checked)) :global(.lp-theme-icon-dark),
+		lp-theme-select:has([value="light"]:not(:checked)) :global(.lp-theme-icon-light) {
+			display: none;
+		}
+	}
+</style>
+
+<script>
+	const key = "starlight-theme";
+	const load = (): "dark" | "light" => {
+		try { return localStorage.getItem(key) === "light" ? "light" : "dark"; } catch { return "dark"; }
+	};
+	function apply(theme: "dark" | "light", store: boolean): void {
+		document.querySelectorAll<HTMLSelectElement>("lp-theme-select select").forEach((s) => { s.value = theme; });
+		document.documentElement.dataset.theme = theme;
+		if (store) try { localStorage.setItem(key, theme); } catch {}
+	}
+	class LpThemeSelect extends HTMLElement {
+		constructor() {
+			super();
+			apply(load(), false);
+			this.querySelector("select")?.addEventListener("change", (e) => {
+				const v = (e.currentTarget as HTMLSelectElement).value;
+				apply(v === "light" ? "light" : "dark", true);
+			});
+		}
+	}
+	customElements.define("lp-theme-select", LpThemeSelect);
+</script>

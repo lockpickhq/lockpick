@@ -1,0 +1,12 @@
+---
+// Replaces Starlight's ThemeProvider: the docs open dark, like the rest of the
+// site (0.3.2). Only an explicit "light" choice, made with the site's toggle or
+// the docs' theme select, changes that. Inlined so the page does not flash.
+---
+<script is:inline>
+	(() => {
+		let t = null;
+		try { t = localStorage.getItem("starlight-theme"); } catch {}
+		document.documentElement.dataset.theme = t === "light" ? "light" : "dark";
+	})();
+</script>

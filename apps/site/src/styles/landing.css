@@ -16,7 +16,9 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .install code { white-space: nowrap; }
 .install .dim { color: var(--fg-3); }
 .install .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--fg-3); }
-.install .icon-btn:hover { color: var(--fg); }
+.install .icon-btn { transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
+.install .icon-btn:hover { color: var(--fg); background: var(--bg-2); }
+.install .icon-btn:active { background: var(--bg-3); }
 .fine { margin-top: var(--space-4); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); letter-spacing: 0.02em; }
 
 .route { margin: 0; border: 1px solid var(--line-2); background: var(--bg-1); box-shadow: var(--shadow); }
@@ -30,7 +32,7 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .stop:last-child::after { display: none; }
 .stop .pin { width: 14px; height: 14px; margin-top: 3px; border: 1.5px solid var(--fg-3); background: var(--bg-1); position: relative; z-index: 1; }
 .stop b { display: block; font: var(--weight-medium) 15px / 1.35 var(--font-mono); }
-.stop small { display: block; color: var(--fg-2); font-size: 14px; margin-top: 2px; }
+.stop small { display: block; color: var(--fg-2); font-size: 14px; margin-top: var(--space-1); }
 .stop > code { font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; }
 .stop.hot::after { background: var(--sev-critical); }
 .stop.fail .pin { background: var(--sev-critical); border-color: var(--sev-critical); }
@@ -61,10 +63,6 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .shot .on-light { display: none; }
 :root[data-theme="light"] .shot .on-light { display: block; }
 :root[data-theme="light"] .shot .on-dark { display: none; }
-@media (prefers-color-scheme: light) {
-  :root:not([data-theme="dark"]) .shot .on-light { display: block; }
-  :root:not([data-theme="dark"]) .shot .on-dark { display: none; }
-}
 .ways { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: var(--space-5); border: 1px solid var(--line); }
 .ways > div { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; min-width: 0; }
 .ways > div + div { border-left: 1px solid var(--line); }
@@ -99,7 +97,7 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .plan + .plan { border-left: 1px solid var(--line); }
 .plan.hi { background: var(--bg-1); box-shadow: inset 0 2px 0 var(--key); }
 .plan h3 { font: var(--weight-medium) 16px / 1 var(--font-mono); }
-.plan .price { display: flex; align-items: baseline; gap: 6px; }
+.plan .price { display: flex; align-items: baseline; gap: var(--space-2); }
 .plan .price .num { font: var(--weight-medium) var(--type-display) / 1 var(--font-mono); letter-spacing: var(--tracking-display); }
 .plan .alt { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
 .plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); align-content: start; }

@@ -12,12 +12,17 @@ import lockup from "../../public/brand/lockup.svg?raw";
       <a class="btn" href="/">Lockpick home</a>
       <a class="btn ghost" href="/pt/">Lockpick em português</a>
     </div>
+    <p class="more"><a href="/docs">Docs</a> · <a href="/rules">Rules</a> · <a href="/changelog">Changelog</a></p>
   </main>
 </Base>
 <style>
-  .notfound { display: grid; gap: 20px; align-content: center; justify-items: start; min-height: 100vh; padding-block: 64px; }
-  .notfound .brand { display: inline-flex; height: 28px; color: var(--fg); margin-bottom: 24px; }
+  /* An error page in the site's own voice: the lockup, the code, one mono heading and the ways back. */
+  .notfound { display: grid; gap: var(--space-4); align-content: center; justify-items: start; min-height: 100vh; padding-block: var(--space-8); }
+  .notfound .brand { display: inline-flex; height: 28px; color: var(--fg); margin-bottom: var(--space-5); }
   .notfound .brand :global(svg) { height: 100%; width: auto; }
-  .notfound h1 { font-size: clamp(28px, 5vw, 44px); line-height: 1.15; letter-spacing: -.02em; max-width: 22ch; }
-  .notfound .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; }
+  .notfound h1 { font: var(--weight-medium) clamp(28px, 5vw, 44px) / 1.12 var(--font-mono); letter-spacing: var(--tracking-title); max-width: 22ch; text-wrap: balance; }
+  .notfound .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+  .notfound .more { font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  .notfound .more a { color: var(--fg-2); }
+  .notfound .more a:hover { color: var(--fg); }
 </style>
