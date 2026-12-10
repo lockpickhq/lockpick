@@ -55,7 +55,7 @@ tauri-plugin-single-instance = "2"
 # Pinned to the minor version: `configure_client` (the allow list) is not
 # covered by semver. No `zip` feature: the release ships the installers and
 # the AppImage as they are, never zipped, so nothing is unzipped.
-tauri-plugin-updater = { version = "~2.12", default-features = false, features = ["rustls-tls", "system-proxy"] }
+tauri-plugin-updater = { version = "~2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 toml = { version = "1", default-features = false, features = ["parse", "serde", "std"] }
 tokio = { version = "1", features = ["sync", "macros", "time", "rt"] }
 
