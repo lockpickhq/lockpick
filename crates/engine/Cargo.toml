@@ -48,4 +48,4 @@ sha2 = "0.10"
 
 [dev-dependencies]
 # Signs test snapshots with throwaway keys.
-minisign = "0.7"
+minisign = "0.10"
