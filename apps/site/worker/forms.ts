@@ -118,6 +118,32 @@ async function turnstileOk(token: unknown, request: Request, env: Env): Promise<
   }
 }
 
+/** The body as text, or null when it is longer than max bytes (stops reading at the limit). */
+async function readCapped(request: Request, max: number): Promise<string | null> {
+  if (Number(request.headers.get("Content-Length") ?? 0) > max) return null;
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > max) {
+      await reader.cancel();
+      return null;
+    }
+    chunks.push(value);
+  }
+  const all = new Uint8Array(size);
+  let at = 0;
+  for (const c of chunks) {
+    all.set(c, at);
+    at += c.byteLength;
+  }
+  return new TextDecoder().decode(all);
+}
+
 export async function handleForm(kind: Kind, request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
   const url = new URL(request.url);
   const origin = request.headers.get("Origin");
@@ -125,8 +151,9 @@ export async function handleForm(kind: Kind, request: Request, env: Env, ctx: Ex
   if (!(request.headers.get("Content-Type") ?? "").toLowerCase().startsWith("application/json")) {
     return json({ ok: false, error: "content_type" }, 415);
   }
-  const raw = await request.text();
-  if (raw.length > MAX_BODY) return json({ ok: false, error: "too_large" }, 413);
+  // Read at most MAX_BODY bytes: a large or chunked body is refused without being buffered whole.
+  const raw = await readCapped(request, MAX_BODY);
+  if (raw === null) return json({ ok: false, error: "too_large" }, 413);
 
   if (await rateLimited(request, env)) return json({ ok: false, error: "rate_limited" }, 429, { "Retry-After": "3600" });
 
