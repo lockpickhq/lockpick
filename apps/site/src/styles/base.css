@@ -145,7 +145,9 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--spac
 footer.site a { text-decoration: none; }
 footer.site a:hover { color: var(--fg); }
 
-@media (max-width: 960px) {
+/* The header folds into the menu before its seven links run past the window
+   (about 1030 px in pt). */
+@media (max-width: 1080px) {
   .top .wrap > nav, .top .gh, .top .right .btn-key { display: none; }
   .menu { display: block; }
 }
