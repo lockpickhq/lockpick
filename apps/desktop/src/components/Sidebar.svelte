@@ -79,6 +79,11 @@
     const el = e.target as Node;
     if (!menu?.contains(el) && !switcher?.contains(el)) close(false);
   }
+  // Tab out of the menu closes it too: the nav under it stays inert while it is open.
+  function onMenuFocusOut(e: FocusEvent) {
+    const to = e.relatedTarget as Node | null;
+    if (to && !menu?.contains(to) && !switcher?.contains(to)) close(false);
+  }
   async function pick(p: ProjectEntry) {
     close();
     await openProject(p);
@@ -127,7 +132,7 @@
     </button>
     {#if menuOpen}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="menu fade-in" id="project-menu" bind:this={menu} onkeydown={onMenuKey}>
+      <div class="menu fade-in" id="project-menu" bind:this={menu} onkeydown={onMenuKey} onfocusout={onMenuFocusOut}>
         {#if app.projects.length}
           <p class="label">{t("nav.projects")}</p>
           <ul>
