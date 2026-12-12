@@ -72,7 +72,7 @@ const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl
               <div>
                 <b>{s.b}</b>
                 <small>{s.s}</small>
-                {i === 2 && <pre class="patch"><code>{patchLines.map((p) => <span class="a">{p}</span>)}</code></pre>}
+                {i === 2 && <pre class="patch" tabindex="0"><code>{patchLines.map((p) => <span class="a">{p}</span>)}</code></pre>}
               </div>
               <code>{s.code}</code>
             </li>
@@ -124,14 +124,14 @@ const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl
             <b><Icon name="terminal" />{l.ways.cli.b}</b>
             <p>{l.ways.cli.p}</p>
             <figure class="mini-fig">
-              <pre class="mini"><code><span class="ln"><span class="D">$</span> lockpick scan examples/next-supabase-vulnerable</span>{scanLines.map((h) => <span class="ln" set:html={h} />)}</code></pre>
+              <pre class="mini" tabindex="0"><code><span class="ln"><span class="D">$</span> lockpick scan examples/next-supabase-vulnerable</span>{scanLines.map((h) => <span class="ln" set:html={h} />)}</code></pre>
               <figcaption class="note">{fill(l.ways.cliCaption)}</figcaption>
             </figure>
           </div>
           <div>
             <b><Icon name="command" />{l.ways.agent.b}{l.ways.agent.soon ? <span class="tag">{l.soon}</span> : Tag03 && <span class="tag">{Tag03}</span>}</b>
             <p>{l.ways.agent.p}</p>
-            <pre class="mini"><code><span class="ln"><span class="D">- uses:</span> lockpickhq/lockpick-action@v1</span><span class="ln"><span class="D">  with:</span></span><span class="ln">    fail-on: <span class="r">critical</span></span><span class="ln"> </span><span class="ln"><span class="D">$</span> claude mcp add lockpick -- lockpick mcp</span></code></pre>
+            <pre class="mini" tabindex="0"><code><span class="ln"><span class="D">- uses:</span> lockpickhq/lockpick-action@v1</span><span class="ln"><span class="D">  with:</span></span><span class="ln">    fail-on: <span class="r">critical</span></span><span class="ln"> </span><span class="ln"><span class="D">$</span> claude mcp add lockpick -- lockpick mcp</span></code></pre>
           </div>
         </div>
       </div>

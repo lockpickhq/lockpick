@@ -37,8 +37,9 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .stop.fail .pin { background: var(--sev-critical); border-color: var(--sev-critical); }
 .stop.fail b, .stop.end b { color: var(--sev-critical); }
 .stop.end .pin { border-color: var(--sev-critical); }
-.patch { margin: var(--space-3) 0 0; border: 1px solid var(--line); background: var(--bg); font: 12.5px / 1.7 var(--font-mono); overflow: hidden; }
-.patch span { display: block; padding: 0 var(--space-3); white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.patch { margin: var(--space-3) 0 0; border: 1px solid var(--line); background: var(--bg); font: 12.5px / 1.7 var(--font-mono); overflow-x: auto; scrollbar-width: thin; }
+.patch code { display: block; min-width: max-content; }
+.patch span { display: block; padding: 0 var(--space-3); white-space: pre; }
 .patch .a { background: var(--add-bg); color: var(--add); }
 .route-foot { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4); border-top: 1px solid var(--line); font: var(--type-body) / 1 var(--font-mono); }
 .route-foot .tile { width: 26px; height: 26px; font: var(--weight-strong) var(--type-body) / 1 var(--font-mono); }
@@ -73,8 +74,8 @@ h2.h { font: var(--weight-medium) clamp(28px, 3.4vw, 40px) / 1.1 var(--font-mono
 .ways p { color: var(--fg-2); font-size: 14px; }
 .mini-fig { margin: 0; min-width: 0; }
 .ways > div > * { min-width: 0; max-width: 100%; }
-.mini { margin: 0; background: var(--t-bg); color: var(--t-fg); font: 12px / 1.6 var(--font-mono); padding: var(--space-3); border: 1px solid var(--t-line); overflow: hidden; }
-.mini .ln { display: block; white-space: pre; overflow: hidden; text-overflow: ellipsis; }
+.mini { margin: 0; background: var(--t-bg); color: var(--t-fg); font: 12px / 1.6 var(--font-mono); padding: var(--space-3); border: 1px solid var(--t-line); overflow-x: auto; scrollbar-width: thin; }
+.mini .ln { display: block; white-space: pre; }
 .mini .D { color: var(--t-dim); } .mini .r { color: var(--t-r); } .mini .g { color: var(--t-g); } .mini .y { color: var(--t-y); } .mini .o { color: var(--t-o); }
 .mini .B { font-weight: var(--weight-strong); }
 .mini .I { background: var(--t-r); color: var(--t-bg); }
