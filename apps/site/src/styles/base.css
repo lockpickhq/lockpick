@@ -109,6 +109,9 @@ svg.i-20 { width: 20px; height: 20px; }
 .top nav a:hover, .top nav a[aria-current="page"] { color: var(--fg); }
 .top .right { margin-left: auto; display: flex; align-items: center; gap: var(--space-4); font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); }
 .top .right > a:not(.btn):hover, .top .right > button:hover { color: var(--fg); }
+.top .right > a[hreflang] { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; min-height: 32px; }
+.top .gh { min-height: 32px; }
+.lockup { min-height: 32px; }
 .top .gh { display: inline-flex; gap: 6px; align-items: center; }
 .top .icon-btn { display: inline-grid; place-items: center; width: 32px; height: 32px; color: var(--fg-2); }
 .menu { display: none; position: relative; }
