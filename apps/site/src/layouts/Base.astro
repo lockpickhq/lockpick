@@ -11,7 +11,7 @@ import sansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.w
 // alt: the page's path in each language, for pages whose slugs differ (e.g. /privacy and /privacidade).
 interface Props { lang: "en" | "pt"; title: string; description: string; noindex?: boolean; alt?: { en: string; pt: string } }
 const { lang, title, description, noindex, alt } = Astro.props;
-const path = Astro.url.pathname.replace(/^\/pt\//, "/");
+const path = Astro.url.pathname.replace(/^\/pt(\/|$)/, "/");
 const en = new URL(alt?.en ?? path, SITE).href;
 const pt = new URL(alt?.pt ?? `/pt${path}`, SITE).href;
 const ogImage = new URL(lang === "pt" ? "/og-pt.png" : "/og-en.png", SITE).href;

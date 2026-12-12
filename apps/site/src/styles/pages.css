@@ -167,7 +167,7 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .seg-name { font: 400 14px/1 var(--mono); }
 .seg-price { font: 400 12px/1 var(--mono); color: var(--fg-3); }
 .seg label:has(input:checked) { background: var(--btn-bg); color: var(--btn-fg); }
-.seg label:has(input:checked) .seg-price { color: inherit; opacity: .7; }
+.seg label:has(input:checked) .seg-price { color: inherit; opacity: .85; }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--fg); outline-offset: 2px; }
 .check { grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; align-items: start; }
 .check input { width: 18px; height: 18px; margin: 2px 0 0; accent-color: var(--fg); }

@@ -47,7 +47,18 @@ const pagesWithAttrs = [];
 for (const file of files) {
   let changed = false;
   let focusable = false;
+  let urls = false;
   const page = readFileSync(file, "utf8")
+    // Starlight writes the canonical, hreflang and og:url with ".html" (build.format "preserve"),
+    // and those URLs redirect to the clean path: point them at the clean path directly.
+    .replace(/(<link rel="(?:canonical|alternate)"[^>]*\shref="https:\/\/getlockpick\.com[^"]*?)\.html"/g, (_, a) => {
+      urls = true;
+      return `${a}"`;
+    })
+    .replace(/(<meta property="og:url" content="https:\/\/getlockpick\.com[^"]*?)\.html"/g, (_, a) => {
+      urls = true;
+      return `${a}"`;
+    })
     .replace(/<pre data-language="([^"]*)"(?![^<>]*\stabindex=)/g, (_, l) => {
       focusable = true;
       return `<pre data-language="${l}" tabindex="0"`;
@@ -60,7 +71,7 @@ for (const file of files) {
       else attrs = ` class="${cls}"${attrs}`;
       return `<${tag}${attrs}>`;
     });
-  if (changed || focusable) writeFileSync(file, page);
+  if (changed || focusable || urls) writeFileSync(file, page);
   if (changed) pagesWithAttrs.push(file);
 }
 if (attrClasses.size) {
