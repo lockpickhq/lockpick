@@ -68,7 +68,9 @@ const serve = (dist) => new Promise((ok) => {
     const u = new URL(req.url, "http://x");
     if (u.pathname.startsWith("/api/")) return res.writeHead(200, { "content-type": "application/json" }).end("{}");
     let f = path.join(dist, decodeURIComponent(u.pathname));
-    if (!f.startsWith(dist)) return res.writeHead(403).end();
+    // Inside dist only: a bare prefix test would also let ../dist-old through.
+    const rel = path.relative(dist, f);
+    if (rel.startsWith("..") || path.isAbsolute(rel)) return res.writeHead(403).end();
     if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, "index.html");
     else if (!fs.existsSync(f) && fs.existsSync(`${f}.html`)) f = `${f}.html`;
     if (!fs.existsSync(f)) return res.writeHead(404).end();
