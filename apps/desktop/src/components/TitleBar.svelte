@@ -33,17 +33,17 @@
   </div>
   <div class="crumbs">
     {#if project && app.folder}
-      <b>{app.folder.name}</b><span class="sep" aria-hidden="true">/</span><span class="where" title={folderWhere(app.folder)}>{folderWhere(app.folder)}</span>
+      <span>{t("nav.projects")}</span><span class="sep" aria-hidden="true">/</span><b title={folderWhere(app.folder)}>{app.folder.name}</b>
     {:else}
-      <b>Lockpick</b><span class="sep" aria-hidden="true">/</span><span>{here}</span>
+      <span>Lockpick</span><span class="sep" aria-hidden="true">/</span><b>{here}</b>
     {/if}
   </div>
   <div class="right">
-    <button class="ask-open" class:on={app.ask} aria-pressed={app.ask} onclick={() => (app.ask = !app.ask)} title={`${t("cmd.ask")} (${keyLabel("Mod")} J)`}>
-      <Icon name="info" /><span class="pl">{t("cmd.ask")}</span>
-    </button>
     <button class="palette" onclick={() => (app.palette = true)}>
       <Icon name="search" /><span class="pl">{t("tb.palette")}</span><span class="kbd">{keyLabel("Mod")} K</span>
+    </button>
+    <button class="ask-open" class:on={app.ask} aria-pressed={app.ask} onclick={() => (app.ask = !app.ask)} title={`${t("cmd.ask")} (${keyLabel("Mod")} J)`}>
+      <Icon name="chat" /><span class="pl">{t("cmd.ask")}</span>
     </button>
     {#if chrome === "windows"}
       <button class="wc" aria-label={t("tb.minimize")} title={t("tb.minimize")} onclick={() => api.windowControl("minimize")}><Icon name="minimize" /></button>
@@ -56,37 +56,44 @@
 <style>
   .tb {
     display: grid; grid-template-columns: var(--sidebar) minmax(0, 1fr) auto; align-items: center;
-    height: var(--grid-titlebar); border-bottom: 1px solid var(--line); background: var(--bg-1); min-width: 0;
+    height: var(--grid-titlebar); border-bottom: 1px solid var(--line); background: var(--side); min-width: 0;
   }
   .tb.mac { grid-template-columns: calc(var(--sidebar) + 0px) minmax(0, 1fr) auto; }
   .tb.mac .brand { padding-left: 80px; }
-  .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); height: 100%; border-right: 1px solid var(--line); color: var(--fg); min-width: 0; }
-  .brand b { font: 600 var(--type-body) / 1 var(--font-sans); letter-spacing: -0.01em; }
-  .ver { margin-left: auto; display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--radius-pill); font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
+  .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); height: 100%; color: var(--fg); min-width: 0; }
+  .brand b { font: 600 var(--type-small) / 1 var(--font-sans); letter-spacing: -0.01em; }
+  .ver { margin-left: auto; font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
   .narrow .brand { justify-content: center; padding: 0; }
-  .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-body) / 1 var(--font-mono); color: var(--fg-2); min-width: 0; white-space: nowrap; }
-  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); }
-  .crumbs .sep { color: var(--line-2); }
-  .where { overflow: hidden; text-overflow: ellipsis; }
-  .right { display: flex; align-items: center; height: 100%; }
+  .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-small) / 1 var(--font-sans); color: var(--fg-3); min-width: 0; white-space: nowrap; }
+  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; }
+  .crumbs .sep { opacity: 0.6; }
+  .right { display: flex; align-items: center; gap: var(--space-1); height: 100%; padding-left: var(--space-2); }
   .palette {
-    display: flex; align-items: center; gap: var(--space-2); height: 24px; padding: 0 var(--space-2); margin-right: var(--space-3);
-    border: 1px solid var(--line); color: var(--fg-3); font: var(--type-label) / 1 var(--font-mono);
-    border-radius: var(--radius-control); height: 28px;
+    display: flex; align-items: center; gap: var(--space-2); width: 260px; height: 28px; padding: 0 6px 0 10px; margin-right: var(--space-1);
+    border: 1px solid var(--line); background: var(--bg-1); color: var(--fg-3); font: var(--type-small) / 1 var(--font-sans);
+    border-radius: var(--radius-control);
   }
+  .palette .kbd { margin-left: auto; }
+  .palette:hover { color: var(--fg-2); border-color: var(--line-2); }
   .ask-open {
-    display: flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 var(--space-3); margin-right: var(--space-2);
-    border-radius: var(--radius-pill); color: var(--fg-2); font: var(--weight-medium) var(--type-label) / 1 var(--font-sans); background: var(--key-bg);
+    display: flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 10px; margin-right: var(--space-2);
+    border-radius: var(--radius-control); color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
   }
-  .ask-open:hover, .ask-open.on { color: var(--fg); background: color-mix(in srgb, var(--key) 22%, transparent); }
-  .ask-open :global(.icon) { color: var(--key); }
-  .palette:hover { color: var(--fg); border-color: var(--line-2); }
-  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-3); }
+  .ask-open:hover { color: var(--fg); background: var(--key-bg); }
+  .ask-open.on { color: var(--fg); background: var(--bg-2); }
+  .kbd { font: var(--text-2xs) / 1 var(--font-mono); padding: 3px 5px; background: var(--bg-3); border-radius: 4px; color: var(--fg-3); }
   .narrow .pl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .narrow .palette { width: auto; padding: 0 6px; }
+  .narrow .ask-open { padding: 0 6px; }
   .wc { display: grid; place-items: center; width: 44px; height: 100%; color: var(--fg-3); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
   .wc:hover { background: var(--bg-3); color: var(--fg); }
   .wc.close:hover, .wc.close:active { background: var(--wc-close); color: var(--wc-close-fg); }
   .wc:focus-visible { outline-offset: -2px; }
+  @media (max-width: 640px) {
+    .crumbs { padding: 0 var(--space-2); }
+    .crumbs > span { display: none; }
+    .palette .kbd { display: none; }
+  }
   @media (forced-colors: active) {
     .wc.close:hover { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   }

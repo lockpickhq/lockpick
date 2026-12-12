@@ -39,7 +39,7 @@ async function overview() {
 async function report() {
   await overview();
   go("report");
-  await until(".summary");
+  await until(".groups .row");
 }
 
 type Setup = { knobs?: Partial<typeof knobs>; run: () => Promise<void> };
@@ -54,7 +54,7 @@ export const screenSetups: Record<string, Setup> = {
   } },
   "screen-overview": { run: async () => {
     await overview();
-    await until(".spark path");
+    await until(".overview .trendtxt:not(.wait)");
   } },
   "screen-paths": { run: async () => {
     await overview();
@@ -72,7 +72,7 @@ export const screenSetups: Record<string, Setup> = {
   } },
   "screen-switcher": { run: async () => {
     await overview();
-    await until(".projects li.open .sub .item");
+    await until(".side .proj.current + .sub .item");
   } },
   "screen-whats-new": { run: async () => {
     await until(".recent .tr:not(.th)");

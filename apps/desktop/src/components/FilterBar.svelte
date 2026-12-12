@@ -1,6 +1,8 @@
 <script lang="ts">
   // Search and filters of the report (D2). The search field answers "/";
-  // the menu lists only values that exist in this report, with counts.
+  // the menu lists only values that exist in this report, with counts. 0.5: tabs in
+  // front for the filters people use most (all, critical, the rest, fixes itself),
+  // each one a preset of the same filters the menu sets.
   import { activeCount, facets, noFilters, type Group } from "../lib/groups";
   import { sevLabel } from "../lib/i18n";
   import { catLabel, stackLabel } from "../lib/labels";
@@ -19,6 +21,35 @@
   const counts = $derived(facets(groups));
   const active = $derived(activeCount(f));
   const stacks = $derived([...counts.stacks.keys()].sort());
+
+  type Tab = "all" | "critical" | "other" | "fixable";
+  const critN = $derived(counts.severities.get("critical") ?? 0);
+  const others = $derived(SEVERITIES.filter((s) => s !== "critical" && counts.severities.get(s)));
+  const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
+  const tab = $derived.by<Tab | null>(() => {
+    if (f.categories.length || f.stacks.length || f.fresh) return null;
+    if (f.fixable) return f.severities.length ? null : "fixable";
+    if (!f.severities.length) return "all";
+    if (same(f.severities, ["critical"])) return "critical";
+    if (same(f.severities, others)) return "other";
+    return null;
+  });
+  const tabs = $derived<{ id: Tab; n: number; dot?: string }[]>([
+    { id: "all", n: groups.length },
+    ...(critN ? [{ id: "critical" as const, n: critN, dot: "critical" }] : []),
+    ...(critN && others.length ? [{ id: "other" as const, n: groups.length - critN, dot: "low" }] : []),
+    ...(counts.fixable ? [{ id: "fixable" as const, n: counts.fixable }] : []),
+  ]);
+  function setTab(id: Tab) {
+    app.filters = {
+      ...app.filters,
+      categories: [],
+      stacks: [],
+      fresh: false,
+      fixable: id === "fixable",
+      severities: id === "critical" ? ["critical"] : id === "other" ? [...others] : [],
+    };
+  }
 
   $effect(() => {
     if (app.searchRequest) {
@@ -69,6 +100,13 @@
 <svelte:window onclick={outside} />
 
 <div class="bar">
+  <div class="tabs" role="group" aria-label={t("tab.label")}>
+    {#each tabs as x (x.id)}
+      <button class="tab" class:on={tab === x.id} class:fx={x.id === "fixable"} aria-pressed={tab === x.id} onclick={() => setTab(x.id)}>
+        {#if x.dot}<span class="d sev-{x.dot}" aria-hidden="true"></span>{/if}{t(`tab.${x.id}`)}<i>{x.n}</i>
+      </button>
+    {/each}
+  </div>
   <label class="search">
     <Icon name="search" />
     <span class="sr">{t("filter.search")}</span>
@@ -106,7 +144,7 @@
           {#if counts.categories.get(c)}
             <button role="menuitemcheckbox" aria-checked={f.categories.includes(c)} onclick={() => (app.filters.categories = toggle(f.categories, c))}>
               <span class="box" aria-hidden="true">{#if f.categories.includes(c)}<Icon name="check" />{/if}</span>
-              <span class="swatch cat-{c}" aria-hidden="true"></span>{catLabel(app.lang, c)}<span class="c">{counts.categories.get(c)}</span>
+              {catLabel(app.lang, c)}<span class="c">{counts.categories.get(c)}</span>
             </button>
           {/if}
         {/each}
@@ -133,54 +171,62 @@
   </div>
 
   <p class="count" aria-live="polite">
-    {#if active || f.query}
+    {#if (active || f.query) && !(tab && !f.query)}
       {t("filter.showing", { shown, total: groups.length })}
       <button class="clear" onclick={() => (app.filters = noFilters())}>{t("filter.clear")}</button>
     {:else}
-      {t("report.problems", { n: groups.length })} · {t("report.places", { n: places })}
+      <span class="sr">{t("filter.showing", { shown, total: groups.length })} · {t("report.places", { n: places })}</span>
     {/if}
   </p>
 </div>
 
 <style>
-  .bar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--pad-x); border-bottom: 1px solid var(--line); min-width: 0; }
+  .bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-6) var(--space-3); border-bottom: 1px solid var(--line); min-width: 0; }
+  .tabs { display: flex; align-items: center; gap: 4px; margin-right: auto; flex-wrap: wrap; }
+  .tab { height: 28px; padding: 0 10px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans); white-space: nowrap; }
+  .tab:hover { background: var(--key-bg); color: var(--fg); }
+  .tab.on { background: var(--bg-2); color: var(--fg); }
+  .tab.fx { color: var(--ok); margin-left: var(--space-2); }
+  .tab i { font: normal var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .tab .d { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+  .sev-critical { --c: var(--sev-critical); }
+  .sev-low { --c: var(--fg-3); }
   .search {
-    flex: 1; min-width: 0; max-width: 360px; display: flex; align-items: center; gap: var(--space-2);
-    height: var(--control-sm); padding: 0 var(--space-2); border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg-3);
+    flex: 0 1 240px; min-width: 120px; display: flex; align-items: center; gap: var(--space-2);
+    height: 28px; padding: 0 var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg-1); color: var(--fg-3);
     transition: border-color var(--duration-fast) var(--ease);
   }
-  .search:focus-within { border-color: var(--fg-2); color: var(--fg-2); }
-  input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fg); font: 400 var(--text-md) / 1 var(--sans); }
+  .search:focus-within { border-color: var(--fg-3); color: var(--fg-2); }
+  input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fg); font: var(--type-small) / 1 var(--font-sans); }
   input::placeholder { color: var(--fg-3); }
   input::-webkit-search-cancel-button { display: none; }
   .filters { position: relative; }
   .btn.on { border-color: var(--fg-3); }
-  .n { font: 500 var(--text-2xs) / 1 var(--mono); padding: 2px 5px; background: var(--btn-bg); color: var(--btn-fg); }
+  .n { font: 500 var(--text-2xs) / 1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); }
   .menu {
-    position: absolute; left: 0; top: calc(100% + 6px); z-index: var(--z-overlay); width: 260px; max-height: 60vh; overflow: auto;
-    padding: 4px; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: var(--shadow);
+    position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); width: 260px; max-height: 60vh; overflow: auto;
+    padding: 4px; background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
   }
   .menu .eyebrow { padding: 10px 8px 6px; }
-  .menu button { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: var(--text-md); }
-  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-3); }
+  .menu button { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; }
+  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-2); }
   .menu button:disabled { opacity: 0.45; }
-  .box { width: 14px; height: 14px; border: 1px solid var(--line-2); display: inline-grid; place-items: center; flex: none; }
+  .box { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
   .box :global(.icon) { width: 12px; height: 12px; }
   [aria-checked="true"] .box { border-color: var(--fg); color: var(--fg); }
-  .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--mono); color: var(--fg-3); }
-  .swatch { width: 8px; height: 8px; flex: none; background: var(--sc, var(--fg-3)); }
-  .cat-data { --sc: var(--lp-cat-data); }
-  .cat-secrets { --sc: var(--lp-cat-secrets); }
-  .cat-auth { --sc: var(--lp-cat-auth); }
-  .cat-payments { --sc: var(--lp-cat-payments); }
-  .cat-dependencies { --sc: var(--lp-cat-dependencies); }
-  .cat-config { --sc: var(--lp-cat-config); }
-  .cat-ai-cost { --sc: var(--lp-cat-ai-cost); }
-  .cat-privacy { --sc: var(--lp-cat-privacy); }
-  .count { margin-left: auto; font: 400 var(--text-xs) / 1 var(--mono); color: var(--fg-3); white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
+  .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .count { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
+  .count:empty { display: none; }
   .clear { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
   .clear:hover { color: var(--fg); }
+  @media (max-width: 640px) {
+    .search { flex: 1 1 auto; }
+  }
+  @media (max-width: 1099px) {
+    .bar { padding: 0 var(--space-4) var(--space-3); }
+  }
   @media (forced-colors: active) {
-    .swatch { forced-color-adjust: none; background: CanvasText; }
+    .tab .d { forced-color-adjust: none; background: CanvasText; }
+    .tab.on { outline: 1px solid Highlight; }
   }
 </style>

@@ -1,13 +1,13 @@
 <script lang="ts">
-  // The projects pane (v3, first of the three panes: projects | findings | detail):
-  // every known project with its grade, the open one expanded with its screens, the
-  // app's screens under it, and at the foot what this copy of Lockpick is using (plan,
-  // advisory base, network). In a narrow window only the tiles and icons stay.
+  // The sidebar (0.5): the open project on a card with its screens under it, the other
+  // recent projects with their grade, the app's own screens, and at the foot what this
+  // copy of Lockpick is using (advisory base, network, plan). In a narrow window only
+  // the tiles and icons stay.
   import { api } from "../lib/api";
   import { app, t, go, openProject, startScan, fail, inProject, scanning, folderWhere, type Screen } from "../lib/state.svelte";
   import { sys, shortDate } from "../lib/sys.svelte";
   import { watch } from "../lib/watch.svelte";
-  import { fmtNum, fmtAgo } from "../lib/i18n";
+  import { fmtNum } from "../lib/i18n";
   import type { ProjectEntry } from "../lib/types";
   import { Icon, type IconName } from "./icons";
   import GradeTile from "./v2/GradeTile.svelte";
@@ -22,9 +22,8 @@
   const paths = $derived(app.report ? pathsOf(app.report).length : 0);
   const fixable = $derived(app.report && !app.historic ? fixableCount(app.report) : 0);
   const watching = $derived(Object.keys(watch.states).length);
-  // The projects pane (v3): every project the app knows, the open one first when it is
-  // not in the list yet (a folder scanned for the first time is there after the scan).
-  const list = $derived(app.projects.slice(0, 30));
+  // Every other project the app knows; the open one is the card above them.
+  const list = $derived(app.projects.filter((p) => p.id !== app.folder?.project_id).slice(0, 30));
 
   type Item = { id: Screen; label: string; icon: IconName; count?: number; hot?: boolean };
   const projectNav = $derived<Item[]>(
@@ -76,7 +75,7 @@
 <aside class="side" class:narrow aria-label={t("a11y.sidebar")}>
   {#snippet nav(items: Item[], home = false)}
     {#each items as n (n.id)}
-      <button class="item" class:on={isOn(n.id) && !(home && n.id === "home" && inProject(app.screen))} aria-current={isOn(n.id) ? "page" : undefined} disabled={scanning() && n.id !== "report"} onclick={() => go(n.id)}>
+      <button class="item" class:on={isOn(n.id) && !(home && n.id === "home" && inProject(app.screen))} aria-current={isOn(n.id) ? "page" : undefined} disabled={scanning() && n.id !== "report"} onclick={() => go(n.id)} title={narrow ? n.label : undefined}>
         <Icon name={n.icon} /><span class="nl">{n.label}</span>
         {#if n.count}
           {#if home}<span class="count" title={t("side.watching", { n: n.count })}><Icon name="eye" />{fmtNum(app.lang, n.count)}</span>
@@ -86,28 +85,34 @@
     {/each}
   {/snippet}
 
-  <div class="phead">
-    <p class="label">{t("nav.projects")}</p>
-    <button class="add" onclick={choose} disabled={scanning()} title={t("home.choose")}><Icon name="plus" /><span class="sr">{t("home.choose")}</span></button>
-  </div>
   <nav class="projects" aria-label={t("nav.projects")}>
-    <ul>
-      {#if app.folder && !current}
-        <li class="open">
-          <span class="proj" aria-current="true" title={folderWhere(app.folder)}>
-            <GradeTile grade={grade} size="sm" />
-            <span class="who"><b>{app.folder.name}</b><span>{folderWhere(app.folder)}</span></span>
-          </span>
-          {#if !narrow && projectNav.length}<div class="sub" aria-label={t("side.project")}>{@render nav(projectNav)}</div>{/if}
-        </li>
+    {#if app.folder}
+      {#if current}
+        {@const open = current}
+        <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={open.path}>
+          <GradeTile grade={grade} size="md" />
+          <span class="who"><b>{open.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
+        </button>
+      {:else}
+        <span class="proj current" aria-current="true" title={folderWhere(app.folder)}>
+          <GradeTile grade={grade} size="md" />
+          <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
+        </span>
       {/if}
+      {#if projectNav.length}<div class="sub" aria-label={t("side.project")}>{@render nav(projectNav)}</div>{/if}
+    {/if}
+
+    <div class="phead">
+      <p class="sec">{app.folder ? t("side.recent") : t("nav.projects")}</p>
+      <button class="add" onclick={choose} disabled={scanning()} title={t("home.choose")}><Icon name="plus" /><span class="sr">{t("home.choose")}</span></button>
+    </div>
+    <ul>
       {#each list as p (p.id)}
-        <li class:open={isOpen(p)}>
-          <button class="proj" aria-current={isOpen(p) ? "true" : undefined} disabled={scanning()} onclick={() => pick(p)} title={p.path}>
-            <GradeTile grade={isOpen(p) ? grade : p.last_grade} size="sm" />
-            <span class="who"><b>{p.name}</b><span>{p.last_scan_at ? fmtAgo(app.lang, p.last_scan_at) : p.path}</span></span>
+        <li>
+          <button class="proj" disabled={scanning()} onclick={() => pick(p)} title={p.path}>
+            <GradeTile grade={p.last_grade} size="sm" />
+            <span class="who"><b>{p.name}</b></span>
           </button>
-          {#if isOpen(p) && !narrow && projectNav.length}<div class="sub" aria-label={t("side.project")}>{@render nav(projectNav)}</div>{/if}
         </li>
       {:else}
         {#if !app.folder}
@@ -115,7 +120,6 @@
         {/if}
       {/each}
     </ul>
-    {#if narrow && projectNav.length}<div class="sub">{@render nav(projectNav)}</div>{/if}
   </nav>
 
   <nav class="nav" aria-label={t("a11y.nav")}>
@@ -124,73 +128,78 @@
 
   {#if !narrow}
     <div class="foot">
-      <div class="row"><span>{t("side.plan")}</span><b>Free</b></div>
       {#if sys.db}
         <div class="row">
-          <span>{t("side.db")}</span>
-          <span><b class:warn={sys.db.stale || sys.db.broken}>{shortDate(app.lang, sys.db.date)}</b> · <button class="link" onclick={toDb}>{t("side.update")}</button></span>
+          <span>{t("side.db")} <b class:warn={sys.db.stale || sys.db.broken}>{shortDate(app.lang, sys.db.date)}</b></span>
+          <button class="link" onclick={toDb}>{t("side.update")}</button>
         </div>
       {/if}
-      <div class="row"><span class="netdot" class:on={netOn.length > 0}>{t("side.net")}</span><b>{netText}</b></div>
+      <div class="row">
+        <span class="netdot" class:on={netOn.length > 0}>{netOn.length ? t("side.netOn", { what: netText }) : t("side.offline")}</span>
+        <span>Free</span>
+      </div>
     </div>
   {/if}
 </aside>
 
 <style>
-  .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--bg-1); border-right: 1px solid var(--line); }
-  .phead { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-3) var(--space-2) var(--space-4); }
-  .add { display: grid; place-items: center; width: 26px; height: 26px; border-radius: var(--radius-control); color: var(--fg-2); }
-  .add:hover:not(:disabled) { background: var(--bg-2); color: var(--fg); }
-  .projects { flex: 1; min-height: 0; overflow: auto; padding: 0 var(--space-2) var(--space-2); }
-  .projects ul { display: grid; gap: 2px; }
-  .projects li.open { background: var(--bg-2); border-radius: var(--radius-card); padding-bottom: var(--space-1); }
+  .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--side); border-right: 1px solid var(--line); }
+  .projects { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-2) var(--space-2); }
+  .projects ul { display: grid; gap: 1px; }
+  .phead { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-1) var(--space-1) 10px; }
+  .projects > .phead:first-child { padding-top: 0; }
+  .sec { font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
+  .add { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fg-3); }
+  .add:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
   .proj {
-    width: 100%; display: flex; align-items: center; gap: var(--space-3); padding: 7px var(--space-2);
-    border-radius: var(--radius-control); text-align: left; color: var(--fg-3);
+    width: 100%; display: flex; align-items: center; gap: var(--space-3); height: 32px; padding: 0 var(--space-2);
+    border-radius: var(--radius-control); text-align: left; color: var(--fg-2);
   }
-  button.proj:hover:not(:disabled) { background: var(--bg-2); }
-  .open .proj { background: transparent; }
+  button.proj:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
   button.proj:disabled { opacity: 0.6; }
+  .proj.current { height: auto; padding: var(--space-2); background: var(--bg-1); border: 1px solid var(--line); border-radius: 10px; margin-bottom: var(--space-3); color: var(--fg); }
+  button.proj.current:hover:not(:disabled) { background: var(--bg-2); }
   .who { min-width: 0; flex: 1; }
-  .who b { display: block; font: var(--weight-strong) var(--type-small) / 1.3 var(--font-sans); color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .who span { display: block; font: var(--type-label) / 1.3 var(--font-mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .none { padding: var(--space-2); display: grid; gap: 2px; font: var(--type-small) / 1.3 var(--font-sans); }
-  .none span { color: var(--fg-3); font-size: var(--type-label); }
-  .sub { display: grid; gap: 1px; padding: 0 var(--space-1) 0 calc(var(--space-2) + 22px); }
-  .sub .item { height: 30px; font-size: var(--type-small); }
-  .sub .item.on { background: var(--bg-1); box-shadow: var(--shadow-sm); }
+  .who b { display: block; font: var(--weight-regular) var(--type-small) / 1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .current .who b { font-weight: var(--weight-medium); }
+  .who span { display: block; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .none { padding: var(--space-2) 10px; display: grid; gap: 2px; font: var(--type-small) / 1.3 var(--font-sans); }
+  .none b { font-weight: var(--weight-medium); }
+  .none span { color: var(--fg-3); font-size: var(--text-xs); }
+  .sub { display: grid; gap: 1px; }
+  .narrow .projects { padding: var(--space-2) var(--space-2); }
   .narrow .phead { justify-content: center; padding: var(--space-3) 0 var(--space-2); }
-  .narrow .phead .label { display: none; }
-  .narrow .proj { justify-content: center; padding: 6px 0; }
+  .narrow .sec { display: none; }
+  .narrow .proj { justify-content: center; padding: 0; }
+  .narrow .proj.current { padding: var(--space-1) 0; margin-bottom: var(--space-2); }
   .narrow .who { display: none; }
-  .narrow .sub { padding: var(--space-1) 0 0; border-top: 1px solid var(--line); margin-top: var(--space-1); }
 
-  .nav { padding: var(--space-2) var(--space-2); display: grid; gap: 2px; align-content: start; border-top: 1px solid var(--line); }
+  .nav { padding: var(--space-2); display: grid; gap: 1px; align-content: start; }
   .item {
     position: relative; display: flex; align-items: center; gap: var(--space-3);
-    height: var(--grid-control); padding: 0 var(--space-2); color: var(--fg-2); font: var(--type-body) / 1 var(--font-sans);
+    height: 32px; padding: 0 var(--space-3) 0 10px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
     border-radius: var(--radius-control);
   }
-  .item:hover:not(:disabled) { background: var(--bg-2); color: var(--fg); }
+  .item :global(.icon) { color: var(--fg-3); }
+  .item:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
   .item:disabled { opacity: 0.45; }
-  .item.on { background: var(--key-bg); color: var(--fg); }
-  .item.on :global(.icon) { color: var(--key); }
+  .item.on { background: var(--bg-2); color: var(--fg); }
+  .item.on :global(.icon) { color: var(--fg); }
   .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
   .count :global(.icon) { width: 12px; height: 12px; }
   .count.hot { color: var(--sev-critical); }
 
-  .narrow .nav { padding: var(--space-2); }
   .narrow .item { justify-content: center; padding: 0; }
   .narrow .nl, .narrow .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  .foot { padding: var(--space-4); border-top: 1px solid var(--line); display: grid; gap: var(--space-2); font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
+  .foot { padding: var(--space-3) var(--space-4) var(--space-4); display: grid; gap: var(--space-2); font: var(--text-xs) / 1.4 var(--font-sans); color: var(--fg-3); }
   .row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
-  .row b { color: var(--fg-2); font-weight: var(--weight-medium); }
+  .row b { color: var(--fg-2); font-weight: var(--weight-regular); }
   .row b.warn { color: var(--sev-medium); }
-  .link { color: var(--key); font: inherit; }
+  .link { color: var(--link); font: inherit; }
   .link:hover { text-decoration: underline; }
-  .netdot { display: inline-flex; align-items: center; gap: 6px; }
-  .netdot::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--fg-3); }
-  .netdot.on::before { background: var(--key); }
+  .netdot { display: inline-flex; align-items: center; gap: 8px; }
+  .netdot::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--ok); }
+  .netdot.on::before { background: var(--sev-medium); }
 </style>
