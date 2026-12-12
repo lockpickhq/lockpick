@@ -111,8 +111,8 @@ const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl
         <h2 class="h" id="ways-h">{l.ways.h2}</h2>
         <figure class="shot">
           <div class="frame">
-            <img class="on-dark" src={`/landing/desktop-project.${lang}.dark.webp`} alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
-            <img class="on-light" src={`/landing/desktop-project.${lang}.light.webp`} alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
+            <img class="on-dark" src={`/landing/desktop-project.${lang}.dark.webp`} srcset={`/landing/desktop-project.${lang}.dark.720.webp 720w, /landing/desktop-project.${lang}.dark.webp 1280w`} sizes="(max-width: 760px) 100vw, 1136px" alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
+            <img class="on-light" src={`/landing/desktop-project.${lang}.light.webp`} srcset={`/landing/desktop-project.${lang}.light.720.webp 720w, /landing/desktop-project.${lang}.light.webp 1280w`} sizes="(max-width: 760px) 100vw, 1136px" alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
           </div>
         </figure>
         <div class="ways">
