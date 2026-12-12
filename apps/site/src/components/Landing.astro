@@ -8,7 +8,7 @@ import Base from "../layouts/Base.astro";
 import Header from "./Header.astro";
 import Footer from "./Footer.astro";
 import Icon from "./Icon.astro";
-import { dict, paths, type Lang } from "../i18n";
+import { dict, paths, desktop, dl, type Lang } from "../i18n";
 import { landing } from "../i18n-landing";
 import { facts, has03 } from "../lib/facts";
 import { cliVersion, output } from "../lib/cli";
@@ -41,6 +41,10 @@ const pick = [0, scan.text.findIndex((s) => /\d+\/100/.test(s))];
 const scanLines = pick.map((i) => scan.html[i]);
 
 const Tag03 = has03 ? null : l.in03;
+
+// The hero button downloads the installer for the visitor's system (src/scripts/site.ts);
+// without JS, or on a phone, it opens the download page.
+const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl(desktop.macos[0].file), linux: dl(desktop.linux[0].file) });
 ---
 <Base lang={lang} title={l.title} description={l.description}>
   <a class="skip" href="#main">{t.skip}</a>
@@ -48,14 +52,15 @@ const Tag03 = has03 ? null : l.in03;
   <main id="main">
     <div class="wrap hero">
       <div>
+        <a class="avail" href={paths.changelog[lang]}><b>{cliVersion}</b><span>{l.hero.avail}</span></a>
         <p class="label">{l.hero.label}</p>
         <h1>{l.hero.h1a}<em>{l.hero.em}</em>{l.hero.h1b}</h1>
         <p class="lead">{l.hero.lead}</p>
         <div class="ctas">
-          <a class="btn btn-key btn-lg" href={paths.download[lang]}><Icon name="export" />{l.hero.cta}</a>
+          <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={JSON.stringify(l.hero.os)}><Icon name="export" /><span>{l.hero.cta}</span></a>
           <span class="install"><code><span class="dim">$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
         </div>
-        <p class="fine">{l.hero.fine}</p>
+        <p class="fine">{l.hero.fine} · <a href={paths.download[lang]}>{l.hero.others}</a></p>
       </div>
 
       <figure class="route" aria-label={l.path.aria}>
@@ -106,10 +111,9 @@ const Tag03 = has03 ? null : l.in03;
         <h2 class="h" id="ways-h">{l.ways.h2}</h2>
         <figure class="shot">
           <div class="frame">
-            <img class="on-dark" src={`/landing/desktop-project.${lang}.dark.webp`} alt={l.ways.shotAlt} width="1280" height="800" loading="lazy" decoding="async" />
-            <img class="on-light" src={`/landing/desktop-project.${lang}.light.webp`} alt={l.ways.shotAlt} width="1280" height="800" loading="lazy" decoding="async" />
+            <img class="on-dark" src={`/landing/desktop-project.${lang}.dark.webp`} alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
+            <img class="on-light" src={`/landing/desktop-project.${lang}.light.webp`} alt={l.ways.shotAlt} width="1280" height="820" loading="lazy" decoding="async" />
           </div>
-          <figcaption class="note">{l.ways.shotNote}</figcaption>
         </figure>
         <div class="ways">
           <div>
