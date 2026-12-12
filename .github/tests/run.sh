@@ -193,20 +193,24 @@ VERIFY_TIMEOUT=0 sh "$root/packaging/verify-release.sh" 0.3.1-rc.1 script >"$FAK
 check "verify-release: the script channel installs the release asked for" eval "[ $rc -eq 0 ] && grep -q 'ok: script gives lockpick 0.3.1-rc.1' '$FAKE_GH/out'"
 
 # --- 6. verify-release: brew taps again after the untap ----------------------
-# A fake brew that knows the formula only while the tap is tapped, like the real one.
+# A fake brew that knows the formula only while the tap is tapped, holds the
+# version it was tapped at, and refuses to untap while the formula is
+# installed, like the real one.
 fresh
 cat >"$FAKE_GH/bin/brew" <<'BREW'
 #!/bin/sh
-st="$FAKE_GH/tapped"
+st="$FAKE_GH/tapped" in="$FAKE_GH/installed"
 case "$1" in
-    untap) rm -f "$st" ;;
-    tap) [ "${BREW_TAP_FAILS:-0}" = 1 ] && exit 1; : >"$st" ;;
-    list) exit 1 ;;
-    info) [ -f "$st" ] && printf '{"formulae":[{"versions":{"stable": "0.3.1"}}]}\n'; exit 0 ;;
+    untap) [ -f "$in" ] && exit 1; rm -f "$st" ;;
+    tap) [ "${BREW_TAP_FAILS:-0}" = 1 ] && exit 1; [ -f "$st" ] || echo 0.3.1 >"$st" ;;
+    list) [ -f "$in" ] ;;
+    uninstall) rm -f "$in" ;;
+    info) [ -f "$st" ] && printf '{"formulae":[{"versions":{"stable": "%s"}}]}\n' "$(cat "$st")"; exit 0 ;;
     install)
         [ -f "$st" ] || exit 1
+        : >"$in"
         mkdir -p "$FAKE_GH/prefix/bin"
-        printf '#!/bin/sh\necho "lockpick 0.3.1"\n' >"$FAKE_GH/prefix/bin/lockpick"
+        printf '#!/bin/sh\necho "lockpick %s"\n' "$(cat "$st")" >"$FAKE_GH/prefix/bin/lockpick"
         chmod +x "$FAKE_GH/prefix/bin/lockpick" ;;
     --prefix) echo "$FAKE_GH/prefix" ;;
 esac
@@ -214,6 +218,10 @@ BREW
 chmod +x "$FAKE_GH/bin/brew"
 VERIFY_TIMEOUT=0 sh "$root/packaging/verify-release.sh" 0.3.1 brew >"$FAKE_GH/out" 2>&1; rc=$?
 check "verify-release: brew taps after the untap and finds the release" eval "[ $rc -eq 0 ] && grep -q 'ok: brew gives lockpick 0.3.1' '$FAKE_GH/out'"
+# The previous release installed from a stale tap: uninstall first, or the untap is refused.
+echo 0.3.0 >"$FAKE_GH/tapped"; : >"$FAKE_GH/installed"
+VERIFY_TIMEOUT=0 sh "$root/packaging/verify-release.sh" 0.3.1 brew >"$FAKE_GH/out" 2>&1; rc=$?
+check "verify-release: brew uninstalls before the untap, so a stale tap is replaced" eval "[ $rc -eq 0 ] && grep -q 'ok: brew gives lockpick 0.3.1' '$FAKE_GH/out'"
 BREW_TAP_FAILS=1 VERIFY_TIMEOUT=0 sh "$root/packaging/verify-release.sh" 0.3.1 brew >"$FAKE_GH/out" 2>&1; rc=$?
 check "verify-release: a failed brew tap fails the channel and says so" eval "[ $rc -ne 0 ] && grep -q 'brew tap lockpickhq/tap failed' '$FAKE_GH/out'"
 

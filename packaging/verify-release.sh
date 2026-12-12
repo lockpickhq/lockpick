@@ -66,10 +66,11 @@ ch_script() {
 ch_brew() {
     command -v brew >/dev/null 2>&1 || { echo "  brew is not installed here"; return 1; }
     export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
-    brew untap lockpickhq/tap >/dev/null 2>&1 || true # a fresh copy of the tap each try
+    # Uninstall first: brew refuses to untap while a formula from the tap is installed.
     if brew list --formula lockpick >/dev/null 2>&1; then
         brew uninstall --formula lockpick >/dev/null 2>&1 || true
     fi
+    brew untap lockpickhq/tap >/dev/null 2>&1 || true # a fresh copy of the tap each try
     # Tap it again before asking: after the untap, `brew info` knows no
     # lockpickhq/tap/lockpick and prints nothing (0.3.1: the channel failed
     # for 900 s on a tap that held the release).

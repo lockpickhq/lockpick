@@ -79,13 +79,16 @@
     const el = e.target as Node;
     if (!menu?.contains(el) && !switcher?.contains(el)) close(false);
   }
-  // Tab out of the menu closes it too: the nav under it stays inert while it is open.
+  // Tab or Shift+Tab out of the menu and its switcher closes it too: the nav under it
+  // stays inert while it is open.
   function onMenuFocusOut(e: FocusEvent) {
     const to = e.relatedTarget as Node | null;
     if (to && !menu?.contains(to) && !switcher?.contains(to)) close(false);
   }
   async function pick(p: ProjectEntry) {
     close();
+    // The open project stays as it is (a scan opened from History, a GitHub commit).
+    if (app.folder?.project_id === p.id && app.report) return go("overview");
     await openProject(p);
   }
   async function choose() {
@@ -106,7 +109,8 @@
 <svelte:window onmousedown={outside} />
 
 <aside class="side" class:narrow aria-label={t("a11y.sidebar")}>
-  <div class="sw-wrap">
+  <!-- svelte-ignore a11y_no_static_element_interactions -->
+  <div class="sw-wrap" onfocusout={onMenuFocusOut}>
     <button
       class="switcher"
       bind:this={switcher}
@@ -132,7 +136,7 @@
     </button>
     {#if menuOpen}
       <!-- svelte-ignore a11y_no_static_element_interactions -->
-      <div class="menu fade-in" id="project-menu" bind:this={menu} onkeydown={onMenuKey} onfocusout={onMenuFocusOut}>
+      <div class="menu fade-in" id="project-menu" bind:this={menu} onkeydown={onMenuKey}>
         {#if app.projects.length}
           <p class="label">{t("nav.projects")}</p>
           <ul>

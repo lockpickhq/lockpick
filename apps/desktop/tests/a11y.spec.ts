@@ -85,7 +85,7 @@ for (const theme of themes) {
 
 // The project menu (DK1) leaves the nav under it inert while open, so every way
 // out closes it: Esc (focus back on the switcher), a click outside, Tab out.
-test("the project menu closes on Esc and on Tab out", async ({ page }) => {
+test("the project menu closes on Esc, Tab out and Shift+Tab out", async ({ page }) => {
   const noErrors = watchErrors(page);
   await openApp(page, "", "dark", "en");
   await page.getByRole("button", { name: "Choose folder" }).first().click();
@@ -106,5 +106,14 @@ test("the project menu closes on Esc and on Tab out", async ({ page }) => {
   for (let i = 0; i < items; i++) await page.keyboard.press("Tab");
   await expect(menu).toHaveCount(0);
   await expect(page.locator(".side nav.nav")).not.toHaveAttribute("inert", /.*/);
+
+  // Shift+Tab: back to the switcher (the menu stays), then out of it (it closes).
+  await switcher.click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(switcher).toBeFocused();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(menu).toHaveCount(0);
   noErrors();
 });
