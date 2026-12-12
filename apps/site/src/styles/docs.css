@@ -1,7 +1,6 @@
-/* Starlight on the Lockpick v3 tokens "Claro" (design/v0.3.1): light by default,
-   dark with the system, the key color only for the next action, sans titles,
-   rounded cards and controls. */
-@import "@lockpick/tokens/v3.css";
+/* Starlight on the Lockpick v2 tokens (design/v0.3): graphite and paper,
+   ultramarine only for the next action, mono for titles, square corners. */
+@import "@lockpick/tokens/v2.css";
 
 :root, ::backdrop {
   --sl-font: var(--font-sans);
@@ -19,7 +18,7 @@
   --sl-color-gray-7: var(--bg-1);
   --sl-color-black: var(--bg);
   --sl-color-bg: var(--bg);
-  --sl-color-bg-nav: color-mix(in srgb, var(--bg) 88%, transparent);
+  --sl-color-bg-nav: var(--bg);
   --sl-color-bg-sidebar: var(--bg);
   --sl-color-bg-inline-code: var(--bg-2);
   --sl-color-hairline-light: var(--line);
@@ -28,10 +27,10 @@
   --sl-color-text: var(--fg-2);
   --sl-color-text-accent: var(--key);
   --sl-color-text-invert: var(--key-ink);
-  --sl-text-h1: clamp(30px, 3.8vw, 44px);
+  --sl-text-h1: clamp(28px, 3.6vw, 40px);
   --sl-text-h2: var(--type-title);
   --sl-text-h3: 16px;
-  --sl-line-height-headings: var(--leading-title);
+  --sl-line-height-headings: 1.2;
   --sl-content-width: 46rem;
 }
 /* Starlight switches themes with [data-theme]; the tokens follow the same attribute. */
@@ -41,34 +40,29 @@
 }
 
 .sl-markdown-content :is(h1, h2, h3, h4), h1#_top {
-  font-family: var(--font-sans);
-  font-weight: var(--weight-strong);
+  font-family: var(--font-mono);
+  font-weight: var(--weight-medium);
   letter-spacing: var(--tracking-title);
   color: var(--fg);
 }
 h1#_top { letter-spacing: var(--tracking-display); }
 .sl-markdown-content a { color: var(--fg); text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .sl-markdown-content a:hover { text-decoration-color: currentColor; }
-.sl-markdown-content code:not(:where(.not-content *)) { border: 1px solid var(--line); border-radius: 6px; }
+.sl-markdown-content code:not(:where(.not-content *)) { border: 1px solid var(--line); border-radius: 0; }
 .sl-markdown-content table { font-size: 14px; }
 .sl-markdown-content :is(th, td) { border-color: var(--line); }
+* { border-radius: 0 !important; }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
-header.header { backdrop-filter: blur(10px); }
-.sl-markdown-content table { border-radius: var(--radius-control); }
-starlight-tabs [role="tab"], .sl-link-button { border-radius: var(--radius-pill); }
-.starlight-aside { border-radius: var(--radius-card); border: 1px solid var(--line); border-inline-start-width: 3px; }
-site-search button[data-open-modal] { border-radius: var(--radius-pill); }
-dialog { border-radius: var(--radius-window); }
 
 /* header title */
-.lp-docs-title { display: inline-flex; align-items: center; gap: 10px; font: var(--weight-strong) 17px/1 var(--font-sans); color: var(--fg); white-space: nowrap; }
+.lp-docs-title { display: inline-flex; align-items: center; gap: 10px; font: var(--weight-strong) 15px/1 var(--font-mono); color: var(--fg); white-space: nowrap; }
 .lp-docs-title a { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 10px; }
 .lp-docs-sep { color: var(--fg-3); font-weight: var(--weight-regular); }
 .lp-docs-home { font-weight: var(--weight-medium); color: var(--fg-2) !important; }
 
 /* sidebar */
 .sidebar-content a[aria-current="page"], .sidebar-content a[aria-current="page"]:hover {
-  background: var(--key-bg); color: var(--fg); font-weight: var(--weight-medium); border-radius: var(--radius-control);
+  background: var(--key-bg); color: var(--fg); font-weight: var(--weight-medium); box-shadow: inset 2px 0 0 var(--key);
 }
 .sidebar-content .large { font-family: var(--font-mono); font-size: var(--type-label); letter-spacing: var(--tracking-label); text-transform: uppercase; color: var(--fg-3); font-weight: var(--weight-medium); }
 
