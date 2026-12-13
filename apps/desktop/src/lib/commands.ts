@@ -133,12 +133,17 @@ export function handleKey(e: KeyboardEvent): boolean {
     void c.run();
     return true;
   };
+  if (e.defaultPrevented) return false;
+  if (mod && !e.altKey && (k === "k" || k === "K")) {
+    e.preventDefault();
+    app.palette = !app.palette;
+    return true;
+  }
+  // S3: with a dialog open (the palette, a confirmation, What's new...) no
+  // shortcut acts on the screen behind it; Ctrl+K above still toggles the
+  // palette.
+  if (document.querySelector("dialog[open]")) return false;
   if (mod && !e.altKey) {
-    if (k === "k" || k === "K") {
-      e.preventDefault();
-      app.palette = !app.palette;
-      return true;
-    }
     if (k === ",") return run("settings");
     if (k === "j" || k === "J") return run("ask");
     if (k === "r" || k === "R") return run("rescan");
@@ -149,7 +154,6 @@ export function handleKey(e: KeyboardEvent): boolean {
     return false;
   }
   if (e.altKey || e.ctrlKey || e.metaKey || typing(e) || app.palette || app.shortcuts) return false;
-  if (document.querySelector("dialog[open]")) return false;
   if (k === "?") return run("shortcuts");
   if (k === "/") return run("search");
   if (app.screen !== "report") return false;

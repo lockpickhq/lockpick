@@ -2,7 +2,7 @@
   import { api, asError } from "../lib/api";
   import { edgeFor, known, type Action } from "../lib/edge";
   import { fmtNum } from "../lib/i18n";
-  import { app, t, startScan, cancelScan, openExample, fail, HUGE_PROJECT } from "../lib/state.svelte";
+  import { app, t, go, startScan, cancelScan, openExample, fail, HUGE_PROJECT } from "../lib/state.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { Icon } from "./icons";
 
@@ -35,9 +35,13 @@
       return;
     }
     if (a === "example") return openExample();
+    if (a === "settings") {
+      app.run = null;
+      return go("settings");
+    }
     if (a === "copy") {
       try {
-        await navigator.clipboard.writeText(`${run.folder.path}\n${run.error?.en ?? ""}`);
+        await navigator.clipboard.writeText(`${run.folder.path}\n${run.error?.en ?? ""}${run.error?.detail ? `\n${run.error.detail}` : ""}`);
       } catch {
         /* clipboard unavailable */
       }
@@ -45,7 +49,7 @@
     }
     if (a === "recover") {
       try {
-        await api.txRecover(run.folder.path);
+        await api.txRecover(run.folder.path, app.lang);
         return startScan(run.folder);
       } catch (e) {
         run.error = asError(e);
@@ -69,14 +73,16 @@
     back: () => t("scan.back"),
     copy: () => t("edge.copy"),
     recover: () => t("edge.recover"),
+    settings: () => t("edge.settings"),
   };
-  const icon: Record<Action, "rescan" | "folder" | "chevron-right" | "copy" | "undo" | "report"> = {
+  const icon: Record<Action, "rescan" | "folder" | "chevron-right" | "copy" | "undo" | "report" | "settings"> = {
     retry: "rescan",
     choose: "folder",
     example: "report",
     back: "chevron-right",
     copy: "copy",
     recover: "undo",
+    settings: "settings",
   };
 
   function onKey(e: KeyboardEvent) {
@@ -92,7 +98,7 @@
 {#if run}
   <div class="page">
     {#if run.error && edge}
-      <EmptyState live icon={edge.icon} tone={edge.tone} code={run.error.code ?? "error"} title={edge.title} body={edge.body} detail={known(run.error.code) === "other" ? `${run.folder.path}\n${run.error[app.lang]}` : run.folder.path}>
+      <EmptyState live icon={edge.icon} tone={edge.tone} code={run.error.code ?? "error"} title={edge.title} body={edge.body} detail={[run.folder.path, known(run.error.code) === "other" ? run.error[app.lang] : null, run.error.detail ?? null].filter(Boolean).join("\n")}>
         {#snippet actions()}
           {#each edge.actions as a, i (a)}
             <button class="btn" class:ghost={i > 0} class:back={a === "back"} onclick={() => act(a)}><Icon name={icon[a]} />{label[a]()}</button>

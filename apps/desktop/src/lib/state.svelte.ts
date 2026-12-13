@@ -184,6 +184,8 @@ export function scanning(): boolean {
 
 export async function startScan(folder: FolderInfo) {
   if (scanning()) return;
+  // S1: a 0.3 journal in the project is never used; say so.
+  if (folder.legacy_tx) toast(t("tx.legacy"));
   const sameProject = app.folder?.project_id === folder.project_id;
   app.folder = folder;
   if (!sameProject) {

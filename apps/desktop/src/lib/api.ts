@@ -6,6 +6,7 @@ import { Channel, invoke } from "@tauri-apps/api/core";
 import type {
   AppError,
   AppInfo,
+  BackupStatus,
   DbStatus,
   DbUpdate,
   DeviceCode,
@@ -71,7 +72,14 @@ export const api = {
   forget: (projectId: string) => call<unknown>("forget_project", { projectId }),
   cancelScan: () => call<void>("cancel_scan"),
   openExample: () => call<FolderInfo>("open_example"),
-  txRecover: (path: string) => call<Recovered[]>("tx_recover", { path }),
+  /** S1: Rust lists what it puts back in a system dialog and recovers only after the user says yes. */
+  txRecover: (path: string, lang: string) => call<Recovered[]>("tx_recover", { path, lang }),
+  /** S2: one secret the reviewed fix hides in its diff, by index; `ruleId` for one rule, else the "Fix all" rules. */
+  fixReveal: (path: string, token: string, index: number, plan: { ruleId?: string; rules?: string[] }) =>
+    call<string>("fix_reveal", { path, token, index, ruleId: plan.ruleId ?? null, rules: plan.rules ?? null }),
+  /** S4, S6: where the backup key is (keychain or file, and why), and how many scans are kept. */
+  backupStatus: () => call<BackupStatus>("backup_status"),
+  historySetLimit: (limit: number) => call<BackupStatus>("history_set_limit", { limit }),
   /** The window starts hidden and shows on this, after the first paint (D29). */
   windowReady: () => call<void>("window_ready"),
   /** The title bar's own buttons and drag (DK1); the page has no window permission. */

@@ -1,6 +1,21 @@
 <script lang="ts">
   // A unified diff from the engine's fixer, shown like an editor's diff view.
-  let { diff }: { diff: string } = $props();
+  // Secrets the fix moves come hidden from Rust (S2), as
+  // \uE000secret:<index>:<chars>\uE001; "Show" asks Rust for one, by index.
+  import { t } from "../lib/state.svelte";
+  import { hiddenParts } from "../lib/hidden";
+
+  let { diff, reveal }: { diff: string; reveal?: (index: number) => Promise<string> } = $props();
+  let shown = $state<Record<number, string>>({});
+
+  async function show(index: number) {
+    if (!reveal) return;
+    try {
+      shown[index] = await reveal(index);
+    } catch {
+      /* the plan changed: the dialog re-plans and shows the new diff */
+    }
+  }
 
   type Row = { kind: "add" | "del" | "ctx" | "hunk"; text: string; a: number | null; b: number | null };
   const rows = $derived.by(() => {
@@ -29,7 +44,7 @@
       <span class="n" role="cell">{r.a ?? ""}</span>
       <span class="n" role="cell">{r.b ?? ""}</span>
       <span class="m" role="cell" aria-hidden="true">{r.kind === "add" ? "+" : r.kind === "del" ? "−" : ""}</span>
-      <span class="c" role="cell"><span class="sr">{r.kind === "add" ? "added: " : r.kind === "del" ? "removed: " : ""}</span>{r.text || " "}</span>
+      <span class="c" role="cell"><span class="sr">{r.kind === "add" ? "added: " : r.kind === "del" ? "removed: " : ""}</span>{#each hiddenParts(r.text || " ") as part, j (j)}{#if part.kind === "text"}{part.text}{:else if shown[part.index] !== undefined}{shown[part.index]}{:else}<span class="hidden">{t("diff.hidden", { n: part.chars })}</span>{#if reveal}<button type="button" class="show" aria-label={t("diff.showLabel", { n: part.chars })} onclick={() => show(part.index)}>{t("diff.show")}</button>{/if}{/if}{/each}</span>
     </div>
   {/each}
 </div>
@@ -47,4 +62,6 @@
   .del .c { color: var(--fg-2); }
   .hunk { background: var(--bg-2); color: var(--fg-3); }
   .hunk .c { grid-column: 4; }
+  .hidden { font-style: italic; color: var(--fg-3); }
+  .show { margin-left: 6px; font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 </style>
