@@ -18,6 +18,8 @@ if (root) {
   const names = JSON.parse(root.dataset.osNames!) as Record<Os, string>;
   const primary = root.querySelector<HTMLAnchorElement>("[data-primary]")!;
   const os = detect();
+  // A phone gets no desktop app: no Windows button at the top; the list of every system stays.
+  if (!os && /android|iphone|ipad|ipod/i.test(navigator.userAgent)) primary.hidden = true;
   if (os) {
     const card = root.querySelector<HTMLElement>(`[data-os="${os}"]`)!;
     const first = card.querySelector<HTMLAnchorElement>("[data-file]")!;

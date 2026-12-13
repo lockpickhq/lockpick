@@ -78,3 +78,20 @@ if (menu) {
     if (to && !menu.contains(to)) close(false);
   });
 }
+
+// Landing hero: the main button downloads the installer for the visitor's system.
+// Phones and unknown systems keep the link to the download page.
+const osButton = document.querySelector<HTMLAnchorElement>("[data-os-dl]");
+if (osButton) {
+  const ua = navigator.userAgent || navigator.platform;
+  const os = /android|iphone|ipad|ipod/i.test(ua) ? null
+    : /windows|win32|win64/i.test(ua) ? "windows"
+    : /mac/i.test(ua) ? "macos"
+    : /linux|x11|cros/i.test(ua) ? "linux" : null;
+  if (os) {
+    const files = JSON.parse(osButton.dataset.osDl!) as Record<string, string>;
+    const names = JSON.parse(osButton.dataset.osNames!) as Record<string, string>;
+    osButton.href = files[os];
+    osButton.querySelector("span")!.textContent = osButton.dataset.osLabel!.replace("{os}", names[os]);
+  }
+}

@@ -1,7 +1,8 @@
 // Generates the Lockpick logo (Keyway) as SVG and PNG files in public/brand/ and public/.
 //
-// The Keyway mark: a solid block with the stepped slot a key slides into, drawn on a 24-unit grid so
-// it stays crisp at 16 px. In a terminal it is written as ▚ (U+259A), which has the same shape.
+// The Keyway mark: a rounded tile with the stepped slot a key slides into and one square pin, drawn
+// on a 24-unit grid so it stays crisp at 16 px. Same family as the marks of OpenBot (a rounded tile
+// with two openings), OpenCode (square, pixel-cut) and Cursor (one solid geometric shape). In a terminal it is written as ▚ (U+259A), which has the same shape.
 // The wordmark is a heavy geometric lowercase drawn with strokes (no font dependency), so the SVG
 // renders the same everywhere.
 //
@@ -37,14 +38,16 @@ const wordGlyphs = (x0 = 0) =>
   `<g fill="none" stroke="currentColor" stroke-width="${S}" stroke-linecap="butt" transform="translate(${x0} 0)"><clipPath id="wm-clip"><rect x="-1" y="0" width="${WORD_W + 2}" height="18"/></clipPath><g clip-path="url(#wm-clip)">${placed.join("")}</g></g>`;
 
 // --- the Keyway symbol, 24 grid
-const SYMBOL = `<path fill="currentColor" fill-rule="evenodd" d="M1 0H23V24H1Z M7 4H13V11H17V20H11V13H7Z"/>`;
+const SYMBOL = `<path fill="currentColor" fill-rule="evenodd" d="M6 0H18A6 6 0 0 1 24 6V18A6 6 0 0 1 18 24H6A6 6 0 0 1 0 18V6A6 6 0 0 1 6 0Z M6 4H12V11H16V20H10V13H6Z M15 4H19V8H15Z"/>`;
 const LOCKUP_W = +(20 + WORD_W).toFixed(1);
 const lockupBody = `<g transform="translate(0 -0.6) scale(0.6083)">${SYMBOL}</g>${wordGlyphs(20)}`;
 
 const svg = (vb, body, extra = "") => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" ${extra}>${body}</svg>\n`;
 const INK = "#0b0b0b", PAPER = "#f4f4f2";
-const tile = (bg, fg, rx = 5) =>
-  svg("0 0 24 24", `<rect width="24" height="24" rx="${rx}" fill="${bg}"/><g color="${fg}" transform="translate(5 5) scale(0.5833)">${SYMBOL}</g>`);
+// The app icon: the cuts in the ink colour on a paper-coloured tile (or the reverse).
+const CUTS = `<path fill="currentColor" d="M6 4H12V11H16V20H10V13H6Z M15 4H19V8H15Z"/>`;
+const tile = (bg, fg, rx = 6) =>
+  svg("0 0 24 24", `<rect width="24" height="24" rx="${rx}" fill="${bg}"/><g color="${fg}">${CUTS}</g>`);
 
 fs.rmSync(out, { recursive: true, force: true });
 fs.mkdirSync(out, { recursive: true });

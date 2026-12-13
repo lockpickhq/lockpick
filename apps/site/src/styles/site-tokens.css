@@ -1,0 +1,26 @@
+/* The site's colors on top of @lockpick/tokens v2 (site audit, 2026-12-12):
+   the main action is light on dark (dark on light), red is the one accent and
+   means danger ("before", the step that breaks the path), the lilac is gone.
+   Same selectors as v2.css, imported after it, so these win in every theme. */
+:root {
+  --key: #f2f2f3;
+  --key-ink: #0d0d0c;
+  --key-bg: rgba(242, 242, 243, 0.08);
+  --accent: var(--sev-critical);
+  --radius: 10px;
+  --radius-lg: 14px;
+  --pill: 999px;
+  --stage: #0d0d0c;
+}
+:root[data-theme="light"] {
+  --key: #12120f;
+  --key-ink: #ffffff;
+  --key-bg: rgba(18, 18, 15, 0.06);
+}
+@media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]) {
+    --key: #12120f;
+    --key-ink: #ffffff;
+    --key-bg: rgba(18, 18, 15, 0.06);
+  }
+}
