@@ -1,255 +1,241 @@
-<h1>
+<p align="center">
+  <a href="https://getlockpick.com">
+    <img src="apps/site/public/og-pt.png" alt="Lockpick: o scanner de segurança para apps feitos com IA" width="720">
+  </a>
+</p>
+
+<p align="center">
+  <strong>A gente abre as fechaduras do seu app antes dos invasores.</strong>
+</p>
+
+<p align="center">
+  <a href="https://github.com/lockpickhq/lockpick/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/lockpickhq/lockpick/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <a href="https://github.com/lockpickhq/lockpick-releases/releases/latest"><img alt="Última versão" src="https://img.shields.io/github/v/release/lockpickhq/lockpick-releases?label=vers%C3%A3o"></a>
+  <a href="LICENSE"><img alt="Licença: AGPL-3.0" src="https://img.shields.io/badge/licen%C3%A7a-AGPL--3.0-blue"></a>
+</p>
+
+<p align="center">
+  <a href="https://getlockpick.com">Site</a> ·
+  <a href="https://getlockpick.com/pt/docs">Documentação</a> ·
+  <a href="https://getlockpick.com/pt/download">Baixar</a> ·
+  <a href="https://github.com/lockpickhq/lockpick-releases/releases">Versões</a> ·
+  <a href="CHANGELOG.md">Novidades</a>
+</p>
+
+---
+
+## O que é
+
+O Lockpick é um scanner de segurança para apps feitos com ferramentas de IA
+(Lovable, Bolt, Cursor, Claude, v0) na pilha de sempre: Next.js, React ou
+Vite, Supabase ou Firebase, Vercel ou Netlify, Stripe. Ele roda na sua
+máquina e:
+
+- **acha** as falhas típicas desses apps: chave secreta no front, tabela do
+  Supabase sem RLS, regras do Firebase abertas, webhook de pagamento sem
+  assinatura, rota de IA sem limite, dependência com falha conhecida;
+- **prova** cada uma, com o arquivo, a linha e o que um invasor consegue
+  fazer com ela, em português claro (ou em inglês);
+- **corrige** as mais comuns com um diff que você revisa antes;
+- **confere de novo** depois de corrigir, para mostrar que a falha fechou.
+
+Vem em dois jeitos com o mesmo motor: a **CLI** `lockpick`, para quem usa
+terminal e CI, e o **app desktop**, para quem prefere arrastar a pasta e ler
+o laudo.
+
+<!-- Captura do app desktop. Troque os dois caminhos abaixo pelas capturas novas do redesenho quando chegarem. -->
+<p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="apps/site/public/brand/lockup-on-dark.svg">
-    <img alt="lockpick" src="apps/site/public/brand/lockup-on-light.svg" height="36">
+    <source media="(prefers-color-scheme: dark)" srcset="apps/desktop/tests/__screenshots__/linux/screen-overview-dark-pt.png">
+    <img alt="O app desktop do Lockpick: painel de um projeto com nota F, pontuação por área, as 3 coisas para fazer agora e o caminho do invasor" src="apps/desktop/tests/__screenshots__/linux/screen-overview-light-pt.png" width="860">
   </picture>
-</h1>
+</p>
 
-**We pick your app's locks before attackers do.**
+> O Lockpick é uma checagem automática de falhas comuns. Ele não prova que
+> um app é seguro, não é um pentest e nunca diz que um app está "100%
+> seguro".
 
-Lockpick is a security scanner for apps built with AI tools (Lovable, Bolt,
-Cursor, Claude, v0) on the usual stack: Next.js / React / Vite, Supabase or
-Firebase, Vercel or Netlify, Stripe. It **finds** the holes these apps ship
-with, **proves** them with the exact line and what an attacker can do,
-**fixes** the common ones, and **re-checks** that the fix closed them.
+## Instalação
 
-- **Local-first.** Your code never leaves your machine. No account, no
-  telemetry, works offline.
-- **Plain language.** Every finding explains the risk for someone who has
-  never heard of RLS, in English or Portuguese (`--lang pt`).
-- **Built for CI.** JSON and SARIF output, exit codes, `--fail-on`.
-
-> Status: early (v0.1, phase 1). Live-site testing is not part of this
-> release: probing a deployed app requires proof that you own it.
-
-## Demo
+### CLI
 
 ```sh
-cargo run -- scan examples/vite-firebase-vulnerable
-```
-
-```text
-  ▚ lockpick 0.1.0 · local scan · nothing leaves this machine
-
-  ✓ Read your files                 14 files
-  ✓ Checked your database           0 SQL files · 0 tables
-  ✓ Looked for keys and secrets     6 rules
-  ✓ Checked dependencies            4 packages
-  ✓ Checked code and config         18 rules · 131 ms
-
-   F   0/100 · we found 9 ways into your app
-
-  ◆ CRITICAL  Anyone can read, write these documents.
-              LP-FB-001 · Firestore security rules open to everyone
-              firestore.rules:5
-                4 │     match /{document=**} {
-              ▶ 5 │       allow read, write: if true;
-                6 │     }
-              fix    Require a signed-in user and check ownership, e.g. `allow read, write: if
-                     request.auth != null && request.auth.uid == userId;` inside `match
-                     /users/{userId}`. Deploy with `firebase deploy --only firestore:rules`.
-
-  ◆ CRITICAL  OpenAI API key exposed
-              LP-SEC-004
-              dist/assets/index-4f2a9c1e.js:1
-              ! visible to anyone: this ships to every visitor's browser
-              ▶ 1 │ …{headers:{Authorization:"Bearer sk-proj-Lk…3Kd5"}});return e.data…
-  ...
-  Found     ◆ 7 critical · ● 3 high · ▬ 1 medium · ■ 2 low
-  Next      lockpick fix examples/vite-firebase-vulnerable --dry-run
-```
-
-Then fix and prove it:
-
-```sh
-cargo run -- fix examples/next-supabase-vulnerable --dry-run
-```
-
-```text
-  supabase/migrations/20261126010027_lockpick_enable_rls.sql  new file · LP-SUPA-001
-    +alter table public.orders enable row level security;
-    +create policy "orders_owner_select" on public.orders
-    +  for select to authenticated using ((select auth.uid()) = user_id);
-    ...
-  app/api/webhooks/stripe/route.ts  changed · LP-SEC-009, LP-STRIPE-001
-    -  const event = await req.json();
-    +  const rawBody = await req.text();
-    +  const signature = req.headers.get("stripe-signature");
-    +  ...stripe.webhooks.constructEvent(rawBody, signature!, process.env.STRIPE_WEBHOOK_SECRET!);
-
-  ✓ Re-scanned the project with these patches applied
-  ✓ LP-SEC-002      1 → 0  Stripe secret key exposed
-  ✓ LP-SEC-009      4 → 0  Secret stored in a public (browser) environment variable
-  ✓ LP-STRIPE-001   1 → 0  Stripe webhook does not verify the signature
-  ✓ LP-SUPA-001     1 → 0  Supabase table without Row Level Security
-
-  Fixed and verified.
-  Still on you
-  • Rotate the key ... • Apply the migration (`supabase db push`) ...
-```
-
-`--dry-run` writes nothing. Without it, Lockpick writes the patches and scans
-again from disk.
-
-## Install
-
-```sh
-# Linux, macOS
+# Linux e macOS
 curl -fsSL https://getlockpick.com/install | sh
+
 # Windows (PowerShell)
 irm https://getlockpick.com/install.ps1 | iex
-# Node.js, without installing
-npx @lockpickhq/cli scan
-# Homebrew
+
+# Homebrew (macOS e Linux)
 brew install lockpickhq/tap/lockpick
-# Rust
-cargo install lockpick-cli
 ```
 
-The install scripts need no admin rights: they check the SHA-256 of the
-download (and its Sigstore signature when `cosign` is installed) and put
-`lockpick` in `~/.local/bin` or `%LOCALAPPDATA%\lockpick\bin`. Prebuilt
-binaries cover Windows, macOS and Linux on x64 and arm64; see
-[docs/RELEASING.md](docs/RELEASING.md) for how they are built and verified.
+Os scripts de instalação não pedem administrador: conferem o SHA-256 do
+download (e a assinatura Sigstore, quando o `cosign` está instalado) e põem
+o `lockpick` em `~/.local/bin` ou em `%LOCALAPPDATA%\lockpick\bin`. Há
+binários prontos para Windows, macOS e Linux, em x64 e arm64, na
+[página de versões](https://github.com/lockpickhq/lockpick-releases/releases).
+Para atualizar depois: `lockpick update`.
 
-From source (Rust 1.82+ and a C compiler):
+Do código-fonte (Rust 1.82+ e um compilador C):
 
 ```sh
 git clone https://github.com/lockpickhq/lockpick && cd lockpick
 cargo install --path crates/cli
 ```
 
-### Desktop app
+### App desktop
 
-For people who don't live in a terminal: drop the project folder, read the
-report in plain words (English and Portuguese), and fix with a reviewed diff,
-a backup and a verified re-check. Same engine, no network code. See
-[`apps/desktop`](apps/desktop/README.md); builds for Windows, macOS and Linux
-come from the `Desktop` workflow.
+Baixe o instalador em [getlockpick.com/pt/download](https://getlockpick.com/pt/download)
+ou na [página de versões](https://github.com/lockpickhq/lockpick-releases/releases/latest):
 
-## Usage
+| Sistema | Arquivo |
+|---|---|
+| Windows (x64) | `lockpick-desktop-windows-x64-setup.exe` ou `.msi` |
+| macOS (Apple Silicon e Intel) | `lockpick-desktop-macos-universal.dmg` |
+| Linux (x86_64) | `.AppImage`, `.deb` ou `.rpm` |
+
+Os instaladores ainda não têm assinatura de código: no primeiro uso o
+Windows (SmartScreen) e o macOS (Gatekeeper) pedem para confirmar.
+
+## Como usar
+
+Na pasta do seu projeto:
+
+```sh
+lockpick scan
+```
+
+Com o projeto de exemplo deste repositório
+(`lockpick --lang pt scan examples/next-supabase-vulnerable`), o começo do
+laudo fica assim:
 
 ```text
-lockpick scan [PATH]                 report in the terminal
-    --lang pt|en                     language (default: LOCKPICK_LANG / LANG, else en)
-    --json | --sarif [-o FILE]       machine-readable output
-    --format html|md|pdf [-o FILE]   the report as a document to hand over (pdf needs -o;
-                                     only in `cargo install` builds and the desktop app)
-    --fail-on critical|high|medium|low|info|none   (default: high)
-    --min-severity <SEV>             hide lower findings in the terminal
-    --rule <ID>                      run only some rules (repeatable)
-    --osv-db <DIR>                   extra OSV advisories (offline folder)
-    -v, --verbose                    plain-language "why" for every finding
-    -w, --watch                      keep watching: scan again on every save
-lockpick watch [PATH]                same as scan --watch: prints only what changed
-                                     (new / fixed), respects .lockpickignore and
-                                     lockpick.toml; Ctrl-C stops
-lockpick report <laudo.json> [--format html|md|pdf] [-o FILE]
-    a saved --json report as a document (default html on stdout)
-    --agency NAME [--client NAME] [--logo FILE] [--accent '#rrggbb'] [--white-label]
-                                     agency branding (also on scan --format)
-    --project NAME, --date YYYY-MM-DD   cover name and date
-lockpick fix [PATH] [--dry-run] [--rule <ID>] [--yes]
-    shows the diff and the re-scan, then asks before writing (--yes outside a
-    terminal); the original files are saved in .lockpick/backups/
-lockpick fix [PATH] --undo           put back the files of the last fix
-lockpick ui [PATH]                   (or scan -i) browse and fix in the terminal: panels for
-                                     the list, the detail and the diff; j/k, Tab, f preview a
-                                     fix, y write it, u undo, ? help; keyboard only, NO_COLOR ok
-lockpick rules
-lockpick explain <ID>
+  ▚ lockpick 0.3.1 · varredura local · nada sai desta máquina
+  Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 216 ms
+
+   F   NOTA F · 36 de 100
+       16 problemas em 21 lugares
+
+  Segredos         ██░░░░░░░░   16  ■ crítica  Segredo guardado numa variável de ambiente públi…
+  Dados            ██░░░░░░░░   20  ■ crítica  Código de navegador usa a service_role / API adm…
+  Pagamentos       ████░░░░░░   40  ■ crítica  Webhook da Stripe não confere a assinatura
+
+  ■ CRÍTICA   Tabela do Supabase sem Row Level Security (RLS)
+              LP-SUPA-001 · supabase/migrations/20240501120000_init.sql:11
+              ▶ 11 │ create table public.orders (
+              como   Rode `alter table <tabela> enable row level security;` e crie policies que…
 ```
 
-Exit codes: `0` nothing at or above `--fail-on`, `1` findings at or above it,
-`2` error. Silence a finding with a `lockpick-ignore` (optionally followed by
-rule ids) comment on the line or the line above, or list paths in
-`.lockpickignore` (gitignore syntax).
+Depois, veja a correção sem gravar nada:
 
-### GitHub Actions
-
-```yaml
-- run: npx @lockpickhq/cli scan . --sarif -o lockpick.sarif --fail-on high
-- uses: github/codeql-action/upload-sarif@v3
-  if: always()
-  with: { sarif_file: lockpick.sarif }
+```sh
+lockpick fix --dry-run
 ```
 
-## Rules (24)
+```text
+  ✓ LP-SEC-009     4 → 0  Segredo guardado numa variável de ambiente pública (do navegador)
+  ✓ LP-STRIPE-001  1 → 0  Webhook da Stripe não confere a assinatura
+  ✓ LP-SUPA-001    1 → 0  Tabela do Supabase sem Row Level Security (RLS)
 
-| Id | Severity | What it catches | Auto-fix |
-|---|---|---|---|
-| LP-SEC-001 | critical | Supabase service_role key exposed | yes |
-| LP-SEC-002 | critical | Stripe secret key exposed | yes |
-| LP-SEC-003 | high | Stripe webhook signing secret exposed | yes |
-| LP-SEC-004 | high | OpenAI API key exposed | yes |
-| LP-SEC-005 | high | Anthropic or other AI provider key exposed | yes |
-| LP-SEC-006 | critical | Firebase Admin (service account) private key committed | |
-| LP-SEC-007 | high | AWS access key exposed | yes |
-| LP-SEC-008 | high | JWT / session secret written in the code | |
-| LP-SEC-009 | critical | Secret stored in a public (browser) environment variable | yes |
-| LP-SEC-010 | high | .env file with secrets goes into git | |
-| LP-SUPA-001 | critical | Supabase table without Row Level Security | yes |
-| LP-SUPA-002 | high | Supabase RLS policy that allows everyone (`using (true)`) | |
-| LP-SUPA-003 | critical | Browser code uses the Supabase service_role / admin API | |
-| LP-SUPA-004 | high | Supabase view bypasses Row Level Security | |
-| LP-FB-001 | critical | Firestore security rules open to everyone | |
-| LP-FB-002 | high | Firebase Storage rules open to everyone | |
-| LP-FB-003 | critical | Firebase Realtime Database open to everyone | |
-| LP-API-001 | high | API route touches data without checking who is calling | |
-| LP-API-002 | high | Server Action writes data without validating input | |
-| LP-STRIPE-001 | critical | Stripe webhook does not verify the signature | yes |
-| LP-DEP-001 | high | Dependency with a known vulnerability (OSV) | |
-| LP-CFG-001 | low | Browser security headers are not configured | |
-| LP-CFG-002 | critical | .env or .git published with the website | |
-| LP-CFG-003 | low | Source maps published in production | |
+  Corrigido e reconferido. Nota  F  →  D   36 → 46/100 · ainda 12 brechas
 
-Severities shown are defaults: secrets that reach the browser become
-critical, and policy/dependency findings take the severity of what they open.
-Keys are always masked in every output. Rules are YAML files in
-[`crates/engine/rules/`](crates/engine/rules), each with its own test cases;
-see [CONTRIBUTING.md](CONTRIBUTING.md) to write one.
+  Ainda depende de você
+  • Gere uma nova chave no painel do provedor (a de lib/stripe.ts já vazou) …
+  • Aplique supabase/migrations/…_lockpick_enable_rls.sql no banco (`supabase db push`) …
+```
 
-**Dependencies.** Lockpick reads `package-lock.json`, `pnpm-lock.yaml`,
-`yarn.lock` and `bun.lock` and matches them against a small, curated offline
-snapshot of [OSV](https://osv.dev) advisories bundled in the binary (package
-names never leave your machine). For full coverage, download the npm OSV
-export and pass `--osv-db <folder>`.
+Sem `--dry-run`, o Lockpick pergunta antes de gravar, guarda os arquivos
+originais e varre de novo a partir do disco. `lockpick undo` desfaz.
 
-## How it works
+Outros comandos úteis:
 
-One Rust engine ([`crates/engine`](crates/engine)) shared by the CLI and, later,
-the desktop app, CI and cloud: it walks the folder (respecting
-`.gitignore` to know what gets committed), classifies each file (env file,
-build output, browser code), runs regex, secret and
-[tree-sitter](https://tree-sitter.github.io) rules over JS/TS/TSX, replays your
-Supabase SQL migrations in order to know the final state of every table,
-policy and view, and checks lockfiles and hosting config. A medium project
-(~2,000 files) scans in about a second.
+| Comando | Para quê |
+|---|---|
+| `lockpick ui` | navegar pelos achados e corrigir um a um no terminal |
+| `lockpick watch` | varrer de novo a cada vez que você salva |
+| `lockpick explain LP-SUPA-001` | explicar uma regra em linguagem simples |
+| `lockpick scan --json` / `--sarif` | saída para máquinas (SARIF 2.1.0 para o GitHub code scanning) |
+| `lockpick scan --format html -o laudo.html` | o laudo como documento (`html` ou `md`; `pdf` no app desktop e no `cargo install`) |
+| `lockpick ci --baseline origin/main` | no CI, falhar só com o que o pull request trouxe de novo |
+| `lockpick hook install` | bloquear commits com achado crítico ou alto |
+| `lockpick db update` | baixar a base completa de alertas OSV (assinada) |
 
-## What Lockpick is not
+Códigos de saída: `0` nada acima de `--fail-on` (padrão: `high`), `1` achados
+acima dele, `2` erro. Use `--lang pt` (ou `LOCKPICK_LANG=pt`) para tudo em
+português. A referência completa está em
+[getlockpick.com/pt/docs](https://getlockpick.com/pt/docs) e em
+`lockpick <comando> --help`.
 
-An automated check of common holes. It does not prove that an app is secure,
-it is not a pentest, and it never claims an app is "100% secure".
+## Como funciona
 
-## License
+Um motor só, em Rust ([`crates/engine`](crates/engine)), usado pela CLI e
+pelo app desktop:
 
-The engine, CLI and rules are licensed under the
-[GNU Affero General Public License v3.0](LICENSE). Contributions require the
-[CLA](CLA.md); a commercial license is available ([COMMERCIAL.md](COMMERCIAL.md)).
-Future SDKs and CI/MCP integrations will be Apache-2.0 packages that call the
-CLI instead of linking the engine.
+1. **Lê a pasta** respeitando o `.gitignore` (para saber o que vai para o
+   git) e o `.lockpickignore`, e classifica cada arquivo: `.env`, saída de
+   build, código que vai para o navegador.
+2. **Roda 34 regras** de segredos, Supabase, Firebase, rotas de API, IA,
+   pagamentos, dependências e configuração, com expressões regulares e
+   análise sintática ([tree-sitter](https://tree-sitter.github.io)) de
+   JS/TS/TSX e SQL.
+3. **Refaz as migrações do Supabase** em ordem para saber o estado final de
+   cada tabela, policy e view.
+4. **Confere as dependências** (`package-lock.json`, `pnpm-lock.yaml`,
+   `yarn.lock`, `bun.lock`) contra uma base de alertas [OSV](https://osv.dev)
+   embutida no binário.
+5. **Dá a nota** de A a F por área e, ao corrigir, aplica o diff em memória
+   e varre de novo para provar que o achado sumiu.
 
-**Trademark.** "Lockpick", the logo and the "Verified by Lockpick" badge are
-trademarks and are **not** licensed under the AGPL. Forks must use a
-different name. See [TRADEMARKS.md](TRADEMARKS.md).
+As regras são arquivos YAML em [`crates/engine/rules/`](crates/engine/rules),
+cada uma com seus casos de teste. `lockpick rules` lista todas.
 
-Security issues: [SECURITY.md](SECURITY.md). Community:
-[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md).
+## Segurança e privacidade
+
+- **Seu código não sai da máquina.** A varredura é toda local, sem conta e
+  sem telemetria. Funciona offline.
+- **A CLI só usa a rede quando você pede:** `lockpick update` e
+  `lockpick db update` baixam e conferem a assinatura do que baixam;
+  `lockpick ci --comment` fala com a API do GitHub apenas para comentar no
+  pull request.
+- **No app desktop, nada conecta antes de você autorizar.** Atualizações, a base de
+  alertas e a conexão com o GitHub são recursos separados, cada um com seu
+  interruptor em Configurações e uma lista fixa de endereços. O token do
+  GitHub fica no cofre de senhas do sistema.
+- **As chaves encontradas aparecem sempre mascaradas** em toda saída.
+- **Releases verificáveis:** `SHA256SUMS` assinado com Sigstore e minisign,
+  SBOMs em CycloneDX, e o CI confere que o binário Linux da CLI é
+  reprodutível byte a byte.
+
+Achou uma vulnerabilidade no próprio Lockpick? Veja [SECURITY.md](SECURITY.md).
+
+## Contribuir
+
+Contribuições são bem-vindas, principalmente regras novas. O
+[CONTRIBUTING.md](CONTRIBUTING.md) explica como montar o ambiente, rodar os
+testes e escrever uma regra. Todo pull request precisa da assinatura do
+[CLA](CLA.md), coletada automaticamente no próprio PR. Siga o
+[código de conduta](CODE_OF_CONDUCT.md).
+
+## Licença
+
+O motor, a CLI, as regras e o app desktop estão sob a
+[GNU Affero General Public License v3.0](LICENSE) (`AGPL-3.0-only`). As
+contribuições exigem o [CLA](CLA.md), o que permite oferecer também uma
+[licença comercial](COMMERCIAL.md) a quem não pode usar a AGPL.
+
+Os SDKs e integrações de CI que vierem a ser publicados como pacotes
+separados, chamando a CLI em vez de embutir o motor, serão Apache-2.0. Hoje
+nenhum pacote deste repositório usa Apache-2.0.
+
+"Lockpick", o logo e o selo "Verified by Lockpick" são marcas e **não** estão
+licenciados pela AGPL; forks precisam de outro nome. Veja
+[TRADEMARKS.md](TRADEMARKS.md).
 
 ---
 
-**Português.** O Lockpick varre o seu app na sua máquina, acha as falhas
-típicas de apps feitos com IA (chave secreta no front, tabela do Supabase sem
-RLS, regras do Firebase abertas, webhook da Stripe sem assinatura...), mostra
-a prova e corrige as mais comuns, reconferindo em seguida. Use `--lang pt`
-para o laudo em português.
+<p align="center">
+  <a href="https://getlockpick.com">getlockpick.com</a> ·
+  <a href="https://getlockpick.com/pt/docs">docs</a> ·
+  <a href="https://github.com/lockpickhq/lockpick-releases/releases">releases</a>
+</p>
