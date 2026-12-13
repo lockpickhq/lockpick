@@ -30,10 +30,16 @@
   const SECTIONS: Section[] = ["go", "report", "project", "view"];
   const icon: Record<string, IconName> = {
     palette: "command",
-    home: "home",
+    // The same icons as the sidebar, so a place looks the same wherever it is named.
+    home: "projects",
+    overview: "home",
+    paths: "path",
+    fixall: "fix",
     report: "report",
     history: "history",
+    news: "news",
     settings: "settings",
+    ask: "chat",
     shortcuts: "command",
     search: "search",
     next: "chevron-down",
@@ -182,7 +188,7 @@
 <style>
   .pal { padding: 0; border: 0; background: transparent; margin: 12vh auto auto; width: min(620px, calc(100vw - 48px)); max-height: none; overflow: visible; color: var(--fg); }
   .pal::backdrop { background: var(--scrim); }
-  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-window); overflow: hidden; display: flex; flex-direction: column; max-height: 66vh; }
+  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card); overflow: hidden; display: flex; flex-direction: column; max-height: 66vh; }
   .field { display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 48px; border-bottom: 1px solid var(--line); color: var(--fg-3); }
   input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fg); font: 400 var(--text-xl) / 1 var(--sans); }
   input::placeholder { color: var(--fg-3); }
@@ -197,7 +203,7 @@
   .meta.path { margin-left: 10px; }
   .keys { display: inline-flex; gap: 3px; }
   .none { padding: 18px 12px; color: var(--fg-3); font-size: var(--text-md); }
-  .foot { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--line); font: 400 var(--text-2xs) / 1 var(--mono); color: var(--fg-3); }
+  .foot { display: flex; gap: 16px; padding: 8px 14px; border-top: 1px solid var(--line); font: var(--text-xs) / 1 var(--sans); color: var(--fg-3); }
   .foot span { display: inline-flex; align-items: center; gap: 4px; }
   @media (forced-colors: active) {
     .opt.on { forced-color-adjust: none; background: Highlight; color: HighlightText; }

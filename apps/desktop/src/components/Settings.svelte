@@ -151,7 +151,7 @@
       {@render seg("watch-notify-h", onOff, watch.notify ? "on" : "off", (v) => setWatchNotify(v === "on"))}
       <p class="hint">{t("set.watchNotifyHint")}</p>
       {#if Object.keys(watch.states).length}
-        <p class="hint mono">{t("set.watchCount", { n: Object.keys(watch.states).length })}</p>
+        <p class="hint">{t("set.watchCount", { n: Object.keys(watch.states).length })}</p>
       {/if}
     </div>
   </section>
@@ -161,7 +161,7 @@
     {#if db}
       <div class="feature">
         <div class="row center">
-          <p class="mono">{t("set.dbLine", { d: shortDate(db.date), n: db.advisories.toLocaleString(app.lang === "pt" ? "pt-BR" : "en-US") })}</p>
+          <p>{t("set.dbLine", { d: shortDate(db.date), n: db.advisories.toLocaleString(app.lang === "pt" ? "pt-BR" : "en-US") })}</p>
           <button class="btn ghost" disabled={updatingDb} aria-busy={updatingDb} onclick={updateDb}><Icon name="rescan" />{t("set.dbUpdate")}</button>
         </div>
         <p class="hint">{db.source === "downloaded" ? t("set.dbDownloaded") : t("set.dbBundled")}</p>
@@ -199,8 +199,8 @@
     <div class="about">
       <Logo height={20} />
       {#if app.info}
-        <p class="mono">{t("set.version", { v: app.info.version, e: app.info.engine })}</p>
-        <p class="mono dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
+        <p>{t("set.version", { v: app.info.version, e: app.info.engine })}</p>
+        <p class="dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
       {/if}
       <p class="priv"><Icon name="lock" />{t("set.privacy")}</p>
       <p class="dim">{t("set.license")} github.com/lockpickhq/lockpick</p>
@@ -209,20 +209,19 @@
 </div>
 
 <style>
-  .page { padding: 48px 56px; overflow: auto; height: 100%; max-width: 820px; }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; }
-  section { margin-top: var(--section-gap); padding-top: 24px; border-top: 1px solid var(--line); }
-  h2 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); margin-bottom: 14px; }
-  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--line-2); }
-  .seg button { min-height: 32px; padding: 0 16px; font-size: var(--text-md); color: var(--fg-2); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
-  .seg button + button { border-left: 1px solid var(--line-2); }
+  .page { padding: var(--space-6) var(--space-7) var(--space-8); overflow: auto; height: 100%; max-width: 820px; margin: 0 auto; }
+  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; }
+  section { margin-top: var(--space-4); padding: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
+  h2 { font: var(--weight-medium) var(--type-body) / 1.2 var(--sans); color: var(--fg); margin-bottom: 12px; }
+  .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-control); }
+  .seg button { min-height: 28px; padding: 0 14px; border-radius: 6px; font-size: var(--text-md); color: var(--fg-2); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
   .seg button:hover { color: var(--fg); }
-  .seg button[aria-checked="true"] { background: var(--btn-bg); color: var(--btn-fg); }
+  .seg button[aria-checked="true"] { background: var(--bg-3); color: var(--fg); }
   .hint { margin-top: 10px; font-size: var(--text-sm); color: var(--fg-3); }
   .hint.top { margin: 0 0 16px; max-width: 64ch; }
   .feature { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
   .purpose { max-width: 64ch; color: var(--fg-2); }
-  h3 { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); margin-top: 8px; }
+  h3 { font: var(--weight-medium) var(--text-md) / 1.2 var(--sans); color: var(--fg-2); margin-top: 8px; }
   .feature .hint { margin-top: 0; max-width: 64ch; }
   .row { display: flex; flex-wrap: wrap; gap: 10px; }
   .row kbd { margin-left: 2px; }
@@ -233,6 +232,13 @@
   .mono { font-size: var(--text-md); }
   .priv { display: flex; gap: 10px; align-items: flex-start; max-width: 64ch; color: var(--fg-2); margin-top: 6px; }
   .priv :global(.icon) { color: var(--ok); margin-top: 3px; }
+  @media (max-width: 1099px) {
+    .page { padding: var(--space-5); }
+  }
+  @media (max-width: 640px) {
+    .page { padding: var(--space-4); }
+    section { padding: var(--space-4); }
+  }
   @media (forced-colors: active) {
     .seg button[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   }

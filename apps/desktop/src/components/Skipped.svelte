@@ -41,12 +41,19 @@
 </div>
 
 <style>
-  .skipped { flex: none; border-bottom: 1px solid var(--line); background: var(--bg-1); }
-  .head { width: 100%; min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 6px 20px; font: 400 var(--text-sm) / 1.3 var(--mono); color: var(--fg-2); }
+  .skipped { flex: none; margin: 0 var(--space-6) var(--space-3); border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); }
+  .head { width: 100%; min-height: 32px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 10px; font: var(--weight-medium) var(--type-small) / 1.3 var(--sans); color: var(--fg-2); text-align: left; }
   .head:hover { color: var(--fg); }
-  .head .dim { font-family: var(--sans); }
+  .head :global(.icon) { color: var(--fg-3); flex: none; }
+  .head .dim { font-weight: var(--weight-regular); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .grow { flex: 1; }
-  ul { padding: 0 20px 10px 44px; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
-  li { display: flex; align-items: center; gap: 10px; font: 400 var(--text-xs) / 1.4 var(--mono); color: var(--fg-2); }
+  ul { padding: 0 12px 10px 36px; display: flex; flex-direction: column; gap: 4px; max-height: 160px; overflow: auto; }
+  li { display: flex; align-items: center; gap: 10px; font: var(--text-xs) / 1.4 var(--mono); color: var(--fg-2); }
   .p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+  @media (max-width: 640px) {
+    .head .dim { display: none; }
+  }
+  @media (max-width: 1099px) {
+    .skipped { margin: 0 var(--space-4) var(--space-3); }
+  }
 </style>

@@ -42,12 +42,12 @@
   .ver { padding: var(--space-6) 0; border-bottom: 1px solid var(--line); }
   .ver .title { margin-top: 6px; }
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--grid-gutter); margin-top: var(--space-5); }
-  .card { display: grid; gap: var(--space-3); align-content: start; }
+  .card { display: grid; gap: var(--space-3); align-content: start; padding: var(--space-4); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
   .card h3 { font: 600 var(--type-body) / 1.3 var(--font-sans); }
   .card p { color: var(--fg-2); }
   .notes { margin-top: var(--space-5); display: grid; gap: var(--space-2); max-width: 80ch; }
   .notes li { position: relative; padding-left: var(--space-4); color: var(--fg-2); }
-  .notes li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 6px; height: 6px; background: var(--fg-3); }
+  .notes li::before { content: ""; position: absolute; left: 0; top: 0.6em; width: 5px; height: 5px; border-radius: 50%; background: var(--fg-3); }
   @media (max-width: 900px) {
     .cards { grid-template-columns: minmax(0, 1fr); }
   }

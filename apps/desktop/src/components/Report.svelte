@@ -1,22 +1,23 @@
 <script lang="ts">
+  // Findings (0.5 layout): the result as the title ("16 problems in 21 places"), one
+  // main action (fix what can be fixed), tabs by severity, and the list grouped by
+  // area, each area with its score, next to the detail of the selected problem.
   import { api } from "../lib/api";
   import { applyFilters, group } from "../lib/groups";
   import { fmtDate, fmtMs } from "../lib/i18n";
   import { scorecardOf } from "../lib/score";
   import { keyLabel } from "../lib/commands";
   import { app, t, fail, toast, rescan, afterUndo, go } from "../lib/state.svelte";
+  import { fixableCount } from "../lib/overview";
   import type { Finding, Report } from "../lib/types";
   import EmptyState from "./EmptyState.svelte";
   import FilterBar from "./FilterBar.svelte";
   import FindingDetail from "./FindingDetail.svelte";
   import FixDialog from "./FixDialog.svelte";
-  import Grade from "./Grade.svelte";
   import GroupList from "./GroupList.svelte";
   import { Icon } from "./icons";
-  import ScorePanel from "./ScorePanel.svelte";
   import Skipped from "./Skipped.svelte";
   import WatchAlert from "./WatchAlert.svelte";
-  import WatchToggle from "./WatchToggle.svelte";
 
   let { report, narrow }: { report: Report; narrow: boolean } = $props();
 
@@ -27,9 +28,18 @@
 
   const previous = $derived(app.baseline && app.baseline.project_id === report.project_id ? new Set(app.baseline.findings.map((f) => f.fingerprint)) : null);
   const all = $derived(group(report.findings, previous));
-  const visible = $derived(applyFilters(all, app.filters, app.lang, previous));
+  // Grouped by area, the area with the worst problem first: the list draws it in
+  // this order and the arrow keys walk it in the same order.
+  const visible = $derived.by(() => {
+    const shown = applyFilters(all, app.filters, app.lang, previous);
+    const first = new Map<string, number>();
+    shown.forEach((g, i) => first.has(g.category) || first.set(g.category, i));
+    return shown.map((g, i) => ({ g, i })).sort((a, b) => first.get(a.g.category)! - first.get(b.g.category)! || a.i - b.i).map((x) => x.g);
+  });
+  const fixable = $derived(fixableCount(report));
   const resolved = $derived(app.resolved);
   const card = $derived(scorecardOf(report));
+  const scores = $derived(new Map(card.categories.map((c) => [c.id, c.score])));
   const empty = $derived(report.status === "empty");
 
   const selectedGroup = $derived(all.find((g) => g.rule_id === app.selected) ?? null);
@@ -122,18 +132,27 @@
 
 <div class="wrap">
   <header class="top">
-    <div class="crumb">
-      <span class="pname">{report.project_name}</span>
-      {#if app.folder?.example}<span class="tag">{t("report.example")}</span>{/if}
-      <span class="ppath" title={report.root}>{report.root}</span>
+    <div class="ht">
+      <h1 class="title">
+        {#if empty}{report.project_name}
+        {:else if report.findings.length}{t("report.headline", { problems: t("report.problems", { n: all.length }), places: t("report.places", { n: report.findings.length }) })}
+        {:else}{t("report.clean", { rules: report.rules_run })}{/if}
+        {#if app.folder?.example}<span class="tag">{t("report.example")}</span>{/if}
+      </h1>
+      {#if !empty}
+        <p class="sub">
+          <span>{t("report.ranIn", { rules: report.rules_run, files: report.files_scanned, ms: fmtMs(app.lang, report.duration_ms) })}</span>
+          {#if app.baseline}<span>{t("report.vsLast", { date: fmtDate(app.lang, app.baseline.scanned_at) })}</span>{/if}
+          {#if app.resolved.length}<span class="okc"><Icon name="verified" />{t("report.fixedCount", { n: app.resolved.length })}</span>{/if}
+        </p>
+      {/if}
     </div>
     <div class="acts">
-      {#if app.folder && app.folder.project_id === report.project_id && !app.folder.remote}<WatchToggle folder={app.folder} />{/if}
-      <button class="btn ghost sm" onclick={rescan} disabled={!app.folder} title="{keyLabel('Mod')} R">
-        <Icon name="rescan" /><span class="lbl">{t("report.rescan")}</span>
+      <button class="btn ghost icon-only" onclick={rescan} disabled={!app.folder} title="{t('report.rescan')} ({keyLabel('Mod')} R)" aria-label={t("report.rescan")}>
+        <Icon name="rescan" />
       </button>
       <div class="export">
-        <button class="btn sm" aria-haspopup="menu" aria-expanded={exportOpen} onclick={() => (exportOpen = !exportOpen)}>
+        <button class="btn ghost" aria-haspopup="menu" aria-expanded={exportOpen} onclick={() => (exportOpen = !exportOpen)}>
           <Icon name="export" /><span class="lbl">{t("report.export")}</span><Icon name="chevron-down" />
         </button>
         {#if exportOpen}
@@ -146,6 +165,9 @@
           </div>
         {/if}
       </div>
+      {#if fixable && !app.historic && app.folder}
+        <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span class="lbl">{t("fa.cta", { n: fixable })}</span></button>
+      {/if}
     </div>
   </header>
 
@@ -158,28 +180,6 @@
       </EmptyState>
     </div>
   {:else}
-    <section class="summary">
-      <div class="overall">
-        <Grade grade={card.grade} score={card.overall} />
-        <div class="sum-txt">
-          <p class="eyebrow">{t("report.title")} · {t("report.when", { date: fmtDate(app.lang, report.scanned_at) })}</p>
-          <p class="headline">
-            {#if report.findings.length}
-              {t("report.problems", { n: all.length })} <span class="dim">·</span> {t("report.places", { n: report.findings.length })}
-            {:else}
-              {t("report.clean", { rules: report.rules_run })}
-            {/if}
-          </p>
-          <p class="sub">
-            {t("report.ranIn", { rules: report.rules_run, files: report.files_scanned, ms: fmtMs(app.lang, report.duration_ms) })}
-            {#if app.baseline}· {t("report.vsLast", { date: fmtDate(app.lang, app.baseline.scanned_at) })}{/if}
-            {#if app.resolved.length}<span class="okc"><Icon name="verified" />{t("report.fixedCount", { n: app.resolved.length })}</span>{/if}
-          </p>
-        </div>
-      </div>
-      <ScorePanel {report} baseline={app.baseline} />
-    </section>
-
     {#if app.historic || app.fixInfo}
       <div class="banner" class:ok={app.fixInfo && !app.fixInfo.undone}>
         {#if app.fixInfo}
@@ -210,7 +210,7 @@
       <FilterBar groups={all} shown={visible.length} places={report.findings.length} hasBaseline={!!previous} />
       <div class="split" class:narrow class:open={narrow && app.detailOpen}>
         <div class="list" id="report-list">
-          <GroupList bind:this={list} groups={visible} {resolved} {previous} onopen={openDetail} />
+          <GroupList bind:this={list} groups={visible} {resolved} {previous} {scores} onopen={openDetail} />
         </div>
 
         <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
@@ -250,31 +250,27 @@
 
 <style>
   .wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
-  .top { height: 52px; flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 var(--pad-x) 0 20px; border-bottom: 1px solid var(--line); }
-  .crumb { display: flex; align-items: center; gap: 10px; min-width: 0; }
-  .pname { font: 600 var(--text-lg) / 1 var(--sans); white-space: nowrap; }
-  .ppath { font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
+  .ht { min-width: 0; }
+  .ht .title { font-size: 20px; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .sub { margin-top: 4px; font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: center; }
+  .sub > span + span::before { content: "·"; margin-right: var(--space-2); }
+  .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
   .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
   .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-1); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
   .menu button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 9px 10px; font-size: var(--text-md); }
   .menu button:hover, .menu button:focus-visible { background: var(--bg-3); }
+  .menu button { border-radius: 6px; }
   .menu span { font: 400 var(--text-xs) / 1.6 var(--mono); color: var(--fg-3); }
 
-  .summary { flex: none; display: flex; flex-direction: column; gap: var(--space-4); padding: var(--pad-summary) 20px; border-bottom: 1px solid var(--line); }
-  .overall { display: flex; gap: 20px; align-items: center; min-width: 0; }
-  .sum-txt { min-width: 0; }
-  .headline { font: 600 var(--text-2xl) / 1.25 var(--sans); letter-spacing: -0.02em; margin-top: 8px; text-wrap: balance; }
-  .sub { margin-top: 8px; font: 400 var(--text-xs) / 1.5 var(--mono); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 6px; align-items: center; }
-  .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); margin-left: 6px; }
-
-  .banner { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 8px 20px; border-bottom: 1px solid var(--line); background: var(--bg-1); font: 400 var(--text-sm) / 1.4 var(--mono); color: var(--fg-2); }
+  .banner { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 16px; margin: 0 var(--space-6) var(--space-3); padding: 8px 12px; border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-2); }
   .banner.ok { color: var(--ok); background: var(--ok-bg); }
   .bt { display: inline-flex; align-items: center; gap: 8px; }
 
   /* Panes 2 and 3 of the v3 layout: findings at the token width, the detail fills the rest. */
   .split { flex: 1; min-height: 0; display: grid; grid-template-columns: var(--grid-pane-findings) minmax(0, 1fr); position: relative; }
-  .list { overflow: auto; border-right: 1px solid var(--line); min-height: 0; }
+  .list { overflow: auto; border-right: 1px solid var(--line); min-height: 0; padding: var(--space-2); }
   .detail { overflow: auto; min-width: 0; min-height: 0; outline: none; }
   .pick { padding: 32px; color: var(--fg-3); }
   .center { flex: 1; min-height: 0; overflow: auto; padding: var(--space-8) var(--space-7); }
@@ -283,7 +279,7 @@
   .split.narrow { grid-template-columns: minmax(0, 1fr); position: static; }
   .split.narrow .list { border-right: 0; }
   .split.narrow .detail {
-    position: absolute; top: 52px; right: 0; bottom: 0; width: min(680px, 100%); z-index: var(--z-overlay);
+    position: absolute; top: 0; right: 0; bottom: 0; width: min(680px, 100%); z-index: var(--z-overlay);
     background: var(--bg); border-left: 1px solid var(--line-2); box-shadow: var(--shadow);
     transform: translateX(100%); visibility: hidden;
     transition: transform var(--duration-slow) var(--ease), visibility 0s linear var(--duration-slow);
@@ -291,9 +287,16 @@
   .split.narrow.open .detail { transform: none; visibility: visible; transition: transform var(--duration-slow) var(--ease), visibility 0s; }
   .dhead { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 8px var(--pad-x); background: var(--bg); border-bottom: 1px solid var(--line); }
   .dhead :global(.icon) { transform: scaleX(-1); }
-  .scrim { position: absolute; inset: 52px 0 0; z-index: calc(var(--z-overlay) - 1); background: var(--scrim); cursor: default; }
+  .scrim { position: absolute; inset: 0; z-index: calc(var(--z-overlay) - 1); background: var(--scrim); cursor: default; }
 
+  @media (max-width: 640px) {
+    .top { flex-wrap: wrap; align-items: flex-start; }
+    .ht { flex: 1 1 100%; }
+    .ht .title { font-size: 18px; }
+  }
   @media (max-width: 1099px) {
+    .top { padding: var(--space-4) var(--space-4) var(--space-3); }
+    .banner { margin: 0 var(--space-4) var(--space-3); }
     .lbl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   }
 </style>

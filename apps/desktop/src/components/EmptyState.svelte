@@ -30,9 +30,9 @@
 
 <section class="panel tone-{tone} enter" aria-labelledby="{id}-t" role={live ? (tone === "error" ? "alert" : "status") : undefined}>
   <span class="mark"><Icon name={icon} size={20} /></span>
-  <p class="eyebrow">{code}</p>
   <h2 id="{id}-t">{title}</h2>
   <p class="body">{body}</p>
+  <p class="code mono">{code}</p>
   {#if detail}<p class="detail mono sel">{detail}</p>{/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </section>
@@ -41,19 +41,20 @@
   .panel { max-width: 460px; display: flex; flex-direction: column; align-items: flex-start; }
   .mark {
     width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
-    border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg-2); margin-bottom: var(--space-5);
+    border-radius: 12px; background: var(--bg-2); color: var(--fg-2); margin-bottom: var(--space-4);
   }
-  .tone-warn .mark { color: var(--sev-medium); border-color: color-mix(in srgb, var(--sev-medium) 40%, transparent); }
-  .tone-error .mark { color: var(--sev-critical); border-color: color-mix(in srgb, var(--sev-critical) 40%, transparent); }
-  .tone-ok .mark { color: var(--ok); border-color: color-mix(in srgb, var(--ok) 40%, transparent); }
+  .tone-warn .mark { color: var(--sev-medium); background: var(--sev-medium-bg); }
+  .tone-error .mark { color: var(--sev-critical); background: var(--sev-critical-bg); }
+  .tone-ok .mark { color: var(--ok); background: var(--ok-bg); }
+  .code { order: 9; margin-top: var(--space-4); font-size: var(--text-xs); color: var(--fg-3); }
   h2 {
-    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: var(--tracking-title);
-    margin-top: var(--space-3); text-wrap: balance;
+    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: -0.015em;
+    text-wrap: balance;
   }
   .body { margin-top: var(--space-3); color: var(--fg-2); font-size: var(--text-lg); max-width: 52ch; }
   .detail {
     margin-top: var(--space-4); padding: var(--space-2) var(--space-3); width: 100%;
-    font-size: var(--text-sm); color: var(--fg-2); background: var(--bg-2); border: 1px solid var(--line);
+    font-size: var(--text-sm); color: var(--fg-2); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-control);
     word-break: break-all; white-space: pre-wrap;
   }
   .actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-5); }

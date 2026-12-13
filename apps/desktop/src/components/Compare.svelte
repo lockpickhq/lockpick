@@ -45,7 +45,7 @@
     <button class="back" onclick={() => go("history")}><Icon name="chevron-right" />{t("hist.title")}</button>
     <h1>{t("cmp.title")}</h1>
     {#if pair}
-      <p class="lead mono">
+      <p class="lead">
         <span>{fmtDate(app.lang, pair[0].scanned_at)}</span>
         <span class="dim">·</span>
         <b class="grade-{pair[0].grade.replace('+', 'p')}">{pair[0].grade} {pair[0].score}</b>
@@ -88,29 +88,29 @@
 </div>
 
 <style>
-  .page { padding: 32px 40px 48px; overflow: auto; height: 100%; display: flex; flex-direction: column; }
-  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: 400 var(--text-sm) / 1 var(--mono); color: var(--fg-3); }
+  .page { padding: var(--space-6) var(--space-7) var(--space-7); overflow: auto; height: 100%; display: flex; flex-direction: column; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: var(--text-sm) / 1 var(--sans); color: var(--fg-3); }
   .back :global(.icon) { transform: scaleX(-1); }
   .back:hover { color: var(--fg); }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 14px; }
+  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 12px; }
   .lead { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--text-md); color: var(--fg-2); }
   .lead b { font-weight: 500; }
   .arrow { color: var(--fg-3); }
-  .moves { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: 400 var(--text-xs) / 1 var(--mono); }
-  .moves li { padding: 5px 8px; border: 1px solid var(--line-2); color: var(--fg-2); }
+  .moves { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: var(--text-xs) / 1 var(--sans); }
+  .moves li { padding: 5px 8px; border-radius: var(--radius-pill); background: var(--bg-2); color: var(--fg-2); }
+  .moves li b { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .moves li b { font-weight: 500; }
   .moves .up b { color: var(--ok); }
   .moves .down b { color: var(--sev-critical); }
   .ph { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .ph i { display: block; height: 160px; }
-  .cols { margin-top: 24px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--line); }
-  .col { min-width: 0; display: flex; flex-direction: column; min-height: 240px; }
-  .col + .col { border-left: 1px solid var(--line); }
-  h2 { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font: 500 var(--text-md) / 1 var(--mono); background: var(--bg-1); }
+  .cols { margin-top: 24px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+  .col { min-width: 0; display: flex; flex-direction: column; min-height: 240px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+  h2 { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); font: var(--weight-medium) var(--text-md) / 1 var(--sans); }
   .new h2 :global(.icon) { color: var(--sev-high); }
   .fixed h2 :global(.icon) { color: var(--ok); }
   .still h2 :global(.icon) { color: var(--fg-3); }
-  .n { margin-left: auto; font-weight: 400; color: var(--fg-2); }
+  .n { margin-left: auto; font: var(--text-sm) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   /* position: relative keeps the hidden severity words (.sr, absolute) inside
      the scrolling list; without it they hang below the window and make the
      whole page taller than it (scrollable by focus or a screen reader). */
@@ -122,11 +122,10 @@
   .ti { font-size: var(--text-md); line-height: 1.35; }
   .fixed .ti { color: var(--fg-2); }
   .lo { font: 400 var(--text-xs) / 1.3 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .moved { font: 400 var(--text-2xs) / 1.3 var(--mono); color: var(--sev-info); }
+  .moved { font: var(--text-xs) / 1.3 var(--sans); color: var(--sev-info); }
   .none { padding: 16px 14px; color: var(--fg-3); font-size: var(--text-md); }
   @media (max-width: 1099px) {
     .page { padding: 24px; }
     .cols { grid-template-columns: minmax(0, 1fr); }
-    .col + .col { border-left: 0; border-top: 1px solid var(--line); }
   }
 </style>

@@ -128,7 +128,6 @@
 <div class="fa">
   <header class="head">
     <div>
-      <p class="label">{t("fa.eyebrow")}</p>
       <h1 class="title">
         {#if full}{t("fa.title", { n: full.rules.length, f: t("fa.files", { n: full.patches.length }) })}{:else}{t("nav.fixAll")}{/if}
       </h1>
@@ -159,7 +158,7 @@
               <button id="fa-file-{i}" class="fbtn" aria-current={i === at ? "true" : undefined} onclick={() => (at = i)} title={p.file}>
                 <span class="fname">{base(p.file)}</span>
                 <span class="fcount"><span class="add">+{p.added}</span>{#if p.removed}<span class="del"> −{p.removed}</span>{/if}</span>
-                <span class="fdir"><Sev sev={sevOf(p.rules[0])} text={dir(p.file)} />{p.created ? ` · ${t("fa.new")}` : ""}{!on ? ` · ${t("fa.rejectedTag")}` : ""}</span>
+                <span class="fdir"><Sev sev={sevOf(p.rules[0])} dot />{dir(p.file)}{p.created ? ` · ${t("fa.new")}` : ""}{!on ? ` · ${t("fa.rejectedTag")}` : ""}</span>
               </button>
             </li>
           {/each}
@@ -222,7 +221,7 @@
               <div class="note panel2"><b>{n.rule_id}</b><p>{n.text[app.lang]}</p></div>
             {/each}
             {#if current.manual}
-              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish mono" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
+              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
             {/if}
           {/if}
         {/if}
@@ -255,8 +254,8 @@
 
 <style>
   .fa { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); height: 100%; min-height: 0; }
-  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); padding: var(--space-6) var(--grid-margin) var(--space-5); border-bottom: 1px solid var(--line); }
-  .head .title { margin-top: 6px; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); }
+  .head .title { font-size: var(--text-3xl); }
   .lead { color: var(--fg-2); margin-top: var(--space-2); }
   .chips { display: flex; gap: var(--space-2); }
   .wait { padding: var(--space-6) var(--grid-margin); color: var(--fg-2); }
@@ -264,46 +263,46 @@
   .files, .center, .right { min-height: 0; overflow: auto; }
   .files { border-right: 1px solid var(--line); padding: var(--space-4) 0; }
   .files .label { padding: 0 var(--space-4) var(--space-3); }
-  .files li { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start; border-left: 2px solid transparent; }
-  .files li.sel { background: var(--key-bg); border-left-color: var(--key); }
+  .files ul { padding: 0 var(--space-2); }
+  .files li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-radius: var(--radius-control); }
+  .files li.sel { background: var(--bg-2); }
   /* 16px box with a clear 24px circle around it (WCAG 2.5.8 spacing): the column keeps the file button out of it. */
-  .files input { margin: 12px 0 0 12px; accent-color: var(--key); width: 16px; height: 16px; }
+  .files input { margin: 12px 0 0 8px; accent-color: var(--ok); width: 16px; height: 16px; }
   .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
-  .fname { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fname { font: var(--weight-medium) var(--type-small) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .off .fname { color: var(--fg-3); }
-  .fcount { font: var(--type-label) / 1.8 var(--font-mono); color: var(--fg-3); }
+  .fcount { font: var(--type-label) / 1.8 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .fcount .add { color: var(--add); }
   .fcount .del { color: var(--del); }
-  .fdir { grid-column: 1 / -1; font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .fdir :global(.sv) { text-transform: none; letter-spacing: 0; font-weight: var(--weight-regular); color: var(--fg-3); }
+  .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .fhead h2 { font: 600 var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
   .why { color: var(--fg-2); }
-  .shared { font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
-  .dbox { border: 1px solid var(--line); min-width: 0; }
+  .shared { font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
+  .dbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-1); min-width: 0; }
   .dbar { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-bottom: 1px solid var(--line); font-size: var(--type-label); }
   .dbar .mono { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .seg { display: inline-flex; border: 1px solid var(--line-2); }
-  .seg button { padding: 4px var(--space-3); min-height: 24px; font: var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
+  .seg { display: inline-flex; gap: 2px; padding: 2px; border: 1px solid var(--line); border-radius: var(--radius-control); }
+  .seg button { padding: 4px var(--space-3); min-height: 24px; border-radius: 6px; font: var(--text-sm) / 1 var(--font-sans); color: var(--fg-2); }
   .seg button[aria-pressed="true"] { background: var(--bg-3); color: var(--fg); }
-  .checked { font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  .checked { font: var(--text-sm) / 1.6 var(--font-sans); color: var(--fg-3); }
   .right { border-left: 1px solid var(--line); padding: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; }
   .note p { overflow-wrap: anywhere; }
-  .grades { display: flex; align-items: center; gap: var(--space-2); font: var(--type-title) / 1 var(--font-mono); }
+  .grades { display: flex; align-items: center; gap: var(--space-2); font: var(--type-title) / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
   .grades .n { color: var(--fg-2); }
-  .to { color: var(--key); }
+  .to { color: var(--ok); }
   .cats li { display: flex; justify-content: space-between; padding: 3px 0; }
   .cats b { font-weight: var(--weight-medium); }
   .warn { color: var(--sev-high); font-size: var(--type-label); line-height: 1.5; }
   .yours { margin-top: var(--space-3); }
   .note { padding: var(--space-3); display: grid; gap: var(--space-2); }
-  .note b { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); color: var(--fg-2); }
-  .note p { color: var(--fg-2); }
+  .note b { font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .note p { color: var(--fg-2); font: var(--text-sm) / 1.55 var(--font-sans); }
   .note .linkish { justify-self: start; font-size: var(--type-label); }
-  .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-4) var(--grid-margin); border-top: 1px solid var(--line); background: var(--bg-1); }
+  .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--side); }
   .done { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); color: var(--fg); }
-  .fine { margin-left: auto; text-align: right; font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  .fine { margin-left: auto; text-align: right; font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
   @media (max-width: 1100px) {
     .cols3 { grid-template-columns: 220px minmax(0, 1fr); }
     .right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }

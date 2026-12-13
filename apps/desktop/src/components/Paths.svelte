@@ -45,11 +45,10 @@
     {:else}
       <header class="page2-head">
         <div class="hd">
-          <p class="label">{t("ap.eyebrow")}</p>
           <h1 class="title">{path.steps.at(-1)?.text[app.lang] ?? path.finding.title[app.lang]}</h1>
           <div class="meta">
             <Sev sev={path.finding.severity} />
-            <span>{t("ap.steps", { n: path.steps.length })}{#if path.more}{` · ${t("ap.more", { n: path.more })}`}{/if}</span>
+            <span>{t("ap.eyebrow")} · {t("ap.steps", { n: path.steps.length })}{#if path.more}{` · ${t("ap.more", { n: path.more })}`}{/if}</span>
           </div>
         </div>
       </header>
@@ -59,7 +58,7 @@
         <nav class="tabs" aria-label={t("ap.list")} bind:this={tabs} onkeydown={onTabsKey}>
           {#each paths as p, i (p.finding.rule_id)}
             <button aria-current={i === at ? "true" : undefined} tabindex={i === at ? 0 : -1} onclick={() => (app.pathAt = i)} title={p.finding.title[app.lang]}>
-              <Sev sev={p.finding.severity} text={fmtNum(app.lang, i + 1)} /><span class="tl">{p.finding.title[app.lang]}</span>
+              <Sev sev={p.finding.severity} dot /><span class="num">{fmtNum(app.lang, i + 1)}</span><span class="tl">{p.finding.title[app.lang]}</span>
             </button>
           {/each}
         </nav>
@@ -111,30 +110,33 @@
   .scroll { height: 100%; overflow: auto; }
   .paths { display: grid; gap: var(--space-6); align-content: start; }
   .hd { min-width: 0; }
-  .hd .title { margin-top: 6px; }
+  .hd .title { font-size: var(--text-3xl); text-wrap: balance; }
+  .hd .meta { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--fg-3); font-size: var(--type-small); }
   .none { color: var(--fg-2); }
-  .tabs { display: flex; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin-top: calc(-1 * var(--space-2)); }
+  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: calc(-1 * var(--space-3)); }
   .tabs button {
-    display: inline-flex; align-items: center; gap: var(--space-2); height: var(--grid-control); padding: 0 var(--space-3);
-    max-width: 220px; color: var(--fg-2); font: var(--type-body) / 1 var(--font-mono); border-bottom: 2px solid transparent;
+    display: inline-flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 10px; border-radius: var(--radius-control);
+    max-width: 260px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
   }
-  .tabs button:hover { background: var(--bg-2); color: var(--fg); }
-  .tabs button[aria-current] { color: var(--fg); background: var(--bg-2); border-bottom-color: var(--key); }
+  .tabs button:hover { background: var(--key-bg); color: var(--fg); }
+  .tabs button[aria-current] { color: var(--fg); background: var(--bg-2); }
+  .num { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .tl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .below { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--grid-gutter); align-items: start; }
   .fixcard header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); }
   .fixcard h2 { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-sans); }
   .fixtext { padding: var(--space-4); color: var(--fg-2); }
   .fixcard footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4); border-top: 1px solid var(--line); }
-  .gain { margin-left: auto; font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-2); }
-  .gain b { color: var(--key); font-weight: var(--weight-medium); }
+  .gain { margin-left: auto; font: var(--text-sm) / 1.4 var(--font-sans); color: var(--fg-3); }
+  .gain b { color: var(--ok); font: var(--weight-medium) var(--text-sm) / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
   .how { padding: var(--space-4); }
   .how ul { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
   .how li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-3); align-items: start; }
   .how li :global(.icon) { color: var(--ok); margin-top: 2px; }
   .how li > span { min-width: 0; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 6; line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
   .how small { display: block; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-2); overflow-wrap: anywhere; }
-  .static { margin-top: var(--space-3); font: var(--type-label) / 1.6 var(--font-mono); color: var(--fg-3); }
+  .static { margin-top: var(--space-3); font: var(--text-sm) / 1.6 var(--font-sans); color: var(--fg-3); }
+  .fixcard, .how { border-radius: var(--radius-card); }
   @media (max-width: 1000px) {
     .below { grid-template-columns: minmax(0, 1fr); }
   }
