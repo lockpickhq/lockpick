@@ -15,8 +15,11 @@
 
   async function show(index: number) {
     if (!reveal) return;
+    const asked = diff;
     try {
-      shown[index] = await reveal(index);
+      const value = await reveal(index);
+      // A new plan came while Rust answered: its index `index` is another value.
+      if (diff === asked) shown[index] = value;
     } catch {
       /* the plan changed: the dialog re-plans and shows the new diff */
     }

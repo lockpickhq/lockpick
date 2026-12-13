@@ -231,17 +231,24 @@ fn ignored_paths_never_start_a_scan_and_stop_ends_it() {
         "lockpick.toml",
         "[paths]\nignore = [\"examples/**\"]\n",
     );
-    let start = f.watchers.start(&f.root).unwrap();
-    checked(&f);
-    let scans = f.sink.scans();
-    for rel in [
+    let ignored = [
         "node_modules/pkg/index.js",
         ".git/objects/ab",
         ".lockpick/tx/1.json",
         ".next/cache/x.js",
         "vendor/lib/x.sql",
         "examples/demo/schema.sql",
-    ] {
+    ];
+    // The folders exist before the watch: on Linux a new folder that is not
+    // skipped (`.next`, `vendor`) is re-scanned on purpose, for the files
+    // written in it before its own watch. Here only the files change.
+    for rel in ignored {
+        std::fs::create_dir_all(f.root.join(rel).parent().unwrap()).unwrap();
+    }
+    let start = f.watchers.start(&f.root).unwrap();
+    checked(&f);
+    let scans = f.sink.scans();
+    for rel in ignored {
         write(&f.root, rel, OPEN_TABLE);
     }
     std::thread::sleep(DEBOUNCE * 3);

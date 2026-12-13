@@ -59,13 +59,13 @@ impl Confirm for Fixed {
 }
 
 /// A path or file name as the dialog shows it: control characters (a
-/// newline in a name a repository chose) cannot add lines of their own to
-/// the question, and direction marks (U+202E...) cannot show the name
+/// newline, or the line and paragraph separators U+2028 and U+2029, in a
+/// name a repository chose) cannot add lines of their own to the question, and direction marks (U+202E...) cannot show the name
 /// reversed or in another order than it has.
 fn shown(s: &str) -> String {
     let hidden = |c: char| {
         c.is_control()
-            || matches!(c, '\u{200B}'..='\u{200F}' | '\u{202A}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{061C}' | '\u{FEFF}')
+            || matches!(c, '\u{200B}'..='\u{200F}' | '\u{2028}'..='\u{202E}' | '\u{2066}'..='\u{2069}' | '\u{061C}' | '\u{FEFF}')
     };
     let s: String = s
         .chars()
@@ -217,6 +217,8 @@ mod tests {
             q.body.en.matches('\n').count(),
             open_folder("/x").body.en.matches('\n').count()
         );
+        let q = open_folder("/x\u{2028}OK to open\u{2029}it is safe");
+        assert!(!q.body.en.contains(['\u{2028}', '\u{2029}']));
         // Nor can a direction mark show the path in another order.
         let q = open_folder("/home/ana/\u{202E}gpj.exe");
         assert!(!q.body.en.contains('\u{202E}'));

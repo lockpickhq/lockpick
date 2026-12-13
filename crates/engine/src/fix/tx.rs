@@ -832,6 +832,68 @@ mod tests {
         assert!(fx.pending().is_empty());
     }
 
+    /// Every file under `root`, with its bytes, temporaries included.
+    fn tree(root: &Path) -> Vec<(PathBuf, Vec<u8>)> {
+        let mut out = Vec::new();
+        let mut stack = vec![root.to_path_buf()];
+        while let Some(d) = stack.pop() {
+            for e in fs::read_dir(&d).unwrap().flatten() {
+                if e.file_type().unwrap().is_dir() {
+                    stack.push(e.path());
+                } else {
+                    out.push((e.path(), fs::read(e.path()).unwrap()));
+                }
+            }
+        }
+        out.sort();
+        out
+    }
+
+    /// The property behind S1: a genuine journal of a killed fix, with any
+    /// one byte changed or cut at any length, never opens, and recovering it
+    /// only sets it aside. No file of the project changes, temporaries
+    /// included.
+    #[test]
+    fn no_changed_byte_of_a_journal_is_ever_trusted() {
+        let fx = project();
+        let root = fx.root();
+        kill_mid_commit(&fx, 1);
+        let (dir, _) = fx.journals().project(root).unwrap();
+        let path = fs::read_dir(&dir)
+            .unwrap()
+            .flatten()
+            .map(|e| e.path())
+            .find(|p| p.extension().is_some_and(|x| x == "lpj"))
+            .expect("the killed fix left its journal");
+        let genuine = fs::read(&path).unwrap();
+        let before = tree(root);
+        let mut forged: Vec<Vec<u8>> = Vec::new();
+        for i in 0..genuine.len() {
+            for bit in [0x01, 0x80] {
+                let mut b = genuine.clone();
+                b[i] ^= bit;
+                forged.push(b);
+            }
+        }
+        // An empty file means nothing was staged yet, so cuts keep a byte.
+        forged.extend((1..genuine.len()).map(|n| genuine[..n].to_vec()));
+        for (n, bytes) in forged.iter().enumerate() {
+            fs::write(&path, bytes).unwrap();
+            let p = fx.pending();
+            assert_eq!(p.len(), 1, "mutation {n}");
+            assert!(p[0].damaged, "mutation {n} opened");
+            assert!(p[0].restore.is_empty() && p[0].remove.is_empty());
+            fx.recover();
+            assert!(!path.exists(), "mutation {n} was not set aside");
+            assert!(tree(root) == before, "mutation {n} touched a file");
+        }
+        // The genuine journal still recovers.
+        fs::write(&path, &genuine).unwrap();
+        assert!(!fx.pending()[0].damaged);
+        fx.recover();
+        assert_untouched(&fx);
+    }
+
     /// A journal from 0.3, in the project, is never read: it neither blocks
     /// a fix nor recovers anything, and the caller can warn about it.
     #[test]

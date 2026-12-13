@@ -128,6 +128,14 @@ pub struct AppError {
 const KNOWN: &[(&str, Code, &str, &str)] = &[
     // Engine: the fix transaction (crates/engine/src/fix).
     (
+        // S1: the keychain was away when the app started; it is asked once
+        // per run, so the way back is a new start.
+        "the key that sealed the fix journal is not available",
+        Code::Keychain,
+        "An interrupted fix was saved with the key in the system keychain, which is not available now. Unlock the keychain and open Lockpick again to recover it.",
+        "Uma correção interrompida foi guardada com a chave do chaveiro do sistema, que não está disponível agora. Desbloqueie o chaveiro e abra o Lockpick de novo para recuperá-la.",
+    ),
+    (
         "changed since the fix was planned",
         Code::StalePlan,
         "A file changed since the fix was planned. Review the fix again.",
@@ -395,6 +403,12 @@ mod tests {
         assert_eq!(e.code, Code::StalePlan);
         assert!(e.pt.starts_with("Um arquivo mudou"), "{}", e.pt);
         assert!(e.detail.as_deref().unwrap().contains("src/app.ts"));
+        // A journal waiting for the keychain says how to get it back.
+        let e = AppError::from(anyhow::Error::new(lockpick_engine::fix::KeyUnavailable(
+            "locked".into(),
+        )));
+        assert_eq!(e.code, Code::Keychain);
+        assert!(e.pt.contains("Desbloqueie o chaveiro"), "{}", e.pt);
         let e = AppError::from(anyhow::anyhow!("database exploded"));
         assert_eq!(e.code, Code::Other);
         assert_ne!(e.en, e.pt);
