@@ -373,7 +373,7 @@ mod tests {
         assert!(!w.contains("npx") && !w.contains("@lockpickhq/cli"), "{w}");
         let uses: Vec<&str> = w
             .lines()
-            .filter_map(|l| l.trim().strip_prefix("uses: "))
+            .filter_map(|l| l.trim().trim_start_matches("- ").strip_prefix("uses: "))
             .collect();
         assert_eq!(uses.len(), 2, "{w}");
         assert_eq!(uses[1], ACTION);
