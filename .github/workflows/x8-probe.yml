@@ -1,0 +1,85 @@
+name: x8 size probe
+on: push
+permissions: {}
+jobs:
+  bloat:
+    runs-on: ubuntu-22.04
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci && npm run build
+        working-directory: apps/desktop
+      - run: cargo install cargo-bloat --locked
+      - name: bloat
+        working-directory: apps/desktop/src-tauri
+        env: { CARGO_PROFILE_RELEASE_STRIP: "false" }
+        run: |
+          cargo bloat --release --locked --crates -n 70 | tee -a $GITHUB_STEP_SUMMARY
+          cargo bloat --release --locked -n 60 | tee -a $GITHUB_STEP_SUMMARY
+          ls -l target/release/lockpick-desktop
+          strip -o /tmp/s target/release/lockpick-desktop && ls -l /tmp/s
+  size:
+    strategy:
+      fail-fast: false
+      matrix:
+        variant: [base, typst-s, all-s]
+    runs-on: windows-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci && npm run build
+        working-directory: apps/desktop
+      - name: build
+        shell: bash
+        working-directory: apps/desktop/src-tauri
+        run: |
+          cfg="--config $GITHUB_WORKSPACE/probe/${{ matrix.variant }}.toml"
+          start=$(date +%s)
+          cargo build --release --locked $cfg
+          echo "build $(($(date +%s)-start)) s"
+          ls -l target/release/lockpick-desktop.exe | tee -a $GITHUB_STEP_SUMMARY
+      - name: pdf timing (crates/report, same overrides)
+        shell: bash
+        run: |
+          cfg="--config $GITHUB_WORKSPACE/probe/${{ matrix.variant }}.toml"
+          cargo test --release --locked -p lockpick-report $cfg --test golden --no-run
+          for i in 1 2 3; do
+            s=$(date +%s%N)
+            cargo test --release --locked -p lockpick-report $cfg --test golden -q -- pdf_is_built_and_deterministic branded_pdf
+            echo "pdf run $i: $(( ($(date +%s%N)-s)/1000000 )) ms" | tee -a $GITHUB_STEP_SUMMARY
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: exe-${{ matrix.variant }}
+          path: apps/desktop/src-tauri/target/release/lockpick-desktop.exe
+          retention-days: 3
+  contrib:
+    runs-on: windows-latest
+    permissions: { contents: read }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with: { persist-credentials: false }
+      - run: rustup toolchain install
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: apps/desktop
+      - name: tauri build, contributor profile
+        shell: bash
+        working-directory: apps/desktop
+        run: |
+          start=$(date +%s)
+          npx --no-install tauri build --bundles nsis -- --profile release-contrib
+          echo "build $(($(date +%s)-start)) s" | tee -a $GITHUB_STEP_SUMMARY
+          find src-tauri/target -maxdepth 4 \( -name '*.exe' \) -exec ls -l {} \; | tee -a $GITHUB_STEP_SUMMARY
