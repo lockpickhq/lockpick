@@ -8,7 +8,7 @@ use crate::error::{cancelled, localized, Code};
 use crate::store::{self, Backup, BackupFile, Store, StoredScan};
 use crate::view::{self, ReportView, ScanKind};
 use anyhow::{bail, Result};
-use lockpick_engine::fix::{self, ApplyOptions, FixProgress, Patch, Recovered};
+use lockpick_engine::fix::{self, ApplyOptions, FixProgress, Patch, Pending, Recovered};
 use lockpick_engine::{
     builtin_rules, output, safe_fs, scan_with_progress, Lang, Progress, Report, L,
 };
@@ -168,8 +168,12 @@ pub struct FolderInfo {
     pub path: String,
     pub name: String,
     pub project_id: String,
-    /// Fixes a crash left half written; `tx_recover` puts them back.
+    /// Fixes a crash left half written; `tx_recover` puts them back once
+    /// the user confirms the list (S1).
     pub pending_tx: Vec<String>,
+    /// A fix journal of Lockpick 0.3 or earlier inside the project: never
+    /// read (it can be forged), the page tells the user (S1).
+    pub legacy_tx: bool,
     /// The copy of the bundled example made by `open_example`.
     pub example: bool,
     /// A repository downloaded from GitHub (DK5): which one, and the commit.
@@ -185,14 +189,19 @@ pub fn display_name(root: &Path) -> String {
         .unwrap_or_else(|| store::project_name(root))
 }
 
-pub fn folder_info(root: &Path, example: bool) -> Result<FolderInfo> {
+pub fn folder_info(store: &Store, root: &Path, example: bool) -> Result<FolderInfo> {
     let root = folder(&root.display().to_string())?;
     Ok(FolderInfo {
         path: root.display().to_string(),
         name: display_name(&root),
         project_id: store::project_id(&root),
         // A project we cannot list is no reason to refuse opening it.
-        pending_tx: fix::pending(&root).unwrap_or_default(),
+        pending_tx: fix::pending(&root, &store.journals())
+            .unwrap_or_default()
+            .into_iter()
+            .map(|p| p.tx_id)
+            .collect(),
+        legacy_tx: !fix::legacy_in_project(&root).is_empty(),
         example,
         remote: crate::remote::of(&root),
     })
@@ -205,7 +214,7 @@ mod example {
 
 /// Copies the bundled example to a new temporary folder and grants only
 /// that folder (D1). It never reads or writes a folder of the user's.
-pub fn open_example(access: &Access) -> Result<FolderInfo> {
+pub fn open_example(store: &Store, access: &Access) -> Result<FolderInfo> {
     let base = std::env::temp_dir();
     let mut n = 0u32;
     let dir = loop {
@@ -226,7 +235,7 @@ pub fn open_example(access: &Access) -> Result<FolderInfo> {
         std::fs::write(&target, bytes)?;
     }
     access.grant_example(dir.clone());
-    folder_info(&dir, true)
+    folder_info(store, &dir, true)
 }
 
 fn engine_scan(root: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<Report> {
@@ -442,21 +451,7 @@ pub fn preview(root: &Path, rule_id: &str) -> Result<FixPreview> {
     let patches = plan
         .patches
         .iter()
-        .map(|p| {
-            let diff = p.diff();
-            let count = |c: char| {
-                diff.lines()
-                    .filter(|l| l.starts_with(c) && !l.starts_with(&format!("{c}{c}{c}")))
-                    .count()
-            };
-            PatchView {
-                file: p.file.clone(),
-                created: p.before.is_none(),
-                added: count('+'),
-                removed: count('-'),
-                diff,
-            }
-        })
+        .map(|p| patch_view(p, &plan.secrets))
         .collect();
     Ok(FixPreview {
         token: plan.token(),
@@ -502,8 +497,8 @@ fn stale() -> anyhow::Error {
     )
 }
 
-fn pending_error(root: &Path) -> Result<()> {
-    if fix::pending(root)?.is_empty() {
+fn pending_error(store: &Store, root: &Path) -> Result<()> {
+    if fix::pending(root, &store.journals())?.is_empty() {
         return Ok(());
     }
     Err(localized(
@@ -532,7 +527,7 @@ pub fn apply(
     }
     let root = root.to_path_buf();
     let rule_id = known_rule(rule_id)?;
-    pending_error(&root)?;
+    pending_error(store, &root)?;
     let (before, plan) = plan_for(&root, &rule_id)?;
     if plan.is_empty() {
         return Err(localized(
@@ -571,6 +566,7 @@ pub fn apply(
     let opts = ApplyOptions {
         expected_token: Some(expected.to_string()),
         backup: false,
+        journals: Some(store.journals()),
         ..Default::default()
     };
     if let Err(e) = plan.apply_tx(&root, &opts, progress) {
@@ -650,8 +646,10 @@ pub struct FixAllPreview {
     pub ready: bool,
 }
 
-fn patch_view(p: &Patch) -> PatchView {
-    let diff = p.diff();
+/// A patch as the page sees it: the diff with every secret the plan moves
+/// hidden (S2). The page asks for one with `fix_reveal`, by index.
+fn patch_view(p: &Patch, secrets: &[String]) -> PatchView {
+    let diff = p.diff_masked(secrets);
     let count = |c: char| {
         diff.lines()
             .filter(|l| l.starts_with(c) && !l.starts_with(&format!("{c}{c}{c}")))
@@ -740,7 +738,7 @@ pub fn preview_all(root: &Path, rules: Option<Vec<String>>) -> Result<FixAllPrev
             .patches
             .iter()
             .map(|p| FixAllPatch {
-                patch: patch_view(p),
+                patch: patch_view(p, &plan.secrets),
                 rules: p.rules.iter().cloned().collect(),
             })
             .collect(),
@@ -774,6 +772,29 @@ pub fn preview_all(root: &Path, rules: Option<Vec<String>>) -> Result<FixAllPrev
 /// checked: the same token, no conflict, the re-scan in memory passed.
 /// Before it is written to disk ([`apply_all`]) or sent to GitHub as a pull
 /// request (DK6).
+/// One secret a reviewed plan hides in its diff (S2), when the user asks to
+/// see it. The plan is made again and must still be the one reviewed (same
+/// token): `rule_id` for a one-rule fix, `rules` for "Fix all".
+pub fn reveal(
+    root: &Path,
+    rule_id: Option<&str>,
+    rules: Option<Vec<String>>,
+    expected: &str,
+    index: usize,
+) -> Result<String> {
+    let plan = match rule_id {
+        Some(r) => {
+            let rule_id = known_rule(r)?;
+            plan_for(root, &rule_id)?.1
+        }
+        None => reviewed_plan(root, rules, expected)?.plan,
+    };
+    if plan.token() != expected {
+        return Err(stale());
+    }
+    plan.secrets.get(index).cloned().ok_or_else(stale)
+}
+
 pub fn reviewed_plan(
     root: &Path,
     rules: Option<Vec<String>>,
@@ -830,7 +851,7 @@ pub fn apply_all(
         return Err(stale());
     }
     let root = root.to_path_buf();
-    pending_error(&root)?;
+    pending_error(store, &root)?;
     let all = reviewed_plan(&root, rules, expected)?;
     let plan = &all.plan;
     let label = plan
@@ -863,6 +884,7 @@ pub fn apply_all(
     let opts = ApplyOptions {
         expected_token: Some(expected.to_string()),
         backup: false,
+        journals: Some(store.journals()),
         ..Default::default()
     };
     if let Err(e) = plan.apply_tx(&root, &opts, progress) {
@@ -934,7 +956,7 @@ pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportVie
         ));
     }
     let root = access.check(store, &b.root)?;
-    pending_error(&root)?;
+    pending_error(store, &root)?;
     let mut changed = Vec::new();
     let mut plan = fix::FixPlan::default();
     let mut created = Vec::new();
@@ -973,7 +995,11 @@ pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportVie
     }
     plan.patches.sort_by(|a, b| a.file.cmp(&b.file));
     if !plan.is_empty() {
-        plan.apply_tx(&root, &ApplyOptions::default(), &|_| {})?;
+        let opts = ApplyOptions {
+            journals: Some(store.journals()),
+            ..Default::default()
+        };
+        plan.apply_tx(&root, &opts, &|_| {})?;
     }
     // Files the fix created hold nothing of the user's: removed after the
     // rewrites went through, each one checked again just before.
@@ -1004,9 +1030,25 @@ pub fn undo(store: &Store, access: &Access, backup_id: &str) -> Result<ReportVie
     Ok(to_view(&s, &root))
 }
 
-/// Undoes fixes a crash left half written (engine `fix::recover`).
-pub fn tx_recover(root: &Path) -> Result<Vec<Recovered>> {
-    fix::recover(root)
+/// What recovering the fixes a crash left half written would do (S1).
+pub fn tx_pending(store: &Store, root: &Path) -> Result<Vec<Pending>> {
+    fix::pending(root, &store.journals())
+}
+
+/// Undoes fixes a crash left half written (engine `fix::recover`), exactly
+/// as `confirmed` (what the user saw and said yes to) says.
+pub fn tx_recover(store: &Store, root: &Path, confirmed: &[Pending]) -> Result<Vec<Recovered>> {
+    fix::recover(root, &store.journals(), confirmed).map_err(|e| {
+        if e.to_string().contains("look at it again") {
+            localized(
+                Code::PendingTx,
+                "The interrupted fix changed since it was shown. Look at it again before recovering.",
+                "A correção interrompida mudou desde que foi mostrada. Veja de novo antes de recuperar.",
+            )
+        } else {
+            e
+        }
+    })
 }
 
 /// A saved scan, with the facts of its fix if it was one.
@@ -1312,16 +1354,20 @@ mod tests {
         assert_eq!(store.backup_count(), 1);
     }
 
-    /// A journal left by a crash blocks new fixes until recovered.
+    /// A journal left by a crash blocks new fixes until the user confirms
+    /// its recovery (S1). It lives in the app's data folder, never in the
+    /// project.
     #[test]
     fn pending_transactions_are_reported_and_recovered() {
         let (tmp, path) = example();
         let store = Store::new(tmp.path().join("data"));
         let dir = root(&path);
-        let tx = dir.join(".lockpick/tx");
-        std::fs::create_dir_all(&tx).unwrap();
-        std::fs::write(tx.join("20260101T000000Z-1-0.json"), "{ cut short").unwrap();
-        assert_eq!(folder_info(&dir, false).unwrap().pending_tx.len(), 1);
+        let folder = store.journals().folder_of(&dir).unwrap();
+        assert!(folder.starts_with(tmp.path().join("data")));
+        std::fs::create_dir_all(&folder).unwrap();
+        // One that does not open (changed, or another key): never used.
+        std::fs::write(folder.join("20260101-1-0.lpj"), "LPB2 forged").unwrap();
+        assert_eq!(folder_info(&store, &dir, false).unwrap().pending_tx.len(), 1);
         let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
         let err = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {})
             .err()
@@ -1330,9 +1376,66 @@ mod tests {
             err.downcast_ref::<Localized>().unwrap().code,
             Code::PendingTx
         );
-        tx_recover(&dir).unwrap();
-        assert!(folder_info(&dir, false).unwrap().pending_tx.is_empty());
+        let shown = tx_pending(&store, &dir).unwrap();
+        assert!(shown[0].damaged);
+        // Only what was shown is recovered.
+        assert!(tx_recover(&store, &dir, &[]).is_err());
+        tx_recover(&store, &dir, &shown).unwrap();
+        assert!(folder_info(&store, &dir, false).unwrap().pending_tx.is_empty());
         apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
+        assert!(!dir.join(".lockpick/tx").exists());
+    }
+
+    /// S2: no preview the page gets holds a secret the fix moves; the page
+    /// asks for one by index, with the token it reviewed.
+    #[test]
+    fn previews_never_carry_the_secrets() {
+        let (_tmp, path) = example();
+        let dir = root(&path);
+        let before = engine_scan(&dir, &|_| {}).unwrap();
+        let plan = fix::plan(&dir, &before, &[]).unwrap();
+        assert!(!plan.secrets.is_empty());
+        let all = preview_all(&dir, None).unwrap();
+        let mut shown = serde_json::to_string(&all).unwrap();
+        for f in &before.findings {
+            if let Ok(p) = preview(&dir, &f.rule_id) {
+                shown.push_str(&serde_json::to_string(&p).unwrap());
+            }
+        }
+        for s in &plan.secrets {
+            assert!(!shown.contains(s.as_str()), "a preview holds {s:.8}…");
+        }
+        assert!(shown.contains("\u{E000}secret:0:"));
+        let all_plan = fix::plan_all(&dir, &before, &advisories::scan_options(), &|_| {})
+            .unwrap()
+            .plan;
+        assert_eq!(
+            reveal(&dir, None, None, &all.token, 0).unwrap(),
+            all_plan.secrets[0]
+        );
+        // Another token, or an index past the list: refused.
+        assert!(reveal(&dir, None, None, &"0".repeat(32), 0).is_err());
+        assert!(reveal(&dir, None, None, &all.token, 999).is_err());
+    }
+
+    /// A 0.3 journal in the project is never read: it blocks nothing,
+    /// recovers nothing, and the page is told (S1).
+    #[test]
+    fn journals_in_the_project_are_ignored_and_reported() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let dir = root(&path);
+        std::fs::create_dir_all(dir.join(".lockpick/tx")).unwrap();
+        std::fs::write(
+            dir.join(".lockpick/tx/1-1-1.json"),
+            r#"{"format":1,"id":"1-1-1","state":"pending","files":[{"file":"package.json","before":"{}","after_sha256":"00","tmp":".env"}]}"#,
+        )
+        .unwrap();
+        let info = folder_info(&store, &dir, false).unwrap();
+        assert!(info.legacy_tx);
+        assert!(info.pending_tx.is_empty());
+        let p = preview(&dir, "LP-STRIPE-001").unwrap();
+        apply(&store, &dir, "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
     }
 
     /// DK3: "Fix all" closes every fixable finding of the example in one
@@ -1377,7 +1480,8 @@ mod tests {
     /// DK3: a failure in the middle of writing leaves every file as it was.
     #[test]
     fn fix_all_failing_midway_changes_nothing() {
-        let (_tmp, path) = example();
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
         let dir = root(&path);
         let before = engine_scan(&dir, &|_| {}).unwrap();
         let all = fix::plan_all(&dir, &before, &advisories::scan_options(), &|_| {}).unwrap();
@@ -1390,6 +1494,7 @@ mod tests {
             .collect();
         let opts = ApplyOptions {
             fault: Some(fix::tx::Fault::FailAfterRenames(1)),
+            journals: Some(store.journals()),
             ..Default::default()
         };
         assert!(all.plan.apply_tx(&dir, &opts, &|_| {}).is_err());
@@ -1416,8 +1521,8 @@ mod tests {
         let tmp = tempfile::tempdir().unwrap();
         let store = Store::new(tmp.path().join("data"));
         let access = Access::default();
-        let a = open_example(&access).unwrap();
-        let b = open_example(&access).unwrap();
+        let a = open_example(&store, &access).unwrap();
+        let b = open_example(&store, &access).unwrap();
         assert_ne!(a.path, b.path);
         assert!(a.example);
         assert!(access.is_example(Path::new(&a.path)));

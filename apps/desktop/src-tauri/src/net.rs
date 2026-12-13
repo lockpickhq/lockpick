@@ -68,6 +68,15 @@ impl FeatureId {
         }
     }
 
+    /// The switch's name, for the question asked before turning it on (S6).
+    pub fn title(self) -> L {
+        match self {
+            FeatureId::Updates => L::new("Updates", "Atualizações"),
+            FeatureId::AdvisoryDb => L::new("Update the advisory base", "Atualizar a base de alertas"),
+            FeatureId::Github => L::new("GitHub", "GitHub"),
+        }
+    }
+
     fn purpose(self) -> L {
         match self {
             FeatureId::Updates => L::new(

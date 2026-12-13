@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 //! Scan history and fix backups, as plain JSON files in the app's data
-//! folder. Nothing here ever leaves the machine.
+//! folder. Nothing here ever leaves the machine. The folder and every file
+//! in it are the user's only (S6: `0700` and `0600` on Linux and macOS;
+//! Windows keeps them under the user's profile).
 
-use crate::vault::{owner_only, KeyStore, Vault, MAGIC};
+use crate::vault::{owner_only, KeyStore, Vault};
 use crate::view::ScanKind;
 use anyhow::{bail, Context, Result};
 use lockpick_engine::{Lang, Report, Severity};
@@ -10,7 +12,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex};
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub fn now_ms() -> u64 {
@@ -129,13 +131,17 @@ pub struct Backup {
 pub struct Store {
     dir: PathBuf,
     lock: Mutex<()>,
-    vault: Vault,
+    vault: Arc<Vault>,
 }
 
 /// Backups older than this are deleted, unless the user picks another
 /// period (1-365 days).
 pub const DEFAULT_RETENTION_DAYS: u32 = 30;
 const DAY_MS: u64 = 24 * 60 * 60 * 1000;
+/// Scans kept per project; older ones are deleted (S6). The user can pick
+/// another number in [`HISTORY_LIMITS`].
+pub const DEFAULT_HISTORY_LIMIT: u32 = 500;
+pub const HISTORY_LIMITS: std::ops::RangeInclusive<u32> = 10..=10_000;
 
 #[derive(Serialize, Deserialize)]
 struct Settings {
@@ -160,6 +166,13 @@ struct Settings {
     /// worse"), by project id: a restart never warns about it again.
     #[serde(default)]
     tray_warned: BTreeMap<String, String>,
+    /// Scans kept per project (S6).
+    #[serde(default = "default_history_limit")]
+    history_limit: u32,
+}
+
+fn default_history_limit() -> u32 {
+    DEFAULT_HISTORY_LIMIT
 }
 
 fn yes() -> bool {
@@ -176,6 +189,7 @@ impl Default for Settings {
             watch_notify: true,
             watch_lang: Lang::default(),
             tray_warned: BTreeMap::new(),
+            history_limit: DEFAULT_HISTORY_LIMIT,
         }
     }
 }
@@ -199,17 +213,38 @@ pub struct BackupStatus {
     /// Always true: there is no unencrypted mode.
     pub encrypted: bool,
     pub key_store: KeyStore,
+    /// Why the keychain is not used, when it is not (S4): Settings shows
+    /// "backups without the keychain".
+    pub keychain_error: Option<String>,
     pub retention_days: u32,
+    /// Scans kept per project (S6).
+    pub history_limit: u32,
     pub count: usize,
     pub bytes: u64,
 }
 
+/// Creates `dir` and its missing parents, each one the user's only.
+fn private_dirs(dir: &Path) -> Result<()> {
+    if dir.is_dir() {
+        return Ok(());
+    }
+    if let Some(parent) = dir.parent() {
+        private_dirs(parent)?;
+    }
+    match fs::create_dir(dir) {
+        Ok(()) => owner_only(dir),
+        Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => Ok(()),
+        Err(e) => Err(e).with_context(|| format!("creating {}", dir.display())),
+    }
+}
+
 fn write_json(path: &Path, v: &impl Serialize) -> Result<()> {
     if let Some(d) = path.parent() {
-        fs::create_dir_all(d)?;
+        private_dirs(d)?;
     }
     let tmp = path.with_extension("tmp");
     fs::write(&tmp, serde_json::to_vec_pretty(v)?)?;
+    owner_only(&tmp)?;
     fs::rename(&tmp, path).with_context(|| format!("writing {}", path.display()))
 }
 
@@ -246,11 +281,22 @@ impl Store {
     }
 
     pub fn with_vault(dir: PathBuf, vault: Vault) -> Self {
+        // The data folder holds scans (paths, findings) and backups: the
+        // user's only, also when it was made by an older version (S6).
+        let _ = fs::create_dir_all(&dir).and_then(|()| {
+            owner_only(&dir).map_err(std::io::Error::other)
+        });
         Store {
             dir,
             lock: Mutex::new(()),
-            vault,
+            vault: Arc::new(vault),
         }
+    }
+
+    /// Where fix journals go (S1): this folder, never the project, sealed
+    /// with the backup key.
+    pub fn journals(&self) -> lockpick_engine::fix::Journals {
+        lockpick_engine::fix::Journals::new(self.dir.join("tx"), self.vault.clone())
     }
 
     fn projects_file(&self) -> PathBuf {
@@ -301,7 +347,60 @@ impl Store {
             Some(p) => *p = entry,
             None => projects.push(entry),
         }
-        write_json(&self.projects_file(), &projects)
+        write_json(&self.projects_file(), &projects)?;
+        self.trim_history(&scan.project_id, self.settings().history_limit);
+        Ok(())
+    }
+
+    /// Keeps the newest `limit` scans of a project (S6). Errors are not
+    /// fatal: the next scan trims again.
+    fn trim_history(&self, project: &str, limit: u32) {
+        let dir = self.dir.join("history").join(project);
+        let mut scans: Vec<(u64, PathBuf)> = fs::read_dir(&dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().is_some_and(|x| x == "json"))
+            // Scan ids start with their time ([`new_id`]): no file is read.
+            .map(|p| {
+                let at = p
+                    .file_stem()
+                    .and_then(|s| s.to_str())
+                    .and_then(|s| s.split('-').next())
+                    .and_then(|ms| ms.parse::<u64>().ok())
+                    .unwrap_or(0);
+                (at, p)
+            })
+            .collect();
+        let keep = limit.max(*HISTORY_LIMITS.start()) as usize;
+        if scans.len() <= keep {
+            return;
+        }
+        scans.sort_by_key(|(at, _)| std::cmp::Reverse(*at));
+        for (_, p) in scans.drain(keep..) {
+            let _ = fs::remove_file(p);
+        }
+    }
+
+    pub fn history_limit(&self) -> u32 {
+        self.settings().history_limit
+    }
+
+    /// How many scans to keep per project (S6); trims every project now.
+    pub fn set_history_limit(&self, limit: u32) -> Result<()> {
+        if !HISTORY_LIMITS.contains(&limit) {
+            bail!(
+                "keep between {} and {} scans per project",
+                HISTORY_LIMITS.start(),
+                HISTORY_LIMITS.end()
+            );
+        }
+        self.edit_settings(|s| s.history_limit = limit)?;
+        for p in self.projects() {
+            self.trim_history(&p.id, limit);
+        }
+        Ok(())
     }
 
     pub fn load_scan(&self, project: &str, scan: &str) -> Result<StoredScan> {
@@ -420,7 +519,7 @@ impl Store {
 
     fn read_backup(&self, id: &str, path: &Path) -> Result<Backup> {
         let bytes = fs::read(path).with_context(|| format!("reading {}", path.display()))?;
-        let plain = if bytes.starts_with(MAGIC) {
+        let plain = if Vault::is_sealed(&bytes) {
             self.vault.open(id, &bytes)?
         } else {
             bytes // v0.1, until migrate_backups seals it
@@ -593,10 +692,13 @@ impl Store {
 
     pub fn backup_status(&self) -> Result<BackupStatus> {
         let files = self.backup_files();
+        let vault = self.vault.status()?;
         Ok(BackupStatus {
             encrypted: true,
-            key_store: self.vault.key_store()?,
+            key_store: vault.key_store,
+            keychain_error: vault.keychain_error,
             retention_days: self.settings().backup_days,
+            history_limit: self.settings().history_limit,
             count: files.len(),
             bytes: files
                 .iter()
