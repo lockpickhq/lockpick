@@ -272,11 +272,12 @@ impl Vault {
                         "this file was sealed with the key in the system keychain, which is not available now ({e})"
                     )))
                 })?,
-                Some(KeyStore::File) => self.file_key(false)?.ok_or_else(|| {
-                    anyhow::Error::new(KeyUnavailable(
-                        "this file was sealed with the key file, which is gone".into(),
-                    ))
-                })?,
+                // A deleted key file does not come back: the file is
+                // damaged for good, and a journal sealed with it can be set
+                // aside (once the user says yes) instead of blocking fixes.
+                Some(KeyStore::File) => self
+                    .file_key(false)?
+                    .context("this file was sealed with the key file, which is gone")?,
                 None => bail!("not a sealed file"),
             };
             (vec![key], rest)
@@ -445,6 +446,9 @@ mod tests {
         let sealed = up.seal("1", b"x").unwrap();
         let mut as_file = sealed.clone();
         as_file[4] = b'f';
+        // Gone for good, not away for now: nothing waits for it (S1).
+        let err = up.open_aad(b"1", &as_file).unwrap_err();
+        assert!(err.downcast_ref::<KeyUnavailable>().is_none());
         assert!(up.open("1", &as_file).is_err());
         assert!(!dir.path().join(KEY_FILE).exists());
     }

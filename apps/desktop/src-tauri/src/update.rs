@@ -148,8 +148,6 @@ pub async fn check<R: Runtime>(
     .await
 }
 
-/// Downloads, verifies and installs the update the last check found, then
-/// restarts the app.
 /// Downloads, checks and installs the update found. Rust asks the user in a
 /// system dialog right before installing (S6): the page starting the
 /// install is not enough.

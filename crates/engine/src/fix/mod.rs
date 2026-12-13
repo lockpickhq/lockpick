@@ -72,9 +72,13 @@ impl Patch {
     /// `NAME=value` is masked for good ([`secrets::mask_all`]).
     pub fn diff_masked(&self, secrets: &[String]) -> String {
         let mut out = String::new();
+        // The marker characters never come from a file: a repository cannot
+        // write a marker of its own and have the page show a secret there.
+        let plain = |s: &str| s.replace([HIDDEN_OPEN, HIDDEN_CLOSE], "\u{FFFD}");
         for line in self.diff().split_inclusive('\n') {
-            let mut l = line.to_string();
+            let mut l = plain(line);
             for (i, s) in secrets.iter().enumerate() {
+                let s = plain(s);
                 if l.contains(s.as_str()) {
                     let marker = format!(
                         "{HIDDEN_OPEN}secret:{i}:{}{HIDDEN_CLOSE}",
@@ -1116,6 +1120,17 @@ mod tests {
         let d = env.diff_masked(&[]);
         assert!(!d.contains("whsecretvalue123456"), "{d}");
         assert!(d.contains(" DEBUG=true"), "{d}");
+        // A file cannot carry a marker of its own.
+        let forged = Patch {
+            file: "a.ts".into(),
+            before: Some("x\n".into()),
+            after: format!("x // \u{E000}secret:0:28\u{E001}\nconst k = \"{key}\";\n"),
+            rules: BTreeSet::new(),
+        };
+        let d = forged.diff_masked(&[key.to_string()]);
+        assert_eq!(d.matches('\u{E000}').count(), 1, "{d}");
+        assert!(d.contains("// \u{FFFD}secret:0:28\u{FFFD}"), "{d}");
+        assert!(!d.contains(key), "{d}");
     }
 
     #[test]

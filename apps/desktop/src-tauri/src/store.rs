@@ -385,10 +385,6 @@ impl Store {
         }
     }
 
-    pub fn history_limit(&self) -> u32 {
-        self.settings().history_limit
-    }
-
     /// How many scans to keep per project (S6); trims every project now.
     pub fn set_history_limit(&self, limit: u32) -> Result<()> {
         if !HISTORY_LIMITS.contains(&limit) {

@@ -768,10 +768,6 @@ pub fn preview_all(root: &Path, rules: Option<Vec<String>>) -> Result<FixAllPrev
     })
 }
 
-/// The "Fix all" plan the user reviewed, made again for the same rules and
-/// checked: the same token, no conflict, the re-scan in memory passed.
-/// Before it is written to disk ([`apply_all`]) or sent to GitHub as a pull
-/// request (DK6).
 /// One secret a reviewed plan hides in its diff (S2), when the user asks to
 /// see it. The plan is made again and must still be the one reviewed (same
 /// token): `rule_id` for a one-rule fix, `rules` for "Fix all".
@@ -795,6 +791,10 @@ pub fn reveal(
     plan.secrets.get(index).cloned().ok_or_else(stale)
 }
 
+/// The "Fix all" plan the user reviewed, made again for the same rules and
+/// checked: the same token, no conflict, the re-scan in memory passed.
+/// Before it is written to disk ([`apply_all`]) or sent to GitHub as a pull
+/// request (DK6).
 pub fn reviewed_plan(
     root: &Path,
     rules: Option<Vec<String>>,

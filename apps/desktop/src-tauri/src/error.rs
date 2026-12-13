@@ -45,6 +45,7 @@ pub enum Code {
 impl Code {
     /// Every code, for the test that each one has a state and text in the
     /// page (`src/lib/edge.ts`).
+    #[cfg(test)]
     pub const ALL: &'static [Code] = &[
         Code::Cancelled,
         Code::NotFound,
