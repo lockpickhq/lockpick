@@ -75,6 +75,7 @@ export const knobs = {
   history: Number(url.get("history") ?? 9),
   watchalert: url.has("watchalert"),
   github: url.has("github"),
+  nokeychain: url.has("nokeychain"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
@@ -200,8 +201,13 @@ export function onWatch(handlers: { state: (s: WatchState) => void; update: (u: 
   return () => (watchEmit = null);
 }
 
+/** Every command called, for the keyboard tests (dev catalog only). */
+const calls: string[] = [];
+(globalThis as { __lockpickCalls?: string[] }).__lockpickCalls = calls;
+
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
   const r = (v: unknown) => v as T;
+  calls.push(cmd);
   switch (cmd) {
     case "app_info":
       return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
@@ -385,6 +391,11 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r(base);
     case "tx_recover":
       return r([]);
+    case "fix_reveal":
+      return r("sk_test_demo_value_only");
+    case "backup_status":
+    case "history_set_limit":
+      return r({ encrypted: true, key_store: knobs.nokeychain ? "file" : "system", keychain_error: knobs.nokeychain ? "Secret Service is not running" : null, retention_days: 30, history_limit: Number(args.limit ?? 500), count: 1, bytes: 2048 });
     case "export_report":
       return r(`~/Documents/lockpick-shop-${args.scanId}.${args.format}`);
     case "print_report":
