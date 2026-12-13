@@ -120,12 +120,12 @@
                 {#if w?.alert_total}<span class="r-alert">{t("watch.badge", { n: w.alert_total })}</span>{/if}
               </span>
               <span role="cell" class="src" title={p.path}><Icon name="folder" /><span>{p.path}</span></span>
-              <span role="cell">{#if p.last_worst}<Sev sev={p.last_worst} text={worstText(p)} />{:else}<span class="dim mono">{t("home.none")}</span>{/if}</span>
+              <span role="cell">{#if p.last_worst}<Sev sev={p.last_worst} text={worstText(p)} />{:else}<span class="dim">{t("home.none")}</span>{/if}</span>
               <span role="cell">
-                {#if d === null || d === undefined}<span class="dim mono">—</span>
+                {#if d === null || d === undefined}<span class="dim">—</span>
                 {:else if d > 0}<span class="delta-up">▲ {d}</span>
                 {:else if d < 0}<span class="delta-down">▼ {-d}</span>
-                {:else}<span class="dim mono">= 0</span>{/if}
+                {:else}<span class="dim">= 0</span>{/if}
               </span>
               <span role="cell" class="when" title={fmtDate(app.lang, p.last_scan_at)}>{fmtAgo(app.lang, p.last_scan_at)}</span>
               <span role="cell" class="act">

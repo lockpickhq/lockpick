@@ -187,7 +187,7 @@
   .item.on { background: var(--bg-2); color: var(--fg); }
   .item.on :global(.icon) { color: var(--fg); }
   .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count :global(.icon) { width: 12px; height: 12px; }
   .count.hot { color: var(--sev-critical); }
 

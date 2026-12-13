@@ -190,7 +190,7 @@
   .tab:hover { background: var(--key-bg); color: var(--fg); }
   .tab.on { background: var(--bg-2); color: var(--fg); }
   .tab.fx { color: var(--ok); margin-left: var(--space-2); }
-  .tab i { font: normal var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .tab i { font: normal var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .tab .d { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
   .sev-critical { --c: var(--sev-critical); }
   .sev-low { --c: var(--fg-3); }
@@ -205,7 +205,7 @@
   input::-webkit-search-cancel-button { display: none; }
   .filters { position: relative; }
   .btn.on { border-color: var(--fg-3); }
-  .n { font: 500 var(--text-2xs) / 1 var(--font-mono); padding: 2px 5px; border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); }
+  .n { font: 500 var(--text-2xs) / 1 var(--font-sans); padding: 2px 5px; border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); font-variant-numeric: tabular-nums; }
   .menu {
     position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); width: 260px; max-height: 60vh; overflow: auto;
     padding: 4px; background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
@@ -217,7 +217,7 @@
   .box { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
   .box :global(.icon) { width: 12px; height: 12px; }
   [aria-checked="true"] .box { border-color: var(--fg); color: var(--fg); }
-  .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
   .count:empty { display: none; }
   .clear { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }

@@ -57,7 +57,7 @@
       {#each p.steps as s, i (i)}<li>{pick(app.lang, s)}</li>{/each}
     </ol>
     <div class="row">
-      <button class="btn" onclick={open}><Icon name="external" />{t("leak.open", { provider: p.name })}</button>
+      <button class="btn ghost" onclick={open}><Icon name="external" />{t("leak.open", { provider: p.name })}</button>
       <span class="dim mono small">{hostOf(p)}</span>
     </div>
   {:else}
@@ -109,7 +109,7 @@
   h3 { display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-md) / 1 var(--sans); color: var(--sev-critical); margin-bottom: 10px; }
   .lead { font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg); }
   .steps { margin-top: 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; max-width: 70ch; }
-  .steps li::marker { font-family: var(--mono); color: var(--fg-3); font-size: 12px; }
+  .steps li::marker { font-family: var(--font-sans); color: var(--fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }
   .row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
   .check { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
   .check .row { margin-top: 0; }

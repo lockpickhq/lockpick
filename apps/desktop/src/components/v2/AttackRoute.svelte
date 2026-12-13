@@ -55,7 +55,7 @@
     padding: var(--space-4); border: 1px solid var(--line); background: var(--bg-1); border-radius: var(--radius-card);
   }
   .role { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--fg-3); }
-  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-mono); color: var(--fg-2); }
+  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums; }
   .stop.fail .pin { background: var(--sev-critical); color: var(--bg); }
   .stop .label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
   .stop .label :global(.icon) { color: var(--fg-3); }

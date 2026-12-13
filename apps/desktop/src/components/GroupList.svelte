@@ -136,7 +136,7 @@
   .groups { display: grid; gap: 1px; }
   .area { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-4) 10px 6px; font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
   .area.first { padding-top: var(--space-2); }
-  .ascore { margin-left: auto; font-family: var(--font-mono); }
+  .ascore { margin-left: auto; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .row {
     width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-control);
     transition: background-color var(--duration-fast) var(--ease);
@@ -151,7 +151,7 @@
   .iloc { font: 400 var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tags { display: flex; gap: 4px; flex: none; margin-top: 1px; }
   .tag { height: 18px; padding: 0 6px; border-radius: 5px; font-size: var(--text-2xs); }
-  .count { font-family: var(--font-mono); color: var(--fg-3); background: var(--bg-3); }
+  .count { font-family: var(--font-sans); color: var(--fg-3); background: var(--bg-3); font-variant-numeric: tabular-nums; }
   .new { color: var(--sev-info); background: var(--sev-info-bg); }
   .fx { color: var(--ok); background: var(--ok-bg); }
   .done .ititle { color: var(--fg-3); text-decoration: line-through; text-decoration-color: var(--line-2); font-weight: var(--weight-regular); }

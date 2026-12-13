@@ -137,7 +137,7 @@
   .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: var(--row-y) 10px; transition: background-color var(--duration-fast) var(--ease); }
   .row:hover { background: var(--bg-2); }
   .g { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, currentColor 13%, transparent); font: 600 13px/1 var(--sans); flex: none; }
-  .score { width: 30px; font: 400 13px/1 var(--mono); color: var(--fg-2); }
+  .score { width: 30px; font: 400 13px/1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums; }
   .k { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
   .kind { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.2 var(--sans); }
   .kind :global(.icon) { color: var(--fg-3); }

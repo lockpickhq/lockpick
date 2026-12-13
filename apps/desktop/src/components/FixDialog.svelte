@@ -158,11 +158,11 @@
           <div class="impact">
             <p class="eyebrow">{t("fix.impact")}</p>
             <ul>
-              <li class="tot"><span>{t("fix.overall")}</span><span class="mono">{impact.overall[0]} → <b>{impact.overall[1]}</b></span></li>
+              <li class="tot"><span>{t("fix.overall")}</span><span class="num">{impact.overall[0]} → <b>{impact.overall[1]}</b></span></li>
               {#each impact.cats as c (c.id)}
                 <li>
                   <span>{catLabel(app.lang, c.id)}</span>
-                  <span class="mono">{c.before} → <b>{c.score}</b> <span class:up={c.delta > 0} class:down={c.delta < 0}>{c.delta > 0 ? "+" : "−"}{Math.abs(c.delta)}</span></span>
+                  <span class="num">{c.before} → <b>{c.score}</b> <span class:up={c.delta > 0} class:down={c.delta < 0}>{c.delta > 0 ? "+" : "−"}{Math.abs(c.delta)}</span></span>
                 </li>
               {/each}
             </ul>

@@ -226,6 +226,8 @@ kbd, .kbd {
   border: 1px solid var(--line-2); border-bottom-width: 2px; background: var(--bg-1); border-radius: 5px;
 }
 .mono { font-family: var(--mono); }
+/* Numbers in running text: sans, with digits that line up. */
+.num { font-variant-numeric: tabular-nums; }
 
 /* Type: three sizes (body, title, display) and the label. The label is a quiet sans
    heading over a group, in sentence case: no mono, no capitals, no tracking. */
@@ -235,8 +237,8 @@ kbd, .kbd {
 .title { font: var(--weight-strong) var(--type-title) / var(--leading-title) var(--font-sans); letter-spacing: -0.015em; }
 .display { font: var(--weight-strong) var(--type-display) / var(--leading-display) var(--font-sans); letter-spacing: var(--tracking-display); }
 .panel2 { border: 1px solid var(--line); background: var(--bg-1); border-radius: var(--radius-card); }
-.delta-up { color: var(--ok); font-family: var(--font-mono); }
-.delta-down { color: var(--sev-critical); font-family: var(--font-mono); }
+.delta-up { color: var(--ok); font-variant-numeric: tabular-nums; }
+.delta-down { color: var(--sev-critical); font-variant-numeric: tabular-nums; }
 
 /* A v2 page: centered on the 12-column grid, header with a rule under it. */
 .page2 { max-width: var(--grid-content-max); margin: 0 auto; padding: var(--space-6) var(--space-7) var(--space-7); }

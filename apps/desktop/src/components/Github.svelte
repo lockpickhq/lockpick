@@ -173,7 +173,7 @@
         <div class="search">
           <Icon name="search" />
           <input type="search" bind:value={query} placeholder={t("gh.search")} aria-label={t("gh.search")} />
-          {#if repos}<span class="dim mono">{t("gh.count", { n: shown.length })}</span>{/if}
+          {#if repos}<span class="dim">{t("gh.count", { n: shown.length })}</span>{/if}
         </div>
         {#if loading && !repos}
           <p class="hint" role="status"><span class="spin" aria-hidden="true"></span>{t("gh.loading")}</p>

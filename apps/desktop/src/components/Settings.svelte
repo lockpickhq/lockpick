@@ -151,7 +151,7 @@
       {@render seg("watch-notify-h", onOff, watch.notify ? "on" : "off", (v) => setWatchNotify(v === "on"))}
       <p class="hint">{t("set.watchNotifyHint")}</p>
       {#if Object.keys(watch.states).length}
-        <p class="hint mono">{t("set.watchCount", { n: Object.keys(watch.states).length })}</p>
+        <p class="hint">{t("set.watchCount", { n: Object.keys(watch.states).length })}</p>
       {/if}
     </div>
   </section>
@@ -161,7 +161,7 @@
     {#if db}
       <div class="feature">
         <div class="row center">
-          <p class="mono">{t("set.dbLine", { d: shortDate(db.date), n: db.advisories.toLocaleString(app.lang === "pt" ? "pt-BR" : "en-US") })}</p>
+          <p>{t("set.dbLine", { d: shortDate(db.date), n: db.advisories.toLocaleString(app.lang === "pt" ? "pt-BR" : "en-US") })}</p>
           <button class="btn ghost" disabled={updatingDb} aria-busy={updatingDb} onclick={updateDb}><Icon name="rescan" />{t("set.dbUpdate")}</button>
         </div>
         <p class="hint">{db.source === "downloaded" ? t("set.dbDownloaded") : t("set.dbBundled")}</p>
@@ -199,8 +199,8 @@
     <div class="about">
       <Logo height={20} />
       {#if app.info}
-        <p class="mono">{t("set.version", { v: app.info.version, e: app.info.engine })}</p>
-        <p class="mono dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
+        <p>{t("set.version", { v: app.info.version, e: app.info.engine })}</p>
+        <p class="dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
       {/if}
       <p class="priv"><Icon name="lock" />{t("set.privacy")}</p>
       <p class="dim">{t("set.license")} github.com/lockpickhq/lockpick</p>

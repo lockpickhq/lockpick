@@ -135,7 +135,7 @@
                   <span class="f mono" title="{item.first.file}:{item.first.line}">{item.first.file}:{item.first.line}{#if item.group.findings.length > 1}<span class="places">{` · ${t("ov.places", { n: item.group.findings.length })}`}</span>{/if}</span>
                 </div>
                 <div class="gain" title={t(handoffKey[item.handoff])}>
-                  {#if item.after > item.before}<b class="mono" aria-hidden="true">+{item.after - item.before}</b><span class="sr">{t("ov.gainSr", { area: catLabel(app.lang, item.category), n: item.after - item.before })}</span>{/if}
+                  {#if item.after > item.before}<b aria-hidden="true">+{item.after - item.before}</b><span class="sr">{t("ov.gainSr", { area: catLabel(app.lang, item.category), n: item.after - item.before })}</span>{/if}
                   <small aria-hidden={item.after > item.before ? "true" : undefined}>{catLabel(app.lang, item.category)}</small>
                 </div>
                 <button class="btn ghost sm" onclick={() => showFinding(item.group.rule_id, item.first.fingerprint)} aria-label="{t('ov.view')}: {pick(app.lang, item.group.title)}">{t("ov.view")}</button>
@@ -211,7 +211,7 @@
   .proj-bar { position: relative; height: 6px; border-radius: 3px; background: var(--bg-3); margin-top: var(--space-4); max-width: 320px; }
   .proj-bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 3px; }
   .proj-bar .to { background: color-mix(in srgb, var(--ok) 40%, transparent); }
-  .proj-bar .now { background: var(--g); }
+  .proj-bar .now { background: var(--fg-2); }
   .proj-lab { display: flex; justify-content: space-between; gap: var(--space-2); max-width: 320px; margin-top: 6px; font-size: var(--text-xs); color: var(--fg-3); }
   .proj-lab .gain { color: var(--ok); }
 
@@ -219,15 +219,14 @@
   .cats { padding: var(--space-5); }
   .cat { display: grid; grid-template-columns: minmax(84px, 112px) 1fr 32px; align-items: center; gap: var(--space-3); height: 28px; }
   .cat .name { color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .cat .n { text-align: right; font: var(--weight-medium) var(--text-md) / 1 var(--font-mono); color: var(--fg-2); }
+  .cat .n { text-align: right; font: var(--weight-medium) var(--text-md) / 1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-2); }
   .bar { position: relative; height: 4px; border-radius: 2px; background: var(--bg-3); }
   .bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--fg-3); }
   .bar > em { position: absolute; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--fg); opacity: 0.5; }
-  .sev-critical .bar > i { background: var(--sev-critical); }
+  /* The bars stay neutral: the number carries the severity color, so a report full of
+     critical areas is not a wall of red. */
   .sev-critical .n { color: var(--sev-critical); }
-  .sev-high .bar > i { background: var(--sev-high); }
   .sev-high .n { color: var(--sev-high); }
-  .sev-medium .bar > i { background: var(--sev-medium); }
   .sev-medium .n { color: var(--sev-medium); }
   .sev-none .bar > i { background: var(--ok); }
   .legend { display: flex; align-items: center; gap: 8px; margin-top: var(--space-3); font-size: var(--text-xs); color: var(--fg-3); }
@@ -244,7 +243,7 @@
   .it .f { display: block; margin-top: 4px; font-size: var(--text-sm); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .it .places { font-family: var(--font-sans); }
   .gain { text-align: right; min-width: 72px; }
-  .gain b { display: block; font: var(--weight-medium) var(--text-md) / 1.2 var(--font-mono); color: var(--ok); }
+  .gain b { display: block; font: var(--weight-medium) var(--text-md) / 1.2 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ok); }
   .gain small { display: block; font-size: var(--text-xs); color: var(--fg-3); }
   .empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-4) var(--space-4); color: var(--ok); }
   .empty p { color: var(--fg-2); }
@@ -256,7 +255,7 @@
   .hop:last-child { padding-bottom: 0; }
   .hop::before { content: ""; position: absolute; left: 9px; top: 22px; bottom: 2px; width: 2px; border-radius: 1px; background: var(--bg-3); }
   .hop:last-child::before { display: none; }
-  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-mono); color: var(--fg-2); }
+  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-sans); color: var(--fg-2); }
   .hop b { font-weight: var(--weight-medium); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hop small { display: block; color: var(--fg-3); font-size: var(--text-sm); }
   .hop.fail .pin { background: var(--sev-critical); color: var(--bg); }

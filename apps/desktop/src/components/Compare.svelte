@@ -45,7 +45,7 @@
     <button class="back" onclick={() => go("history")}><Icon name="chevron-right" />{t("hist.title")}</button>
     <h1>{t("cmp.title")}</h1>
     {#if pair}
-      <p class="lead mono">
+      <p class="lead">
         <span>{fmtDate(app.lang, pair[0].scanned_at)}</span>
         <span class="dim">·</span>
         <b class="grade-{pair[0].grade.replace('+', 'p')}">{pair[0].grade} {pair[0].score}</b>
@@ -98,7 +98,7 @@
   .arrow { color: var(--fg-3); }
   .moves { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: var(--text-xs) / 1 var(--sans); }
   .moves li { padding: 5px 8px; border-radius: var(--radius-pill); background: var(--bg-2); color: var(--fg-2); }
-  .moves li b { font-family: var(--mono); }
+  .moves li b { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .moves li b { font-weight: 500; }
   .moves .up b { color: var(--ok); }
   .moves .down b { color: var(--sev-critical); }
@@ -110,7 +110,7 @@
   .new h2 :global(.icon) { color: var(--sev-high); }
   .fixed h2 :global(.icon) { color: var(--ok); }
   .still h2 :global(.icon) { color: var(--fg-3); }
-  .n { margin-left: auto; font: var(--text-sm) / 1 var(--mono); color: var(--fg-3); }
+  .n { margin-left: auto; font: var(--text-sm) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   /* position: relative keeps the hidden severity words (.sr, absolute) inside
      the scrolling list; without it they hang below the window and make the
      whole page taller than it (scrollable by focus or a screen reader). */

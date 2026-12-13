@@ -120,7 +120,7 @@
   }
   .tabs button:hover { background: var(--key-bg); color: var(--fg); }
   .tabs button[aria-current] { color: var(--fg); background: var(--bg-2); }
-  .num { font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .num { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .tl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .below { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--grid-gutter); align-items: start; }
   .fixcard header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); }
@@ -128,7 +128,7 @@
   .fixtext { padding: var(--space-4); color: var(--fg-2); }
   .fixcard footer { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); padding: var(--space-4); border-top: 1px solid var(--line); }
   .gain { margin-left: auto; font: var(--text-sm) / 1.4 var(--font-sans); color: var(--fg-3); }
-  .gain b { color: var(--ok); font: var(--weight-medium) var(--text-sm) / 1 var(--font-mono); }
+  .gain b { color: var(--ok); font: var(--weight-medium) var(--text-sm) / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
   .how { padding: var(--space-4); }
   .how ul { margin-top: var(--space-3); display: grid; gap: var(--space-3); }
   .how li { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: var(--space-3); align-items: start; }

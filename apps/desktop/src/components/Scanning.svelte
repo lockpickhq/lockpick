@@ -134,7 +134,7 @@
               <span class="prog" role="progressbar" aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={run.done} aria-label={t("scan.files")}>
                 <span class:shimmer={sFiles === "now"} style:width="{pct}%"></span>
               </span>
-              <span class="d mono">{fmtNum(app.lang, run.done)}/{fmtNum(app.lang, run.total)}</span>
+              <span class="d num">{fmtNum(app.lang, run.done)}/{fmtNum(app.lang, run.total)}</span>
             {/if}
           </p>
 

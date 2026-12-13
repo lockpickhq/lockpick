@@ -62,7 +62,7 @@
   .tb.mac .brand { padding-left: 80px; }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); height: 100%; color: var(--fg); min-width: 0; }
   .brand b { font: 600 var(--type-small) / 1 var(--font-sans); letter-spacing: -0.01em; }
-  .ver { margin-left: auto; font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .ver { margin-left: auto; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .narrow .brand { justify-content: center; padding: 0; }
   .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-small) / 1 var(--font-sans); color: var(--fg-3); min-width: 0; white-space: nowrap; }
   .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; }

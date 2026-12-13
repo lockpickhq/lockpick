@@ -221,7 +221,7 @@
               <div class="note panel2"><b>{n.rule_id}</b><p>{n.text[app.lang]}</p></div>
             {/each}
             {#if current.manual}
-              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish mono" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
+              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
             {/if}
           {/if}
         {/if}
@@ -271,7 +271,7 @@
   .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
   .fname { font: var(--weight-medium) var(--type-small) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .off .fname { color: var(--fg-3); }
-  .fcount { font: var(--type-label) / 1.8 var(--font-mono); color: var(--fg-3); }
+  .fcount { font: var(--type-label) / 1.8 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .fcount .add { color: var(--add); }
   .fcount .del { color: var(--del); }
   .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -289,7 +289,7 @@
   .checked { font: var(--text-sm) / 1.6 var(--font-sans); color: var(--fg-3); }
   .right { border-left: 1px solid var(--line); padding: var(--space-4); display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-3); align-content: start; }
   .note p { overflow-wrap: anywhere; }
-  .grades { display: flex; align-items: center; gap: var(--space-2); font: var(--type-title) / 1 var(--font-mono); }
+  .grades { display: flex; align-items: center; gap: var(--space-2); font: var(--type-title) / 1 var(--font-sans); font-variant-numeric: tabular-nums; }
   .grades .n { color: var(--fg-2); }
   .to { color: var(--ok); }
   .cats li { display: flex; justify-content: space-between; padding: 3px 0; }

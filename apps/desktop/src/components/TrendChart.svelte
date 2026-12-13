@@ -201,7 +201,7 @@
   .grid { stroke: var(--line); stroke-width: 1; }
   .grid.base { stroke: var(--line-2); }
   .ylab, .xlab { fill: var(--fg-3); font: 400 11px var(--sans); }
-  .ylab { font: 400 10.5px var(--mono); }
+  .ylab { font: 400 10.5px var(--font-sans); font-variant-numeric: tabular-nums; }
   .ln { fill: none; stroke: var(--fg); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
   .cline { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-dasharray: 4 3; opacity: 0.9; }
   .pt { fill: var(--bg-1); stroke: var(--fg); stroke-width: 1.5; }

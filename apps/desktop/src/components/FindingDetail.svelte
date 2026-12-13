@@ -220,7 +220,7 @@
   .note { margin-top: 8px; font: var(--text-xs) / 1.4 var(--sans); color: var(--fg-3); }
   .route-wrap { margin-top: var(--space-4); display: grid; gap: var(--space-2); max-width: 70ch; }
   .steps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg-2); }
-  .steps li::marker { font-family: var(--mono); color: var(--fg-3); font-size: 12px; }
+  .steps li::marker { font-family: var(--font-sans); color: var(--fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }
   .fixrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
   .onbtn { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 40%, transparent); margin-left: 2px; }
   .small { font-size: var(--text-sm); }
