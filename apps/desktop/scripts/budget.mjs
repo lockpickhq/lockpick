@@ -8,8 +8,8 @@
 //
 // Prints a table (also to the job summary in GitHub Actions) and exits 1
 // when a number is over its limit, or a budgeted file is missing.
-import { appendFileSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join } from "node:path";
+import { appendFileSync, existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
@@ -17,6 +17,7 @@ import { budgets } from "./budgets.mjs";
 
 /** Every file under `dir`, recursively. */
 export function walk(dir) {
+  if (!existsSync(dir)) throw new Error(`${dir} does not exist (an artifact missing?)`);
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
   );
@@ -132,7 +133,7 @@ function launch(exe) {
   const ps1 = fileURLToPath(new URL("./budget-run.ps1", import.meta.url));
   const out = execFileSync(
     "powershell.exe",
-    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, "-Exe", exe],
+    ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", ps1, "-Exe", resolve(exe)],
     { encoding: "utf8", stdio: ["ignore", "pipe", "inherit"], timeout: 10 * 60 * 1000 },
   );
   const runs = JSON.parse(out.trim());
@@ -153,7 +154,7 @@ function main([cmd, ...args]) {
     title = "desktop front";
     result = measureFront(args[0] ?? "dist");
     limits = budgets.front;
-  } else if (cmd === "bundle" && args.length >= 2 && args[0] in budgets && args[0] !== "front") {
+  } else if (cmd === "bundle" && args.length >= 2 && Object.hasOwn(budgets, args[0]) && args[0] !== "front") {
     title = `desktop ${args[0]}`;
     result = measureBundle(...args.slice(1));
     // The launch numbers come from `run`.
