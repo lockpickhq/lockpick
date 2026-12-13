@@ -27,7 +27,9 @@ pub mod journal;
 pub mod tx;
 pub use all::{plan_all, plan_all_selection, FixAll};
 pub use journal::{legacy_in_project, Journals, KeyUnavailable, Sealer};
-pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Pending, Recovered, PENDING_MESSAGE};
+pub use tx::{
+    pending, recover, Applied, ApplyOptions, FixProgress, Pending, Recovered, PENDING_MESSAGE,
+};
 
 #[derive(Debug, Clone)]
 pub struct Patch {
@@ -87,9 +89,9 @@ impl Patch {
             };
             // The +/-/space of a diff line is not part of the text: masking
             // reads `NAME=value` from the start of the line.
-            let marked = ['+', '-', ' ']
-                .into_iter()
-                .find(|c| body.starts_with(*c) && !body.starts_with("+++") && !body.starts_with("---"));
+            let marked = ['+', '-', ' '].into_iter().find(|c| {
+                body.starts_with(*c) && !body.starts_with("+++") && !body.starts_with("---")
+            });
             match marked {
                 Some(c) => {
                     out.push(c);
@@ -1094,8 +1096,14 @@ mod tests {
         };
         let d = p.diff_masked(&[key.to_string()]);
         assert!(!d.contains(key), "{d}");
-        assert!(d.contains("-const k = \"\u{E000}secret:0:28\u{E001}\";"), "{d}");
-        assert!(d.contains("+const k = process.env.STRIPE_SECRET_KEY!;"), "{d}");
+        assert!(
+            d.contains("-const k = \"\u{E000}secret:0:28\u{E001}\";"),
+            "{d}"
+        );
+        assert!(
+            d.contains("+const k = process.env.STRIPE_SECRET_KEY!;"),
+            "{d}"
+        );
         assert_eq!(p.diff().lines().count(), d.lines().count());
         // Not in the list, but a sensitive `NAME=value` on a diff line: masked
         // for good.

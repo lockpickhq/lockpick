@@ -283,9 +283,8 @@ impl Store {
     pub fn with_vault(dir: PathBuf, vault: Vault) -> Self {
         // The data folder holds scans (paths, findings) and backups: the
         // user's only, also when it was made by an older version (S6).
-        let _ = fs::create_dir_all(&dir).and_then(|()| {
-            owner_only(&dir).map_err(std::io::Error::other)
-        });
+        let _ =
+            fs::create_dir_all(&dir).and_then(|()| owner_only(&dir).map_err(std::io::Error::other));
         Store {
             dir,
             lock: Mutex::new(()),
@@ -781,8 +780,7 @@ mod tests {
         let project = tmp.path().join("app");
         fs::create_dir(&project).unwrap();
         let store = Store::new(tmp.path().join("data"));
-        let report =
-            lockpick_engine::scan(&project, &lockpick_engine::ScanOptions::new()).unwrap();
+        let report = lockpick_engine::scan(&project, &lockpick_engine::ScanOptions::new()).unwrap();
         let id = project_id(&project);
         store.set_history_limit(10).unwrap();
         assert!(store.set_history_limit(9).is_err());

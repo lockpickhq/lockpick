@@ -59,7 +59,11 @@ pub struct KeyUnavailable(pub String);
 
 impl fmt::Display for KeyUnavailable {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "the key that sealed the fix journal is not available now: {}", self.0)
+        write!(
+            f,
+            "the key that sealed the fix journal is not available now: {}",
+            self.0
+        )
     }
 }
 
@@ -228,9 +232,7 @@ pub(crate) struct Journal {
 }
 
 pub(crate) fn valid_id(id: &str) -> bool {
-    !id.is_empty()
-        && id.len() <= 64
-        && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
+    !id.is_empty() && id.len() <= 64 && id.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'-')
 }
 
 /// The temporary file the transaction stages for patch `i` of `file`: next
@@ -469,8 +471,7 @@ impl Journals {
         let to = from.with_extension(format!("{EXT}.rejected"));
         // Windows does not rename over a file: an older one of the same id goes.
         let _ = fs::remove_file(&to);
-        fs::rename(&from, &to)
-            .context("setting aside a fix journal that does not open")
+        fs::rename(&from, &to).context("setting aside a fix journal that does not open")
     }
 }
 
@@ -491,7 +492,8 @@ pub fn legacy_in_project(root: &Path) -> Vec<String> {
         .flatten()
         .filter_map(|e| {
             let name = e.file_name().to_string_lossy().into_owned();
-            name.ends_with(".json").then(|| format!("{LEGACY_TX_DIR}/{name}"))
+            name.ends_with(".json")
+                .then(|| format!("{LEGACY_TX_DIR}/{name}"))
         })
         .collect();
     out.sort();

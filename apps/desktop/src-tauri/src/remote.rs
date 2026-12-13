@@ -477,7 +477,15 @@ mod tests {
         let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
         assert_eq!(read("src/app.ts"), "export {};\n");
         assert_eq!(read(".gitattributes"), "* filter=evil\n");
-        for gone in ["passwd", "hard", ".git", "CON.txt", "a:b", ".lockpick", "sub"] {
+        for gone in [
+            "passwd",
+            "hard",
+            ".git",
+            "CON.txt",
+            "a:b",
+            ".lockpick",
+            "sub",
+        ] {
             assert!(
                 std::fs::symlink_metadata(dir.path().join(gone)).is_err(),
                 "{gone}"

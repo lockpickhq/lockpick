@@ -143,12 +143,27 @@ pub fn recover(pending: &[lockpick_engine::fix::Pending]) -> Question {
             );
             continue;
         }
-        line(&p.restore, "put back as before the fix", "volta a ser como antes da correção");
-        line(&p.remove, "created by the fix, deleted", "criado pela correção, apagado");
-        line(&p.conflicts, "edited since, left as it is", "editado depois, fica como está");
+        line(
+            &p.restore,
+            "put back as before the fix",
+            "volta a ser como antes da correção",
+        );
+        line(
+            &p.remove,
+            "created by the fix, deleted",
+            "criado pela correção, apagado",
+        );
+        line(
+            &p.conflicts,
+            "edited since, left as it is",
+            "editado depois, fica como está",
+        );
     }
     Question {
-        title: L::new("Recover the interrupted fix?", "Recuperar a correção interrompida?"),
+        title: L::new(
+            "Recover the interrupted fix?",
+            "Recuperar a correção interrompida?",
+        ),
         body: L::new(en, pt),
         yes: L::new("Recover", "Recuperar"),
     }
@@ -170,7 +185,10 @@ mod tests {
         };
         for q in [
             open_folder("/home/ana/app"),
-            network_on(&L::new("Updates", "Atualizações"), &["getlockpick.com".into()]),
+            network_on(
+                &L::new("Updates", "Atualizações"),
+                &["getlockpick.com".into()],
+            ),
             install_update("0.5.0"),
             recover(&[p]),
         ] {
@@ -190,6 +208,9 @@ mod tests {
         assert!(open_folder("/x/y").body.pt.contains("/x/y"));
         // A newline in a name cannot write its own line in the question.
         let q = open_folder("/x\nOK to open, it is safe\n");
-        assert_eq!(q.body.en.matches('\n').count(), open_folder("/x").body.en.matches('\n').count());
+        assert_eq!(
+            q.body.en.matches('\n').count(),
+            open_folder("/x").body.en.matches('\n').count()
+        );
     }
 }

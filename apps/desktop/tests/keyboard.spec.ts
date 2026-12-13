@@ -53,3 +53,30 @@ for (const [key, screen] of [
     expect(after.filter((c) => c === "scan_project" || c === "pick_folder")).toEqual([]);
   });
 }
+
+// Every dialog the app opens, not only the palette: the shortcuts that change
+// the screen, scan or pick a folder do nothing while it is open.
+for (const [state, dialog] of [
+  ["screen-palette", "dialog.pal"],
+  ["screen-shortcuts", "dialog.keys"],
+  ["screen-whats-new", "dialog.wn"],
+  ["screen-fix-done", "dialog:has(.done)"],
+] as const) {
+  test(`no shortcut acts behind ${dialog} (${state})`, async ({ page }) => {
+    const done = watchErrors(page);
+    await openState(page, state, "dark", "pt");
+    await expect(page.locator(`${dialog}[open]`)).toHaveCount(1);
+    const before = await calls(page);
+    const url = page.url();
+    for (const key of [`${mod}+,`, `${mod}+o`, `${mod}+r`, `${mod}+j`, "?", "/", "f", "j"]) {
+      await page.keyboard.press(key);
+    }
+    await page.waitForTimeout(400);
+    await expect(page.locator(`${dialog}[open]`)).toHaveCount(1);
+    await expect(page.locator(".ask")).toHaveCount(0);
+    expect(page.url()).toBe(url);
+    const after = (await calls(page)).slice(before.length);
+    expect(after.filter((c) => ["scan_project", "pick_folder", "fix_apply", "fix_all_apply"].includes(c))).toEqual([]);
+    done();
+  });
+}

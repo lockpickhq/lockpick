@@ -1367,7 +1367,10 @@ mod tests {
         std::fs::create_dir_all(&folder).unwrap();
         // One that does not open (changed, or another key): never used.
         std::fs::write(folder.join("20260101-1-0.lpj"), "LPB2 forged").unwrap();
-        assert_eq!(folder_info(&store, &dir, false).unwrap().pending_tx.len(), 1);
+        assert_eq!(
+            folder_info(&store, &dir, false).unwrap().pending_tx.len(),
+            1
+        );
         let p = preview(&root(&path), "LP-STRIPE-001").unwrap();
         let err = apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {})
             .err()
@@ -1381,7 +1384,10 @@ mod tests {
         // Only what was shown is recovered.
         assert!(tx_recover(&store, &dir, &[]).is_err());
         tx_recover(&store, &dir, &shown).unwrap();
-        assert!(folder_info(&store, &dir, false).unwrap().pending_tx.is_empty());
+        assert!(folder_info(&store, &dir, false)
+            .unwrap()
+            .pending_tx
+            .is_empty());
         apply(&store, &root(&path), "LP-STRIPE-001", &p.token, &|_| {}).unwrap();
         assert!(!dir.join(".lockpick/tx").exists());
     }

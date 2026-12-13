@@ -72,7 +72,9 @@ impl FeatureId {
     pub fn title(self) -> L {
         match self {
             FeatureId::Updates => L::new("Updates", "Atualizações"),
-            FeatureId::AdvisoryDb => L::new("Update the advisory base", "Atualizar a base de alertas"),
+            FeatureId::AdvisoryDb => {
+                L::new("Update the advisory base", "Atualizar a base de alertas")
+            }
             FeatureId::Github => L::new("GitHub", "GitHub"),
         }
     }

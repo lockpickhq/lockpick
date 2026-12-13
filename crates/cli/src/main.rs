@@ -796,7 +796,10 @@ fn recover_fix(path: &Path, yes: bool, lang: Lang) -> Result<ExitCode> {
         err.flush()?;
         let mut line = String::new();
         stdin.read_line(&mut line)?;
-        if !matches!(line.trim().to_ascii_lowercase().as_str(), "y" | "yes" | "s" | "sim") {
+        if !matches!(
+            line.trim().to_ascii_lowercase().as_str(),
+            "y" | "yes" | "s" | "sim"
+        ) {
             out.write_all(render::not_written(lang).as_bytes())?;
             return Ok(ExitCode::SUCCESS);
         }

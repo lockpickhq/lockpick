@@ -350,11 +350,7 @@ impl From<anyhow::Error> for AppError {
         let (code, en, pt) = match KNOWN.iter().find(|(needle, ..)| text.contains(needle)) {
             // What the system said (permission, missing file) is the better
             // code when there is one.
-            Some((_, code, en, pt)) => (
-                if io == Code::Other { *code } else { io },
-                *en,
-                *pt,
-            ),
+            Some((_, code, en, pt)) => (if io == Code::Other { *code } else { io }, *en, *pt),
             None => {
                 let (en, pt) = generic(io);
                 (io, en, pt)
@@ -425,7 +421,10 @@ mod tests {
                 let id = serde_json::to_value(code).unwrap();
                 let id = id.as_str().unwrap();
                 if id != "other" {
-                    assert!(known.contains(&format!("\"{id}\"")), "{id} has no state in edge.ts");
+                    assert!(
+                        known.contains(&format!("\"{id}\"")),
+                        "{id} has no state in edge.ts"
+                    );
                 }
                 for part in ["title", "body"] {
                     assert!(

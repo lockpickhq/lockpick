@@ -340,7 +340,10 @@ impl Confirm for Asked {
 fn wait_for(what: &str, ok: impl Fn() -> bool) {
     let start = Instant::now();
     while !ok() {
-        assert!(start.elapsed() < Duration::from_secs(20), "timed out: {what}");
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "timed out: {what}"
+        );
         std::thread::sleep(Duration::from_millis(20));
     }
 }
@@ -401,7 +404,11 @@ fn network_switches_wait_for_the_user() {
         assert_eq!(e["code"], "cancelled", "{id}: {e}");
     }
     let list = invoke(&h.window, "privacy_list", json!({})).unwrap();
-    assert!(list.as_array().unwrap().iter().all(|f| f["enabled"] == false));
+    assert!(list
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|f| f["enabled"] == false));
     // Turning off is never asked.
     invoke(
         &h.window,

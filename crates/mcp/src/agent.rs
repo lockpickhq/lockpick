@@ -834,10 +834,7 @@ mod tests {
         let dir = tempfile::tempdir().unwrap();
         std::fs::write(dir.path().join("package.json"), "{}").unwrap();
         let ws = Workspace::new(dir.path(), Lang::En).unwrap();
-        let folder = fix::Journals::user()
-            .unwrap()
-            .folder_of(ws.root())
-            .unwrap();
+        let folder = fix::Journals::user().unwrap().folder_of(ws.root()).unwrap();
         std::fs::create_dir_all(&folder).unwrap();
         let journal = folder.join("1-1-1.lpj");
         std::fs::write(&journal, "LPJ2 not a real journal").unwrap();

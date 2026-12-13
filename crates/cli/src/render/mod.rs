@@ -766,7 +766,6 @@ pub fn undone(result: Option<(String, Vec<String>)>, lang: Lang) -> String {
     out
 }
 
-
 /// What recovering interrupted fixes puts back (`lockpick fix --recover`),
 /// shown before asking.
 pub fn recovery_plan(pending: &[lockpick_engine::fix::Pending], lang: Lang) -> String {
@@ -807,13 +806,30 @@ pub fn recovery_plan(pending: &[lockpick_engine::fix::Pending], lang: Lang) -> S
             continue;
         }
         let groups = [
-            (&p.restore, "put back as before the fix", "volta a ser como antes da correção"),
-            (&p.remove, "created by the fix, deleted", "criado pela correção, apagado"),
-            (&p.conflicts, "edited since, left alone", "editado depois, não é mexido"),
+            (
+                &p.restore,
+                "put back as before the fix",
+                "volta a ser como antes da correção",
+            ),
+            (
+                &p.remove,
+                "created by the fix, deleted",
+                "criado pela correção, apagado",
+            ),
+            (
+                &p.conflicts,
+                "edited since, left alone",
+                "editado depois, não é mexido",
+            ),
         ];
         for (files, en, pt) in groups {
             for f in files {
-                let _ = writeln!(out, "    {}  {}", paint(place(), &clean(f)), t(lang, en, pt));
+                let _ = writeln!(
+                    out,
+                    "    {}  {}",
+                    paint(place(), &clean(f)),
+                    t(lang, en, pt)
+                );
             }
         }
     }
@@ -832,7 +848,10 @@ pub fn recovered(done: &[lockpick_engine::fix::Recovered], lang: Lang) -> String
         t(
             lang,
             &format!("Recovered: {} put back.", plural(n, "file", "files")),
-            &format!("Recuperado: {} restaurado(s).", plural(n, "arquivo", "arquivos")),
+            &format!(
+                "Recuperado: {} restaurado(s).",
+                plural(n, "arquivo", "arquivos")
+            ),
         )
     );
     let _ = writeln!(out);

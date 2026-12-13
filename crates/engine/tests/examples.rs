@@ -189,7 +189,11 @@ fn fixes_close_what_they_claim() {
         for p in &plan.patches {
             let shown = p.diff_masked(&plan.secrets);
             for s in &plan.secrets {
-                assert!(!shown.contains(s.as_str()), "{name}: {} shows a secret", p.file);
+                assert!(
+                    !shown.contains(s.as_str()),
+                    "{name}: {} shows a secret",
+                    p.file
+                );
             }
         }
         if name == "next-supabase-vulnerable" {
