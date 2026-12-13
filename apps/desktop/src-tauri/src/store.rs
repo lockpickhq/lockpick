@@ -355,6 +355,9 @@ impl Store {
     /// Keeps the newest `limit` scans of a project (S6). Errors are not
     /// fatal: the next scan trims again.
     fn trim_history(&self, project: &str, limit: u32) {
+        if check_id(project).is_err() {
+            return;
+        }
         let dir = self.dir.join("history").join(project);
         let mut scans: Vec<(u64, PathBuf)> = fs::read_dir(&dir)
             .into_iter()
@@ -770,6 +773,49 @@ mod tests {
     }
 
     /// D28: no backup rests in clear text; v0.1 ones are sealed on open.
+    /// S6: the history keeps the newest scans per project, as many as the
+    /// user picked; the data folder and its files are the user's only.
+    #[test]
+    fn history_is_capped_and_private() {
+        let tmp = tempfile::tempdir().unwrap();
+        let project = tmp.path().join("app");
+        fs::create_dir(&project).unwrap();
+        let store = Store::new(tmp.path().join("data"));
+        let report =
+            lockpick_engine::scan(&project, &lockpick_engine::ScanOptions::new()).unwrap();
+        let id = project_id(&project);
+        store.set_history_limit(10).unwrap();
+        assert!(store.set_history_limit(9).is_err());
+        assert!(store.set_history_limit(10_001).is_err());
+        for i in 0..15u64 {
+            let scan = StoredScan {
+                id: format!("{}-{i:04}", 1_700_000_000_000 + i),
+                project_id: id.clone(),
+                scanned_at: 1_700_000_000_000 + i,
+                kind: ScanKind::Scan,
+                rule_id: None,
+                verified: vec![],
+                backup_id: None,
+                remote: None,
+                report: report.clone(),
+            };
+            store.save_scan(&project, &scan).unwrap();
+        }
+        let kept = store.history(&id).unwrap();
+        assert_eq!(kept.len(), 10);
+        assert_eq!(kept[0].scanned_at, 1_700_000_000_014);
+        assert_eq!(kept[9].scanned_at, 1_700_000_000_005);
+        assert_eq!(store.backup_status().unwrap().history_limit, 10);
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            let mode = |p: &Path| fs::metadata(p).unwrap().permissions().mode() & 0o777;
+            assert_eq!(mode(&tmp.path().join("data")), 0o700);
+            assert_eq!(mode(&tmp.path().join("data/projects.json")), 0o600);
+            assert_eq!(mode(&tmp.path().join("data/history")), 0o700);
+        }
+    }
+
     #[test]
     fn backups_are_sealed_and_migrated() {
         let dir = tempfile::tempdir().unwrap();

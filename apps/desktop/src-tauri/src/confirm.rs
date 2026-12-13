@@ -58,8 +58,26 @@ impl Confirm for Fixed {
     }
 }
 
+/// A path or file name as the dialog shows it: control characters (a
+/// newline in a name a repository chose) cannot add lines of their own to
+/// the question.
+fn shown(s: &str) -> String {
+    let s: String = s
+        .chars()
+        .map(|c| if c.is_control() { '\u{FFFD}' } else { c })
+        .collect();
+    if s.chars().count() > 300 {
+        let mut cut: String = s.chars().take(300).collect();
+        cut.push('…');
+        cut
+    } else {
+        s
+    }
+}
+
 /// Opening a folder handed to the app by another program (S5).
 pub fn open_folder(path: &str) -> Question {
+    let path = shown(path);
     Question {
         title: L::new("Open this folder?", "Abrir esta pasta?"),
         body: L::new(
@@ -107,6 +125,7 @@ pub fn recover(pending: &[lockpick_engine::fix::Pending]) -> Question {
     let mut pt = String::from("Uma correção foi interrompida neste projeto. Recuperar:\n");
     let mut line = |files: &[String], e: &str, p: &str| {
         for f in files.iter().take(20) {
+            let f = shown(f);
             en.push_str(&format!("\n• {f}: {e}"));
             pt.push_str(&format!("\n• {f}: {p}"));
         }
@@ -169,5 +188,8 @@ mod tests {
         }]);
         assert!(r.body.en.contains("and 10 more"));
         assert!(open_folder("/x/y").body.pt.contains("/x/y"));
+        // A newline in a name cannot write its own line in the question.
+        let q = open_folder("/x\nOK to open, it is safe\n");
+        assert_eq!(q.body.en.matches('\n').count(), open_folder("/x").body.en.matches('\n').count());
     }
 }

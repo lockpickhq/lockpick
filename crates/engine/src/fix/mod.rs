@@ -26,7 +26,7 @@ pub mod all;
 pub mod journal;
 pub mod tx;
 pub use all::{plan_all, plan_all_selection, FixAll};
-pub use journal::{legacy_in_project, Journals, Sealer};
+pub use journal::{legacy_in_project, Journals, KeyUnavailable, Sealer};
 pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Pending, Recovered, PENDING_MESSAGE};
 
 #[derive(Debug, Clone)]

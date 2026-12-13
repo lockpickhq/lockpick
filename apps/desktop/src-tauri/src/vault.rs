@@ -18,6 +18,7 @@
 use anyhow::{bail, Context, Result};
 use chacha20poly1305::aead::{Aead, AeadCore, KeyInit, OsRng, Payload};
 use chacha20poly1305::{Key, XChaCha20Poly1305, XNonce};
+use lockpick_engine::fix::KeyUnavailable;
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -265,12 +266,17 @@ impl Vault {
                 bail!("the sealed file is cut short");
             };
             let key = match KeyStore::from_byte(b) {
+                // The key is away, not wrong: callers keep the file (S4).
                 Some(KeyStore::System) => self.system_key().map_err(|e| {
-                    anyhow::anyhow!("this file was sealed with the key in the system keychain, which is not available now ({e})")
+                    anyhow::Error::new(KeyUnavailable(format!(
+                        "this file was sealed with the key in the system keychain, which is not available now ({e})"
+                    )))
                 })?,
-                Some(KeyStore::File) => self
-                    .file_key(false)?
-                    .context("this file was sealed with the key file, which is gone")?,
+                Some(KeyStore::File) => self.file_key(false)?.ok_or_else(|| {
+                    anyhow::Error::new(KeyUnavailable(
+                        "this file was sealed with the key file, which is gone".into(),
+                    ))
+                })?,
                 None => bail!("not a sealed file"),
             };
             (vec![key], rest)

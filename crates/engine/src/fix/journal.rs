@@ -51,6 +51,20 @@ const NONCE: usize = 24;
 const EXT: &str = "lpj";
 const KEY_FILE: &str = "journal.key";
 
+/// A [`Sealer`]'s error when the key that sealed a journal is not available
+/// right now (a locked or missing keychain): the journal may be genuine, so
+/// it is neither used nor set aside, and fixing waits until the key is back.
+#[derive(Debug)]
+pub struct KeyUnavailable(pub String);
+
+impl fmt::Display for KeyUnavailable {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        write!(f, "the key that sealed the fix journal is not available now: {}", self.0)
+    }
+}
+
+impl std::error::Error for KeyUnavailable {}
+
 /// Encrypts and authenticates journals. `aad` is authenticated, not stored:
 /// opening with other associated data fails.
 pub trait Sealer: Send + Sync {
@@ -452,7 +466,10 @@ impl Journals {
             bail!("invalid transaction id");
         }
         let from = Self::path(&dir, id);
-        fs::rename(&from, from.with_extension(format!("{EXT}.rejected")))
+        let to = from.with_extension(format!("{EXT}.rejected"));
+        // Windows does not rename over a file: an older one of the same id goes.
+        let _ = fs::remove_file(&to);
+        fs::rename(&from, &to)
             .context("setting aside a fix journal that does not open")
     }
 }

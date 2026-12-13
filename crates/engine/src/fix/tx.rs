@@ -357,6 +357,8 @@ pub fn pending(root: &Path, journals: &Journals) -> Result<Vec<Pending>> {
             Ok(Some(j)) => out.push(preview(root, &j)?),
             // Gone, or empty: nothing was staged under it.
             Ok(None) => {}
+            // Maybe genuine, its key away for now: nothing is decided.
+            Err(e) if e.downcast_ref::<journal::KeyUnavailable>().is_some() => return Err(e),
             Err(_) => out.push(Pending {
                 tx_id: id,
                 restore: Vec::new(),
@@ -852,6 +854,36 @@ mod tests {
         fx.apply(&plan()).unwrap();
         assert_eq!(read(root, ".env").as_deref(), Some("SECRET=1\n"));
         assert_eq!(read(root, "a.txt").as_deref(), Some("ONE\n"));
+    }
+
+    /// A journal whose key is away for now (keychain locked) is neither
+    /// used nor set aside: fixing waits, and it recovers once the key is back.
+    #[test]
+    fn a_missing_key_blocks_without_discarding() {
+        struct Away;
+        impl Sealer for Away {
+            fn seal(&self, _: &[u8], _: &[u8]) -> Result<Vec<u8>> {
+                bail!("no key")
+            }
+            fn open(&self, _: &[u8], _: &[u8]) -> Result<Vec<u8>> {
+                Err(journal::KeyUnavailable("keychain locked".into()).into())
+            }
+        }
+        let fx = project();
+        let root = fx.root();
+        kill_mid_commit(&fx, 1);
+        let away = Journals::new(fx.journals().dir().to_path_buf(), Arc::new(Away));
+        let err = pending(root, &away).unwrap_err();
+        assert!(format!("{err:#}").contains("not available"), "{err:#}");
+        let opts = ApplyOptions {
+            journals: Some(away.clone()),
+            ..Default::default()
+        };
+        assert!(plan().apply_tx(root, &opts, &|_| {}).is_err());
+        // The key is back: it recovers.
+        assert_eq!(fx.pending().len(), 1);
+        fx.recover();
+        assert_untouched(&fx);
     }
 
     #[test]

@@ -7,6 +7,11 @@
 
   let { diff, reveal }: { diff: string; reveal?: (index: number) => Promise<string> } = $props();
   let shown = $state<Record<number, string>>({});
+  // Indexes belong to one plan: a new diff forgets what was revealed.
+  $effect(() => {
+    void diff;
+    shown = {};
+  });
 
   async function show(index: number) {
     if (!reveal) return;
