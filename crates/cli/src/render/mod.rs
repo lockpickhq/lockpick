@@ -766,6 +766,79 @@ pub fn undone(result: Option<(String, Vec<String>)>, lang: Lang) -> String {
     out
 }
 
+
+/// What recovering interrupted fixes puts back (`lockpick fix --recover`),
+/// shown before asking.
+pub fn recovery_plan(pending: &[lockpick_engine::fix::Pending], lang: Lang) -> String {
+    let mut out = String::new();
+    if pending.is_empty() {
+        let _ = writeln!(
+            out,
+            "  {}
+",
+            t(
+                lang,
+                "No interrupted fix to recover here.",
+                "Não há correção interrompida para recuperar aqui."
+            )
+        );
+        return out;
+    }
+    for p in pending {
+        let _ = writeln!(
+            out,
+            "  {}",
+            t(
+                lang,
+                &format!("Interrupted fix {}:", p.tx_id),
+                &format!("Correção interrompida {}:", p.tx_id)
+            )
+        );
+        if p.damaged {
+            let _ = writeln!(
+                out,
+                "    {}",
+                t(
+                    lang,
+                    "Its journal does not open (changed, or sealed with a key this machine no longer has). Nothing in it is used: it is set aside. Check the files of that fix by hand.",
+                    "O registro dela não abre (foi alterado, ou selado com uma chave que esta máquina não tem mais). Nada nele é usado: ele é posto de lado. Confira à mão os arquivos daquela correção."
+                )
+            );
+            continue;
+        }
+        let groups = [
+            (&p.restore, "put back as before the fix", "volta a ser como antes da correção"),
+            (&p.remove, "created by the fix, deleted", "criado pela correção, apagado"),
+            (&p.conflicts, "edited since, left alone", "editado depois, não é mexido"),
+        ];
+        for (files, en, pt) in groups {
+            for f in files {
+                let _ = writeln!(out, "    {}  {}", paint(place(), &clean(f)), t(lang, en, pt));
+            }
+        }
+    }
+    let _ = writeln!(out);
+    out
+}
+
+/// What `lockpick fix --recover` did.
+pub fn recovered(done: &[lockpick_engine::fix::Recovered], lang: Lang) -> String {
+    let mut out = String::new();
+    let n: usize = done.iter().map(|r| r.restored.len()).sum();
+    let _ = writeln!(
+        out,
+        "  {} {}",
+        paint(green(), "✓"),
+        t(
+            lang,
+            &format!("Recovered: {} put back.", plural(n, "file", "files")),
+            &format!("Recuperado: {} restaurado(s).", plural(n, "arquivo", "arquivos")),
+        )
+    );
+    let _ = writeln!(out);
+    out
+}
+
 pub fn rules(rules: &RuleSet, lang: Lang) -> String {
     let mut out = String::new();
     brand_line(&mut out, lang, &plural(rules.rules.len(), "rule", "rules"));

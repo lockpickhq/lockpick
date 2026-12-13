@@ -477,7 +477,12 @@ pub fn classify(err: &anyhow::Error) -> CliError {
         .map(|c| c.to_string())
         .collect::<Vec<_>>()
         .join(": ");
-    if text.contains("edited after the fix") {
+    if text.contains(lockpick_engine::fix::PENDING_MESSAGE) {
+        CliError::fix_failed(detail).hint(L::new(
+            "Run lockpick fix --recover to see what it puts back and confirm it, then fix again.",
+            "Rode lockpick fix --recover para ver o que ele restaura e confirmar, depois corrija de novo.",
+        ))
+    } else if text.contains("edited after the fix") {
         CliError::undo_edited(detail)
     } else if text.contains("changed since") {
         CliError::fix_stale(detail)

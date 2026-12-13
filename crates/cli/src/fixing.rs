@@ -75,6 +75,7 @@ pub fn subset(plan: &FixPlan, taken: &[usize], before: &Report) -> FixPlan {
         .map(|f| f.fingerprint.clone())
         .collect();
     FixPlan {
+        secrets: plan.secrets.clone(),
         notes: plan
             .notes
             .iter()
