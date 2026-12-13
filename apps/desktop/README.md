@@ -7,8 +7,11 @@ reimplemented here, and the app has no network code, so nothing leaves your
 machine.
 
 <p>
-  <img src="capturas/pt-03-laudo.png" alt="Laudo de um projeto com nota F" width="49%">
-  <img src="capturas/pt-04-corrigir-diff.png" alt="Correção com diff e teste em memória" width="49%">
+  <img src="capturas/0.5/en-overview.webp" alt="Project overview: grade 28 of 100 (F), the score by area, where to start and the worst attack path" width="100%">
+</p>
+<p>
+  <img src="capturas/0.5/en-findings.webp" alt="Findings: 16 problems in 21 places, grouped by area, with the detail of the selected one" width="49%">
+  <img src="capturas/0.5/en-fixall.webp" alt="Fix all: the change in each file, reviewed before anything is written" width="49%">
 </p>
 
 ## What it does
@@ -93,7 +96,9 @@ Checks: `npm run check` (Svelte + TypeScript) and `cargo test` in `src-tauri`
 `npm run dev` alone opens a browser preview that replays real engine output
 recorded in `src/demo/fixture.json` (dev builds only; it is not in the app).
 `npm run capture` regenerates the screenshots in `capturas/` from it (with the
-dev server running and Chrome installed). Refresh the fixture with
+dev server running and Chrome installed). `node scripts/capture-promo.mjs` makes
+the 2x pictures of the site (`apps/site/public/landing/v0.5`) and of this README
+(`capturas/0.5`), all from the same example report. Refresh the fixture with
 `cargo test write_demo_fixture -- --ignored` in `src-tauri`.
 
 `cargo test write_chat_rules -- --ignored` refreshes the rules the preview's
