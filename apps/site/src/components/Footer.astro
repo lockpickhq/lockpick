@@ -1,5 +1,6 @@
 ---
 import { dict, paths, GITHUB, type Lang } from "../i18n";
+import Icon from "./Icon.astro";
 
 interface Props { lang: Lang; home?: boolean; other?: string }
 const { lang, other } = Astro.props;
@@ -8,6 +9,7 @@ const links: [string, string][] = [
   [paths.download[lang], t.nav.download],
   [lang === "pt" ? "/pt/regras" : "/rules", t.nav.rules],
   [paths.docs[lang], t.nav.docs],
+  [paths.chat[lang], t.nav.ask],
   [GITHUB, "GitHub"],
   [paths.changelog[lang], "Changelog"],
   [paths.security[lang], t.footer.security],
@@ -23,10 +25,16 @@ const links: [string, string][] = [
     <div>
       <span>Lockpick · {t.footer.oss}, AGPL-3.0 · © 2026</span>
       <p>{t.footer.disclaimer}</p>
+      <div class="prefs">
+        <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}><Icon name="globe" />{t.nav.otherLabel}</a>
+        <button type="button" aria-pressed="false" data-theme-toggle>
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><circle cx="8" cy="8" r="6.25" fill="none" stroke="currentColor" stroke-width="1.5" /><path d="M8 1.75a6.25 6.25 0 0 1 0 12.5z" fill="currentColor" /></svg>
+          {t.nav.theme}
+        </button>
+      </div>
     </div>
     <nav aria-label={t.footer.company}>
       {links.map(([href, label]) => <a href={href}>{label}</a>)}
-      <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}>{t.nav.otherLabel}</a>
     </nav>
   </div>
 </footer>
