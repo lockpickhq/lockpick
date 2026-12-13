@@ -44,11 +44,11 @@
     border-radius: 12px; background: var(--bg-2); color: var(--fg-2); margin-bottom: var(--space-4);
   }
   .tone-warn .mark { color: var(--sev-medium); background: var(--sev-medium-bg); }
-  .tone-error .mark { color: var(--sev-critical); background: var(--sev-critical-bg); }
+  .tone-error .mark { color: var(--danger); background: var(--danger-bg); }
   .tone-ok .mark { color: var(--ok); background: var(--ok-bg); }
   .code { order: 9; margin-top: var(--space-4); font-size: var(--text-xs); color: var(--fg-3); }
   h2 {
-    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: -0.015em;
+    font: var(--weight-strong) var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: -0.015em;
     text-wrap: balance;
   }
   .body { margin-top: var(--space-3); color: var(--fg-2); font-size: var(--text-lg); max-width: 52ch; }

@@ -162,7 +162,7 @@
   button.way:hover:not(:disabled), .way.focus { border-color: var(--line-2); background: var(--bg-2); }
   .way.focus { box-shadow: inset 0 0 0 1px var(--fg-3); }
   .ic { display: grid; place-items: center; width: 40px; height: 40px; background: var(--bg-3); color: var(--fg); border-radius: 10px; }
-  .way:first-child .ic { background: var(--key); color: var(--key-ink); }
+  .way:first-child .ic { background: var(--key-bg); color: var(--key-fg); }
   .body .title { font-size: 19px; }
   .body { display: block; }
   .body .title { display: block; margin-top: var(--space-3); }

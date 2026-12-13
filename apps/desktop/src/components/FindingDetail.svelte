@@ -196,7 +196,7 @@
 
   .places { background: var(--bg-1); border: 1px solid var(--line); max-height: 220px; overflow: auto; border-radius: 10px; padding: 4px; }
   .places button { width: 100%; min-height: 30px; display: flex; align-items: baseline; gap: 0; padding: 6px 8px; border-radius: 6px; font: var(--text-sm) / 1.4 var(--mono); color: var(--fg-2); }
-  .places button:hover { background: var(--key-bg); color: var(--fg); }
+  .places button:hover { background: var(--hover); color: var(--fg); }
   .places button.on { background: var(--bg-2); color: var(--fg); }
   .pf { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .pl { color: var(--fg-3); flex: none; }
@@ -208,7 +208,7 @@
   .code.sev-medium { --c: var(--sev-medium); }
   .code figcaption { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 8px 6px 12px; border-bottom: 1px solid var(--line); font: var(--text-sm) / 1.4 var(--mono); color: var(--fg-3); }
   .copy { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 8px; border-radius: 6px; font: var(--text-xs) / 1 var(--sans); color: var(--fg-2); }
-  .copy:hover { color: var(--fg); background: var(--key-bg); }
+  .copy:hover { color: var(--fg); background: var(--hover); }
   .code pre { padding: 8px 0; overflow: auto; font: 12.5px / 1.7 var(--mono); color: var(--fg); }
   .code pre code { background: none; padding: 0; font-size: inherit; display: block; min-width: max-content; }
   .ln { display: block; white-space: pre; padding-right: 16px; }

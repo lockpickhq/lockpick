@@ -141,7 +141,7 @@
     width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-control);
     transition: background-color var(--duration-fast) var(--ease);
   }
-  .row:hover { background: var(--key-bg); }
+  .row:hover { background: var(--hover); }
   .row.on { background: var(--bg-2); }
   .row:focus-visible { outline-offset: -2px; }
   .sevcol { width: 8px; padding-top: 6px; flex: none; display: flex; justify-content: center; }

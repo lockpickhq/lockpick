@@ -202,7 +202,7 @@
 <style>
   .skip {
     position: absolute; left: 8px; top: -60px; z-index: var(--z-toast); padding: 10px 14px;
-    background: var(--btn-bg); color: var(--btn-fg); font: 500 var(--text-md) / 1 var(--sans); text-decoration: none;
+    background: var(--btn-bg); color: var(--btn-fg); font: var(--weight-medium) var(--text-md) / 1 var(--sans); text-decoration: none;
   }
   .skip:focus { top: 8px; }
   .win { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; position: relative; }
@@ -212,13 +212,13 @@
   .error {
     position: absolute; right: 16px; bottom: 16px; z-index: var(--z-toast); max-width: 460px;
     display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-    background: var(--bg-1); border: 1px solid var(--sev-critical); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
+    background: var(--bg-overlay); border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line-2)); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
   }
-  .error > :global(.icon) { color: var(--sev-critical); margin-top: 2px; }
-  .etitle { font: 500 var(--text-md) / 1.4 var(--sans); color: var(--sev-critical); margin-bottom: 4px; }
+  .error > :global(.icon) { color: var(--danger); margin-top: 2px; }
+  .etitle { font: var(--weight-medium) var(--text-md) / 1.4 var(--sans); color: var(--danger); margin-bottom: 4px; }
   .error p:last-child { font-size: var(--text-md); color: var(--fg-2); word-break: break-word; }
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
-  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: 500 var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
+  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: var(--weight-medium) var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
 
   /* D10: in a narrow window the sidebar keeps only its icons. */
   .win.narrow { --sidebar: 56px; }

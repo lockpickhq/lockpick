@@ -77,7 +77,7 @@
   .diff .d { background: var(--del-bg); color: var(--del); }
   .pr {
     position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px;
-    border-radius: var(--radius-pill); background: var(--key); color: var(--key-ink); font: var(--weight-medium) 10px / 1 var(--font-sans);
+    border-radius: var(--radius-pill); background: var(--bg-3); color: var(--fg); font: var(--weight-medium) 10px / 1 var(--font-sans);
   }
   .pr :global(.icon) { width: 12px; height: 12px; }
 </style>

@@ -62,11 +62,11 @@
   .watch { display: inline-flex; align-items: center; gap: 10px; min-width: 0; }
   .sw {
     display: inline-flex; align-items: center; gap: 8px; height: var(--control-sm); padding: 0 8px 0 10px;
-    font: 500 var(--text-md) / var(--leading-none) var(--sans); color: var(--fg-2);
+    font: var(--weight-medium) var(--text-md) / var(--leading-none) var(--sans); color: var(--fg-2);
     border: 1px solid var(--line-2); border-radius: var(--radius-control); white-space: nowrap;
     transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
   }
-  .sw:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
+  .sw:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
   .sw:disabled { opacity: 0.55; }
   .on .sw { color: var(--fg); }
   .on :global(.icon) { color: var(--ok); }
