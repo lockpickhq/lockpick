@@ -91,7 +91,7 @@
         {@const open = current}
         <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={open.path}>
           <GradeTile grade={grade} size="md" />
-          <span class="who"><b>{open.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
+          <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
         </button>
       {:else}
         <span class="proj current" aria-current="true" title={folderWhere(app.folder)}>
@@ -173,6 +173,7 @@
   .narrow .proj { justify-content: center; padding: 0; }
   .narrow .proj.current { padding: var(--space-1) 0; margin-bottom: var(--space-2); }
   .narrow .who { display: none; }
+  .narrow .none { display: none; }
 
   .nav { padding: var(--space-2); display: grid; gap: 1px; align-content: start; }
   .item {

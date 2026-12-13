@@ -39,7 +39,7 @@ for (const lang of process.env.LANGS?.split(",") ?? ["pt", "en"]) {
     await shot(p, `${lang}-painel.${theme}`);
 
     await p.locator(".side .item", { hasText: L("Achados", "Findings") }).click();
-    await p.waitForSelector(".summary");
+    await p.waitForSelector(".groups .row");
     // The list and the area tiles come in one by one: wait until they stop growing.
     for (let last = -1, now = 0; now !== last; ) {
       last = now;

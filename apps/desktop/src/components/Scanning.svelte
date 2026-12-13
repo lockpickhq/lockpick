@@ -118,9 +118,8 @@
       {/if}
 
       <section class="term" aria-busy="true" aria-label={t("scan.progress")}>
-        <div class="bar"><span>lockpick</span><span class="path">{run.folder.path}</span></div>
+        <p class="where mono">{run.folder.path}</p>
         <div class="out sel">
-          <p class="cmd"><span class="d">$</span> lockpick scan {run.folder.path}</p>
 
           <p class="row {step(0)}">
             <span class="mark">{#if step(0) === "done"}<Icon name="check" />{:else}<span class="spin"></span>{/if}</span>
@@ -135,7 +134,7 @@
               <span class="prog" role="progressbar" aria-valuemin={0} aria-valuemax={run.total} aria-valuenow={run.done} aria-label={t("scan.files")}>
                 <span class:shimmer={sFiles === "now"} style:width="{pct}%"></span>
               </span>
-              <span class="d">{fmtNum(app.lang, run.done)}/{fmtNum(app.lang, run.total)}</span>
+              <span class="d mono">{fmtNum(app.lang, run.done)}/{fmtNum(app.lang, run.total)}</span>
             {/if}
           </p>
 
@@ -145,7 +144,7 @@
             {#if run.analyzersTotal}<span class="d">{run.analyzers.length}/{run.analyzersTotal}</span>{/if}
           </p>
           {#each run.analyzers as a (a.rule_id + a.name)}
-            <p class="row sub done"><span class="mark"><Icon name="check" /></span><span class="lbl">{a.name}</span><span class="d">{a.rule_id}</span></p>
+            <p class="row sub done"><span class="mark"><Icon name="check" /></span><span class="lbl">{a.name}</span><span class="d mono">{a.rule_id}</span></p>
           {/each}
 
           <p class="row {step(4)}">
@@ -166,31 +165,35 @@
 {/if}
 
 <style>
-  .page { padding: 56px 64px; overflow: auto; height: 100%; max-width: 1040px; }
+  .page { padding: var(--space-7) var(--space-7); overflow: auto; height: 100%; max-width: 860px; margin: 0 auto; width: 100%; }
   .back :global(.icon) { transform: scaleX(-1); }
-  h1 { font: 600 28px/1.15 var(--sans); letter-spacing: -0.03em; margin-top: 12px; }
-  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--sev-medium) 45%, transparent); color: var(--sev-medium); }
+  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 6px; overflow-wrap: anywhere; }
+  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--sev-medium-bg); color: var(--sev-medium); }
   .huge p { color: var(--fg-2); font-size: var(--text-md); }
   .huge b { color: var(--fg); font-weight: 500; }
-  .term { margin-top: 28px; border: 1px solid var(--t-line); background: var(--t-bg); color: var(--t-fg); }
-  .bar { display: flex; gap: 16px; padding: 10px 14px; border-bottom: 1px solid var(--t-line); background: #141414; font: 400 11.5px/1 var(--mono); color: #8c8c8c; }
-  .path { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .out { padding: 18px 18px 22px; font: 400 13px/1.85 var(--mono); }
-  .cmd { color: #fff; margin-bottom: 8px; }
-  .d { color: var(--t-dim); }
+  .term { margin-top: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5) var(--space-5); }
+  .where { font-size: var(--text-xs); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
+  .out { font: var(--type-body) / 1.9 var(--sans); }
+  .d { color: var(--fg-3); font-size: var(--text-sm); }
   .row { display: flex; align-items: center; gap: 12px; }
-  .row.wait { color: #8a8a8a; }
-  .row.sub { padding-left: 26px; font-size: 12px; line-height: 1.7; }
-  .row.sub .lbl { color: #b8b8b8; }
-  .mark { width: 14px; flex: none; display: inline-flex; justify-content: center; }
-  .done .mark { color: var(--t-g); }
-  .now .mark { color: #fff; }
+  .row.wait { color: var(--fg-3); }
+  .row.sub { padding-left: 26px; font-size: var(--text-md); line-height: 1.7; }
+  .row.sub .lbl { color: var(--fg-2); }
+  .mark { width: 16px; flex: none; display: inline-flex; justify-content: center; color: var(--fg-3); }
+  .done .mark { color: var(--ok); }
+  .now .mark { color: var(--fg); }
   .lbl { min-width: 0; }
-  .prog { width: 180px; height: 6px; background: #2a2a2a; display: inline-block; flex: none; }
-  .prog > span { display: block; height: 100%; background: var(--t-fg); transition: width var(--duration) var(--ease); }
-  .prog > .shimmer { background: linear-gradient(90deg, #d4d4d4 0%, #ffffff 50%, #d4d4d4 100%) 0 0 / 300% 100%; }
+  .prog { width: 180px; height: 6px; border-radius: 3px; overflow: hidden; background: var(--bg-3); display: inline-block; flex: none; }
+  .prog > span { display: block; height: 100%; border-radius: 3px; background: var(--fg-2); transition: width var(--duration) var(--ease); }
   .actions { display: flex; align-items: center; gap: 14px; margin-top: 20px; }
   .small { font-size: var(--text-sm); display: inline-flex; align-items: center; gap: 6px; }
+  @media (max-width: 1099px) {
+    .page { padding: var(--space-5); }
+  }
+  @media (max-width: 640px) {
+    .page { padding: var(--space-4); }
+    .prog { width: 96px; }
+  }
   @media (forced-colors: active) {
     .prog { forced-color-adjust: none; background: Canvas; border: 1px solid CanvasText; }
     .prog > span { forced-color-adjust: none; background: CanvasText; }

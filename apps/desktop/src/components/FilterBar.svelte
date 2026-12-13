@@ -26,20 +26,23 @@
   const critN = $derived(counts.severities.get("critical") ?? 0);
   const others = $derived(SEVERITIES.filter((s) => s !== "critical" && counts.severities.get(s)));
   const same = (a: readonly string[], b: readonly string[]) => a.length === b.length && a.every((x) => b.includes(x));
-  const tab = $derived.by<Tab | null>(() => {
-    if (f.categories.length || f.stacks.length || f.fresh) return null;
-    if (f.fixable) return f.severities.length ? null : "fixable";
-    if (!f.severities.length) return "all";
-    if (same(f.severities, ["critical"])) return "critical";
-    if (same(f.severities, others)) return "other";
-    return null;
-  });
   const tabs = $derived<{ id: Tab; n: number; dot?: string }[]>([
     { id: "all", n: groups.length },
     ...(critN ? [{ id: "critical" as const, n: critN, dot: "critical" }] : []),
     ...(critN && others.length ? [{ id: "other" as const, n: groups.length - critN, dot: "low" }] : []),
     ...(counts.fixable ? [{ id: "fixable" as const, n: counts.fixable }] : []),
   ]);
+  // The tab the filters match, only if that tab is on screen: with no critical problem
+  // every severity checked is a menu filter, not the hidden "other" tab.
+  const tab = $derived.by<Tab | null>(() => {
+    if (f.categories.length || f.stacks.length || f.fresh) return null;
+    let id: Tab | null = null;
+    if (f.fixable) id = f.severities.length ? null : "fixable";
+    else if (!f.severities.length) id = "all";
+    else if (same(f.severities, ["critical"])) id = "critical";
+    else if (same(f.severities, others)) id = "other";
+    return id && tabs.some((x) => x.id === id) ? id : null;
+  });
   function setTab(id: Tab) {
     app.filters = {
       ...app.filters,
@@ -221,6 +224,8 @@
   .clear:hover { color: var(--fg); }
   @media (max-width: 640px) {
     .search { flex: 1 1 auto; }
+    /* The button wraps to the start of its row here: open the menu toward the room. */
+    .menu { right: auto; left: 0; max-width: calc(100vw - 2 * var(--space-4)); }
   }
   @media (max-width: 1099px) {
     .bar { padding: 0 var(--space-4) var(--space-3); }

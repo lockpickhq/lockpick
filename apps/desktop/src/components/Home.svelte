@@ -68,7 +68,6 @@
 <div class="scroll">
   <div class="page2">
     <section class="hello">
-      <p class="label">{t("nav.home")}</p>
       <h1 class="title">{t("home.title")}</h1>
       <p class="lead">{t("home.lead")}</p>
     </section>
@@ -150,52 +149,55 @@
 <style>
   .scroll { height: 100%; overflow: auto; }
   .hello { padding: var(--space-4) 0 var(--space-6); }
-  .hello .title { margin-top: 6px; }
+  .hello .title { font-size: var(--text-3xl); }
   .lead { color: var(--fg-2); margin-top: var(--space-2); max-width: 60ch; }
   .strong { color: var(--fg); }
 
   .ways { display: grid; grid-template-columns: 1fr 1fr; gap: var(--grid-gutter); }
   .way {
     position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: var(--space-3); min-height: 212px;
-    padding: var(--space-5); border: 1px solid var(--line-2); background: var(--bg-1); text-align: left; color: var(--fg); border-radius: var(--radius-card);
+    padding: var(--space-5); border: 1px solid var(--line); background: var(--bg-1); text-align: left; color: var(--fg); border-radius: var(--radius-card);
+    transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
   }
-  button.way:hover:not(:disabled), .way.focus { border-color: var(--key); }
-  .way.focus { box-shadow: inset 0 0 0 1px var(--key); }
-  .ic { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg); border-radius: var(--radius-control); }
+  button.way:hover:not(:disabled), .way.focus { border-color: var(--line-2); background: var(--bg-2); }
+  .way.focus { box-shadow: inset 0 0 0 1px var(--fg-3); }
+  .ic { display: grid; place-items: center; width: 40px; height: 40px; background: var(--bg-3); color: var(--fg); border-radius: 10px; }
+  .way:first-child .ic { background: var(--key); color: var(--key-ink); }
+  .body .title { font-size: 19px; }
   .body { display: block; }
   .body .title { display: block; margin-top: var(--space-3); }
   .body .p { display: block; margin-top: var(--space-2); color: var(--fg-2); max-width: 44ch; }
-  .go { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px dashed var(--line-2); font: var(--type-label) / 1.4 var(--font-mono); color: var(--fg-3); }
-  .kbd { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-3); white-space: nowrap; }
+  .go { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--line); font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); }
+  .kbd { font: var(--text-2xs) / 1 var(--font-mono); padding: 3px 5px; background: var(--bg-3); border-radius: 4px; color: var(--fg-3); white-space: nowrap; }
 
   .example { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); color: var(--fg-2); }
   .example :global(.icon) { color: var(--fg-3); }
-  .ex { color: var(--key); font: inherit; }
+  .ex { color: var(--link); font: inherit; }
   .ex:hover { text-decoration: underline; }
 
   .recent { margin-top: var(--space-6); }
-  .table { border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
+  .table { background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); overflow: hidden; }
   .tr { display: grid; grid-template-columns: 32px minmax(0, 1.4fr) minmax(0, 1fr) 132px 64px 112px 24px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
-  .tr.th { height: 32px; background: var(--bg-1); }
-  .tr:not(.th):hover { background: var(--bg-1); }
+  .tr.th { height: 36px; font-size: var(--text-sm); color: var(--fg-3); }
+  .tr:not(.th):hover { background: var(--bg-2); }
   .nm { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
-  .open { font: var(--weight-medium) var(--type-body) / 1 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .open:hover { color: var(--key); }
+  .open { font: var(--weight-medium) var(--type-body) / 1 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .open:hover { text-decoration: underline; text-underline-offset: 3px; }
   /* The whole row opens the project; the name is the button a keyboard reaches. */
   .open::after { content: ""; position: absolute; inset: 0; }
   .tr { position: relative; }
   .x, .r-watch, .r-alert { position: relative; z-index: 1; }
-  .src { display: flex; align-items: center; gap: var(--space-2); color: var(--fg-2); font: var(--type-body) / 1 var(--font-mono); min-width: 0; }
+  .src { display: flex; align-items: center; gap: var(--space-2); color: var(--fg-3); font: var(--type-small) / 1 var(--font-mono); min-width: 0; }
   .src span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .src :global(.icon) { color: var(--fg-3); flex: none; }
-  .when { color: var(--fg-3); font: var(--type-body) / 1 var(--font-mono); white-space: nowrap; }
+  .when { color: var(--fg-3); font: var(--type-small) / 1 var(--font-sans); white-space: nowrap; }
   .r-watch { display: inline-flex; color: var(--ok); }
-  .r-alert { font: var(--type-label) / 1 var(--font-mono); color: var(--sev-high); border: 1px solid color-mix(in srgb, var(--sev-high) 45%, transparent); padding: 3px 5px; white-space: nowrap; }
+  .r-alert { font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--sev-high); background: var(--sev-high-bg); border-radius: var(--radius-pill); padding: 4px 8px; white-space: nowrap; }
   .act { display: flex; justify-content: flex-end; }
-  .x { display: grid; place-items: center; width: 24px; height: 24px; color: var(--fg-3); }
+  .x { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fg-3); }
   .x:hover { color: var(--fg); background: var(--bg-3); }
 
-  .cli { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-3); }
+  .cli { margin-top: var(--space-5); display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
   .cli code { color: var(--fg-2); }
 </style>

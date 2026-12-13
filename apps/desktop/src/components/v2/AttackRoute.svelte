@@ -25,12 +25,12 @@
   {#each path.steps as s, i (i)}
     {#if i > 0}
       <li class="join" class:hot={i > cut && cut >= 0} aria-hidden="true">
-        <svg viewBox="0 0 40 100" preserveAspectRatio="none"><path d="M0 50 H16 V40 H24 V50 H40" /></svg>
+        <svg viewBox="0 0 40 20"><path d="M6 10 H32 M27 5 L32 10 L27 15" /></svg>
       </li>
     {/if}
     <li class="stop" class:fail={i === cut} class:impact={roles[i] === "damage"}>
       <div class="label">
-        <span>{String(i + 1).padStart(2, "0")} · {t(`ap.role.${roles[i]}`)}</span>
+        <span class="role"><span class="pin" aria-hidden="true">{i + 1}</span>{t(`ap.role.${roles[i]}`)}</span>
         {#if i === cut}
           <span class="breakhere"><Icon name="fix" />{t("ap.breakHere")}</span>
         {:else if ICON[roles[i]]}
@@ -52,8 +52,11 @@
   .route { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; }
   .stop {
     flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3);
-    padding: var(--space-4); border: 1px solid var(--line-2); background: var(--bg-1); border-radius: var(--radius-card);
+    padding: var(--space-4); border: 1px solid var(--line); background: var(--bg-1); border-radius: var(--radius-card);
   }
+  .role { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--fg-3); }
+  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-mono); color: var(--fg-2); }
+  .stop.fail .pin { background: var(--sev-critical); color: var(--bg); }
   .stop .label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
   .stop .label :global(.icon) { color: var(--fg-3); }
   .stop b {
@@ -65,25 +68,22 @@
     margin-top: auto; text-align: left; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-2);
     overflow-wrap: anywhere;
   }
-  .loc:hover { color: var(--key); text-decoration: underline; }
-  .stop.fail { border-color: var(--sev-critical); background: color-mix(in srgb, var(--sev-critical) 8%, var(--bg-1)); }
+  .loc:hover { color: var(--fg); text-decoration: underline; }
+  .stop.fail { border-color: color-mix(in srgb, var(--sev-critical) 45%, transparent); background: color-mix(in srgb, var(--sev-critical) 6%, var(--bg-1)); }
   .stop.fail b { color: var(--sev-critical); }
-  .stop.impact { border-style: dashed; }
-  .stop.impact b { color: var(--sev-critical); }
   .breakhere { display: inline-flex; align-items: center; gap: 4px; color: var(--sev-critical); }
   .breakhere :global(.icon) { color: currentColor !important; width: 12px; height: 12px; }
-  .join { flex: 0 0 40px; display: flex; align-items: center; }
-  .join svg { width: 40px; height: 100%; max-height: 120px; }
-  .join path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-  .join.hot path { stroke: var(--sev-critical); }
+  .join { flex: 0 0 32px; display: flex; align-items: center; justify-content: center; }
+  .join svg { width: 28px; height: 14px; }
+  .join path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
   /* Stacked: in the finding's detail pane (v3), and in any window under 1000 px. */
   .route.vertical { flex-direction: column; }
   .route.vertical .stop { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
-  .route.vertical .join { flex-basis: 20px; justify-content: center; }
-  .route.vertical .join svg { width: 20px; height: 20px; transform: rotate(90deg); }
+  .route.vertical .join { flex-basis: 20px; }
+  .route.vertical .join svg { width: 20px; height: 10px; transform: rotate(90deg); }
   @media (max-width: 1000px) {
     .route { flex-direction: column; }
-    .join { flex-basis: 24px; justify-content: center; }
-    .join svg { width: 24px; height: 24px; transform: rotate(90deg); }
+    .join { flex-basis: 20px; }
+    .join svg { width: 20px; height: 10px; transform: rotate(90deg); }
   }
 </style>

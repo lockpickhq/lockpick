@@ -424,6 +424,8 @@ export const pt = {
   "hist.scans": { one: "{n} varredura", other: "{n} varreduras" },
   "trend.categories": "Categorias",
   "trend.overall": "Geral",
+  "trend.mark.fix": "correção",
+  "trend.mark.undo": "desfeito",
   "trend.label": { one: "Nota da última varredura", other: "Nota das últimas {n} varreduras" },
   "trend.help": "As setas andam pelos pontos; Enter abre a varredura.",
   "trend.point": "{date}, {kind}: nota {grade}, {score} de 100",

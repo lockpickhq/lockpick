@@ -166,7 +166,8 @@
       {/if}
     </div>
 
-    {#if app.folder && !app.historic}
+    <!-- Only a folder of this computer: a GitHub download lives in a temporary folder. -->
+    {#if app.folder && !app.historic && !app.folder.remote && app.folder.project_id === report.project_id}
       <div class="watchcard"><WatchToggle folder={app.folder} card /></div>
     {/if}
   </div>

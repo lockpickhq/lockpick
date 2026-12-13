@@ -76,7 +76,7 @@
 <style>
   .wn { padding: 0; border: 0; background: transparent; margin: auto; width: min(920px, calc(100vw - 48px)); color: var(--fg); overflow: visible; }
   .wn::backdrop { background: var(--scrim); }
-  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow); max-height: calc(100vh - 48px); overflow: auto; }
+  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card); max-height: calc(100vh - 48px); overflow: auto; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-5); padding: var(--space-6) var(--space-6) var(--space-5); }
   .title { margin-top: 6px; }
   .lead { color: var(--fg-2); margin-top: var(--space-2); max-width: 62ch; }
@@ -86,11 +86,11 @@
   .card + .card { border-left: 1px solid var(--line); }
   .card h3 { font: 600 var(--type-body) / 1.3 var(--font-sans); }
   .card p { color: var(--fg-2); }
-  .n { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); letter-spacing: var(--tracking-label); }
+  .n { font: var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
   .foot { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
-  .more { display: inline-flex; gap: 6px; align-items: center; color: var(--fg-2); font-family: var(--font-mono); }
-  .more:hover { color: var(--key); }
-  .cli { font: var(--type-label) / 1 var(--font-mono); color: var(--fg-3); }
+  .more { display: inline-flex; gap: 6px; align-items: center; color: var(--fg-2); }
+  .more:hover { color: var(--fg); }
+  .cli { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
   .cli code { color: var(--fg-3); }
   .foot .btn { margin-left: auto; }
   @media (max-width: 760px) {

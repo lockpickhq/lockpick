@@ -424,6 +424,8 @@ export const en = {
   "hist.scans": { one: "{n} scan", other: "{n} scans" },
   "trend.categories": "Categories",
   "trend.overall": "Overall",
+  "trend.mark.fix": "fix",
+  "trend.mark.undo": "undo",
   "trend.label": { one: "Score of the last scan", other: "Score of the last {n} scans" },
   "trend.help": "Arrows walk the points, Enter opens the scan.",
   "trend.point": "{date}, {kind}: grade {grade}, {score} of 100",

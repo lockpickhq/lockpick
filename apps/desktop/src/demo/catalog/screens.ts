@@ -116,7 +116,7 @@ export const screenSetups: Record<string, Setup> = {
   } },
   "screen-fix-done": { run: async () => {
     await report();
-    const row = [...document.querySelectorAll<HTMLElement>(".groups .row")].find((r) => r.textContent?.includes("Stripe") && r.querySelector(".fx"));
+    const row = [...document.querySelectorAll<HTMLElement>(".groups .row")].find((r) => r.textContent?.includes("Stripe") && /webhook/i.test(r.textContent) && r.querySelector(".fx"));
     row?.click();
     app.fixRequest++;
     await until(".patches");
