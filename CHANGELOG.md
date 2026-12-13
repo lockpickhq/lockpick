@@ -7,6 +7,16 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Fixed
+
+- **`lockpick init --workflow` wrote a workflow that could not run**: it
+  called `npx @lockpickhq/cli@<version>`, and npm has no version after
+  0.1.2. The workflow now runs the official action
+  (`lockpickhq/lockpick-action`, pinned to a commit), which downloads this
+  same version from the releases and checks its signature and SHA-256 first.
+  Workflows written before keep failing: run `lockpick init --workflow`
+  again after deleting `.github/workflows/lockpick.yml`.
+
 ## [0.3.1] - 2026-12-09
 
 ### Added
