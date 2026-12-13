@@ -266,7 +266,7 @@ A página só escuta (`core:event:allow-listen`/`allow-unlisten`); não emite.
 
 | Evento | Payload | Quando |
 |---|---|---|
-| `open-folder` | `FolderInfo` | D24: o app foi aberto de novo com uma pasta (arrastada no ícone ou por argumento). A pasta já está autorizada; a janela já foi focada. A UI abre/varre como num arrastar. |
+| `open-folder` | `FolderInfo` | D24: o app foi aberto de novo com uma pasta (arrastada no ícone ou por argumento). Só sai depois do sim do usuário num diálogo do sistema (S5, seção 7); aí a pasta já está autorizada e a janela já foi focada. A UI abre/varre como num arrastar. |
 | `update-available` | `UpdateInfo` | D23, só com `updates` ligado. |
 | `watch-state` | `WatchState` | D19, a cada passo da vigilância (começou, varrendo, conferido, erro, referência nova). |
 | `watch-update` | `{ project_id, scan_id, new: string[], gone: string[], report: Report }` | D19, a cada revarredura que muda algo. `new`/`gone` são fingerprints. |
@@ -284,10 +284,25 @@ O arrastar na janela continua sendo o evento nativo do Tauri (`onDragDropEvent`)
 
 ## 6. Decisões e alternativas
 
-- **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. O diário do `apply_tx` continua dentro do projeto (`.lockpick/tx`), por pouco tempo, porque a recuperação depois de crash precisa dele ali.
+- **Backups do desktop fora do projeto e cifrados** (no diretório do app), em vez do `.lockpick/backups` em texto que a CLI usa via `apply_with_backup`: o desktop guarda backups de vários projetos e eles têm segredos. Desde a 0.5 (S1) o diário do `apply_tx` também fica fora do projeto, cifrado e autenticado (seção 7): um diário dentro do projeto podia ser forjado por um repositório clonado.
 - **Updater só no Rust** com endpoint estático: a página não consegue apontar o updater para outro servidor, e a checagem não carrega dados.
-- **Instância única** com o plugin oficial; a pasta recebida pelo argumento é tratada como escolha do usuário (é o próprio usuário quem arrasta no ícone).
+- **Instância única** com o plugin oficial; a pasta recebida pelo argumento é aberta só depois do sim do usuário num diálogo do sistema (S5, seção 7): qualquer programa pode iniciar o app com um argumento.
 - **Cancelar varredura**: o motor ainda não aceita cancelamento no meio (ScanOptions não tem sinal de parada). Até o Motor-núcleo/Motor-desempenho acrescentar isso, `cancel_scan` responde na hora e descarta o resultado, e a varredura termina em segundo plano sem gravar nada. A interface não muda quando o motor parar de verdade.
 - **Exemplo embutido no binário** (não como recurso do instalador): funciona igual em dev, nos testes e no app instalado, e a cópia sai de dados somente leitura do executável, nunca de uma pasta do disco.
 - O que **não** precisa de IPC (combinado com o Desktop-UI): comparar varreduras (D5) usa `load_scan` duas vezes e diff por fingerprint na página; zoom (D8), densidade (D16), tema e idioma ficam na página.
 - **Vigilância** revarre o projeto inteiro até o cache incremental do Motor-desempenho (M-P1) chegar; a interface acima não muda quando ele chegar.
+
+## 7. Emenda 0.5: segurança P0 (S1 a S8)
+
+| Comando | Argumentos | Retorno | Notas |
+|---|---|---|---|
+| `tx_recover` | `path`, `lang` | `Recovered[]` | **Mudou (S1).** O diário fica na pasta de dados do app (`tx/<hash da raiz>/<id>.lpj`), cifrado e autenticado com a chave do cofre (XChaCha20-Poly1305, com a raiz canônica e o id nos dados associados); nunca dentro do projeto. O Rust lista o que vai restaurar num diálogo do sistema e recupera exatamente essa lista depois do sim; com "não", erro `cancelled`. Um diário que não abre é posto de lado sem tocar arquivo. Diário de 0.3 em `.lockpick/tx` é ignorado; `FolderInfo.legacy_tx` avisa a página. |
+| `fix_reveal` | `path`, `token`, `index`, `ruleId?`, `rules?` | `string` | **Novo (S2).** Os diffs de `fix_preview` e `fix_all_preview` chegam com os segredos que a correção move trocados por `\uE000secret:<índice>:<caracteres>\uE001` (e qualquer outra chave conhecida mascarada de vez). "Mostrar" pede um valor pelo índice; o plano é refeito e precisa ter o mesmo `token`. |
+| `history_set_limit` | `limit` (10–10000) | `BackupStatus` | **Novo (S6).** Varreduras guardadas por projeto (padrão 500); as mais antigas saem. |
+| `privacy_set`, `github_connect` | como antes | como antes | **Mudou (S6).** Ligar um recurso de rede pergunta num diálogo do sistema, com os hosts; com "não", erro `cancelled` e nada liga. Desligar não pergunta. |
+| `update_install` | como antes | como antes | **Mudou (S6).** Depois de baixar e conferir a assinatura, o Rust pergunta num diálogo do sistema antes de instalar. |
+
+- `BackupStatus` ganha `keychain_error: string | null` (S4: por que o chaveiro não foi usado; Configurações mostra "cópias de segurança sem chaveiro") e `history_limit`. Cada arquivo selado guarda qual chave o selou (`LPB2` + `s`/`f`), e os dois cofres abrem; `LPB1` da 0.3 tenta as duas chaves.
+- **S5:** uma pasta passada por argumento ou pela segunda instância só é autorizada depois do sim num diálogo do sistema; antes disso não é varrida nem vai para o histórico. O evento `open-folder` continua o mesmo, mas só sai depois do sim.
+- **S8:** `AppError` ganha `detail?: string` (o texto técnico, sem tradução, mostrado como "Detalhes" copiáveis) e o código `connect-cancelled`. Toda mensagem que não nasce com `Localized` é traduzida por uma tabela (`error.rs`, `KNOWN`) ou recebe a frase do seu código; um teste lê os `bail!`/`anyhow!` do crate e falha com um novo sem tradução. Outro confere que cada código tem estado em `edge.ts` e texto pt e en.
+- Pasta de dados (S6): `0700`, e cada arquivo `0600`, no Linux e no macOS.

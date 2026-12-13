@@ -34,7 +34,7 @@ jobs:
           package-manager-cache: false
       - name: npm audit (desktop)
         working-directory: apps/desktop
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
       - name: npm audit (site)
         working-directory: apps/site
         run: npm audit --omit=dev --audit-level=high
