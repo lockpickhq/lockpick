@@ -86,7 +86,8 @@
   .what { flex: 1; min-width: 0; }
   .what b { display: block; color: var(--fg); font-weight: var(--weight-medium); }
   .what small { display: block; color: var(--fg-3); font-size: var(--text-sm); }
-  .card .sw { border: 0; padding: 0 4px; height: 32px; }
+  /* position: the hidden label is absolute and must stay inside the card. */
+  .card .sw { position: relative; border: 0; padding: 0 4px; height: 32px; }
   .card .sw:hover:not(:disabled) { background: transparent; }
 
   @media (max-width: 1099px) {
