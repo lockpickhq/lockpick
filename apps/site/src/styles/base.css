@@ -114,7 +114,7 @@ svg.i-20 { width: 20px; height: 20px; }
 .menu summary { list-style: none; width: 44px; height: 44px; padding: 0; }
 .menu summary::-webkit-details-marker { display: none; }
 .menu-panel { position: absolute; right: 0; top: calc(100% + 8px); min-width: 220px; display: grid; padding: var(--space-2); background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-lg); box-shadow: var(--shadow); font: 15px / 1 var(--font-sans); }
-.menu-panel a { padding: 14px 12px; border-radius: var(--radius); text-decoration: none; color: var(--fg-2); }
+.menu-panel a { padding: 15px 12px; border-radius: var(--radius); text-decoration: none; color: var(--fg-2); }
 .menu-panel a:hover { color: var(--fg); background: var(--bg-2); }
 
 /* ---- footer: the links, then language and theme ---- */
@@ -137,5 +137,7 @@ footer.site .prefs a:hover, footer.site .prefs button:hover { color: var(--fg); 
   .wrap { padding-inline: var(--grid-margin-sm); }
   footer.site nav { justify-content: flex-start; }
   footer.site a { min-height: 44px; }
+  .btn, .top .right .btn { height: 44px; }
+  .btn-lg, .btn.big { height: 48px; }
   footer.site .prefs a, footer.site .prefs button { height: 44px; }
 }
