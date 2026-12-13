@@ -184,6 +184,18 @@ fn fixes_close_what_they_claim() {
             .collect();
         assert_eq!(touched, set(expected), "{name}");
 
+        // S2: the diffs a screen gets hold none of the keys the plan moves
+        // (a key found by a rule is in the plan's list).
+        for p in &plan.patches {
+            let shown = p.diff_masked(&plan.secrets);
+            for s in &plan.secrets {
+                assert!(!shown.contains(s.as_str()), "{name}: {} shows a secret", p.file);
+            }
+        }
+        if name == "next-supabase-vulnerable" {
+            assert!(!plan.secrets.is_empty(), "{name}: no secret listed");
+        }
+
         // Proof without writing: overlay re-scan.
         let v = fix::verify(dir.path(), &before, &plan, &opts()).unwrap();
         for (rule, b, a) in &v.per_rule {

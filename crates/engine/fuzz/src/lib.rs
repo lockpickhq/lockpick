@@ -374,7 +374,9 @@ pub fn fix_plan(data: &[u8]) {
     written.sort();
     assert_eq!(applied.files, written, "applied files differ from the plan");
     assert!(
-        fix::pending(&root).expect("pending").is_empty(),
+        fix::pending(&root, &fix::Journals::user().expect("journals"))
+            .expect("pending")
+            .is_empty(),
         "a committed fix left a pending journal"
     );
     // A stale approval writes nothing.

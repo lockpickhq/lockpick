@@ -23,9 +23,11 @@ use std::path::Path;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub mod all;
+pub mod journal;
 pub mod tx;
 pub use all::{plan_all, plan_all_selection, FixAll};
-pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Recovered};
+pub use journal::{legacy_in_project, Journals, Sealer};
+pub use tx::{pending, recover, Applied, ApplyOptions, FixProgress, Pending, Recovered, PENDING_MESSAGE};
 
 #[derive(Debug, Clone)]
 pub struct Patch {
@@ -37,7 +39,9 @@ pub struct Patch {
 }
 
 impl Patch {
-    /// Unified diff, like `git diff`.
+    /// Unified diff, like `git diff`. It holds every line it changes in
+    /// full, secrets included: never send it to a page or a log as is (see
+    /// [`Patch::diff_masked`]).
     pub fn diff(&self) -> String {
         let before = self.before.as_deref().unwrap_or("");
         let a = if self.before.is_some() {
@@ -50,6 +54,52 @@ impl Patch {
             .context_radius(3)
             .header(&a, &format!("b/{}", self.file))
             .to_string()
+    }
+}
+
+/// Starts and ends a hidden secret in [`Patch::diff_masked`]: Unicode
+/// private-use characters, which no source file of a project holds.
+pub const HIDDEN_OPEN: char = '\u{E000}';
+pub const HIDDEN_CLOSE: char = '\u{E001}';
+
+impl Patch {
+    /// The diff as shown to the user (S2): every value in `secrets` (the
+    /// plan's [`FixPlan::secrets`]) becomes `\u{E000}secret:<index>:<chars>\u{E001}`,
+    /// which the screen shows as "hidden value (N characters)" and can ask
+    /// Rust to reveal by index; any other known key format or sensitive
+    /// `NAME=value` is masked for good ([`secrets::mask_all`]).
+    pub fn diff_masked(&self, secrets: &[String]) -> String {
+        let mut out = String::new();
+        for line in self.diff().split_inclusive('\n') {
+            let mut l = line.to_string();
+            for (i, s) in secrets.iter().enumerate() {
+                if l.contains(s.as_str()) {
+                    let marker = format!(
+                        "{HIDDEN_OPEN}secret:{i}:{}{HIDDEN_CLOSE}",
+                        s.chars().count()
+                    );
+                    l = l.replace(s.as_str(), &marker);
+                }
+            }
+            let (body, end) = match l.strip_suffix('\n') {
+                Some(b) => (b.to_string(), "\n"),
+                None => (l, ""),
+            };
+            // The +/-/space of a diff line is not part of the text: masking
+            // reads `NAME=value` from the start of the line.
+            let marked = ['+', '-', ' ']
+                .into_iter()
+                .find(|c| body.starts_with(*c) && !body.starts_with("+++") && !body.starts_with("---"));
+            match marked {
+                Some(c) => {
+                    out.push(c);
+                    out.push_str(&secrets::mask_all(&body[1..]));
+                }
+                None => out.push_str(&secrets::mask_all(&body)),
+            }
+            out.push_str(end);
+        }
+        out
     }
 }
 
@@ -96,6 +146,10 @@ pub struct FixPlan {
     /// Fingerprints of the findings the plan addresses.
     pub targeted: Vec<String>,
     pub conflicts: Vec<Conflict>,
+    /// Secret values the patches move out of the code (a key replaced by
+    /// `process.env.X`, the value of a renamed variable), longest first:
+    /// [`Patch::diff_masked`] hides them from the screen (S2).
+    pub secrets: Vec<String>,
 }
 
 impl FixPlan {
@@ -324,6 +378,8 @@ struct Work<'a> {
     touched: BTreeMap<String, BTreeMap<String, BTreeSet<usize>>>,
     /// Per file, rules that changed the same lines.
     conflicts: BTreeMap<String, BTreeSet<String>>,
+    /// See [`FixPlan::secrets`].
+    secrets: BTreeSet<String>,
 }
 
 impl<'a> Work<'a> {
@@ -459,6 +515,7 @@ pub fn plan_selection(root: &Path, report: &Report, sel: &Selection) -> Result<F
         files: BTreeMap::new(),
         touched: BTreeMap::new(),
         conflicts: BTreeMap::new(),
+        secrets: BTreeSet::new(),
     };
     let mut notes = Vec::new();
     let mut targeted = Vec::new();
@@ -510,11 +567,20 @@ pub fn plan_selection(root: &Path, report: &Report, sel: &Selection) -> Result<F
             rules,
         })
         .collect();
+    // Short values (`true`, a port) are not secrets, and would hide
+    // unrelated text.
+    let mut secrets: Vec<String> = work
+        .secrets
+        .into_iter()
+        .filter(|s| s.chars().count() >= 8)
+        .collect();
+    secrets.sort_by_key(|s| std::cmp::Reverse(s.len()));
     Ok(FixPlan {
         patches,
         notes,
         targeted,
         conflicts,
+        secrets,
     })
 }
 
@@ -626,6 +692,7 @@ fn secret_to_env(
             if open != close || !matches!(open, b'"' | b'\'' | b'`') {
                 continue;
             }
+            work.secrets.insert(text[s..e].to_string());
             let bang = if is_ts(rel) { "!" } else { "" };
             text.replace_range(s - 1..e + 1, &format!("process.env.{name}{bang}"));
             work.document_env(rel, name, &f.rule_id);
@@ -680,6 +747,18 @@ fn public_env_rename(
             let file = work.project.file(&rel).unwrap();
             if file.kind == FileKind::Code && file.client {
                 client_users.push(rel.clone());
+            }
+            // The value moves with the renamed variable: both lines of the
+            // diff hold it.
+            if matches!(file.kind, FileKind::Env | FileKind::EnvExample) {
+                let value = Regex::new(&format!(
+                    r#"(?m)^\s*(?:export\s+)?{}\s*=\s*["\x27]?([^"\x27\s#]+)"#,
+                    regex::escape(&var)
+                ))
+                .unwrap();
+                for c in value.captures_iter(&text) {
+                    work.secrets.insert(c[1].to_string());
+                }
             }
             work.set(
                 &rel,
@@ -1003,6 +1082,34 @@ pub fn rewrite_webhook(rel: &str, text: &str) -> Option<String> {
 mod tests {
     use super::*;
 
+    /// S2: the diff a screen gets never holds the secrets the plan moves.
+    #[test]
+    fn masked_diffs_hide_the_secrets_the_plan_moves() {
+        let key = "sk_live_abcdefghijklmnop1234";
+        let p = Patch {
+            file: "src/pay.ts".into(),
+            before: Some(format!("const k = \"{key}\";\nconst x = 1;\n")),
+            after: "const k = process.env.STRIPE_SECRET_KEY!;\nconst x = 1;\n".into(),
+            rules: BTreeSet::new(),
+        };
+        let d = p.diff_masked(&[key.to_string()]);
+        assert!(!d.contains(key), "{d}");
+        assert!(d.contains("-const k = \"\u{E000}secret:0:28\u{E001}\";"), "{d}");
+        assert!(d.contains("+const k = process.env.STRIPE_SECRET_KEY!;"), "{d}");
+        assert_eq!(p.diff().lines().count(), d.lines().count());
+        // Not in the list, but a sensitive `NAME=value` on a diff line: masked
+        // for good.
+        let env = Patch {
+            file: ".env".into(),
+            before: Some("STRIPE_SECRET_KEY=whsecretvalue123456\nDEBUG=true\n".into()),
+            after: "DEBUG=true\n".into(),
+            rules: BTreeSet::new(),
+        };
+        let d = env.diff_masked(&[]);
+        assert!(!d.contains("whsecretvalue123456"), "{d}");
+        assert!(d.contains(" DEBUG=true"), "{d}");
+    }
+
     #[test]
     fn dates() {
         assert_eq!(civil_from_days(0), (1970, 1, 1));
@@ -1032,6 +1139,7 @@ mod tests {
             files: BTreeMap::new(),
             touched: BTreeMap::new(),
             conflicts: BTreeMap::new(),
+            secrets: BTreeSet::new(),
         };
         work.set("x.ts", "a\nB\nc\n".into(), "LP-A-001");
         // Another line, and lines inserted above: no conflict.
