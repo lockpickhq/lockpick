@@ -79,19 +79,22 @@ if (menu) {
   });
 }
 
-// Landing hero: the main button downloads the installer for the visitor's system.
-// Phones and unknown systems keep the link to the download page.
-const osButton = document.querySelector<HTMLAnchorElement>("[data-os-dl]");
-if (osButton) {
+// Landing: the download buttons (the hero and the last call) download the
+// installer for the visitor's system. Phones and unknown systems keep the link
+// to the download page.
+const osButtons = document.querySelectorAll<HTMLAnchorElement>("[data-os-dl]");
+if (osButtons.length) {
   const ua = navigator.userAgent || navigator.platform;
   const os = /android|iphone|ipad|ipod/i.test(ua) ? null
     : /windows|win32|win64/i.test(ua) ? "windows"
     : /mac/i.test(ua) ? "macos"
     : /linux|x11|cros/i.test(ua) ? "linux" : null;
   if (os) {
-    const files = JSON.parse(osButton.dataset.osDl!) as Record<string, string>;
-    const names = JSON.parse(osButton.dataset.osNames!) as Record<string, string>;
-    osButton.href = files[os];
-    osButton.querySelector("span")!.textContent = osButton.dataset.osLabel!.replace("{os}", names[os]);
+    for (const b of osButtons) {
+      const files = JSON.parse(b.dataset.osDl!) as Record<string, string>;
+      const names = JSON.parse(b.dataset.osNames!) as Record<string, string>;
+      b.href = files[os];
+      b.querySelector("span")!.textContent = b.dataset.osLabel!.replace("{os}", names[os]);
+    }
   }
 }

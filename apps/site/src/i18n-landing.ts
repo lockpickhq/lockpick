@@ -1,7 +1,9 @@
 // Copy of the landing page (v0.3 look, redesigned after the site audit of 2026-12-12).
-// {rules}, {recall}, {tp}, {precision}, {fp}, {apps} are filled from src/lib/facts.ts.
-// One example on the whole page: the app in examples/next-supabase-vulnerable, the
-// one the desktop picture, the attack path and the terminal all come from.
+// {rules}, {recall}, {tp}, {precision}, {fp}, {apps} are filled from src/lib/facts.ts;
+// {grade}, {score}, {after}, {afterScore}, {problems}, {spots}, {fixable}, {left},
+// {fixes} and {files} from src/lib/example.ts. One example on the whole page: the app
+// in examples/next-supabase-vulnerable, the one the desktop picture, the attack path,
+// the terminal, the report and the pull request all come from.
 import type { Lang } from "./i18n";
 
 const en = {
@@ -19,17 +21,16 @@ const en = {
     avail: "Windows · macOS · Linux · open source",
     fine: "No account. Nothing leaves your computer during a scan.",
     others: "Other systems and the CLI",
-    shotAlt: "The Lockpick desktop app on the example app: grade F, 28 of 100, the score of each area, the three things to fix first and the attack path",
+    shotAlt: "The Lockpick desktop app on the example app: grade {grade}, {score} of 100, the score of each area, the three things to fix first and the attack path",
   },
   how: {
-    h2: "Find it, prove it, fix it. Then keep watch.",
-    verbs: [
-      { b: "Find", p: "{rules} open rules for Supabase, Firebase, Stripe, keys and AI routes.", code: "lockpick scan" },
-      { b: "Prove", p: "The attack path, step by step, with the file and line of each one. Like the one on the right." },
-      { b: "Fix", p: "The patch, a new scan with it applied, and only then the write. Or a pull request.", code: "lockpick fix" },
-      { b: "Watch", p: "Re-checks on every save, including what your agent writes.", code: "lockpick watch" },
-      { b: "Certify", p: "A verifiable badge to show the people who buy from you.", soon: true },
+    h2: "Pick a folder, read the way in, fix it.",
+    steps: [
+      { b: "Pick the folder", p: "Drag the project into the window or pick a GitHub repository. On the example app the scan takes under a second and opens no connection.", code: "lockpick scan" },
+      { b: "Read how they'd get in", p: "A grade from 0 to 100, what to fix first and the attacker's path, step by step, with the file and line of each one, as in the example." },
+      { b: "Fix and re-check", p: "Lockpick writes the patch, scans again with it applied and only then writes. Or opens a pull request.", code: "lockpick fix" },
     ],
+    watch: "Then lockpick watch re-checks on every save, including what your agent writes.",
   },
   path: {
     aria: "Attack path in the example app",
@@ -43,12 +44,67 @@ const en = {
     ],
     closed: "After lockpick fix: the path is closed, re-checked.",
   },
+  report: {
+    h2: "A report written for whoever built the app, not for a security team.",
+    lead: "Every finding answers three questions in plain words: what is wrong, how someone would use it and how to fix it. The summary says what to do first.",
+    points: [
+      "HTML, PDF tagged for screen readers, or Markdown for an issue",
+      "Keys masked: the report shows eyJhbGciOi…lYWw, never the key",
+      "With your agency's name, logo and colour, for your clients",
+    ],
+    pdf: "Open the full report (PDF)",
+    aria: "Excerpt of the example app's report",
+    doc: "Security report",
+    overall: "Overall grade",
+    counts: "{problems} problems in {spots} places",
+    sev: ["Critical", "High", "Medium", "Low"],
+    what: "What is wrong.",
+    attack: "How an attacker would use it.",
+    how: "How to fix.",
+    more: "and {more} more findings, each with the same three answers",
+  },
+  pr: {
+    h2: "The fix arrives as a pull request, re-checked before it's opened.",
+    lead: "On the desktop, with GitHub connected: review the patch file by file, and Lockpick opens the pull request with your own token. The grade in it comes from a new scan with the patches applied, not an estimate.",
+    aria: "The pull request Lockpick opens for the example app",
+    branch: "lockpick/fix-all",
+    base: "main",
+    title: "Lockpick: {fixes} security fixes",
+    grade: "Grade",
+    fixesH: "Fixes",
+    filesH: "Files",
+    yoursH: "What only you can do",
+    moreNotes: "+ {more} more",
+    before: "Before",
+    after: "After",
+    recheck: "The re-check, rule by rule",
+    left: "{left} ways in are left, and the report lists each. Some only you can close: rotate a key that already leaked, apply the migration to the database.",
+    cli: "In a terminal it's the same fix: lockpick fix --dry-run shows it, lockpick fix writes it, lockpick undo takes it back.",
+  },
   ways: {
     h2: "The same engine in a window, a terminal and your agent.",
     desktop: { b: "Desktop", p: "For people who'd rather not open a terminal. Pick a folder or a GitHub repository and fix in one click.", cta: "Download", alt: "The attack path panel of the Lockpick desktop app" },
     cli: { b: "CLI", p: "One binary. Run lockpick scan in the folder and see what to fix first.", cta: "Copy the command" },
-    cliCaption: "Real output of lockpick {version} on the example app (one finding of 16).",
+    cliCaption: "Real output of lockpick {version} on the example app (one finding of {problems}).",
     agent: { b: "Agent and CI", p: "Claude Code, Cursor and others call Lockpick over MCP before they say “done”. In CI, SARIF into code scanning.", cta: "Read the docs", soon: true },
+  },
+  privacy: {
+    h2: "It runs on your machine, with the network off until you turn it on.",
+    items: [
+      { b: "A scan opens no connection", p: "Not for your code, not for the findings, not for the report. No account and no telemetry." },
+      { b: "Three things can connect, all off", p: "Checking for updates, updating the advisory base and GitHub. Each has fixed addresses and its own switch, off until you answer." },
+      { b: "The window can't connect", p: "The app's security policy only lets the window talk to its Rust core, and one module of that core does all the networking." },
+      { b: "Your GitHub token stays with you", p: "It goes from GitHub straight into the system keychain. Pull requests are opened with it, with no server of ours in between." },
+    ],
+    code: "Check it in the code",
+    panel: "Settings › Privacy and network",
+    off: "off",
+    features: [
+      { b: "Check for updates", hosts: "github.com · objects.githubusercontent.com · release-assets.githubusercontent.com" },
+      { b: "Update the advisory base", hosts: "github.com · objects.githubusercontent.com · release-assets.githubusercontent.com" },
+      { b: "GitHub", hosts: "github.com · api.github.com · codeload.github.com" },
+    ],
+    panelFoot: "During a scan: 0 connections",
   },
   proof: {
     h2: "Don't take our word for it: run the benchmark.",
@@ -60,8 +116,12 @@ const en = {
     ],
     source: "Source: bench/baseline.json, {apps} public synthetic apps in the repository. It's our own benchmark, built for AI apps, so read it before trusting it; the one on real apps ships before 0.4.",
     sourceCta: "Open bench/ on GitHub",
-    vsHead: ["What you already have", "What it does", "Where Lockpick adds"],
-    vs: [
+  },
+  vs: {
+    h2: "By hand, with another tool, or with Lockpick.",
+    head: ["What you already have", "What it does", "Where Lockpick adds"],
+    rows: [
+      ["Checking it yourself", "Open every table, policy, environment variable and route and compare it with what you know. It works if you know what to look for; nobody re-checks it afterwards.", "{rules} rules over the whole project in under a second, the fix written for you and re-checked."],
       ["Supabase Security Advisor", "Looks at the database: RLS and functions. Free, in the dashboard.", "Code, database, keys, webhooks and AI routes together, with the path and a checked fix."],
       ["Your builder's scan (e.g. Lovable)", "Works inside that platform.", "Any repository: in a terminal, on the desktop, in your agent and in CI."],
       ["Snyk · Semgrep · Aikido · GitGuardian", "Excellent and general, built for security teams.", "Plain language, rules for the stacks AI builders use, LGPD, indie pricing, open and local."],
@@ -86,7 +146,27 @@ const en = {
     enterprise: "Self-hosted, a commercial license or an SLA?",
     enterpriseCta: "Talk to us",
   },
-  final: { h2: "It takes a minute to know the way in." },
+  faq: {
+    h2: "Questions people ask before the first scan.",
+    items: [
+      { q: "Is it really free?", a: "The CLI, the desktop app and all {rules} rules are free and open source (AGPL-3.0). The paid plans are the optional cloud: a scan on every push, history and alerts." },
+      { q: "Does my code leave my computer?", a: "No. The scan runs on your machine and opens no connection. Only updates, the advisory base and GitHub can connect, each off until you turn it on." },
+      { q: "Which stacks does it cover?", a: "Supabase, Firebase, Stripe, Next.js routes and Server Actions, keys from common providers, AI routes and dependencies with known holes. It works on any folder or GitHub repository, whatever tool wrote the code." },
+      { q: "Do I need to know how to code?", a: "Not to read the report and apply the fixes in the desktop app. Some fixes need a step only you can take, like rotating a key in the provider's dashboard; Lockpick says which and where." },
+      { q: "What if a fix breaks something?", a: "Before writing, Lockpick scans again with the patch applied. The desktop keeps an encrypted backup to undo, and the CLI has lockpick undo. A pull request can be reviewed before you merge it." },
+      { q: "Does it replace a pentest?", a: "No. Lockpick is an automated check of common holes and does not prove that an app is secure. It closes what a bot would find first, before you show the app to anyone." },
+    ],
+  },
+  final: {
+    h2: "It takes a minute to know the way in.",
+    os: [
+      { os: "windows", b: "Windows", f: ".exe" },
+      { os: "macos", b: "macOS", f: ".dmg" },
+      { os: "linux", b: "Linux", f: ".AppImage" },
+    ],
+    fine: "Version {version}, no account. Also .msi, .deb, .rpm and the CLI:",
+    all: "every download",
+  },
 };
 
 type Landing = typeof en;
@@ -106,17 +186,16 @@ const pt: Landing = {
     avail: "Windows · macOS · Linux · código aberto",
     fine: "Sem conta. Nada sai do computador durante a varredura.",
     others: "Outros sistemas e a CLI",
-    shotAlt: "O app desktop do Lockpick no app de exemplo: nota F, 28 de 100, a nota de cada área, as três coisas para corrigir primeiro e o caminho do invasor",
+    shotAlt: "O app desktop do Lockpick no app de exemplo: nota {grade}, {score} de 100, a nota de cada área, as três coisas para corrigir primeiro e o caminho do invasor",
   },
   how: {
-    h2: "Acha, prova, corrige. Depois vigia.",
-    verbs: [
-      { b: "Acha", p: "{rules} regras abertas para Supabase, Firebase, Stripe, chaves e rotas de IA.", code: "lockpick scan" },
-      { b: "Prova", p: "O caminho do invasor, passo a passo, com o arquivo e a linha de cada um. Como o do lado." },
-      { b: "Corrige", p: "O patch, uma nova varredura com ele aplicado e só então a gravação. Ou um pull request.", code: "lockpick fix" },
-      { b: "Vigia", p: "Confere a cada arquivo salvo, inclusive o que o seu agente escreve.", code: "lockpick watch" },
-      { b: "Certifica", p: "Um selo verificável para mostrar a quem compra de você.", soon: true },
+    h2: "Escolha a pasta, veja por onde entram, corrija.",
+    steps: [
+      { b: "Escolha a pasta", p: "Arraste o projeto para a janela ou escolha um repositório do GitHub. No app de exemplo, a varredura leva menos de um segundo e não abre nenhuma conexão.", code: "lockpick scan" },
+      { b: "Veja por onde entrariam", p: "A nota de 0 a 100, o que corrigir primeiro e o caminho do invasor, passo a passo, com o arquivo e a linha de cada um, como no exemplo." },
+      { b: "Corrija e reconfira", p: "O Lockpick escreve o patch, varre de novo com ele aplicado e só então grava. Ou abre um pull request.", code: "lockpick fix" },
     ],
+    watch: "Depois, o lockpick watch confere a cada arquivo salvo, inclusive o que o seu agente escreve.",
   },
   path: {
     aria: "Caminho do invasor no app de exemplo",
@@ -130,12 +209,67 @@ const pt: Landing = {
     ],
     closed: "Depois do lockpick fix: o caminho fechou, reconferido.",
   },
+  report: {
+    h2: "Um laudo em português, escrito para quem fez o app.",
+    lead: "Cada achado responde três perguntas em linguagem simples: o que está errado, como alguém usaria e como corrigir. O resumo diz o que fazer primeiro.",
+    points: [
+      "Em HTML, PDF acessível a leitor de tela ou Markdown para uma issue",
+      "Chaves mascaradas: o laudo mostra eyJhbGciOi…lYWw, nunca a chave",
+      "Com o nome, o logo e a cor da sua agência, para os seus clientes",
+    ],
+    pdf: "Abrir o laudo completo (PDF)",
+    aria: "Trecho do laudo do app de exemplo",
+    doc: "Laudo de segurança",
+    overall: "Nota geral",
+    counts: "{problems} problemas em {spots} lugares",
+    sev: ["Crítica", "Alta", "Média", "Baixa"],
+    what: "O que está errado.",
+    attack: "Como um invasor usaria.",
+    how: "Como corrigir.",
+    more: "e mais {more} achados, cada um com as mesmas três respostas",
+  },
+  pr: {
+    h2: "A correção chega como pull request, reconferida antes de abrir.",
+    lead: "No app desktop, com o GitHub conectado: revise o patch arquivo por arquivo e o Lockpick abre o pull request com o seu próprio token. A nota que vai nele sai de uma nova varredura com os patches aplicados, não de uma estimativa.",
+    aria: "O pull request que o Lockpick abre para o app de exemplo",
+    branch: "lockpick/fix-all",
+    base: "main",
+    title: "Lockpick: {fixes} correções de segurança",
+    grade: "Nota",
+    fixesH: "Correções",
+    filesH: "Arquivos",
+    yoursH: "O que só você pode fazer",
+    moreNotes: "+ {more} outros",
+    before: "Antes",
+    after: "Depois",
+    recheck: "O reteste, regra por regra",
+    left: "Sobram {left} brechas, e o laudo lista cada uma. Algumas só você fecha: trocar a chave que já vazou, aplicar a migração no banco.",
+    cli: "No terminal é a mesma correção: lockpick fix --dry-run mostra, lockpick fix grava, lockpick undo desfaz.",
+  },
   ways: {
     h2: "O mesmo motor na janela, no terminal e no seu agente.",
     desktop: { b: "Desktop", p: "Para quem prefere não abrir o terminal. Escolha a pasta ou o repositório do GitHub e corrija com um clique.", cta: "Baixar", alt: "O painel do caminho do invasor no app desktop do Lockpick" },
     cli: { b: "CLI", p: "Um binário. Rode lockpick scan na pasta e veja o que corrigir primeiro.", cta: "Copiar o comando" },
-    cliCaption: "Saída real do lockpick {version} no app de exemplo (um achado de 16).",
+    cliCaption: "Saída real do lockpick {version} no app de exemplo (um achado de {problems}).",
     agent: { b: "Agente e CI", p: "Claude Code, Cursor e outros chamam o Lockpick por MCP antes de dizer “pronto”. Na CI, SARIF no code scanning.", cta: "Ler a doc", soon: true },
+  },
+  privacy: {
+    h2: "Roda na sua máquina, com a rede desligada até você ligar.",
+    items: [
+      { b: "A varredura não abre conexão", p: "Nem para o seu código, nem para os achados, nem para o laudo. Sem conta e sem telemetria." },
+      { b: "Três funções podem conectar, todas desligadas", p: "Procurar atualizações, atualizar a base de alertas e o GitHub. Cada uma tem endereços fixos e um interruptor próprio, desligado até você responder." },
+      { b: "A janela não consegue conectar", p: "A política de segurança do app só deixa a janela falar com o núcleo em Rust, e um único módulo desse núcleo cuida da rede." },
+      { b: "O token do GitHub fica com você", p: "Ele vai do GitHub direto para o chaveiro do sistema. O pull request sai com ele, sem passar por servidor nosso." },
+    ],
+    code: "Confira no código",
+    panel: "Configurações › Privacidade e rede",
+    off: "desligado",
+    features: [
+      { b: "Procurar atualizações", hosts: "github.com · objects.githubusercontent.com · release-assets.githubusercontent.com" },
+      { b: "Atualizar a base de alertas", hosts: "github.com · objects.githubusercontent.com · release-assets.githubusercontent.com" },
+      { b: "GitHub", hosts: "github.com · api.github.com · codeload.github.com" },
+    ],
+    panelFoot: "Durante a varredura: 0 conexões",
   },
   proof: {
     h2: "Não precisa acreditar: rode o benchmark.",
@@ -147,8 +281,12 @@ const pt: Landing = {
     ],
     source: "Fonte: bench/baseline.json, {apps} apps sintéticos públicos no repositório. É um benchmark nosso, feito para apps de IA, então leia antes de confiar; o de apps reais sai antes da 0.4.",
     sourceCta: "Abrir bench/ no GitHub",
-    vsHead: ["O que você já tem", "O que faz", "Onde o Lockpick soma"],
-    vs: [
+  },
+  vs: {
+    h2: "Na mão, com outra ferramenta ou com o Lockpick.",
+    head: ["O que você já tem", "O que faz", "Onde o Lockpick soma"],
+    rows: [
+      ["Conferir na mão", "Abrir cada tabela, policy, variável de ambiente e rota e comparar com o que você sabe. Funciona se você sabe o que procurar; ninguém reconfere depois.", "{rules} regras no projeto inteiro em menos de um segundo, com a correção escrita para você e reconferida."],
       ["Supabase Security Advisor", "Olha o banco: RLS e funções. Grátis, no painel.", "Código, banco, chaves, webhooks e rotas de IA juntos, com o caminho e a correção conferida."],
       ["Scan do construtor (ex.: Lovable)", "Funciona dentro daquela plataforma.", "Qualquer repositório: no terminal, no desktop, no agente e na CI."],
       ["Snyk · Semgrep · Aikido · GitGuardian", "Ótimos e gerais, feitos para times de segurança.", "Linguagem simples, regras da stack de quem faz com IA, LGPD, preço de indie, aberto e local."],
@@ -173,7 +311,27 @@ const pt: Landing = {
     enterprise: "Instalado na sua infraestrutura, licença comercial ou SLA?",
     enterpriseCta: "Fale com a gente",
   },
-  final: { h2: "Leva um minuto para saber por onde entrariam." },
+  faq: {
+    h2: "O que perguntam antes da primeira varredura.",
+    items: [
+      { q: "É grátis mesmo?", a: "A CLI, o app desktop e as {rules} regras são grátis e de código aberto (AGPL-3.0). Os planos pagos são a nuvem opcional: varredura a cada push, histórico e alertas." },
+      { q: "O meu código sai do computador?", a: "Não. A varredura roda na sua máquina e não abre conexão. Só as atualizações, a base de alertas e o GitHub podem conectar, cada um desligado até você ligar." },
+      { q: "Com que stack funciona?", a: "Supabase, Firebase, Stripe, rotas e Server Actions do Next.js, chaves dos provedores mais comuns, rotas de IA e dependências com falha conhecida. Roda em qualquer pasta ou repositório do GitHub, seja qual for a ferramenta que escreveu o código." },
+      { q: "Preciso saber programar?", a: "Não para ler o laudo e aplicar as correções no app desktop. Algumas correções pedem um passo que só você pode dar, como trocar uma chave no painel do provedor; o Lockpick diz qual e onde." },
+      { q: "E se a correção quebrar alguma coisa?", a: "Antes de gravar, o Lockpick varre de novo com o patch aplicado. O desktop guarda um backup cifrado para desfazer, e a CLI tem o lockpick undo. Um pull request você revisa antes de mesclar." },
+      { q: "Substitui um pentest?", a: "Não. O Lockpick é uma checagem automática de falhas comuns e não prova que um app é seguro. Ele fecha o que um robô acharia primeiro, antes de você mostrar o app a alguém." },
+    ],
+  },
+  final: {
+    h2: "Leva um minuto para saber por onde entrariam.",
+    os: [
+      { os: "windows", b: "Windows", f: ".exe" },
+      { os: "macos", b: "macOS", f: ".dmg" },
+      { os: "linux", b: "Linux", f: ".AppImage" },
+    ],
+    fine: "Versão {version}, sem conta. Também em .msi, .deb, .rpm e a CLI:",
+    all: "todos os downloads",
+  },
 };
 
 export const landing: Record<Lang, Landing> = { en, pt };
