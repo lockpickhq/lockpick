@@ -75,6 +75,8 @@ test("bundle: sizes by kind, and two of one kind is an error", () => {
     rmSync(join(one, "release/bundle/msi/Lockpick_0.4.0_x64_en-US.msi"));
     try {
       assert.deepEqual(measureBundle(one, two), { measured: { nsis: 20, msi: 30, exe: 70 }, errors: [] });
+      // A file named directly counts as itself.
+      assert.deepEqual(measureBundle(join(two, "lockpick-desktop.exe")).measured, { exe: 70 });
     } finally {
       rmSync(two, { recursive: true });
     }

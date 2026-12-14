@@ -15,9 +15,10 @@ import { execFileSync } from "node:child_process";
 import { gzipSync } from "node:zlib";
 import { budgets } from "./budgets.mjs";
 
-/** Every file under `dir`, recursively. */
+/** Every file under `dir`, recursively (or `dir` itself, if a file). */
 export function walk(dir) {
   if (!existsSync(dir)) throw new Error(`${dir} does not exist (an artifact missing?)`);
+  if (statSync(dir).isFile()) return [dir];
   return readdirSync(dir, { withFileTypes: true }).flatMap((e) =>
     e.isDirectory() ? walk(join(dir, e.name)) : [join(dir, e.name)],
   );
@@ -59,7 +60,7 @@ export function classify(path) {
   return null;
 }
 
-/** The executable and the installers under `dirs`. Two files of one kind
+/** The executable and the installers under `dirs` (folders or files). Two files of one kind
  * (an old build left behind) are an error: the number would be a guess. */
 export function measureBundle(...dirs) {
   const measured = {};
