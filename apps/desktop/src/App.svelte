@@ -212,7 +212,7 @@
   .error {
     position: absolute; right: 16px; bottom: 16px; z-index: var(--z-toast); max-width: 460px;
     display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-    background: var(--bg-overlay); border: 1px solid color-mix(in srgb, var(--danger) 55%, var(--line-2)); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
+    background: var(--bg-overlay); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
   }
   .error > :global(.icon) { color: var(--danger); margin-top: 2px; }
   .etitle { font: var(--weight-medium) var(--text-md) / 1.4 var(--sans); color: var(--danger); margin-bottom: 4px; }

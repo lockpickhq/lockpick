@@ -105,7 +105,7 @@
 </section>
 
 <style>
-  .leak { margin-top: var(--space-5); border: 1px solid color-mix(in srgb, var(--sev-critical) 30%, var(--line)); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); background: var(--bg-1); }
+  .leak { margin-top: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); background: var(--bg-1); }
   h3 { display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-md) / 1 var(--sans); color: var(--fg); margin-bottom: 10px; }
   h3 :global(.icon) { color: var(--sev-critical); }
   .lead { font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg); }

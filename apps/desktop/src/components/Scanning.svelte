@@ -174,7 +174,7 @@
   .page { padding: var(--space-7) var(--space-7); overflow: auto; height: 100%; max-width: 860px; margin: 0 auto; width: 100%; }
   .back :global(.icon) { transform: scaleX(-1); }
   h1 { font: var(--weight-strong) var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 6px; overflow-wrap: anywhere; }
-  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--sev-medium-bg); color: var(--sev-medium); }
+  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); color: var(--sev-medium); }
   .huge p { color: var(--fg-2); font-size: var(--text-md); }
   .huge b { color: var(--fg); font-weight: var(--weight-medium); }
   .term { margin-top: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5) var(--space-5); }

@@ -12,8 +12,8 @@
    once below, under "legacy sizes". */
 @import "../../../packages/tokens/dist/v3.css";
 
-/* Three layers. Primitives: two neutral ramps (one per theme, the same cool gray,
-   hue 250, barely tinted) plus the accent and severity hues. Semantic: the names every
+/* Three layers. Primitives: two neutral ramps (one per theme; the dark one a true
+   neutral near-black, no blue cast) plus the accent and severity hues. Semantic: the names every
    screen uses (--bg..., --fg..., --key..., --sev-...), set per theme below. Component:
    --btn-*, --input-*, --overlay-* further down, built only from semantic names.
    Rules both themes keep:
@@ -21,14 +21,17 @@
      --bg-2 (raised: inputs, tags, selected rows) < --bg-3 (pressed, the strongest
      fill), and --bg-overlay for menus, the palette and dialogs, lifted by its border
      and shadow rather than by a jump in tone. No pure black, no pure white text.
-   - Borders are tokens: --line (hairline between areas), --line-2 (a control's
-     edge), --line-input (fields and boxes, 3:1 against the panel, WCAG 1.4.11).
-   - One accent, --key (indigo, the brand's ultramarine), only for action: the main
+     Layers are told apart by lightness; a border is there only where an edge is needed.
+   - Borders are tokens: --line (hairline between areas, barely there on dark),
+     --line-2 (a control's edge), --line-input (fields and boxes, 3:1 against the
+     panel, WCAG 1.4.11).
+   - One accent, --key (a sober blue), only for action: the main
      button, links (--key-fg), focus (--focus) and checked controls. Selection and
      hover stay neutral (--bg-2, --hover).
    - Red is critical severity, an error or a destructive action (--danger), never a
-     decoration. Each severity is legible as text on every surface and on its own
-     tint (the pills), and always comes with its word or icon.
+     decoration, and only ever a dot, an icon or a word: never a whole tinted block.
+     Each severity is legible as text on every surface and always comes with its word
+     or icon.
    Every pair is measured in the PR (node script over this file). */
 :root, :root[data-theme="light"] {
   --bg: #f7f7f8;
@@ -45,14 +48,14 @@
   --fg-2: #4b4b53;
   --fg-3: #62626a;
   --fg-disabled: #9b9ba3;
-  --key: #3b43d6;
-  --key-hover: #333ac4;
-  --key-active: #2c33ad;
-  --key-2: #2c33ad;
+  --key: #1f5ccc;
+  --key-hover: #1b53b8;
+  --key-active: #184aa6;
+  --key-2: #184aa6;
   --key-ink: #ffffff;
-  --key-fg: #3b43d6;
-  --key-bg: rgba(59, 67, 214, 0.08);
-  --focus: #3b43d6;
+  --key-fg: #1f5ccc;
+  --key-bg: rgba(31, 92, 204, 0.08);
+  --focus: #1f5ccc;
   --link: var(--key-fg);
   --ok: #127034;
   --ok-bg: rgba(21, 122, 58, 0.09);
@@ -73,28 +76,28 @@
   --tint: 12%;
 }
 :root[data-theme="dark"] {
-  --bg: #16171a;
-  --bg-1: #1c1d21;
-  --bg-2: #232429;
-  --bg-3: #2b2c32;
-  --bg-overlay: #202126;
-  --side: #131417;
-  --line: rgba(220, 225, 255, 0.075);
-  --line-2: rgba(220, 225, 255, 0.13);
-  --line-input: #6d707b;
-  --hover: rgba(220, 225, 255, 0.05);
-  --fg: #e4e5e9;
-  --fg-2: #abadb6;
-  --fg-3: #9497a2;
-  --fg-disabled: #62656f;
-  --key: #5a61e0;
-  --key-hover: #5e65e4;
-  --key-active: #5158d6;
-  --key-2: #5e65e4;
+  --bg: #0f0f10;
+  --bg-1: #161617;
+  --bg-2: #1c1c1e;
+  --bg-3: #242426;
+  --bg-overlay: #19191b;
+  --side: #0b0b0c;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.1);
+  --line-input: #6a6a71;
+  --hover: rgba(255, 255, 255, 0.045);
+  --fg: #ededef;
+  --fg-2: #a1a1a8;
+  --fg-3: #8a8a91;
+  --fg-disabled: #56565c;
+  --key: #2b67e0;
+  --key-hover: #2f6ce6;
+  --key-active: #2660d4;
+  --key-2: #2f6ce6;
   --key-ink: #ffffff;
-  --key-fg: #a3a8ff;
-  --key-bg: rgba(143, 150, 255, 0.12);
-  --focus: #8e95ff;
+  --key-fg: #7aaaff;
+  --key-bg: rgba(122, 170, 255, 0.1);
+  --focus: #6ea2ff;
   --link: var(--key-fg);
   --ok: #5ac787;
   --ok-bg: rgba(90, 199, 135, 0.1);
@@ -111,9 +114,9 @@
   --shadow-sm: none;
   /* Dark shadows read only as a darker halo: the edge comes from the border and a
      faint top highlight instead. */
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 16px rgba(0, 0, 0, 0.28);
-  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 0 0 1px rgba(220, 225, 255, 0.1), 0 24px 64px -12px rgba(0, 0, 0, 0.6);
-  --scrim: rgba(8, 9, 12, 0.55);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 64px -12px rgba(0, 0, 0, 0.7);
+  --scrim: rgba(0, 0, 0, 0.6);
   --tint: 12%;
   /* Light text on a dark ground looks heavier than the same weight in ink: one
      step lighter (Geist is variable), so titles read firm without glaring. */

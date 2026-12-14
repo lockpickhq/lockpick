@@ -69,7 +69,7 @@
     overflow-wrap: anywhere;
   }
   .loc:hover { color: var(--fg); text-decoration: underline; }
-  .stop.fail { border-color: color-mix(in srgb, var(--sev-critical) 40%, var(--line)); background: color-mix(in srgb, var(--sev-critical) 5%, var(--bg-1)); }
+  .stop.fail { border-color: var(--line-2); background: var(--bg-2); }
   .stop.fail b { color: var(--fg); }
   .breakhere { display: inline-flex; align-items: center; gap: 4px; color: var(--sev-critical); }
   .breakhere :global(.icon) { color: currentColor !important; width: 12px; height: 12px; }

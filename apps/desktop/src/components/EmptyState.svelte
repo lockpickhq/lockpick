@@ -43,8 +43,8 @@
     width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
     border-radius: 12px; background: var(--bg-2); color: var(--fg-2); margin-bottom: var(--space-4);
   }
-  .tone-warn .mark { color: var(--sev-medium); background: var(--sev-medium-bg); }
-  .tone-error .mark { color: var(--danger); background: var(--danger-bg); }
+  .tone-warn .mark { color: var(--sev-medium); }
+  .tone-error .mark { color: var(--danger); }
   .tone-ok .mark { color: var(--ok); background: var(--ok-bg); }
   .code { order: 9; margin-top: var(--space-4); font-size: var(--text-xs); color: var(--fg-3); }
   h2 {

@@ -212,7 +212,7 @@
   .code pre { padding: 8px 0; overflow: auto; font: 12.5px / 1.7 var(--mono); color: var(--fg); }
   .code pre code { background: none; padding: 0; font-size: inherit; display: block; min-width: max-content; }
   .ln { display: block; white-space: pre; padding-right: 16px; }
-  .ln.hl { background: color-mix(in srgb, var(--c) 10%, transparent); box-shadow: inset 2px 0 0 var(--c); }
+  .ln.hl { background: var(--bg-2); box-shadow: inset 2px 0 0 var(--c); }
   .no { display: inline-block; width: 44px; padding-right: 14px; text-align: right; color: var(--fg-3); user-select: none; }
   .ln.hl .no { color: var(--c); }
 
