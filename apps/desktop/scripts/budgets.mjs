@@ -30,10 +30,18 @@ export const budgets = {
   windows: {
     // Goal: 60 MB. CI: 72.69 MiB (76.2 MB).
     exe: mib(75),
-    // Goal: no bigger than 0.3.1's 16.4 MiB.
-    nsis: mib(16.4),
-    // No goal (the site offers the NSIS installer). CI: 22.85 MiB.
-    msi: mib(24),
+    // Goal was: no bigger than 0.3.1's 16.4 MiB. Raised for X9: the WebView2
+    // bootstrapper now goes inside every Windows installer (embedBootstrapper,
+    // the owner's call), so a machine without WebView2 installs with no
+    // download; it adds about 1.8 MB to each. CI (X9): 19,045,733 bytes
+    // (18.16 MiB, 19.0 MB); limit by the rule above, plus 3% and up to the
+    // next 0.5 MiB (about 4.6% of room).
+    nsis: mib(19),
+    // No goal (the site offers the NSIS installer; the MSIs are for IT). One
+    // per language (X9), each with the bootstrapper. CI (X9): 26,025,984
+    // bytes each (24.82 MiB, 26.0 MB); limit by the same rule (about 4.8%).
+    msi_en_us: mib(26),
+    msi_pt_br: mib(26),
     // Goal: the first screen painted within 1 s of the click, cold. The
     // window is born hidden and shows when the page has painted (D29), so
     // this is the time from launch to a visible window. The first launch

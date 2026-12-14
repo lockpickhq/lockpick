@@ -44,7 +44,9 @@ test("the files of tauri build, on every system", () => {
     "release/lockpick-desktop.exe": "exe",
     "release/lockpick-desktop": "exe",
     "universal-apple-darwin/release/lockpick-desktop": "exe",
-    "release/bundle/msi/Lockpick_0.5.0_x64_en-US.msi": "msi",
+    "release/bundle/msi/Lockpick_0.5.0_x64_en-US.msi": "msi_en_us",
+    "release/bundle/msi/Lockpick_0.5.0_x64_pt-BR.msi": "msi_pt_br",
+    "release/bundle/msi/Lockpick.msi": "msi",
     "release\\bundle\\nsis\\Lockpick_0.5.0_x64-setup.exe": "nsis",
     "release/bundle/deb/Lockpick_0.5.0_amd64.deb": "deb",
     "release/bundle/rpm/Lockpick-0.5.0-1.x86_64.rpm": "rpm",
@@ -64,9 +66,13 @@ test("bundle: sizes by kind, and two of one kind is an error", () => {
     "release/lockpick-desktop.exe": "x".repeat(70),
     "release/bundle/nsis/Lockpick_0.5.0_x64-setup.exe": "x".repeat(20),
     "release/bundle/msi/Lockpick_0.5.0_x64_en-US.msi": "x".repeat(30),
+    "release/bundle/msi/Lockpick_0.5.0_x64_pt-BR.msi": "x".repeat(31),
   });
   try {
-    assert.deepEqual(measureBundle(one), { measured: { exe: 70, nsis: 20, msi: 30 }, errors: [] });
+    assert.deepEqual(measureBundle(one), {
+      measured: { exe: 70, nsis: 20, msi_en_us: 30, msi_pt_br: 31 },
+      errors: [],
+    });
     writeFileSync(join(one, "release/bundle/msi/Lockpick_0.4.0_x64_en-US.msi"), "old");
     assert.equal(measureBundle(one).errors.length, 1);
     // The installers and the executable come as two artifacts in CI.
@@ -74,7 +80,10 @@ test("bundle: sizes by kind, and two of one kind is an error", () => {
     rmSync(join(one, "release/lockpick-desktop.exe"));
     rmSync(join(one, "release/bundle/msi/Lockpick_0.4.0_x64_en-US.msi"));
     try {
-      assert.deepEqual(measureBundle(one, two), { measured: { nsis: 20, msi: 30, exe: 70 }, errors: [] });
+      assert.deepEqual(measureBundle(one, two), {
+        measured: { nsis: 20, msi_en_us: 30, msi_pt_br: 31, exe: 70 },
+        errors: [],
+      });
       // A file named directly counts as itself.
       assert.deepEqual(measureBundle(join(two, "lockpick-desktop.exe")).measured, { exe: 70 });
     } finally {
@@ -117,11 +126,21 @@ test("launches: the first one alone, then the median of the warm ones", () => {
 
 test("every system has a budget for what its build makes", () => {
   assert.deepEqual(Object.keys(budgets.front).sort(), ["css_gzip", "fonts", "js_gzip"]);
-  assert.deepEqual(Object.keys(budgets.windows).sort(), ["exe", "first_window_ms", "msi", "nsis", "private_bytes", "window_ms"]);
+  assert.deepEqual(Object.keys(budgets.windows).sort(), [
+    "exe",
+    "first_window_ms",
+    "msi_en_us",
+    "msi_pt_br",
+    "nsis",
+    "private_bytes",
+    "window_ms",
+  ]);
   assert.deepEqual(Object.keys(budgets.linux).sort(), ["appimage", "deb", "exe", "rpm"]);
   assert.deepEqual(Object.keys(budgets.macos).sort(), ["dmg", "exe"]);
   // The goals of the 0.5 plan (4.6) that are already met may not be lost.
   assert.ok(budgets.front.js_gzip <= 120 * 1024);
-  assert.ok(budgets.windows.nsis <= 16.4 * 1024 * 1024);
+  // The NSIS goal (16.4 MiB) gave way to the embedded WebView2 bootstrapper
+  // (X9); its limit may still not grow past the one written for it.
+  assert.ok(budgets.windows.nsis <= 19 * 1024 * 1024);
   assert.ok(budgets.windows.private_bytes <= 200 * 1024 * 1024);
 });

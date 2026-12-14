@@ -351,6 +351,10 @@ export interface AppInfo {
   rules: number;
   advisories: number;
   startup_ms?: number;
+  /** The build's date, YYYY-MM-DD (X9). */
+  built?: string;
+  /** 60 days or more since the build, by this computer's clock. */
+  stale?: boolean;
 }
 
 /** docs/adr/0002 section 2. Unknown or missing: treat as "other". */
