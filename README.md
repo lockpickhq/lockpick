@@ -158,6 +158,7 @@ Outros comandos úteis:
 | `lockpick scan --json` / `--sarif` | saída para máquinas (SARIF 2.1.0 para o GitHub code scanning) |
 | `lockpick scan --format html -o laudo.html` | o laudo como documento (`html` ou `md`; `pdf` no app desktop e no `cargo install`) |
 | `lockpick ci --baseline origin/main` | no CI, falhar só com o que o pull request trouxe de novo |
+| `lockpick init --workflow` | escrever `.github/workflows/lockpick.yml`: a [action oficial](docs/agents/github-action.md), fixada num commit, na versão deste binário |
 | `lockpick hook install` | bloquear commits com achado crítico ou alto |
 | `lockpick db update` | baixar a base completa de alertas OSV (assinada) |
 
