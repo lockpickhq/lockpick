@@ -3,8 +3,9 @@
 // (_auditoria/2026-12-12-site-desktop, approved by the owner). Nothing invented:
 // one example on the whole page, examples/next-supabase-vulnerable. The desktop
 // picture is the real app on it (its visual-test catalog), the attack path is its
-// real one (file, line and the patch lockpick fix writes), the terminal and the
-// re-check are recorded output, the numbers come from facts.ts.
+// real one (file, line and the patch lockpick fix writes), the terminal, the
+// re-check and the pull request are recorded output, the report is the one
+// lockpick report wrote for it, and the numbers come from facts.ts and example.ts.
 import "../styles/landing.css";
 import Base from "../layouts/Base.astro";
 import Header from "./Header.astro";
@@ -13,15 +14,28 @@ import Icon from "./Icon.astro";
 import { dict, paths, desktop, dl, GITHUB, type Lang } from "../i18n";
 import { landing } from "../i18n-landing";
 import { facts } from "../lib/facts";
+import { example } from "../lib/example";
 import { cliVersion, output, finding } from "../lib/cli";
 
 interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = dict[lang];
 const l = landing[lang];
+const ex = example(lang);
 const other = paths.home[lang === "pt" ? "en" : "pt"];
-const fill = (s: string) =>
-  s.replace(/\{(\w+)\}/g, (_, k) => String(k === "version" ? cliVersion : (facts as unknown as Record<string, number>)[k] ?? `{${k}}`));
+const values: Record<string, string | number> = {
+  ...Object.fromEntries(Object.entries(facts).filter(([, v]) => typeof v === "number")),
+  version: cliVersion,
+  grade: ex.before.grade, score: ex.before.score, after: ex.after.grade, afterScore: ex.after.score,
+  problems: ex.problems, spots: ex.spots, fixable: ex.fixable, left: ex.left,
+  fixes: ex.recheck.length, files: ex.files.length,
+};
+const fill = (s: string, more: Record<string, string | number> = {}) =>
+  s.replace(/\{(\w+)\}/g, (_, k) => String(more[k] ?? values[k] ?? `{${k}}`));
+// One run, one set of numbers: the hero picture's text, the report and the PR all
+// say what the recorded scan and fix say.
+if (facts.example.score !== ex.before.score || facts.example.afterScore !== ex.after.score)
+  throw new Error("Landing: facts.ts and example.ts disagree on the example's score");
 const install = "npm i -g @lockpickhq/cli";
 const hrefs: Record<string, string> = {
   "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`,
@@ -34,9 +48,8 @@ const patch = fixText.map((s) => s.trim()).filter((s) => s.startsWith("+") && s.
 const policy = fixText.map((s) => s.trim()).find((s) => s.startsWith("+") && s.includes("for select to authenticated"));
 if (patch.length < 2 || !policy) throw new Error("Landing: the recorded fix no longer has the orders patch (src/data/cli)");
 const patchLines = [patch[0], patch[1], policy];
-// The re-check line for the step the path breaks at: "✓ LP-SUPA-001  1 → 0  ...".
-const recheck = /LP-SUPA-001\s+(\d+ → 0)/.exec(fixText.find((s) => s.includes("✓") && s.includes("LP-SUPA-001")) ?? "");
-if (!recheck) throw new Error("Landing: the recorded fix no longer re-checks LP-SUPA-001 (src/data/cli)");
+const supa = ex.recheck.find((r) => r.id === "LP-SUPA-001");
+if (!supa) throw new Error("Landing: the recorded fix no longer re-checks LP-SUPA-001 (src/data/cli)");
 
 // The terminal card: the recorded scan's finding for the same table.
 // The CLI aligns the lines under the title (12 columns); in a card a third as
@@ -46,9 +59,25 @@ const rls = finding(output("scan-vulnerable", lang), "LP-SUPA-001").html.map((h)
 // The hero button downloads the installer for the visitor's system (src/scripts/site.ts);
 // without JS, or on a phone, it opens the download page.
 const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl(desktop.macos[0].file), linux: dl(desktop.linux[0].file) });
-const shot = (w: number) => `/landing/app-overview.${lang}.${w}.webp`;
-// The phone crop (the grade card) is 834 px wide; its height differs per language.
-const scoreH = lang === "pt" ? 500 : 544;
+
+// Picture slots. Each has a fixed frame (its aspect ratio lives in landing.css),
+// so a new capture of the same size drops in without moving anything; the files
+// and sizes to deliver are in apps/site/LANDING-PICTURES.md. The pictures sit in their
+// frame with object-fit, so today's captures (a little off those sizes) still fit.
+const slot = {
+  // The hero: the app alone, no title bar or system chrome, 16:10, 1x and 2x.
+  hero: { src: (w: number) => `/landing/app-overview.${lang}.${w}.webp`, w: 1280, h: 800 },
+  // On a phone the hero shows a crop of the app (the grade card), 5:3, at 2x.
+  phone: { src: `/landing/app-score.${lang}.webp`, w: 840, h: 504 },
+  // The Desktop card: the attack path panel, 9:10, at 2x.
+  route: { src: `/landing/app-route.${lang}.webp`, w: 720, h: 800 },
+};
+
+const reportPdf = `/landing/laudo-exemplo.${lang}.pdf`;
+const sevKeys = ["critical", "high", "medium", "low"] as const;
+const shownNotes = ex.notes.slice(0, 2);
+const [metaSev, ...metaParts] = ex.report.meta.split(" · ");
+const metaRest = metaParts.join(" · ");
 ---
 <Base lang={lang} title={l.title} description={l.description}>
   <a class="skip" href="#main">{t.skip}</a>
@@ -65,10 +94,12 @@ const scoreH = lang === "pt" ? 500 : 544;
         </div>
         <p class="fine">{l.hero.fine} <a href={paths.download[lang]}>{l.hero.others}</a></p>
         <div class="stage">
-          <picture>
-            <source media="(max-width: 760px)" srcset={`/landing/app-score.${lang}.webp`} width="834" height={scoreH} />
-            <img src={shot(1280)} srcset={`${shot(1280)} 1280w, ${shot(2560)} 2560w`} sizes="(max-width: 1200px) calc(100vw - 160px), 1008px" alt={l.hero.shotAlt} width="1280" height="820" fetchpriority="high" decoding="async" />
-          </picture>
+          <div class="shot-frame">
+            <picture>
+              <source media="(max-width: 760px)" srcset={`${slot.phone.src} 2x`} width={slot.phone.w} height={slot.phone.h} />
+              <img src={slot.hero.src(1280)} srcset={`${slot.hero.src(1280)} 1280w, ${slot.hero.src(2560)} 2560w`} sizes="(max-width: 1200px) calc(100vw - 160px), 1008px" alt={fill(l.hero.shotAlt)} width={slot.hero.w} height={slot.hero.h} fetchpriority="high" decoding="async" />
+            </picture>
+          </div>
         </div>
       </div>
     </section>
@@ -77,15 +108,21 @@ const scoreH = lang === "pt" ? 500 : 544;
       <div class="wrap">
         <h2 class="h" id="how-h">{l.how.h2}</h2>
         <div class="how">
-          <ol class="verbs">
-            {l.how.verbs.map((v, i) => (
-              <li class:list={["verb", i === 1 && "on"]}>
-                <b>{v.b}{"soon" in v && v.soon && <span class="tag">{l.soon}</span>}</b>
-                <p>{fill(v.p)}</p>
-                {"code" in v && v.code && <code>{v.code}</code>}
-              </li>
-            ))}
-          </ol>
+          <div>
+            <ol class="steps">
+              {l.how.steps.map((v, i) => (
+                <li class="step">
+                  <span class="pin" aria-hidden="true">{i + 1}</span>
+                  <div>
+                    <b>{v.b}</b>
+                    <p>{fill(v.p)}</p>
+                    {"code" in v && v.code && <code>{v.code}</code>}
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <p class="watch"><Icon name="eye" /><span>{l.how.watch}</span></p>
+          </div>
 
           <figure class="route" aria-label={l.path.aria}>
             <figcaption><Icon name="path" /><span>{l.path.head}</span><span class="sev sev-critical">{l.path.sev}</span></figcaption>
@@ -105,9 +142,94 @@ const scoreH = lang === "pt" ? 500 : 544;
             <div class="route-foot">
               <Icon name="check" />
               <span>{l.path.closed}</span>
-              <code>LP-SUPA-001 {recheck[1]}</code>
+              <code>LP-SUPA-001 {supa.from} → {supa.to}</code>
             </div>
           </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="report" class="sec" aria-labelledby="report-h">
+      <div class="wrap split">
+        <div class="split-text">
+          <h2 class="h" id="report-h">{l.report.h2}</h2>
+          <p class="lead">{l.report.lead}</p>
+          <ul class="ticks">
+            {l.report.points.map((p) => <li><Icon name="check" /><span>{p}</span></li>)}
+          </ul>
+          <a class="btn btn-key btn-lg" href={reportPdf}><Icon name="report" />{l.report.pdf}</a>
+        </div>
+        <figure class="paper" aria-label={l.report.aria}>
+          <div class="paper-head"><b>{l.report.doc}</b><span>{ex.report.cover}</span></div>
+          <div class="paper-sum">
+            <span class:list={["grade", `grade-${ex.before.grade.toLowerCase()}`]}>{ex.before.grade}</span>
+            <div>
+              <span class="paper-k">{l.report.overall}</span>
+              <b class="paper-score">{ex.before.score}<span>/100</span></b>
+              <span class="paper-k">{fill(l.report.counts)}</span>
+            </div>
+          </div>
+          <p class="paper-verdict">{ex.report.verdict}</p>
+          <dl class="paper-sev">
+            {sevKeys.map((k, i) => <div><dt><span class={`sev sev-${k}`}>{l.report.sev[i]}</span></dt><dd>{ex.sev[k]}</dd></div>)}
+          </dl>
+          <div class="paper-find">
+            <p class="paper-title">{ex.report.title} <code>LP-SUPA-001</code></p>
+            <p class="paper-meta"><span class="sev sev-critical">{metaSev}</span><span>{metaRest}</span><code>{ex.report.where}</code></p>
+            {([[l.report.what, ex.report.what], [l.report.attack, ex.report.attack], [l.report.how, ex.report.how]] as const).map(([label, runs]) => (
+              <p><b>{label}</b> {runs.map((r, i) => (i % 2 ? <code>{r}</code> : r))}</p>
+            ))}
+          </div>
+          <p class="paper-more">{fill(l.report.more, { more: ex.problems - 1 })}</p>
+        </figure>
+      </div>
+    </section>
+
+    <section id="pr" class="sec" aria-labelledby="pr-h">
+      <div class="wrap">
+        <h2 class="h" id="pr-h">{l.pr.h2}</h2>
+        <p class="lead sec-lead">{l.pr.lead}</p>
+        <div class="pr-grid">
+          <figure class="pr" aria-label={l.pr.aria}>
+            <div class="pr-top">
+              <Icon name="pr" />
+              <div>
+                <b>{fill(l.pr.title)}</b>
+                <span class="pr-branch"><code>{l.pr.branch}</code><Icon name="arrow" /><code>{l.pr.base}</code></span>
+              </div>
+            </div>
+            <div class="pr-body">
+              <p><b>{l.pr.grade}:</b> <span class="mono">{ex.before.grade} ({ex.before.score}) → {ex.after.grade} ({ex.after.score})</span></p>
+              <p class="pr-h">{l.pr.fixesH}</p>
+              <ul>{ex.recheck.map((r) => <li><code>{r.id}</code> {r.title}</li>)}</ul>
+              <p class="pr-h">{l.pr.filesH}</p>
+              <ul class="pr-files">{ex.files.map((f) => <li><code>{f.file}</code><span class="add">+{f.add}</span><span class="del">−{f.del}</span></li>)}</ul>
+              <p class="pr-h">{l.pr.yoursH}</p>
+              <ul>{shownNotes.map((n) => <li>{n}</li>)}</ul>
+              {ex.notes.length > shownNotes.length && <p class="faint">{fill(l.pr.moreNotes, { more: ex.notes.length - shownNotes.length })}</p>}
+            </div>
+          </figure>
+          <div class="ba">
+            <div class="ba-grades">
+              <div class="ba-cell">
+                <span class="ba-k">{l.pr.before}</span>
+                <span class:list={["grade", `grade-${ex.before.grade.toLowerCase()}`]}>{ex.before.grade}</span>
+                <b>{ex.before.score}<span>/100</span></b>
+              </div>
+              <Icon name="arrow" />
+              <div class="ba-cell">
+                <span class="ba-k">{l.pr.after}</span>
+                <span class:list={["grade", `grade-${ex.after.grade.toLowerCase()}`]}>{ex.after.grade}</span>
+                <b>{ex.after.score}<span>/100</span></b>
+              </div>
+            </div>
+            <h3>{l.pr.recheck}</h3>
+            <ul class="ba-list">
+              {ex.recheck.map((r) => <li><Icon name="check" /><code>{r.id}</code><span class="mono">{r.from} → {r.to}</span><span class="ba-t">{r.title}</span></li>)}
+            </ul>
+            <p class="ba-left">{fill(l.pr.left)}</p>
+            <p class="note">{l.pr.cli}</p>
+          </div>
         </div>
       </div>
     </section>
@@ -118,7 +240,7 @@ const scoreH = lang === "pt" ? 500 : 544;
         <div class="ways">
           <article class="way">
             <div class="way-vis way-shot">
-              <img src={`/landing/app-route.${lang}.webp`} alt={l.ways.desktop.alt} width="666" height={lang === "pt" ? 770 : 738} loading="lazy" decoding="async" />
+              <img src={slot.route.src} alt={l.ways.desktop.alt} width={slot.route.w} height={slot.route.h} loading="lazy" decoding="async" />
             </div>
             <h3><Icon name="projects" />{l.ways.desktop.b}</h3>
             <p>{l.ways.desktop.p}</p>
@@ -145,6 +267,30 @@ const scoreH = lang === "pt" ? 500 : 544;
       </div>
     </section>
 
+    <section id="privacy" class="sec" aria-labelledby="privacy-h">
+      <div class="wrap split">
+        <div class="split-text">
+          <h2 class="h" id="privacy-h">{l.privacy.h2}</h2>
+          <ul class="claims">
+            {l.privacy.items.map((it) => <li><b>{it.b}</b><p>{it.p}</p></li>)}
+          </ul>
+          <a class="more" href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code}: net.rs →</a>
+        </div>
+        <figure class="net" aria-label={l.privacy.panel}>
+          <figcaption><Icon name="settings" /><span>{l.privacy.panel}</span></figcaption>
+          <ul>
+            {l.privacy.features.map((f) => (
+              <li>
+                <div><b>{f.b}</b><code>{f.hosts}</code></div>
+                <span class="switch"><span class="knob" aria-hidden="true"></span>{l.privacy.off}</span>
+              </li>
+            ))}
+          </ul>
+          <div class="net-foot"><Icon name="lock" /><span>{l.privacy.panelFoot}</span></div>
+        </figure>
+      </div>
+    </section>
+
     <section class="sec" aria-labelledby="proof-h">
       <div class="wrap">
         <h2 class="h" id="proof-h">{l.proof.h2}</h2>
@@ -152,10 +298,16 @@ const scoreH = lang === "pt" ? 500 : 544;
           {l.proof.items.map((it) => <li><span class="num">{fill(it.n)}</span><p>{fill(it.p)}</p></li>)}
         </ul>
         <p class="source">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
+      </div>
+    </section>
+
+    <section id="compare" class="sec" aria-labelledby="vs-h">
+      <div class="wrap">
+        <h2 class="h" id="vs-h">{l.vs.h2}</h2>
         <table class="vs">
-          <thead><tr>{l.proof.vsHead.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+          <thead><tr>{l.vs.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
           <tbody>
-            {l.proof.vs.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={l.proof.vsHead[1]}>{b}</td><td class="us" data-label={l.proof.vsHead[2]}>{c}</td></tr>)}
+            {l.vs.rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={l.vs.head[1]}>{b}</td><td class="us" data-label={l.vs.head[2]}>{fill(c)}</td></tr>)}
           </tbody>
         </table>
       </div>
@@ -193,13 +345,33 @@ const scoreH = lang === "pt" ? 500 : 544;
       </div>
     </section>
 
+    <section id="faq" class="sec" aria-labelledby="faq-h">
+      <div class="wrap faq-wrap">
+        <h2 class="h" id="faq-h">{l.faq.h2}</h2>
+        <div class="faq">
+          {l.faq.items.map((it) => (
+            <details>
+              <summary><span>{it.q}</span><Icon name="plus" /></summary>
+              <p>{fill(it.a)}</p>
+            </details>
+          ))}
+        </div>
+      </div>
+    </section>
+
     <section class="sec final-sec" aria-labelledby="final-h">
       <div class="wrap final">
         <h2 class="h" id="final-h">{l.final.h2}</h2>
         <div class="ctas">
-          <a class="btn btn-key btn-lg" href={paths.download[lang]}>{l.hero.cta}</a>
+          <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={JSON.stringify(l.hero.os)}><span>{l.hero.cta}</span></a>
           <span class="install"><code><span class="dim">$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
         </div>
+        <ul class="os-row">
+          {l.final.os.map((o) => (
+            <li><a href={dl(desktop[o.os as keyof typeof desktop][0].file)}>{o.b} <span>{o.f}</span></a></li>
+          ))}
+        </ul>
+        <p class="fine">{fill(l.final.fine)} <a href={paths.download[lang]}>{l.final.all}</a></p>
       </div>
     </section>
   </main>

@@ -47,6 +47,34 @@ for (const lang of ["en", "pt"]) {
 }
 for (const lang of ["en", "pt"]) fs.writeFileSync(path.join(out, `rules.${lang}.json`), run(["rules", "--json", "--lang", lang]));
 
+// The report of the same example (the landing's report section and the PDF it
+// links to): lockpick report on the scan's JSON. A build without the PDF engine
+// writes HTML instead, and CHROME (a Chrome or Edge executable) prints it.
+const today = new Date().toISOString().slice(0, 10);
+const reportDir = path.join(here, "../src/data/report");
+const pdfDir = path.join(here, "../public/landing");
+fs.mkdirSync(reportDir, { recursive: true });
+for (const lang of ["en", "pt"]) {
+  const json = path.join(state, `scan.${lang}.json`);
+  fs.writeFileSync(json, run(["scan", "examples/next-supabase-vulnerable", "--json", "--lang", lang]));
+  const report = (format, file) => run(["report", json, "--format", format, "--date", today, "-o", file]);
+  report("md", path.join(reportDir, `example.${lang}.md`));
+  const pdf = path.join(pdfDir, `laudo-exemplo.${lang}.pdf`);
+  try {
+    report("pdf", pdf);
+  } catch {
+    if (!process.env.CHROME) throw new Error("this lockpick has no PDF engine: set CHROME to print the HTML report");
+    const html = path.join(state, `report.${lang}.html`);
+    report("html", html);
+    const { chromium } = await import("playwright-core");
+    const browser = await chromium.launch({ executablePath: process.env.CHROME });
+    const page = await browser.newPage();
+    await page.goto(`file://${html.replace(/\\/g, "/")}`);
+    await page.pdf({ path: pdf, format: "A4", printBackground: true, tagged: true, outline: true });
+    await browser.close();
+  }
+}
+
 // `--help` of every command (and of the commands with subcommands, like db and
 // hook) for the command reference in the docs. clap prints help in English.
 const commandsOf = (help) =>
