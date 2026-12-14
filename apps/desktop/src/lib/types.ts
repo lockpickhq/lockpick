@@ -69,6 +69,8 @@ export interface Finding {
   path?: PathStep[];
   /** A leaked secret (DK10): the leaked key assistant applies. `provider` when the rule or the variable says it. */
   leak?: { provider: string | null };
+  /** N1: the text to paste into an AI tool, for a problem with no automatic fix (absent in scans saved before). */
+  ai_prompt?: L;
 }
 
 /** DK10: whether a leaked value is still in the project. The value itself never leaves Rust. */
@@ -151,6 +153,34 @@ export interface Report {
   status?: "ok" | "empty";
   scorecard?: Scorecard;
   skipped?: { path: string; reason: SkipReason | string }[];
+  /** N5: "Can I publish?", read from this scan. */
+  publish?: PublishCheck;
+  /** N1: what this scan says about the problems of the one before (only a scan the user ran). */
+  retest?: Retest[];
+}
+
+/** N5: one item of "Can I publish?". */
+export interface PublishItem {
+  id: "no-critical" | "no-browser-secret" | "env-not-public" | "database-locked";
+  status: "pass" | "fail" | "not-applicable";
+  title: L;
+  missing?: L;
+  findings?: string[];
+}
+
+export interface PublishCheck {
+  ready: boolean;
+  items: PublishItem[];
+  notes?: L[];
+}
+
+/** N1: a problem of the scan before, after the new one: fixed, hidden (silenced, not fixed) or still open under a new fingerprint. */
+export interface Retest {
+  fingerprint: string;
+  rule_id: string;
+  file: string;
+  outcome: "fixed" | "hidden" | "open";
+  now?: string;
 }
 
 export interface FolderInfo {

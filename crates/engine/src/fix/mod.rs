@@ -31,6 +31,9 @@ pub use tx::{
     pending, recover, Applied, ApplyOptions, FixProgress, Pending, Recovered, PENDING_MESSAGE,
 };
 
+/// "Ask your AI to fix it" (N1): the text for the AI, and the re-check.
+pub mod prompt;
+
 #[derive(Debug, Clone)]
 pub struct Patch {
     pub file: String,

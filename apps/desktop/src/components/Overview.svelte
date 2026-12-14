@@ -15,6 +15,7 @@
   import type { Report, ScanSummary } from "../lib/types";
   import { keyLabel } from "../lib/commands";
   import { Icon } from "./icons";
+  import Publish from "./Publish.svelte";
   import Sev from "./v2/Sev.svelte";
   import WatchToggle from "./WatchToggle.svelte";
   import { breakAt, pathsOf, rolesOf } from "../lib/paths";
@@ -165,6 +166,8 @@
         </section>
       {/if}
     </div>
+
+    <Publish {report} />
 
     <!-- Only a folder of this computer: a GitHub download lives in a temporary folder. -->
     {#if app.folder && !app.historic && !app.folder.remote && app.folder.project_id === report.project_id}

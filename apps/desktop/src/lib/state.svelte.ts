@@ -109,6 +109,10 @@ export const app = $state({
   shortcuts: false,
   /** "Ask Lockpick" (0.3.1): the local chat panel, open or not. */
   ask: false,
+  /** N1: the problem whose AI change is being checked again, until the new scan arrives. */
+  aiCheck: null as string | null,
+  /** N1: what the last check said about it, on the scan it ran. */
+  aiResult: null as { fingerprint: string; scan_id: string; outcome: "fixed" | "hidden" | "open" } | null,
   /** Ask the report to open the fix dialog for the selected group (palette, F key). */
   fixRequest: 0,
   /** Ask the report to focus its search field (the / key). */
@@ -265,10 +269,41 @@ export function showReport(report: Report, opts: { historic?: boolean; screen?: 
     app.selected = report.findings[0]?.rule_id ?? null;
   }
   keepPlace(report);
+  const asked = app.aiCheck;
+  app.aiCheck = null;
+  if (asked) retested(report, previous, asked);
   // The project's overview first (DK1); a saved scan, the example's tour and a
   // folder with nothing to scan go straight to the report, which explains them.
-  app.screen = opts.screen ?? (opts.historic || app.tour !== null || report.status === "empty" ? "report" : "overview");
+  app.screen = opts.screen ?? (asked || opts.historic || app.tour !== null || report.status === "empty" ? "report" : "overview");
   setBaseline(report, previous);
+}
+
+/**
+ * N1: the scan after the AI's change, for the problem the person asked about. Fixed:
+ * marked fixed and verified, like an automatic fix. Hidden (a `lockpick-ignore` or a
+ * setting made it go): said plainly, it is not a fix. Still there: shown again.
+ */
+function retested(report: Report, previous: Report | null, fp: string) {
+  const was = previous?.findings.find((f) => f.fingerprint === fp);
+  if (!was) return;
+  const r = report.retest?.find((x) => x.fingerprint === fp);
+  const outcome = r?.outcome ?? "open";
+  const place = outcome === "open" ? (r?.now ?? fp) : fp;
+  if (outcome === "fixed") app.resolved = [...app.resolved, { finding: was, rule_id: was.rule_id, backup_id: "" }];
+  app.aiResult = { fingerprint: place, scan_id: report.scan_id, outcome };
+  toast(t(outcome === "fixed" ? "ai.fixed" : outcome === "hidden" ? "ai.hidden" : "ai.open"));
+  if (outcome === "hidden") return;
+  app.selected = was.rule_id;
+  app.place = place;
+  keepPlace(report);
+}
+
+/** N1: "Check again" after pasting the text into an AI tool. */
+export async function checkAgain(f: Finding) {
+  app.aiCheck = f.fingerprint;
+  await rescan();
+  // A scan that failed or was cancelled leaves nothing to compare.
+  app.aiCheck = null;
 }
 
 /**
