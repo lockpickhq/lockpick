@@ -84,6 +84,9 @@ for (const [name, T] of Object.entries(themes)) {
       const under = rgb(T, s);
       const r = ratio(rgb(T, "line-input", under), under);
       assert.ok(r >= 3, `--line-input on --${s}: ${r.toFixed(2)}`);
+      // A checked box or switch is the accent fill on the panel.
+      const k = ratio(rgb(T, "key"), under);
+      assert.ok(k >= 3, `--key fill on --${s}: ${k.toFixed(2)}`);
     }
   });
 }

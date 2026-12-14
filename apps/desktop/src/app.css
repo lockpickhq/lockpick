@@ -87,10 +87,10 @@
   --fg-2: #abadb6;
   --fg-3: #9497a2;
   --fg-disabled: #62656f;
-  --key: #5158d6;
-  --key-hover: #5a61e0;
-  --key-active: #484fc6;
-  --key-2: #5a61e0;
+  --key: #5a61e0;
+  --key-hover: #5e65e4;
+  --key-active: #5158d6;
+  --key-2: #5e65e4;
   --key-ink: #ffffff;
   --key-fg: #a3a8ff;
   --key-bg: rgba(143, 150, 255, 0.12);
