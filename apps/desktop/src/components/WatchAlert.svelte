@@ -73,7 +73,7 @@
   .head > :global(.icon) { color: var(--tone); margin-top: 1px; }
   .t { font: 500 var(--text-md) / 1.35 var(--sans); color: var(--fg); }
   .hint { margin-top: 2px; font-size: var(--text-sm); color: var(--fg-2); }
-  .items { display: flex; flex-direction: column; border: 1px solid var(--line); background: var(--bg); }
+  .items { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
   .items li + li { border-top: 1px solid var(--line); }
   .item {
     width: 100%; display: grid; grid-template-columns: auto auto minmax(0, 1fr) minmax(0, auto) auto auto; align-items: center; gap: 10px;
@@ -87,7 +87,7 @@
   .ttl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .loc { font: 400 var(--text-xs) / 1 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .back-tag { color: var(--sev-critical); border-color: color-mix(in srgb, var(--sev-critical) 45%, transparent); }
-  .more { font: 400 var(--text-xs) / 1 var(--mono); color: var(--fg-3); }
+  .more { font: var(--text-xs) / 1 var(--sans); color: var(--fg-3); }
   @media (max-width: 1099px) {
     .item { grid-template-columns: auto auto minmax(0, 1fr) auto auto; }
     .loc { display: none; }

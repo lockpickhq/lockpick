@@ -150,18 +150,17 @@
       {#each pts as p, i (p.id)}
         {#if p.kind === "fix" || p.kind === "undo"}
           <line class="mk {p.kind}" x1={x(i)} x2={x(i)} y1={PAD.t - 6} y2={H - PAD.b} />
-          {#if labelled}<text class="mlab {p.kind}" x={x(i)} y={PAD.t - 8} text-anchor="middle">{p.kind}</text>{/if}
+          {#if labelled}<text class="mlab {p.kind}" x={x(i)} y={PAD.t - 8} text-anchor="middle">{t(p.kind === "fix" ? "trend.mark.fix" : "trend.mark.undo")}</text>{/if}
         {/if}
       {/each}
       {#each pts as p, i (p.id)}
-        <rect
+        <circle
           class="pt {p.kind}"
           class:cur={p.id === current}
           class:on={i === active}
-          x={x(i) - (i === active ? 4.5 : 3)}
-          y={y(p.score) - (i === active ? 4.5 : 3)}
-          width={i === active ? 9 : 6}
-          height={i === active ? 9 : 6}
+          cx={x(i)}
+          cy={y(p.score)}
+          r={i === active ? 5 : 3.5}
         />
       {/each}
       {#if sel && active !== null}
@@ -186,33 +185,34 @@
 </figure>
 
 <style>
-  .trend { margin-top: 28px; }
+  .trend { margin-top: var(--space-6); padding: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
   figcaption { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-  .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font: 400 var(--text-xs) / 1 var(--mono); color: var(--fg-2); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font: 400 var(--text-sm) / 1 var(--sans); color: var(--fg-2); }
   .key { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; color: var(--fg-3); }
-  .key i { width: 10px; height: 2px; background: var(--c, var(--fg)); display: inline-block; }
+  .key i { width: 10px; height: 2px; border-radius: 1px; background: var(--c, var(--fg)); display: inline-block; }
   .key.all { color: var(--fg); }
   .key.all i { height: 2px; background: var(--fg); }
   button.key:hover { color: var(--fg-2); }
   button.key[aria-pressed="true"] { color: var(--fg); }
   button.key[aria-pressed="false"] i { opacity: 0.35; }
-  .plot { position: relative; margin-top: 12px; }
+  .plot { position: relative; margin-top: var(--space-4); }
   svg { display: block; overflow: visible; cursor: crosshair; }
   svg:focus-visible { outline-offset: 4px; }
   .grid { stroke: var(--line); stroke-width: 1; }
   .grid.base { stroke: var(--line-2); }
-  .ylab, .xlab { fill: var(--fg-3); font: 400 10.5px var(--mono); }
-  .ln { fill: none; stroke: var(--fg); stroke-width: 1.5; stroke-linejoin: miter; }
-  .cline { fill: none; stroke: var(--c); stroke-width: 1.25; stroke-dasharray: 3 2; opacity: 0.9; }
-  .pt { fill: var(--bg); stroke: var(--fg); stroke-width: 1.5; }
+  .ylab, .xlab { fill: var(--fg-3); font: 400 11px var(--sans); }
+  .ylab { font: 400 10.5px var(--font-sans); font-variant-numeric: tabular-nums; }
+  .ln { fill: none; stroke: var(--fg); stroke-width: 1.75; stroke-linejoin: round; stroke-linecap: round; }
+  .cline { fill: none; stroke: var(--c); stroke-width: 1.5; stroke-linejoin: round; stroke-dasharray: 4 3; opacity: 0.9; }
+  .pt { fill: var(--bg-1); stroke: var(--fg); stroke-width: 1.5; }
   .pt.fix { fill: var(--ok); stroke: var(--ok); }
   .pt.undo { fill: var(--sev-medium); stroke: var(--sev-medium); }
   .pt.cur { stroke-width: 2.5; }
   .pt.on { stroke: var(--fg); }
-  .mk { stroke-width: 1; stroke-dasharray: 2 3; }
+  .mk { stroke-width: 1; stroke-dasharray: 2 4; }
   .mk.fix { stroke: color-mix(in srgb, var(--ok) 55%, transparent); }
   .mk.undo { stroke: color-mix(in srgb, var(--sev-medium) 55%, transparent); }
-  .mlab { font: 500 10px var(--mono); }
+  .mlab { font: 500 11px var(--sans); }
   .mlab.fix { fill: var(--ok); }
   .mlab.undo { fill: var(--sev-medium); }
   .cross { stroke: var(--fg-3); stroke-width: 1; }
@@ -227,16 +227,17 @@
   .cat-other { --c: var(--lp-cat-other); }
   .tip {
     position: absolute; top: 0; transform: translateX(12px); z-index: var(--z-overlay); min-width: 190px; pointer-events: none;
-    padding: 10px 12px; background: var(--bg-2); border: 1px solid var(--line-2); box-shadow: var(--shadow-sm);
-    font: 400 var(--text-xs) / 1.4 var(--mono);
+    padding: 10px 12px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius-control); box-shadow: var(--shadow);
+    font: 400 var(--text-sm) / 1.45 var(--sans);
   }
   .tip.left { transform: translateX(calc(-100% - 12px)); }
   .tk { color: var(--fg); font-weight: 500; }
   .tv { margin-top: 4px; color: var(--fg-2); }
   .tip ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; color: var(--fg-2); }
   .tip li { display: flex; justify-content: space-between; gap: 12px; }
+  .tv, .tip li span:last-child { font-variant-numeric: tabular-nums; }
   .tw { margin-top: 6px; color: var(--fg-3); }
-  .help { margin-top: 6px; font: 400 var(--text-2xs) / 1.4 var(--mono); }
+  .help { margin-top: var(--space-2); font: 400 var(--text-xs) / 1.4 var(--sans); }
   @media (forced-colors: active) {
     .ln, .cline, .grid, .cross, .mk { stroke: CanvasText; }
     .pt { fill: Canvas; stroke: CanvasText; }

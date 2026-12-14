@@ -1,17 +1,21 @@
 <script lang="ts">
   // The report's list (D2): one row per rule, "×4 places" instead of four equal
   // cards. Arrows or J/K move, Enter opens the detail, like an editor's problems panel.
+  // 0.5: the groups come ordered by area, and each area opens with its name and score.
   import type { Group } from "../lib/groups";
   import { pick, sevLabel } from "../lib/i18n";
   import { app, t, type Resolved } from "../lib/state.svelte";
+  import { catLabel } from "../lib/labels";
+  import type { CategoryId } from "../lib/types";
   import { Icon } from "./icons";
 
   let {
     groups,
     resolved,
     previous,
+    scores,
     onopen,
-  }: { groups: Group[]; resolved: Resolved[]; previous: Set<string> | null; onopen: () => void } = $props();
+  }: { groups: Group[]; resolved: Resolved[]; previous: Set<string> | null; scores?: Map<CategoryId, number>; onopen: () => void } = $props();
 
   let listEl = $state<HTMLElement | null>(null);
 
@@ -62,6 +66,12 @@
 <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
 <ul class="groups" bind:this={listEl} onkeydown={onKey} aria-label={t("report.listLabel")}>
   {#each groups as g, i (g.rule_id)}
+    {#if i === 0 || groups[i - 1].category !== g.category}
+      <li class="area" class:first={i === 0}>
+        <span>{catLabel(app.lang, g.category)}</span>
+        {#if scores?.has(g.category)}<span class="ascore" title={t("report.areaScore", { n: scores.get(g.category)! })}>{scores.get(g.category)}</span>{/if}
+      </li>
+    {/if}
     <li class="enter" style:--i={i}>
       <button
         class="row"
@@ -88,7 +98,7 @@
         <span class="tags">
           {#if g.findings.length > 1}<span class="tag count" title={t("report.places", { n: g.findings.length })}>×{g.findings.length}</span>{/if}
           {#if previous && g.fresh}<span class="tag new">{t("report.new")}</span>{/if}
-          {#if g.autofix}<span class="tag fx" title={t("report.fixable")}><Icon name="fix" /><span class="sr">{t("report.fixable")}</span></span>{/if}
+          {#if g.autofix}<span class="tag fx" title={t("report.fixable")}>{t("report.fixTag")}</span>{/if}
         </span>
       </button>
     </li>
@@ -123,25 +133,29 @@
 </ul>
 
 <style>
-  .groups { padding: 4px 0; }
+  .groups { display: grid; gap: 1px; }
+  .area { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-4) 10px 6px; font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
+  .area.first { padding-top: var(--space-2); }
+  .ascore { margin-left: auto; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
   .row {
-    width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: var(--row-y) var(--pad-x) var(--row-y) calc(var(--pad-x) - 2px);
-    border-left: 2px solid transparent; transition: background-color var(--duration-fast) var(--ease);
+    width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-control);
+    transition: background-color var(--duration-fast) var(--ease);
   }
-  .row:hover { background: var(--bg-1); }
-  .row.on { background: var(--bg-2); border-left-color: var(--fg); }
+  .row:hover { background: var(--key-bg); }
+  .row.on { background: var(--bg-2); }
   .row:focus-visible { outline-offset: -2px; }
-  .sevcol { width: 12px; padding-top: 5px; flex: none; display: flex; justify-content: center; }
-  .it { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; }
-  .ititle { font-size: var(--text-md); line-height: 1.35; }
-  .iloc { font: 400 var(--text-xs) / 1.3 var(--mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .sevcol { width: 8px; padding-top: 6px; flex: none; display: flex; justify-content: center; }
+  .sevcol .dot { width: 8px; height: 8px; }
+  .it { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
+  .ititle { font-weight: var(--weight-medium); line-height: 1.35; }
+  .iloc { font: 400 var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .tags { display: flex; gap: 4px; flex: none; margin-top: 1px; }
-  .tag { padding: 3px 5px; }
-  .count { color: var(--fg); border-color: var(--fg-3); }
-  .new { color: var(--sev-info); border-color: color-mix(in srgb, var(--sev-info) 50%, transparent); }
-  .fx { padding: 2px 4px; }
-  .done .ititle { color: var(--fg-3); text-decoration: line-through; text-decoration-color: var(--line-2); }
-  .ok-mark { color: var(--ok); padding-top: 2px; }
-  .sep { display: flex; align-items: center; gap: 6px; padding: 18px var(--pad-x) 8px; color: var(--ok); }
-  .none { padding: 16px; color: var(--fg-3); font-size: var(--text-md); }
+  .tag { height: 18px; padding: 0 6px; border-radius: 5px; font-size: var(--text-2xs); }
+  .count { font-family: var(--font-sans); color: var(--fg-3); background: var(--bg-3); font-variant-numeric: tabular-nums; }
+  .new { color: var(--sev-info); background: var(--sev-info-bg); }
+  .fx { color: var(--ok); background: var(--ok-bg); }
+  .done .ititle { color: var(--fg-3); text-decoration: line-through; text-decoration-color: var(--line-2); font-weight: var(--weight-regular); }
+  .ok-mark { color: var(--ok); padding-top: 2px; width: 16px; }
+  .sep { display: flex; align-items: center; gap: 6px; padding: 18px 10px 8px; color: var(--ok); }
+  .none { padding: 16px; color: var(--fg-3); }
 </style>

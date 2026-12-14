@@ -76,7 +76,7 @@ for (const theme of themes) {
       await page.locator(".overview").waitFor();
       await audit(page, `overview/${theme}/${lang}`);
       await page.locator(".side .item", { hasText: lang === "pt" ? "Achados" : "Findings" }).click();
-      await page.locator(".summary").waitFor();
+      await page.locator(".groups .row").first().waitFor();
       await audit(page, `report/${theme}/${lang}`);
       noErrors();
     });

@@ -43,7 +43,7 @@ for (const lang of process.env.LANGS?.split(",") ?? ["pt", "en"]) {
   await p.waitForSelector(".overview");
   await shot(p, `${lang}-03-painel`);
   await p.locator(".side .item", { hasText: L("Achados", "Findings") }).click();
-  await p.waitForSelector(".summary");
+  await p.waitForSelector(".groups .row");
   await p.locator(".item", { hasText: "Row Level Security" }).first().click();
   await p.waitForTimeout(100);
   await shot(p, `${lang}-03-laudo-achados`);
@@ -75,7 +75,7 @@ const light = await page("pt", "light");
 await light.getByRole("button", { name: "Escolher pasta" }).first().click();
 await light.waitForSelector(".overview");
 await light.locator(".side .item", { hasText: "Achados" }).click();
-await light.waitForSelector(".summary");
+await light.waitForSelector(".groups .row");
 await light.locator(".item", { hasText: "Row Level Security" }).first().click();
 await shot(light, "pt-09-laudo-tema-claro");
 await browser.close();

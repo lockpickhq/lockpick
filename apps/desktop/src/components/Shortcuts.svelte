@@ -64,7 +64,7 @@
 <style>
   .keys { padding: 0; border: 0; background: transparent; margin: 10vh auto auto; width: min(760px, calc(100vw - 48px)); color: var(--fg); overflow: visible; }
   .keys::backdrop { background: var(--scrim); }
-  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow); max-height: 78vh; overflow: auto; }
+  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card); max-height: 78vh; overflow: auto; }
   header { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px 14px 20px; border-bottom: 1px solid var(--line); }
   h2 { font: 600 var(--text-xl) / 1.2 var(--sans); letter-spacing: -0.02em; }
   .cols { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 32px; padding: 12px 20px 16px; }
@@ -73,7 +73,7 @@
   dl div { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 30px; border-bottom: 1px solid var(--line); font-size: var(--text-md); }
   dt { color: var(--fg-2); }
   dd { margin: 0; display: inline-flex; gap: 3px; flex: none; }
-  .foot { padding: 10px 20px 14px; font: 400 var(--text-xs) / 1.4 var(--mono); border-top: 1px solid var(--line); }
+  .foot { padding: 10px 20px 14px; font: var(--text-sm) / 1.4 var(--sans); color: var(--fg-3); border-top: 1px solid var(--line); }
   @media (max-width: 760px) {
     .cols { grid-template-columns: minmax(0, 1fr); }
   }

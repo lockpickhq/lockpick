@@ -1,0 +1,10 @@
+---
+// Starlight's head plus the preloads of the two Geist fonts the docs use, as Base.astro does
+// for the rest of the site, so the text does not move when the fonts arrive (CLS).
+import Default from "@astrojs/starlight/components/Head.astro";
+import monoFont from "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2?url";
+import sansFont from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
+---
+<link rel="preload" href={monoFont} as="font" type="font/woff2" crossorigin />
+<link rel="preload" href={sansFont} as="font" type="font/woff2" crossorigin />
+<Default />

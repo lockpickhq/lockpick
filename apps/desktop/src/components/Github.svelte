@@ -121,7 +121,6 @@
   <div class="page2 gh">
     <header class="page2-head">
       <div>
-        <p class="label">{t("nav.github")}</p>
         <h1 class="title">{t("gh.title")}</h1>
         {#if status?.login}
           <p class="meta"><span>{t("gh.as", { login: status.login })}</span></p>
@@ -174,7 +173,7 @@
         <div class="search">
           <Icon name="search" />
           <input type="search" bind:value={query} placeholder={t("gh.search")} aria-label={t("gh.search")} />
-          {#if repos}<span class="dim mono">{t("gh.count", { n: shown.length })}</span>{/if}
+          {#if repos}<span class="dim">{t("gh.count", { n: shown.length })}</span>{/if}
         </div>
         {#if loading && !repos}
           <p class="hint" role="status"><span class="spin" aria-hidden="true"></span>{t("gh.loading")}</p>
@@ -252,16 +251,16 @@
   .panel .btn { margin-top: var(--space-3); }
   .search { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding: 0 var(--space-4); height: 40px; border: 1px solid var(--line-2); background: var(--bg-1); }
   .search :global(.icon) { color: var(--fg-3); }
-  .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--fg); font: var(--type-body) / 1 var(--font-mono); outline: none; }
-  .search:focus-within { border-color: var(--key); }
+  .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--fg); font: var(--type-body) / 1 var(--font-sans); outline: none; }
+  .search:focus-within { border-color: var(--fg-3); }
   .list { margin-top: var(--space-3); border: 1px solid var(--line); }
   .tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 180px 120px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }
   .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nm .tag { margin-left: var(--space-2); }
-  .when { color: var(--fg-3); font: var(--type-body) / 1 var(--font-mono); white-space: nowrap; }
-  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); color: var(--fg-3); font: var(--type-label) / 1.5 var(--font-mono); }
-  .linkish { color: var(--key); font: inherit; }
+  .when { color: var(--fg-3); font: var(--type-small) / 1 var(--font-sans); white-space: nowrap; }
+  .foot { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-5); color: var(--fg-3); font: var(--text-sm) / 1.5 var(--font-sans); }
+  .linkish { color: var(--link); font: inherit; }
   .linkish:hover { text-decoration: underline; }
   .dim { color: var(--fg-3); }
   .public { margin-top: var(--space-6); padding-top: var(--space-5); border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: var(--space-3); max-width: 64ch; }
