@@ -88,7 +88,7 @@ fn every_manual_problem_gets_a_text_with_the_four_parts() {
                 assert!(text.contains(part), "{} lacks {part:?}:\n{text}", f.rule_id);
             }
             assert!(text.contains(&f.rule_id), "{text}");
-            assert!(text.contains(&format!("{}", f.file)), "{text}");
+            assert!(text.contains(&f.file), "{text}");
             assert!(text.contains(&f.line.to_string()), "{text}");
             // `lockpick-ignore` only shows up where the text forbids it.
             assert_eq!(text.matches("lockpick-ignore").count(), 1, "{text}");
