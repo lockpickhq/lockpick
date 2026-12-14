@@ -106,8 +106,11 @@
       e.preventDefault();
       at = Math.max(0, at - 1);
     } else if (e.key === "Enter") {
+      // Handled here, with or without a modifier: the screen behind the
+      // palette never sees it (S3: Ctrl+Enter there writes files).
       e.preventDefault();
-      run(items[at]);
+      e.stopPropagation();
+      if (!e.repeat) run(items[at]);
     }
   }
 

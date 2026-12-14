@@ -4,9 +4,9 @@
 //! The repository is downloaded as GitHub's tarball of one exact commit and
 //! unpacked by hand into a temporary folder: there is no git at all, so no
 //! hook, filter, `fsmonitor`, submodule or config of the repository can run
-//! or be read. Only plain files and folders are written; links, devices and
-//! any `.git` are skipped, and a path that leaves the folder stops the
-//! download. Sizes and counts are capped, so a hostile archive cannot fill
+//! or be read. Only plain files and folders are written; links, devices,
+//! any `.git` and any `.lockpick` are skipped, and a path that leaves the
+//! folder stops the download. Sizes and counts are capped, so a hostile archive cannot fill
 //! the disk. The folders live in the app's own cache folder (per user,
 //! never a shared `/tmp`), and are deleted when the app closes and at the
 //! next start, after a crash.
@@ -147,7 +147,10 @@ fn name_of(raw: &[u8]) -> Result<Name> {
         if *p == ".." || *p == "." {
             return Err(hostile(format!("a path that leaves the folder ({s:?})")));
         }
+        // `.lockpick` holds Lockpick's own state (backups, and the fix
+        // journals of 0.3): a repository never brings its own (S1).
         if p.eq_ignore_ascii_case(".git")
+            || p.eq_ignore_ascii_case(".lockpick")
             || p.contains(['\\', ':', '<', '>', '"', '|', '?', '*'])
             || p.chars().any(|c| c.is_control())
             || p.ends_with('.')
@@ -452,15 +455,37 @@ mod tests {
             ),
             ("ana-app-abc123/CON.txt", T::Regular, b"x", None),
             ("ana-app-abc123/a:b", T::Regular, b"x", None),
+            // A forged fix journal or backup: Lockpick's state, never the
+            // repository's (S1).
+            (
+                "ana-app-abc123/.lockpick/tx/1-1-1.json",
+                T::Regular,
+                b"{\"files\":[{\"tmp\":\".env\"}]}",
+                None,
+            ),
+            (
+                "ana-app-abc123/sub/.LOCKPICK/backups/1.json",
+                T::Regular,
+                b"{}",
+                None,
+            ),
         ]);
         let dir = tempfile::tempdir().unwrap();
         let u = unpack(&gz[..], dir.path()).unwrap();
         assert_eq!(u.files, 3);
-        assert_eq!(u.skipped, 5);
+        assert_eq!(u.skipped, 7);
         let read = |p: &str| std::fs::read_to_string(dir.path().join(p)).unwrap();
         assert_eq!(read("src/app.ts"), "export {};\n");
         assert_eq!(read(".gitattributes"), "* filter=evil\n");
-        for gone in ["passwd", "hard", ".git", "CON.txt", "a:b"] {
+        for gone in [
+            "passwd",
+            "hard",
+            ".git",
+            "CON.txt",
+            "a:b",
+            ".lockpick",
+            "sub",
+        ] {
             assert!(
                 std::fs::symlink_metadata(dir.path().join(gone)).is_err(),
                 "{gone}"

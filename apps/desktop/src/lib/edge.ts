@@ -7,7 +7,7 @@ import type { IconName } from "../components/icons";
 import { translate, type Lang } from "./i18n";
 import type { AppError } from "./types";
 
-export type Action = "retry" | "choose" | "example" | "back" | "copy" | "recover";
+export type Action = "retry" | "choose" | "example" | "back" | "copy" | "recover" | "settings";
 
 export interface Edge {
   icon: IconName;
@@ -32,6 +32,11 @@ const KNOWN = [
   "edited-since",
   "pending-tx",
   "no-autofix",
+  "network-off",
+  "offline",
+  "keychain",
+  "github-auth",
+  "connect-cancelled",
 ] as const;
 type Known = (typeof KNOWN)[number];
 
@@ -52,6 +57,12 @@ const LOOK: Record<Known | "other", Pick<Edge, "icon" | "tone" | "actions">> = {
   "edited-since": { icon: "edit", tone: "warn", actions: ["back"] },
   "pending-tx": { icon: "undo", tone: "warn", actions: ["recover", "back"] },
   "no-autofix": { icon: "info", tone: "neutral", actions: ["back"] },
+  // S8: network and account states, each with the action that solves it.
+  "network-off": { icon: "lock", tone: "neutral", actions: ["settings", "back"] },
+  offline: { icon: "warning", tone: "warn", actions: ["retry", "back"] },
+  keychain: { icon: "lock", tone: "warn", actions: ["back", "copy"] },
+  "github-auth": { icon: "lock", tone: "warn", actions: ["retry", "back"] },
+  "connect-cancelled": { icon: "close", tone: "neutral", actions: ["retry", "back"] },
   other: { icon: "error", tone: "error", actions: ["retry", "copy"] },
 };
 
@@ -60,10 +71,19 @@ export function edgeFor(lang: Lang, e: AppError): Edge {
   return { ...LOOK[k], title: translate(lang, `err.${k}.title`), body: translate(lang, `err.${k}.body`) };
 }
 
-/** Title and text for an error shown inline (fix dialog, error toast). */
-export function errorText(lang: Lang, e: AppError): { title: string; body: string } {
+/** Every code the page gives its own state (S8: the test checks Rust's list against it). */
+export const KNOWN_CODES: readonly string[] = KNOWN;
+
+/**
+ * Title and text for an error shown inline (fix dialog, error toast). Rust
+ * sends every message in both languages (S8); its technical text comes
+ * apart, as copyable details.
+ */
+export function errorText(lang: Lang, e: AppError): { title: string; body: string; detail: string | null } {
   const k = known(e.code);
-  // With no code, the engine's own message is the best explanation there is.
-  if (k === "other") return { title: translate(lang, "err.generic"), body: e[lang] };
-  return { title: translate(lang, `err.${k}.title`), body: translate(lang, `err.${k}.body`) };
+  const detail = e.detail ?? null;
+  if (k === "other") return { title: translate(lang, "err.generic"), body: e[lang], detail };
+  // A cancelled scan has its own screen; here it is any question the user said no to.
+  const title = k === "cancelled" ? translate(lang, "err.cancelled.short") : translate(lang, `err.${k}.title`);
+  return { title, body: e[lang] || translate(lang, `err.${k}.body`), detail };
 }

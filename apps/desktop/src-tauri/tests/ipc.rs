@@ -2,10 +2,14 @@
 //! The IPC as the page sees it (S18, ADR 0002): the real config, capability
 //! and command handler on Tauri's mock runtime.
 
+use lockpick_desktop_lib::confirm::{Confirm, Confirmer, Fixed, Question};
+use lockpick_engine::Lang;
 use proptest::prelude::*;
 use serde_json::{json, Value};
 use std::path::Path;
-use std::sync::OnceLock;
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, OnceLock};
+use std::time::{Duration, Instant};
 use tauri::ipc::{CallbackFn, InvokeBody};
 use tauri::test::{get_ipc_response, mock_builder, MockRuntime, INVOKE_KEY};
 use tauri::webview::InvokeRequest;
@@ -39,6 +43,8 @@ const COMMANDS: &[&str] = &[
     "open_provider",
     "fix_undo",
     "tx_recover",
+    "fix_reveal",
+    "history_set_limit",
     "watch_start",
     "watch_stop",
     "watch_list",
@@ -69,10 +75,18 @@ struct Harness {
 }
 
 fn harness() -> Harness {
+    // Every question Rust asks the user (S5, S6, S1) is answered "no".
+    harness_with(Vec::new(), Arc::new(Fixed(false)))
+}
+
+/// The app started with `args`, with `confirm` answering the questions
+/// Rust asks in system dialogs.
+fn harness_with(args: Vec<String>, confirm: Arc<dyn Confirm>) -> Harness {
     // Never the user's real history: the app keeps its data here.
     let data = tempfile::tempdir().unwrap();
     std::env::set_var("LOCKPICK_DATA_DIR", data.path());
-    let mut app = lockpick_desktop_lib::builder(mock_builder(), Vec::new())
+    let mut app = lockpick_desktop_lib::builder(mock_builder(), args)
+        .manage(Confirmer(confirm))
         .build(tauri::generate_context!())
         .unwrap();
     // Setup (state, the window from the config) runs on the first event.
@@ -217,7 +231,7 @@ fn never_chosen_folders_are_refused() {
             "fix_preview",
             json!({ "path": path, "ruleId": "LP-STRIPE-001" }),
         ),
-        ("tx_recover", json!({ "path": path })),
+        ("tx_recover", json!({ "path": path, "lang": "pt" })),
         ("watch_start", json!({ "path": path, "lang": "pt" })),
     ] {
         let e = invoke(&h.window, cmd, args).unwrap_err();
@@ -309,6 +323,213 @@ fn chosen_folders_can_be_watched() {
     std::fs::remove_dir_all(&path).unwrap();
 }
 
+/// Counts the questions, keeps the last one's text and gives one answer.
+struct Asked {
+    n: AtomicUsize,
+    body: std::sync::Mutex<String>,
+    yes: bool,
+}
+
+impl Asked {
+    fn new(yes: bool) -> Arc<Self> {
+        Arc::new(Asked {
+            n: AtomicUsize::new(0),
+            body: std::sync::Mutex::new(String::new()),
+            yes,
+        })
+    }
+}
+
+impl Confirm for Asked {
+    fn ask(&self, q: &Question, _: Lang) -> bool {
+        assert!(q.title.en.contains("Open this folder"), "{}", q.title.en);
+        *self.body.lock().unwrap() = q.body.en.clone();
+        self.n.fetch_add(1, Ordering::SeqCst);
+        self.yes
+    }
+}
+
+fn wait_for(what: &str, ok: impl Fn() -> bool) {
+    let start = Instant::now();
+    while !ok() {
+        assert!(
+            start.elapsed() < Duration::from_secs(20),
+            "timed out: {what}"
+        );
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+/// S5: a folder another program starts the app with (or passes to the
+/// running one) is opened only after the user says yes in a system dialog.
+/// Before that it is not granted, and nothing of it is saved.
+#[test]
+fn folders_from_arguments_wait_for_the_user() {
+    // One app at a time: the data folder is an environment variable.
+    let _shared = h().lock().unwrap_or_else(|e| e.into_inner());
+    let dir = tempfile::tempdir().unwrap();
+    std::fs::write(dir.path().join("package.json"), "{}").unwrap();
+    let path = dir.path().display().to_string();
+    let args = vec!["--flag".to_string(), path.clone(), String::new()];
+
+    let no = Asked::new(false);
+    let h = harness_with(args, no.clone());
+    wait_for("the question", || no.n.load(Ordering::SeqCst) == 1);
+    std::thread::sleep(Duration::from_millis(200));
+    let e = invoke(&h.window, "inspect_folder", json!({ "path": path })).unwrap_err();
+    assert_eq!(e["code"], "not-authorized", "{e}");
+    let projects = invoke(&h.window, "list_projects", json!({})).unwrap();
+    assert_eq!(projects, json!([]));
+    assert!(!dir.path().join(".lockpick").exists());
+    drop(h);
+
+    // The question names the folder that is granted, `..` and links
+    // resolved, never the text the other program passed.
+    std::fs::create_dir(dir.path().join("decoy")).unwrap();
+    let roundabout = dir.path().join("decoy").join("..");
+    let yes = Asked::new(true);
+    let h = harness_with(vec![roundabout.display().to_string()], yes.clone());
+    wait_for("the folder to be granted", || {
+        invoke(&h.window, "inspect_folder", json!({ "path": path })).is_ok()
+    });
+    assert_eq!(yes.n.load(Ordering::SeqCst), 1);
+    let canonical = dir.path().canonicalize().unwrap().display().to_string();
+    let canonical = canonical.strip_prefix(r"\\?\").unwrap_or(&canonical);
+    let body = yes.body.lock().unwrap().clone();
+    assert!(body.contains(&format!("\n{canonical}\n")), "{body}");
+    assert!(!body.contains("decoy"), "{body}");
+    // Opened, not scanned: the history fills when the page scans it.
+    let projects = invoke(&h.window, "list_projects", json!({})).unwrap();
+    assert_eq!(projects, json!([]));
+}
+
+/// S6: turning a network feature on, connecting GitHub and recovering an
+/// interrupted fix are the user's answer in a system dialog, not the page's
+/// call. Here the user says no: nothing turns on.
+#[test]
+fn network_switches_wait_for_the_user() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    for id in ["updates", "advisory-db", "github"] {
+        let e = invoke(
+            &h.window,
+            "privacy_set",
+            json!({ "id": id, "enabled": true }),
+        )
+        .unwrap_err();
+        assert_eq!(e["code"], "cancelled", "{id}: {e}");
+    }
+    let list = invoke(&h.window, "privacy_list", json!({})).unwrap();
+    assert!(list
+        .as_array()
+        .unwrap()
+        .iter()
+        .all(|f| f["enabled"] == false));
+    // Turning off is never asked.
+    invoke(
+        &h.window,
+        "privacy_set",
+        json!({ "id": "updates", "enabled": false }),
+    )
+    .unwrap();
+    let e = invoke(&h.window, "github_connect", json!({})).unwrap_err();
+    assert_eq!(e["code"], "cancelled", "{e}");
+    // S6: how many scans to keep, within bounds.
+    let s = invoke(&h.window, "history_set_limit", json!({ "limit": 50 })).unwrap();
+    assert_eq!(s["history_limit"], 50);
+    for bad in [0, 9, 10_001] {
+        assert!(invoke(&h.window, "history_set_limit", json!({ "limit": bad })).is_err());
+    }
+    invoke(&h.window, "history_set_limit", json!({ "limit": 500 })).unwrap();
+}
+
+/// S2: no preview answer holds a secret of the example; "show" asks Rust
+/// for one, with the token the user reviewed.
+#[test]
+fn previews_hide_secrets_and_reveal_asks_rust() {
+    let h = h().lock().unwrap_or_else(|e| e.into_inner());
+    let info = invoke(&h.window, "open_example", json!({})).unwrap();
+    let path = info["path"].as_str().unwrap().to_string();
+    // The Stripe key in the code and the service role key in `.env`: the
+    // plan moves both (the longest, index 0, is the service role key).
+    let mut secrets = std::collections::BTreeSet::new();
+    for e in walk(Path::new(&path)) {
+        let text = std::fs::read_to_string(&e).unwrap_or_default();
+        for word in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
+            if word.starts_with("sk_live_") || word.starts_with("sk_test_") {
+                secrets.insert(word.to_string());
+            }
+        }
+        for line in text.lines() {
+            if let Some(v) = line.strip_prefix("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=") {
+                if !v.trim().is_empty() {
+                    secrets.insert(v.trim().to_string());
+                }
+            }
+        }
+    }
+    // Counted, never printed: a key-shaped value in a CI log is masked
+    // and hides the failure.
+    let stripe = secrets.iter().filter(|s| s.starts_with("sk_")).count();
+    let role = secrets.iter().filter(|s| s.starts_with("eyJ")).count();
+    assert!(stripe >= 1, "no Stripe key found in the example ({stripe})");
+    assert!(
+        role >= 1,
+        "no service role key found in the example ({role})"
+    );
+    let all = invoke(&h.window, "fix_all_preview", json!({ "path": path })).unwrap();
+    let one = invoke(
+        &h.window,
+        "fix_preview",
+        json!({ "path": path, "ruleId": "LP-SEC-002" }),
+    );
+    let mut shown = all.to_string();
+    if let Ok(one) = &one {
+        shown.push_str(&one.to_string());
+    }
+    for s in &secrets {
+        assert!(
+            !shown.contains(s.as_str()),
+            "a preview holds a secret of the example"
+        );
+    }
+    assert!(
+        shown.contains("secret:0:"),
+        "no hidden value in the previews"
+    );
+    let token = all["token"].as_str().unwrap();
+    let revealed = invoke(
+        &h.window,
+        "fix_reveal",
+        json!({ "path": path, "token": token, "index": 0 }),
+    )
+    .unwrap();
+    assert!(
+        secrets.iter().any(|s| revealed == json!(s)),
+        "reveal returned something other than a secret of the example"
+    );
+    let e = invoke(
+        &h.window,
+        "fix_reveal",
+        json!({ "path": path, "token": "0".repeat(32), "index": 0 }),
+    )
+    .unwrap_err();
+    assert_eq!(e["code"], "stale-plan", "{e}");
+    std::fs::remove_dir_all(&path).unwrap();
+}
+
+fn walk(dir: &Path) -> Vec<std::path::PathBuf> {
+    let mut out = Vec::new();
+    for e in std::fs::read_dir(dir).unwrap().flatten() {
+        let p = e.path();
+        if p.is_dir() {
+            out.extend(walk(&p));
+        } else {
+            out.push(p);
+        }
+    }
+    out
+}
+
 fn hostile_string() -> impl Strategy<Value = String> {
     let parts = prop_oneof![
         Just("..".to_string()),
@@ -359,7 +580,7 @@ proptest! {
             ("inspect_folder", json!({ "path": path })),
             ("fix_preview", json!({ "path": path, "ruleId": rule })),
             ("fix_apply", json!({ "path": path, "ruleId": rule, "token": token })),
-            ("tx_recover", json!({ "path": path })),
+            ("tx_recover", json!({ "path": path, "lang": "pt" })),
             ("fix_undo", json!({ "backupId": id })),
             ("load_scan", json!({ "projectId": id, "scanId": token })),
             ("list_history", json!({ "projectId": id, "limit": limit, "before": limit })),

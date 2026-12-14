@@ -111,6 +111,8 @@
         <div>
           <p class="et">{shownError.title}</p>
           <p class="sel">{shownError.body}</p>
+          <!-- S8: the technical text, apart and copyable. -->
+          {#if shownError.detail}<details><summary>{t("err.details")}</summary><pre class="sel">{shownError.detail}</pre></details>{/if}
         </div>
       </div>
     {:else if (phase === "review" || phase === "applying") && preview}
@@ -138,7 +140,7 @@
               <span class="grow"></span>
               <span class="plus">+{p.added}</span><span class="minus">−{p.removed}</span>
             </button>
-            {#if open.has(p.file)}<Diff diff={p.diff} />{/if}
+            {#if open.has(p.file)}<Diff diff={p.diff} reveal={(i) => api.fixReveal(folder.path, preview!.token, i, { ruleId: preview!.rule_id })} />{/if}
           </li>
         {/each}
       </ul>

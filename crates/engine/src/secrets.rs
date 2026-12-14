@@ -41,7 +41,11 @@ pub fn mask_all(line: &str) -> String {
     });
     let line = keys.replace_all(line, |c: &regex::Captures| mask(&c[0]));
     match assign.captures(&line) {
-        Some(c) if crate::builtin::is_sensitive_name(&c[2]) && !c[3].contains('…') => {
+        Some(c)
+            if crate::builtin::is_sensitive_name(&c[2])
+                && !c[3].contains('…')
+                && !c[3].contains(crate::fix::HIDDEN_OPEN) =>
+        {
             format!(
                 "{}{}{}",
                 &c[1],

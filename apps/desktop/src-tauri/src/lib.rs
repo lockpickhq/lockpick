@@ -8,6 +8,7 @@
 mod advisories;
 mod ask;
 mod browser;
+pub mod confirm;
 mod error;
 mod github;
 mod leak;
@@ -23,7 +24,8 @@ mod view;
 mod watch;
 
 use crate::advisories::{DbStatus, DbUpdate};
-use crate::error::{cancelled, AppError};
+use crate::confirm::{Confirmer, Question};
+use crate::error::{cancelled, localized, AppError, Code};
 use crate::net::{FeatureId, Net, NetFeature};
 use crate::ops::{Access, FixAllPreview, FixPreview, FixResult, FolderInfo, Loaded};
 use crate::store::{BackupStatus, ForgetResult, ProjectEntry, ScanSummary, Store, UpdateChannel};
@@ -53,6 +55,43 @@ type Network<'a> = State<'a, Arc<Net>>;
 type Watching<'a> = State<'a, Arc<Watchers>>;
 type Hub<'a> = State<'a, github::Shared>;
 type Leaks<'a> = State<'a, Arc<leak::Seen>>;
+type Asker<'a> = State<'a, Confirmer>;
+
+/// Asks the user in a system dialog (see `confirm`), off the UI thread.
+async fn ask(confirmer: &Confirmer, q: Question, lang: Lang) -> bool {
+    let c = confirmer.0.clone();
+    tauri::async_runtime::spawn_blocking(move || c.ask(&q, lang))
+        .await
+        .unwrap_or(false)
+}
+
+/// Turning on a network feature is the user's call, asked by Rust (S6): a
+/// switch that is already on is not asked about again.
+async fn confirm_network(
+    confirmer: &Confirmer,
+    net: &Net,
+    store: &Store,
+    id: FeatureId,
+) -> Res<()> {
+    if net.enabled(id) {
+        return Ok(());
+    }
+    let hosts: Vec<String> = id.hosts().iter().map(|h| h.to_string()).collect();
+    if ask(
+        confirmer,
+        confirm::network_on(&id.title(), &hosts),
+        store.watch_lang(),
+    )
+    .await
+    {
+        return Ok(());
+    }
+    Err(AppError::from(localized(
+        Code::Cancelled,
+        "Not turned on: nothing connected.",
+        "Não foi ligado: nada conectou.",
+    )))
+}
 
 /// Runs blocking work (scans, disk) off the UI thread.
 async fn blocking<T: Send + 'static>(
@@ -94,16 +133,17 @@ static STARTED: OnceLock<Instant> = OnceLock::new();
 #[tauri::command]
 async fn pick_folder<R: Runtime>(
     app: AppHandle<R>,
+    db: Db<'_>,
     access: Granted<'_>,
 ) -> Res<Option<FolderInfo>> {
-    let access = access.inner().clone();
+    let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
         let Some(picked) = app.dialog().file().blocking_pick_folder() else {
             return Ok(None);
         };
         let path = picked.into_path()?;
         let root = access.grant(&path).unwrap_or(path);
-        ops::folder_info(&root, false).map(Some)
+        ops::folder_info(&store, &root, false).map(Some)
     })
     .await
 }
@@ -113,15 +153,15 @@ async fn inspect_folder(db: Db<'_>, access: Granted<'_>, path: String) -> Res<Fo
     let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
         let root = access.check(&store, &path)?;
-        ops::folder_info(&root, access.is_example(&root))
+        ops::folder_info(&store, &root, access.is_example(&root))
     })
     .await
 }
 
 #[tauri::command]
-async fn open_example(access: Granted<'_>) -> Res<FolderInfo> {
-    let access = access.inner().clone();
-    blocking(move || ops::open_example(&access)).await
+async fn open_example(db: Db<'_>, access: Granted<'_>) -> Res<FolderInfo> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    blocking(move || ops::open_example(&store, &access)).await
 }
 
 /// The scan the user just ran (or the re-check of a fix or an undo) is the
@@ -329,7 +369,13 @@ async fn github_status(gh: Hub<'_>, net: Network<'_>) -> Res<github::GithubStatu
 /// Starts the device flow: the code the user types on github.com. Turns
 /// the `github` switch on (the user asked to connect).
 #[tauri::command]
-async fn github_connect(gh: Hub<'_>, net: Network<'_>) -> Res<github::DeviceCode> {
+async fn github_connect(
+    gh: Hub<'_>,
+    net: Network<'_>,
+    db: Db<'_>,
+    confirmer: Asker<'_>,
+) -> Res<github::DeviceCode> {
+    confirm_network(&confirmer, &net, &db, FeatureId::Github).await?;
     Ok(gh.start(&net).await?)
 }
 
@@ -365,13 +411,15 @@ async fn github_repos(gh: Hub<'_>, net: Network<'_>) -> Res<github::RepoList> {
 async fn github_fetch(
     gh: Hub<'_>,
     net: Network<'_>,
+    db: Db<'_>,
     access: Granted<'_>,
     full_name: String,
 ) -> Res<FolderInfo> {
     let full_name = remote::parse_repo(&full_name).ok_or_else(remote::not_a_repo)?;
     let (root, _) = remote::fetch(&gh, &net, &full_name).await?;
     access.grant_remote(root.clone());
-    blocking(move || ops::folder_info(&root, false)).await
+    let store = db.inner().clone();
+    blocking(move || ops::folder_info(&store, &root, false)).await
 }
 
 /// Opens one of GitHub's pages, by name: `device`, `install`,
@@ -612,12 +660,67 @@ fn resume_watching(store: &Store, access: &Access, watchers: &Watchers) {
     }
 }
 
+/// Puts back the files of fixes a crash left half written (S1). Rust lists
+/// what it will put back in a system dialog and recovers only that, once the
+/// user says yes: the page alone cannot make it touch a file.
 #[tauri::command]
-async fn tx_recover(db: Db<'_>, access: Granted<'_>, path: String) -> Res<Vec<Recovered>> {
+async fn tx_recover(
+    db: Db<'_>,
+    access: Granted<'_>,
+    confirmer: Asker<'_>,
+    path: String,
+    lang: Lang,
+) -> Res<Vec<Recovered>> {
+    let (store, access) = (db.inner().clone(), access.inner().clone());
+    let (root, pending) = {
+        let (store, access) = (store.clone(), access.clone());
+        blocking(move || {
+            let root = access.check(&store, &path)?;
+            let pending = ops::tx_pending(&store, &root)?;
+            Ok((root, pending))
+        })
+        .await?
+    };
+    if pending.is_empty() {
+        return Ok(Vec::new());
+    }
+    if !ask(&confirmer, confirm::recover(&pending), lang).await {
+        return Err(AppError::from(localized(
+            Code::Cancelled,
+            "Nothing was put back. The interrupted fix waits until you recover it.",
+            "Nada foi restaurado. A correção interrompida espera até você recuperar.",
+        )));
+    }
+    blocking(move || ops::tx_recover(&store, &root, &pending)).await
+}
+
+/// One secret a reviewed fix hides in its diff (S2), when the user clicks
+/// "show". The plan is made again and must still have `token`.
+#[tauri::command]
+async fn fix_reveal(
+    db: Db<'_>,
+    access: Granted<'_>,
+    path: String,
+    rule_id: Option<String>,
+    rules: Option<Vec<String>>,
+    token: String,
+    index: u32,
+) -> Res<String> {
     let (store, access) = (db.inner().clone(), access.inner().clone());
     blocking(move || {
         let root = access.check(&store, &path)?;
-        ops::tx_recover(&root)
+        ops::reveal(&root, rule_id.as_deref(), rules, &token, index as usize)
+    })
+    .await
+}
+
+/// How many scans to keep per project (S6).
+#[tauri::command]
+async fn history_set_limit(db: Db<'_>, limit: u32) -> Res<BackupStatus> {
+    let store = db.inner().clone();
+    blocking(move || {
+        store.set_history_limit(limit)?;
+        store.backup_status()
     })
     .await
 }
@@ -687,7 +790,16 @@ fn privacy_list(net: Network<'_>) -> Vec<NetFeature> {
 }
 
 #[tauri::command]
-async fn privacy_set(net: Network<'_>, id: FeatureId, enabled: bool) -> Res<Vec<NetFeature>> {
+async fn privacy_set(
+    net: Network<'_>,
+    db: Db<'_>,
+    confirmer: Asker<'_>,
+    id: FeatureId,
+    enabled: bool,
+) -> Res<Vec<NetFeature>> {
+    if enabled {
+        confirm_network(&confirmer, &net, &db, id).await?;
+    }
     let net = net.inner().clone();
     blocking(move || net.set(id, enabled)).await
 }
@@ -706,10 +818,13 @@ async fn update_check<R: Runtime>(
 async fn update_install<R: Runtime>(
     app: AppHandle<R>,
     net: Network<'_>,
+    db: Db<'_>,
     updates: State<'_, Arc<Updates>>,
+    confirmer: Asker<'_>,
     on_progress: Channel<UpdateProgress>,
 ) -> Res<()> {
-    Ok(update::install(&app, &net, &updates, on_progress).await?)
+    let lang = db.watch_lang();
+    Ok(update::install(&app, &net, &updates, &confirmer, lang, on_progress).await?)
 }
 
 /// The advisory base the scans use (F7).
@@ -851,29 +966,65 @@ fn window_control<R: Runtime>(window: WebviewWindow<R>, action: WindowAction) ->
 }
 
 /// Folders among the arguments the app was started with (or that a second
-/// launch passed on). Dropping a folder on the app icon is the user choosing
-/// it, so each one is granted; anything that is not a folder is ignored.
+/// launch passed on); anything that is not a folder is ignored.
+fn folders_in(args: &[String], cwd: &Path) -> Vec<PathBuf> {
+    args.iter()
+        .filter(|a| !a.is_empty() && !a.starts_with('-'))
+        .map(|a| {
+            let p = PathBuf::from(a);
+            if p.is_absolute() {
+                p
+            } else {
+                cwd.join(p)
+            }
+        })
+        .filter(|p| p.is_dir())
+        .take(8)
+        .collect()
+}
+
+/// Opens the folders the app was started with. Any program can start it
+/// with a folder, so Rust asks the user first, in a system dialog (S5):
+/// nothing is granted, scanned or saved before the yes. Runs off the main
+/// thread (the dialog waits for the user).
 fn open_args<R: Runtime>(app: &AppHandle<R>, args: &[String], cwd: &Path) {
-    let access = app.state::<Arc<Access>>();
-    let startup = app.state::<Startup>();
-    for arg in args {
-        if arg.starts_with('-') || arg.is_empty() {
-            continue;
-        }
-        let p = PathBuf::from(arg);
-        let p = if p.is_absolute() { p } else { cwd.join(p) };
-        let Some(root) = access.grant(&p) else {
-            continue;
-        };
-        let Ok(info) = ops::folder_info(&root, false) else {
-            continue;
-        };
-        if startup.ready.load(Ordering::SeqCst) {
-            let _ = app.emit_to("main", "open-folder", info);
-        } else {
-            lock(&startup.queued).push(info);
-        }
+    let folders = folders_in(args, cwd);
+    if folders.is_empty() {
+        return;
     }
+    let app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        let confirmer = app.state::<Confirmer>().inner().clone();
+        let store = app.state::<Arc<Store>>().inner().clone();
+        let access = app.state::<Arc<Access>>().inner().clone();
+        for p in folders {
+            // The question names the folder that would be granted, links and
+            // `..` resolved: the user never says yes to one name and grants
+            // another. Disks and the home folder are never asked about.
+            let Ok(root) = ops::folder(&p.display().to_string()) else {
+                continue;
+            };
+            if ops::too_broad(&root) {
+                continue;
+            }
+            let q = confirm::open_folder(&root.display().to_string());
+            if !confirmer.0.ask(&q, store.watch_lang()) {
+                continue;
+            }
+            let Some(root) = access.grant_exact(&root) else {
+                continue;
+            };
+            let Ok(info) = ops::folder_info(&store, &root, false) else {
+                continue;
+            };
+            let startup = app.state::<Startup>();
+            if startup.ready.load(Ordering::SeqCst) {
+                let _ = app.emit_to("main", "open-folder", info);
+            } else {
+                lock(&startup.queued).push(info);
+            }
+        }
+    });
 }
 
 /// The app on top of `base`, opened with `args` (the folders among them are
@@ -889,6 +1040,13 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
         // permission.
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
+            // Questions for the user (S5, S6, S1): the system dialog, unless
+            // a test brought its own answers.
+            if app.try_state::<Confirmer>().is_none() {
+                app.manage(Confirmer(Arc::new(confirm::Native {
+                    app: app.handle().clone(),
+                })));
+            }
             let dir = app.path().app_data_dir()?;
             // Tests keep their history away from the user's (debug builds
             // only: the shipped app has no such switch).
@@ -1028,6 +1186,8 @@ pub fn builder<R: Runtime>(base: tauri::Builder<R>, args: Vec<String>) -> tauri:
             open_provider,
             fix_undo,
             tx_recover,
+            fix_reveal,
+            history_set_limit,
             watch_start,
             watch_stop,
             watch_list,

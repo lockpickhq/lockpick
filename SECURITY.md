@@ -75,6 +75,29 @@ The Linux x86_64 CLI is reproducible: CI builds it twice, on different
 machines and folders, and the bytes must match. See
 [docs/RELEASING.md](docs/RELEASING.md#verifying-a-release) for the commands.
 
+## Known and accepted risks (desktop 0.5)
+
+The desktop's 0.5 security review closed every finding above
+"informational". What stays, on purpose:
+
+- **Installers are not code-signed** (Authenticode, Apple notarization)
+  until the company is registered; Windows SmartScreen and macOS
+  Gatekeeper warn on first run. Check the files as described above.
+- **The release runs `npm ci` with install scripts** for the desktop's
+  front-end build: the lockfile pins every package, `npm audit` (all
+  dependencies) runs on every pull request, and the job holds no signing
+  key.
+- **The leaked-key assistant reads the project's own `.git`** (objects,
+  history, `commondir`) with no time limit, read-only and without running
+  git: a hostile repository can only make that one check slow.
+
+Closed in 0.5: the fix journal (outside the project, sealed and
+authenticated, recovered only after the user confirms the list), secrets
+hidden in the fix preview, shortcuts behind dialogs, the keychain fallback
+shown in Settings, folders from arguments opened only after a yes, the data
+folder owner-only, the browser opened by absolute path, network switches and
+update installs confirmed in a system dialog, and a cap on stored scans.
+
 ## Rules for researchers
 
 - Test only against your own accounts and projects. Do not access, change or
@@ -161,6 +184,31 @@ tag `v*` na `main`, depois de uma aprovação manual, e traz:
 A CLI Linux x86_64 é reproduzível: a CI compila duas vezes, em máquinas e
 pastas diferentes, e os bytes têm de ser iguais. Os comandos estão em
 [docs/RELEASING.md](docs/RELEASING.md#verifying-a-release).
+
+## Riscos conhecidos e aceitos (desktop 0.5)
+
+A revisão de segurança da 0.5 do desktop fechou todo achado acima de
+"informativo". O que fica, de propósito:
+
+- **Os instaladores não têm assinatura de código** (Authenticode,
+  notarização da Apple) até o registro da empresa; o SmartScreen do Windows
+  e o Gatekeeper do macOS avisam na primeira abertura. Confira os arquivos
+  como descrito acima.
+- **A release roda `npm ci` com scripts de instalação** no build do front do
+  desktop: o lockfile fixa cada pacote, o `npm audit` (todas as
+  dependências) roda em todo pull request, e o job não tem chave de
+  assinatura.
+- **O assistente de chave vazada lê o `.git` do próprio projeto** (objetos,
+  histórico, `commondir`) sem limite de tempo, só leitura e sem rodar o git:
+  um repositório hostil só consegue deixar essa conferência lenta.
+
+Fechado na 0.5: o registro da correção (fora do projeto, cifrado e
+autenticado, recuperado só depois que o usuário confirma a lista), segredos
+escondidos na prévia da correção, atalhos atrás de diálogos, a queda do
+chaveiro mostrada em Configurações, pastas por argumento abertas só depois
+do sim, a pasta de dados só do usuário, o navegador aberto por caminho
+absoluto, interruptores de rede e instalação de atualização confirmados num
+diálogo do sistema, e um limite de varreduras guardadas.
 
 ## Regras para pesquisadores
 - Teste só com contas e projetos seus; não acesse, altere ou guarde dados de

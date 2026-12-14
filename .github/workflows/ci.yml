@@ -57,10 +57,12 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
-      # Production dependencies only: what ships in the app and on the site.
+      # The desktop: every dependency, the build tools too (S6: svelte is a
+      # dev dependency but its runtime ships in the bundle). The site:
+      # production dependencies only.
       - name: npm audit (desktop)
         working-directory: apps/desktop
-        run: npm audit --omit=dev --audit-level=high
+        run: npm audit --audit-level=high
       - name: npm audit (site)
         working-directory: apps/site
         run: npm audit --omit=dev --audit-level=high

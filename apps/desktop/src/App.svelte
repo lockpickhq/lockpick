@@ -178,6 +178,8 @@
       <div>
         <p class="etitle">{shownError.title}</p>
         <p class="sel">{shownError.body}</p>
+        <!-- S8: the technical text, apart and copyable. -->
+        {#if shownError.detail}<details><summary>{t("err.details")}</summary><pre class="sel">{shownError.detail}</pre></details>{/if}
       </div>
       <button class="btn ghost sm" onclick={() => (app.error = null)}>{t("err.dismiss")}</button>
     </div>

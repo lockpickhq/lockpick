@@ -13,6 +13,8 @@ export interface CategoryScore {
   /** The same score in tenths (0-1000): moves even when `score` does not. */
   tenths: number;
   grade: string;
+  /** S8: the technical text (engine, system), untranslated, shown as copyable details. */
+  detail?: string;
   findings: number;
   worst: Sev | null;
 }
@@ -157,8 +159,10 @@ export interface FolderInfo {
   project_id: string;
   /** The bundled example project (D1), copied to a temporary folder. */
   example?: boolean;
-  /** Fix transactions interrupted in this project (crash); tx_recover undoes them. */
+  /** Fix transactions interrupted in this project (crash); tx_recover undoes them once the user confirms (S1). */
   pending_tx?: string[];
+  /** A fix journal of Lockpick 0.3 or earlier inside the project: never read; the user is told (S1). */
+  legacy_tx?: boolean;
   /** A repository downloaded from GitHub to scan (DK5): which one, and the exact commit. */
   remote?: RemoteInfo;
 }
@@ -175,6 +179,20 @@ export interface RemoteInfo {
   branch: string;
   sha: string;
   private: boolean;
+}
+
+/** S4, S6: Settings > Backups. */
+export interface BackupStatus {
+  encrypted: boolean;
+  /** "file" when the keychain could not keep the key: Settings says so. */
+  key_store: "system" | "file";
+  /** Why the keychain is not used, in the system's words. */
+  keychain_error: string | null;
+  retention_days: number;
+  /** Scans kept per project. */
+  history_limit: number;
+  count: number;
+  bytes: number;
 }
 
 export interface Recovered {
@@ -354,6 +372,7 @@ export type ErrorCode =
   | "offline"
   | "keychain"
   | "github-auth"
+  | "connect-cancelled"
   | "other";
 
 export interface AppError {
@@ -361,6 +380,8 @@ export interface AppError {
   pt: string;
   /** Lets a screen pick its own text and action (D7). */
   code?: ErrorCode | string;
+  /** S8: the technical text (engine, system), untranslated, shown as copyable details. */
+  detail?: string;
 }
 
 /** GitHub (DK4): connected or not, and as whom. The token never reaches the page. */

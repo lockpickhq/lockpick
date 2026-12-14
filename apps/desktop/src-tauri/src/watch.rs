@@ -752,7 +752,7 @@ impl Job {
                     }
                 }
                 // A fix is being written: wait for it to finish.
-                if !fix::pending(&self.shared.root)
+                if !fix::pending(&self.shared.root, &self.store.journals())
                     .unwrap_or_default()
                     .is_empty()
                 {

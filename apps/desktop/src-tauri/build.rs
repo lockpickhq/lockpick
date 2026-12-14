@@ -33,6 +33,8 @@ const COMMANDS: &[&str] = &[
     "open_provider",
     "fix_undo",
     "tx_recover",
+    "fix_reveal",
+    "history_set_limit",
     "watch_start",
     "watch_stop",
     "watch_list",

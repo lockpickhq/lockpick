@@ -35,6 +35,8 @@
     "allow-open-provider",
     "allow-fix-undo",
     "allow-tx-recover",
+    "allow-fix-reveal",
+    "allow-history-set-limit",
     "allow-watch-start",
     "allow-watch-stop",
     "allow-watch-list",

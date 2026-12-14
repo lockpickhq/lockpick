@@ -27,12 +27,15 @@ semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 sha2 = "0.10"
+# Fix journals (S1): sealed and authenticated, outside the project. No
+# default features: nonces come from getrandom above.
+chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
 lockpick-report-schema = { path = "../report-schema", version = "0.3.1" }
 similar = "2"
 ruzstd = "0.9.1"
 streaming-iterator = "0.1"
-tree-sitter = "0.25"
-tree-sitter-javascript = "0.23"
+tree-sitter = "0.27"
+tree-sitter-javascript = "0.25"
 tree-sitter-sequel = "0.3"
 tree-sitter-typescript = "0.23"
 tempfile = "3"

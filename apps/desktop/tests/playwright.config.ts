@@ -48,6 +48,7 @@ export default defineConfig({
     { name: "a11y", testMatch: "a11y.spec.ts" },
     { name: "visual", testMatch: "visual.spec.ts" },
     { name: "trusted-types", testMatch: "trusted.spec.ts" },
+    { name: "keyboard", testMatch: "keyboard.spec.ts" },
   ],
   webServer: {
     // The app's own dev server: the catalog only exists in dev builds.

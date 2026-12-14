@@ -6,7 +6,7 @@
   import { Icon } from "./icons";
   import Logo from "./Logo.svelte";
   import { api, asError } from "../lib/api";
-  import type { DbStatus, NetFeature, UpdateChannel } from "../lib/types";
+  import type { BackupStatus, DbStatus, NetFeature, UpdateChannel } from "../lib/types";
   import { watch, setWatchNotify } from "../lib/watch.svelte";
 
   const langs: { id: Lang; label: string }[] = [
@@ -68,6 +68,12 @@
   const dbOn = $derived(net.find((f) => f.id === "advisory-db")?.enabled ?? false);
   api.dbStatus().then(
     (s) => (db = s),
+    () => {},
+  );
+  // S4: backups sealed without the keychain are never silent.
+  let backups = $state<BackupStatus | null>(null);
+  api.backupStatus().then(
+    (s) => (backups = s),
     () => {},
   );
   const shortDate = (iso: string) => sysDate(app.lang, iso);
@@ -203,6 +209,10 @@
         <p class="dim">{t("set.rules", { r: app.info.rules, a: app.info.advisories })}</p>
       {/if}
       <p class="priv"><Icon name="lock" />{t("set.privacy")}</p>
+      {#if backups?.key_store === "file"}
+        <p class="priv" role="note"><Icon name="warning" />{t("set.noKeychain")}</p>
+        {#if backups.keychain_error}<p class="mono dim sel">{backups.keychain_error}</p>{/if}
+      {/if}
       <p class="dim">{t("set.license")} github.com/lockpickhq/lockpick</p>
     </div>
   </section>

@@ -6,6 +6,7 @@
 //! its minisign signature verifies against [`PUBLIC_KEY`] and names the
 //! version the release file announced.
 
+use crate::confirm::{self, Confirmer};
 use crate::error::{localized, Code};
 use crate::net::{self, FeatureId, Net};
 use crate::store::{Store, UpdateChannel};
@@ -147,12 +148,15 @@ pub async fn check<R: Runtime>(
     .await
 }
 
-/// Downloads, verifies and installs the update the last check found, then
-/// restarts the app.
+/// Downloads, checks and installs the update found. Rust asks the user in a
+/// system dialog right before installing (S6): the page starting the
+/// install is not enough.
 pub async fn install<R: Runtime>(
     app: &AppHandle<R>,
     net: &Net,
     updates: &Updates,
+    confirmer: &Confirmer,
+    lang: lockpick_engine::Lang,
     on_progress: Channel<UpdateProgress>,
 ) -> Result<()> {
     let u = lock(&updates.found)
@@ -177,12 +181,29 @@ pub async fn install<R: Runtime>(
             })?;
         let _ = on_progress.send(UpdateProgress::Verifying);
         verify_package(&bytes, &u.signature, PUBLIC_KEY, &u.version)?;
+        let ask = confirmer.0.clone();
+        let q = confirm::install_update(&u.version);
+        let yes = tauri::async_runtime::spawn_blocking(move || ask.ask(&q, lang))
+            .await
+            .unwrap_or(false);
+        if !yes {
+            return Err(not_installed());
+        }
         let _ = on_progress.send(UpdateProgress::Installing);
         u.install(bytes)?;
         Ok(())
     })
     .await?;
     app.restart()
+}
+
+/// The user said no to installing (S6).
+pub fn not_installed() -> anyhow::Error {
+    localized(
+        Code::Cancelled,
+        "The update was not installed. You can install it later in Settings.",
+        "A atualização não foi instalada. Você pode instalar depois em Configurações.",
+    )
 }
 
 /// With updates on: checks at start-up and every 24 h (and again when the

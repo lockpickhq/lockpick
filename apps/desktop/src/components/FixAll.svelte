@@ -109,11 +109,18 @@
     }
   }
 
+  // S3: Ctrl+Enter never writes on its own. A key handled elsewhere (the
+  // palette's Enter) or pressed behind a dialog does nothing; otherwise it
+  // first moves the focus to the button, and only a key on the focused
+  // button writes.
   function onKey(e: KeyboardEvent) {
-    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-      e.preventDefault();
-      apply();
-    }
+    if (e.key !== "Enter" || !(e.ctrlKey || e.metaKey)) return;
+    if (e.defaultPrevented || document.querySelector("dialog[open]")) return;
+    const btn = document.querySelector<HTMLButtonElement>(".fa button[data-apply]");
+    if (!btn || btn.disabled) return;
+    e.preventDefault();
+    if (document.activeElement === btn) apply();
+    else btn.focus();
   }
   function onListKey(e: KeyboardEvent) {
     if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
@@ -184,7 +191,7 @@
                 <button aria-pressed={!on} onclick={() => toggle(file.rules, false)} disabled={busy === "applying"}>{t("fa.reject")}</button>
               </div>
             </div>
-            <Diff diff={shown.diff} />
+            <Diff diff={shown.diff} reveal={(i) => api.fixReveal(folder!.path, current!.token, i, { rules: keptAll ? undefined : kept })} />
           </div>
           {#if on && current?.ready}
             <p class="checked">{t("fa.checked", { rules: file.rules.join(", ") })}</p>
@@ -235,14 +242,14 @@
       <button class="btn lg" onclick={() => api.githubOpenPull(remote.full_name, pull!.number).catch(fail)}><Icon name="external" />{t("fa.prView")}</button>
       <button class="btn ghost lg" onclick={() => go("overview")}>{t("fa.prBack")}</button>
     {:else if remote}
-      <button class="btn lg" onclick={apply} disabled={!canApply}>
+      <button class="btn lg" data-apply onclick={apply} disabled={!canApply}>
         {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="pr" />{/if}
         {t("fa.pr", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
       </button>
       <button class="btn ghost lg" onclick={() => go("overview")} disabled={busy === "applying"}>{t("fa.cancel")}</button>
       <p class="fine">{busy === "applying" ? t("fa.prOpening") : t("fa.prWhere", { repo: remote.full_name, branch: remote.branch })}<br />{t("fa.prExact")}</p>
     {:else}
-      <button class="btn lg" onclick={apply} disabled={!canApply}>
+      <button class="btn lg" data-apply onclick={apply} disabled={!canApply}>
         {#if busy === "applying"}<span class="spin"></span>{:else}<Icon name="check" />{/if}
         {t("fa.apply", { n: nAccepted, total: files.length })}<span class="k" aria-hidden="true">{keyLabel("Mod")} ↵</span>
       </button>

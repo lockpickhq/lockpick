@@ -657,15 +657,15 @@ fn scan_file(file: &SourceFile, rules: &[&CompiledRule]) -> Vec<Finding> {
                     let mut seen = HashSet::new();
                     while let Some(m) = matches.next() {
                         let node = m
-                            .captures
+                            .captures()
                             .iter()
                             .find(|c| Some(c.index) == report_idx)
-                            .or_else(|| m.captures.first())
+                            .or_else(|| m.captures().first())
                             .map(|c| c.node);
                         let Some(node) = node else { continue };
                         if let Some(u) = unless {
                             let body = m
-                                .captures
+                                .captures()
                                 .iter()
                                 .find(|c| Some(c.index) == body_idx)
                                 .map_or(node, |c| c.node);
@@ -706,7 +706,7 @@ fn found_inside(query: &tree_sitter::Query, body: tree_sitter::Node, src: &[u8])
     let mut matches = cursor.matches(query, body, src);
     while let Some(m) = matches.next() {
         let ok = m
-            .captures
+            .captures()
             .iter()
             .filter(|c| Some(c.index) == used)
             .all(|c| read_later(body, &src[c.node.byte_range()], c.node.end_byte(), src));

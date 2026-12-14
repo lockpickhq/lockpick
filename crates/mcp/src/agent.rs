@@ -229,7 +229,8 @@ pub struct VerifyOutput {
     /// What still blocks, worst first (at most 20).
     pub blocking: Vec<Blocking>,
     pub blocking_total: usize,
-    /// A fix was interrupted (crash): `lockpick fix` recovers it.
+    /// A fix was interrupted (crash): `lockpick fix --recover` recovers it,
+    /// once the user confirms.
     pub interrupted_fixes: usize,
     pub message: String,
 }
@@ -596,10 +597,15 @@ impl Workspace {
             .filter(|f| Sev::from(f.severity) >= fail_on)
             .map(|f| self.blocking(f))
             .collect();
-        let interrupted = fix::pending(&dir).map(|p| p.len()).unwrap_or(0);
+        // Counted, never recovered here (S1): recovering puts files back,
+        // and only the user confirms that, in a terminal or the desktop app.
+        let interrupted = fix::Journals::user()
+            .and_then(|j| fix::pending(&dir, &j))
+            .map(|p| p.len())
+            .unwrap_or(0);
         let ok = blocking_all.is_empty() && interrupted == 0;
         let message = if interrupted > 0 {
-            "A fix was interrupted. Run `lockpick fix` in a terminal to recover it before going on."
+            "A fix was interrupted. Run `lockpick fix --recover` in a terminal (or open the project in the desktop app) to see what recovering it puts back and confirm it before going on."
                 .to_string()
         } else if ok {
             format!(
@@ -816,6 +822,34 @@ mod tests {
         assert!(!m.contains(&key), "{m}");
         assert!(m.starts_with("--- a/.env\n+++ b/.env\n@@ -1 +1 @@\n-STRIPE_SECRET_KEY="));
         assert!(m.ends_with("+# moved\n"));
+    }
+
+    /// S1: an interrupted fix is reported, never recovered by the agent,
+    /// and blocks writing until the user recovers it.
+    #[test]
+    fn interrupted_fixes_are_reported_not_recovered() {
+        // The user's journals, kept apart for the tests of this crate.
+        let journals = std::env::temp_dir().join("lockpick-mcp-test-journals");
+        std::env::set_var("LOCKPICK_JOURNAL_DIR", &journals);
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("package.json"), "{}").unwrap();
+        let ws = Workspace::new(dir.path(), Lang::En).unwrap();
+        let folder = fix::Journals::user().unwrap().folder_of(ws.root()).unwrap();
+        std::fs::create_dir_all(&folder).unwrap();
+        let journal = folder.join("1-1-1.lpj");
+        std::fs::write(&journal, "LPJ2 not a real journal").unwrap();
+
+        let v = ws.verify(None, None).unwrap();
+        assert_eq!(v.interrupted_fixes, 1);
+        assert!(!v.ok);
+        assert!(v.message.contains("--recover"), "{}", v.message);
+        let plan = FixPlan::default();
+        assert!(ws
+            .fix_apply(ws.root(), &plan, &plan.token(), false)
+            .is_err());
+        // Still there: only the user recovers it.
+        assert!(journal.exists());
+        std::fs::remove_dir_all(&folder).unwrap();
     }
 
     #[test]

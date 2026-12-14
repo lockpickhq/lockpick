@@ -355,6 +355,10 @@ enum Command {
         /// by file (or write it all with --yes).
         #[arg(long, conflicts_with = "undo")]
         all: bool,
+        /// Put back the files of a fix that was interrupted (a crash, a
+        /// kill): shows what changes, then asks (or --yes).
+        #[arg(long, conflicts_with_all = ["dry_run", "undo", "patch", "rules", "all"])]
+        recover: bool,
     },
     /// Put back the files changed by the last `lockpick fix`.
     ///
@@ -767,6 +771,63 @@ fn write_fix(
     })
 }
 
+/// `lockpick fix --recover` (S1): lists what recovering the interrupted
+/// fixes puts back, asks, and does exactly that.
+fn recover_fix(path: &Path, yes: bool, lang: Lang) -> Result<ExitCode> {
+    let journals = fix::Journals::user()?;
+    let pending = fix::pending(path, &journals)?;
+    let mut out = anstream::stdout().lock();
+    out.write_all(render::recovery_plan(&pending, lang).as_bytes())?;
+    out.flush()?;
+    if pending.is_empty() {
+        return Ok(ExitCode::SUCCESS);
+    }
+    if !yes {
+        let stdin = std::io::stdin();
+        if !stdin.is_terminal() {
+            return Err(CliError::fix_needs_confirmation().into());
+        }
+        let mut err = anstream::stderr().lock();
+        let ask = match lang {
+            Lang::Pt => "  Recuperar? [s/N] ",
+            _ => "  Recover? [y/N] ",
+        };
+        err.write_all(ask.as_bytes())?;
+        err.flush()?;
+        let mut line = String::new();
+        stdin.read_line(&mut line)?;
+        if !matches!(
+            line.trim().to_ascii_lowercase().as_str(),
+            "y" | "yes" | "s" | "sim"
+        ) {
+            out.write_all(render::not_written(lang).as_bytes())?;
+            return Ok(ExitCode::SUCCESS);
+        }
+    }
+    let done = fix::recover(path, &journals, &pending)?;
+    out.write_all(render::recovered(&done, lang).as_bytes())?;
+    Ok(ExitCode::SUCCESS)
+}
+
+/// A journal from Lockpick 0.3 or earlier, inside the project, is never
+/// used (S1): say so once.
+fn warn_legacy_journals(path: &Path, lang: Lang) {
+    if fix::legacy_in_project(path).is_empty() {
+        return;
+    }
+    let text = match lang {
+        Lang::Pt => format!(
+            "Há um registro de correção de uma versão antiga do Lockpick em {}. Ele não é mais usado (um registro dentro do projeto pode ser forjado). Se uma correção foi interrompida antes de você atualizar, confira os arquivos dela e apague essa pasta.",
+            fix::journal::LEGACY_TX_DIR
+        ),
+        _ => format!(
+            "Found a fix journal from an older Lockpick in {}. It is not used anymore (a journal inside the project can be forged). If a fix was interrupted before you updated, check its files, then delete that folder.",
+            fix::journal::LEGACY_TX_DIR
+        ),
+    };
+    let _ = writeln!(anstream::stderr(), "  ! {text}");
+}
+
 /// `lockpick fix` patch by patch: each diff, then y/n/a/d/q.
 fn fix_one_by_one(
     path: &Path,
@@ -1110,6 +1171,7 @@ fn start_screen(flag: Option<Lang>, lang_out: &mut Lang) -> Result<ExitCode> {
             patch: false,
             rules: Vec::new(),
             all: true,
+            recover: false,
         },
     };
     run(command, flag, lang_out)
@@ -1526,8 +1588,13 @@ fn run(command: Command, flag: Option<Lang>, lang_out: &mut Lang) -> Result<Exit
             patch,
             rules: only,
             all,
+            recover,
         } => {
             folder::check(&path)?;
+            if recover {
+                return recover_fix(&path, yes, lang);
+            }
+            warn_legacy_journals(&path, lang);
             if all {
                 check_rules(rules, &only)?;
                 return fix_all(&path, &only, dry_run, yes, patch, lang);

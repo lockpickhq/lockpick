@@ -323,18 +323,7 @@ pub fn open(id: &str) -> Result<()> {
     let Some(p) = by_id(id) else {
         anyhow::bail!("unknown provider");
     };
-    let url = p.url.as_str();
-    debug_assert!(url.starts_with("https://"));
-    #[cfg(target_os = "windows")]
-    let r = std::process::Command::new("rundll32")
-        .args(["url.dll,FileProtocolHandler", url])
-        .spawn();
-    #[cfg(target_os = "macos")]
-    let r = std::process::Command::new("open").arg(url).spawn();
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let r = std::process::Command::new("xdg-open").arg(url).spawn();
-    r?;
-    Ok(())
+    crate::browser::open(p.url.as_str())
 }
 
 #[cfg(test)]
