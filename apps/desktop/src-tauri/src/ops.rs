@@ -123,6 +123,18 @@ impl Access {
         Some(root)
     }
 
+    /// Grants `root`, the canonical folder the user was asked about (S5),
+    /// only if it still resolves to itself: a link changed after the
+    /// question grants nothing.
+    pub fn grant_exact(&self, root: &Path) -> Option<PathBuf> {
+        let now = folder(&root.display().to_string()).ok()?;
+        if now != root || too_broad(&now) {
+            return None;
+        }
+        lock(&self.granted).insert(now.clone());
+        Some(now)
+    }
+
     /// A repository downloaded from GitHub (DK5): its folder, made by the app.
     pub fn grant_remote(&self, root: PathBuf) {
         lock(&self.granted).insert(root);

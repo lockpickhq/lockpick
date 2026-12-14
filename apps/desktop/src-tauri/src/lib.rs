@@ -998,11 +998,20 @@ fn open_args<R: Runtime>(app: &AppHandle<R>, args: &[String], cwd: &Path) {
         let store = app.state::<Arc<Store>>().inner().clone();
         let access = app.state::<Arc<Access>>().inner().clone();
         for p in folders {
-            let q = confirm::open_folder(&p.display().to_string());
+            // The question names the folder that would be granted, links and
+            // `..` resolved: the user never says yes to one name and grants
+            // another. Disks and the home folder are never asked about.
+            let Ok(root) = ops::folder(&p.display().to_string()) else {
+                continue;
+            };
+            if ops::too_broad(&root) {
+                continue;
+            }
+            let q = confirm::open_folder(&root.display().to_string());
             if !confirmer.0.ask(&q, store.watch_lang()) {
                 continue;
             }
-            let Some(root) = access.grant(&p) else {
+            let Some(root) = access.grant_exact(&root) else {
                 continue;
             };
             let Ok(info) = ops::folder_info(&store, &root, false) else {

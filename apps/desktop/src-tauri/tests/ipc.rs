@@ -323,15 +323,27 @@ fn chosen_folders_can_be_watched() {
     std::fs::remove_dir_all(&path).unwrap();
 }
 
-/// Counts the questions and gives one answer.
+/// Counts the questions, keeps the last one's text and gives one answer.
 struct Asked {
     n: AtomicUsize,
+    body: std::sync::Mutex<String>,
     yes: bool,
+}
+
+impl Asked {
+    fn new(yes: bool) -> Arc<Self> {
+        Arc::new(Asked {
+            n: AtomicUsize::new(0),
+            body: std::sync::Mutex::new(String::new()),
+            yes,
+        })
+    }
 }
 
 impl Confirm for Asked {
     fn ask(&self, q: &Question, _: Lang) -> bool {
         assert!(q.title.en.contains("Open this folder"), "{}", q.title.en);
+        *self.body.lock().unwrap() = q.body.en.clone();
         self.n.fetch_add(1, Ordering::SeqCst);
         self.yes
     }
@@ -360,11 +372,8 @@ fn folders_from_arguments_wait_for_the_user() {
     let path = dir.path().display().to_string();
     let args = vec!["--flag".to_string(), path.clone(), String::new()];
 
-    let no = Arc::new(Asked {
-        n: AtomicUsize::new(0),
-        yes: false,
-    });
-    let h = harness_with(args.clone(), no.clone());
+    let no = Asked::new(false);
+    let h = harness_with(args, no.clone());
     wait_for("the question", || no.n.load(Ordering::SeqCst) == 1);
     std::thread::sleep(Duration::from_millis(200));
     let e = invoke(&h.window, "inspect_folder", json!({ "path": path })).unwrap_err();
@@ -374,15 +383,21 @@ fn folders_from_arguments_wait_for_the_user() {
     assert!(!dir.path().join(".lockpick").exists());
     drop(h);
 
-    let yes = Arc::new(Asked {
-        n: AtomicUsize::new(0),
-        yes: true,
-    });
-    let h = harness_with(args, yes.clone());
+    // The question names the folder that is granted, `..` and links
+    // resolved, never the text the other program passed.
+    std::fs::create_dir(dir.path().join("decoy")).unwrap();
+    let roundabout = dir.path().join("decoy").join("..");
+    let yes = Asked::new(true);
+    let h = harness_with(vec![roundabout.display().to_string()], yes.clone());
     wait_for("the folder to be granted", || {
         invoke(&h.window, "inspect_folder", json!({ "path": path })).is_ok()
     });
     assert_eq!(yes.n.load(Ordering::SeqCst), 1);
+    let canonical = dir.path().canonicalize().unwrap().display().to_string();
+    let canonical = canonical.strip_prefix(r"\\?\").unwrap_or(&canonical);
+    let body = yes.body.lock().unwrap().clone();
+    assert!(body.contains(&format!("\n{canonical}\n")), "{body}");
+    assert!(!body.contains("decoy"), "{body}");
     // Opened, not scanned: the history fills when the page scans it.
     let projects = invoke(&h.window, "list_projects", json!({})).unwrap();
     assert_eq!(projects, json!([]));
@@ -434,6 +449,8 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
     let h = h().lock().unwrap_or_else(|e| e.into_inner());
     let info = invoke(&h.window, "open_example", json!({})).unwrap();
     let path = info["path"].as_str().unwrap().to_string();
+    // The Stripe key in the code and the service role key in `.env`: the
+    // plan moves both (the longest, index 0, is the service role key).
     let mut secrets: Vec<String> = Vec::new();
     for e in walk(Path::new(&path)) {
         let text = std::fs::read_to_string(&e).unwrap_or_default();
@@ -442,8 +459,17 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
                 secrets.push(word.to_string());
             }
         }
+        for line in text.lines() {
+            if let Some(v) = line.strip_prefix("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=") {
+                secrets.push(v.trim().to_string());
+            }
+        }
     }
-    assert!(!secrets.is_empty(), "the example holds a Stripe key");
+    assert_eq!(
+        secrets.len(),
+        2,
+        "the example holds a Stripe key and a service role key"
+    );
     let all = invoke(&h.window, "fix_all_preview", json!({ "path": path })).unwrap();
     let one = invoke(
         &h.window,
