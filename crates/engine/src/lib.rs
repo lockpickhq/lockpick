@@ -25,6 +25,7 @@ pub mod model;
 pub mod osvdb;
 pub mod output;
 pub mod project;
+pub mod publish;
 pub mod rule;
 mod rule_spec;
 pub mod safe_fs;

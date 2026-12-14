@@ -3,7 +3,9 @@
 //! languages, so switching language never needs a new scan.
 
 use lockpick_engine::attack_path::{self, StepKind};
+use lockpick_engine::fix::prompt::{ai_prompt, Retest};
 use lockpick_engine::model::{ScanStats, Scorecard, Skipped};
+use lockpick_engine::publish::{can_publish, PublishCheck};
 use lockpick_engine::{Confidence, Finding, Report, RuleSet, Severity, SnippetLine, L};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -55,6 +57,10 @@ pub struct FindingView {
     /// A leaked secret (DK10): the leaked key assistant applies.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub leak: Option<LeakHint>,
+    /// "Ask your AI to fix it" (N1): the text to paste into an AI tool, for
+    /// a problem with no automatic fix.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub ai_prompt: Option<L>,
 }
 
 #[derive(Debug, Serialize)]
@@ -148,6 +154,12 @@ pub struct ReportView {
     pub status: Status,
     pub scorecard: ScorecardView,
     pub skipped: Vec<Skipped>,
+    /// "Can I publish?" (N5), read from this scan.
+    pub publish: PublishCheck,
+    /// What this scan says about the problems of the one before it (N1:
+    /// "Check again" after the AI's change). Only a scan the user ran has it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub retest: Vec<Retest>,
 }
 
 fn trimmed(l: &L) -> L {
@@ -187,6 +199,9 @@ fn finding(rules: &RuleSet, r: &Report, f: &Finding) -> FindingView {
         client_exposed: f.client_exposed,
         autofix: rule.is_some_and(|r| r.autofix.is_some()),
         references: rule.map(|r| r.references.clone()).unwrap_or_default(),
+        ai_prompt: rule
+            .is_some_and(|r| r.autofix.is_none())
+            .then(|| ai_prompt(f, rule)),
         leak: crate::leak::is_leak(&f.rule_id).then(|| LeakHint {
             provider: crate::leak::provider_for(f, None).map(|p| p.id.clone()),
         }),
@@ -252,5 +267,7 @@ pub fn report(rules: &RuleSet, r: &Report, m: Meta) -> ReportView {
         },
         scorecard: r.scorecard().into(),
         skipped: r.skipped.clone(),
+        publish: can_publish(r),
+        retest: Vec::new(),
     }
 }
