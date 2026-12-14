@@ -26,7 +26,7 @@ regex = "1"
 semver = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-sha2 = "0.10"
+sha2 = "0.11"
 # Fix journals (S1): sealed and authenticated, outside the project. No
 # default features: nonces come from getrandom above.
 chacha20poly1305 = { version = "0.10", default-features = false, features = ["alloc"] }
@@ -47,7 +47,7 @@ regex = "1"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
-sha2 = "0.10"
+sha2 = "0.11"
 
 [dev-dependencies]
 # Signs test snapshots with throwaway keys.
