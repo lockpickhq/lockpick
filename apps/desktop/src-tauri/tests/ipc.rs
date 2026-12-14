@@ -451,25 +451,28 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
     let path = info["path"].as_str().unwrap().to_string();
     // The Stripe key in the code and the service role key in `.env`: the
     // plan moves both (the longest, index 0, is the service role key).
-    let mut secrets: Vec<String> = Vec::new();
+    let mut secrets = std::collections::BTreeSet::new();
     for e in walk(Path::new(&path)) {
         let text = std::fs::read_to_string(&e).unwrap_or_default();
         for word in text.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_')) {
             if word.starts_with("sk_live_") || word.starts_with("sk_test_") {
-                secrets.push(word.to_string());
+                secrets.insert(word.to_string());
             }
         }
         for line in text.lines() {
             if let Some(v) = line.strip_prefix("NEXT_PUBLIC_SUPABASE_SERVICE_ROLE_KEY=") {
-                secrets.push(v.trim().to_string());
+                if !v.trim().is_empty() {
+                    secrets.insert(v.trim().to_string());
+                }
             }
         }
     }
-    assert_eq!(
-        secrets.len(),
-        2,
-        "the example holds a Stripe key and a service role key"
-    );
+    // Counted, never printed: a key-shaped value in a CI log is masked
+    // and hides the failure.
+    let stripe = secrets.iter().filter(|s| s.starts_with("sk_")).count();
+    let role = secrets.iter().filter(|s| s.starts_with("eyJ")).count();
+    assert!(stripe >= 1, "no Stripe key found in the example ({stripe})");
+    assert!(role >= 1, "no service role key found in the example ({role})");
     let all = invoke(&h.window, "fix_all_preview", json!({ "path": path })).unwrap();
     let one = invoke(
         &h.window,
@@ -481,9 +484,9 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
         shown.push_str(&one.to_string());
     }
     for s in &secrets {
-        assert!(!shown.contains(s.as_str()), "a preview holds {:.10}…", s);
+        assert!(!shown.contains(s.as_str()), "a preview holds a secret of the example");
     }
-    assert!(shown.contains("secret:0:"), "{shown:.400}");
+    assert!(shown.contains("secret:0:"), "no hidden value in the previews");
     let token = all["token"].as_str().unwrap();
     let revealed = invoke(
         &h.window,
@@ -491,7 +494,10 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
         json!({ "path": path, "token": token, "index": 0 }),
     )
     .unwrap();
-    assert!(secrets.iter().any(|s| revealed == json!(s)), "{revealed}");
+    assert!(
+        secrets.iter().any(|s| revealed == json!(s)),
+        "reveal returned something other than a secret of the example"
+    );
     let e = invoke(
         &h.window,
         "fix_reveal",
