@@ -38,6 +38,23 @@ jobs:
           fail-on: high
 ```
 
+`lockpick init --workflow` writes a workflow that uses this action, pinned
+to the commit of the `v1` tag and with `version` set to the binary's own
+version. It never uses `npx @lockpickhq/cli`: npm can lag behind a release.
+
+```yaml
+      - name: lockpick ci
+        uses: lockpickhq/lockpick-action@b4e40507737dad98c8e659aad57622d3f3f4d12c # v1
+        with:
+          version: "0.3.1"
+          baseline: "origin/${{ github.base_ref || 'main' }}"
+          sarif: "false"
+          comment: "false"
+```
+
+(It follows `actions/checkout` with `fetch-depth: 0`, so the baseline
+exists; `permissions` is `contents: read`, so SARIF and the comment are off.)
+
 - Pin by commit SHA with the tag in a comment; a tag can be moved.
 - `permissions: {}` at the top, and only what the job needs below it.
 - Use `pull_request`, never `pull_request_target`: the action needs no
