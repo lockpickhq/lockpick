@@ -91,7 +91,7 @@
             {#if g.findings.length === 1}
               {g.findings[0].file}:{g.findings[0].line}
             {:else}
-              <span class="sans">{t("report.inFiles", { n: files(g) })} · </span>{g.rule_id}
+              <span class="sans">{t("report.inFiles", { n: files(g) })}</span> · {g.rule_id}
             {/if}
           </span>
         </span>
