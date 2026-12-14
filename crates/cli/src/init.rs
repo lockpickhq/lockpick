@@ -120,8 +120,17 @@ pub fn ignore_text(lang: Lang) -> &'static str {
     }
 }
 
+/// Lockpick's official GitHub Action, pinned to the commit of its `v1` tag.
+/// It downloads the release from lockpickhq/lockpick-releases, where every
+/// release tag publishes the binaries, and runs it only after checking the
+/// Sigstore signature and the SHA-256. Not `npx @lockpickhq/cli`: npm can lag
+/// behind or miss a release (it stopped at 0.1.2 while the binaries went on
+/// to 0.3.1), and the workflow then asks for a version that is not there.
+pub const ACTION: &str = "lockpickhq/lockpick-action@b4e40507737dad98c8e659aad57622d3f3f4d12c # v1";
+
 /// A GitHub workflow that runs `lockpick ci` on every pull request, with
-/// every action pinned to a commit and read-only permissions.
+/// every action pinned to a commit, read-only permissions and this binary's
+/// version of lockpick.
 pub fn workflow_text() -> String {
     format!(
         "# Runs Lockpick on every pull request; fails only on new findings.\n\
@@ -133,8 +142,7 @@ permissions:\n  contents: read\n\
 \n\
 jobs:\n  lockpick:\n    runs-on: ubuntu-latest\n    steps:\n\
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          persist-credentials: false\n          fetch-depth: 0\n\
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0\n        with:\n          node-version: 22\n\
-      - name: lockpick ci\n        run: npx --yes @lockpickhq/cli@{version} ci --baseline \"origin/${{{{ github.base_ref || 'main' }}}}\"\n",
+      - name: lockpick ci\n        uses: {ACTION}\n        with:\n          version: \"{version}\"\n          baseline: \"origin/${{{{ github.base_ref || 'main' }}}}\"\n          sarif: \"false\"\n          comment: \"false\"\n",
         version = lockpick_engine::VERSION
     )
 }
@@ -352,8 +360,67 @@ mod tests {
             let pin = line.split('@').nth(1).unwrap();
             assert_eq!(pin.split(' ').next().unwrap().len(), 40, "{line}");
         }
-        assert!(w.contains(&format!("@lockpickhq/cli@{}", lockpick_engine::VERSION)));
         assert!(w.contains("origin/${{ github.base_ref || 'main' }}"), "{w}");
+    }
+
+    /// npm stopped at 0.1.2 while the releases went on: a workflow that runs
+    /// `npx @lockpickhq/cli@<this version>` asks for a package that is not
+    /// there. It downloads this exact version from the releases through the
+    /// official action instead.
+    #[test]
+    fn the_workflow_runs_this_version_from_the_releases() {
+        let w = workflow_text();
+        assert!(!w.contains("npx") && !w.contains("@lockpickhq/cli"), "{w}");
+        let uses: Vec<&str> = w
+            .lines()
+            .filter_map(|l| l.trim().trim_start_matches("- ").strip_prefix("uses: "))
+            .collect();
+        assert_eq!(uses.len(), 2, "{w}");
+        assert_eq!(uses[1], ACTION);
+        assert!(ACTION.starts_with("lockpickhq/lockpick-action@"));
+        let version = format!("version: \"{}\"\n", lockpick_engine::VERSION);
+        assert!(w.contains(&version), "{w}");
+        // SARIF upload and the comment need write permissions; the job has none.
+        assert!(w.contains("sarif: \"false\"") && w.contains("comment: \"false\""));
+        // The action runs `lockpick ci`, which came in 0.2.0.
+        let v: Vec<u32> = lockpick_engine::VERSION
+            .split(['.', '-'])
+            .take(2)
+            .map(|p| p.parse().unwrap())
+            .collect();
+        assert!(v >= vec![0, 2], "{}", lockpick_engine::VERSION);
+    }
+
+    /// Offline: the version the workflow asks for has its CHANGELOG.md
+    /// section, the release workflow's own check. That workflow refuses a tag
+    /// that does not match Cargo.toml and publishes the binaries of every tag.
+    #[test]
+    fn the_workflow_version_is_released() {
+        let changelog = include_str!("../../../CHANGELOG.md");
+        let heading = format!("\n## [{}]", lockpick_engine::VERSION);
+        assert!(
+            changelog.contains(&heading),
+            "no {heading:?} in CHANGELOG.md"
+        );
+    }
+
+    /// Online, run by hand: the release the workflow downloads is published.
+    /// `cargo test -p lockpick-cli -- --ignored the_workflow_version_is_published`
+    #[test]
+    #[ignore]
+    fn the_workflow_version_is_published() {
+        let tmp = tempfile::tempdir().unwrap();
+        let sums = tmp.path().join("SHA256SUMS");
+        let url = format!(
+            "https://github.com/lockpickhq/lockpick-releases/releases/download/v{}/SHA256SUMS",
+            lockpick_engine::VERSION
+        );
+        crate::update::download(&url, &sums, 1 << 20).unwrap();
+        let sums = std::fs::read_to_string(sums).unwrap();
+        assert!(
+            sums.contains("lockpick-x86_64-unknown-linux-musl.tar.gz"),
+            "{sums}"
+        );
     }
 
     #[test]
