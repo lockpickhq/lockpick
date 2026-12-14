@@ -10,6 +10,7 @@ mod ask;
 mod browser;
 pub mod confirm;
 mod error;
+mod freshness;
 mod github;
 mod leak;
 mod net;
@@ -861,6 +862,10 @@ struct AppInfo {
     advisories: usize,
     /// From the start of the process to this call (D29).
     startup_ms: u64,
+    /// The build's date, and whether it is old enough to suggest a newer
+    /// one (X9). From the clock only: no request.
+    #[serde(flatten)]
+    freshness: freshness::Freshness,
 }
 
 /// The tray shows this scan's grade, and warns once when it is worse than the
@@ -897,6 +902,7 @@ fn app_info(startup: State<'_, Startup>) -> AppInfo {
         rules: builtin_rules().rules.len(),
         advisories: lockpick_engine::bundled_advisories(),
         startup_ms: startup.started.elapsed().as_millis() as u64,
+        freshness: freshness::now(),
     }
 }
 

@@ -7,6 +7,7 @@ import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
 import { app, startScan, openExample, go, showFinding } from "../../lib/state.svelte";
 import { entries, news } from "../../lib/whatsnew.svelte";
+import { sys } from "../../lib/sys.svelte";
 import type { Lang } from "../../lib/i18n";
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -78,6 +79,20 @@ export const screenSetups: Record<string, Setup> = {
     await until(".recent .tr:not(.th)");
     news.open = entries[0];
     await until("dialog.wn[open]");
+  } },
+  "screen-first-run": { knobs: { fresh: true }, run: async () => {
+    // X9: a fresh install has answered nothing yet; the mock's list says it has.
+    await until(".hello");
+    while (!sys.net.length) await new Promise((r) => setTimeout(r, 25));
+    sys.net = sys.net.map((f) => ({ ...f, enabled: false, asked: false }));
+    await until("dialog.fr[open]");
+  } },
+  "screen-stale": { run: async () => {
+    // X9: a build from more than 60 days ago, by the clock; updates are off in the mock.
+    await until(".recent .tr:not(.th)");
+    while (!app.info) await new Promise((r) => setTimeout(r, 25));
+    app.info = { ...app.info, built: "2026-09-01", stale: true };
+    await until(".stale");
   } },
   "screen-news": { run: async () => {
     go("news");

@@ -4,7 +4,7 @@
   import { handleKey, registerReport } from "./lib/commands";
   import { errorText } from "./lib/edge";
   import { app, t, fail, refreshProjects, startScan, scanning } from "./lib/state.svelte";
-  import { refreshSys } from "./lib/sys.svelte";
+  import { refreshSys, sys } from "./lib/sys.svelte";
   import { checkNews, news } from "./lib/whatsnew.svelte";
   import { initWatch } from "./lib/watch.svelte";
   import { Icon } from "./components/icons";
@@ -27,6 +27,9 @@
   import AskPanel from "./components/AskPanel.svelte";
   import Shortcuts from "./components/Shortcuts.svelte";
   import Tour from "./components/Tour.svelte";
+  import FirstRun from "./components/FirstRun.svelte";
+  import StaleNotice from "./components/StaleNotice.svelte";
+  import { needsAsk } from "./lib/install";
 
   /** D10: below this window width the report is one column with a sliding detail. */
   const NARROW = 1100;
@@ -191,7 +194,8 @@
   <Tour />
 </div>
 
-{#if news.open}<WhatsNew entry={news.open} />{/if}
+{#if news.open}<WhatsNew entry={news.open} />{:else if needsAsk(sys.net)}<FirstRun />{/if}
+{#if !app.error}<StaleNotice />{/if}
 {#if app.palette}<CommandPalette />{/if}
 {#if app.shortcuts}<Shortcuts />{/if}
 
