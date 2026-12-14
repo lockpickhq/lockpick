@@ -472,7 +472,10 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
     let stripe = secrets.iter().filter(|s| s.starts_with("sk_")).count();
     let role = secrets.iter().filter(|s| s.starts_with("eyJ")).count();
     assert!(stripe >= 1, "no Stripe key found in the example ({stripe})");
-    assert!(role >= 1, "no service role key found in the example ({role})");
+    assert!(
+        role >= 1,
+        "no service role key found in the example ({role})"
+    );
     let all = invoke(&h.window, "fix_all_preview", json!({ "path": path })).unwrap();
     let one = invoke(
         &h.window,
@@ -484,9 +487,15 @@ fn previews_hide_secrets_and_reveal_asks_rust() {
         shown.push_str(&one.to_string());
     }
     for s in &secrets {
-        assert!(!shown.contains(s.as_str()), "a preview holds a secret of the example");
+        assert!(
+            !shown.contains(s.as_str()),
+            "a preview holds a secret of the example"
+        );
     }
-    assert!(shown.contains("secret:0:"), "no hidden value in the previews");
+    assert!(
+        shown.contains("secret:0:"),
+        "no hidden value in the previews"
+    );
     let token = all["token"].as_str().unwrap();
     let revealed = invoke(
         &h.window,
