@@ -87,6 +87,25 @@ budgets went up to the 0.3.1 size plus about 3%, rounded up to the next
 0.5 MB (the per-target numbers and the reason are next to the "Size budget"
 step of release.yml). Raising them again needs a reason written there too.
 
+### Desktop budget
+
+The Desktop workflow (X8) fails above the limits in
+[`apps/desktop/scripts/budgets.mjs`](../apps/desktop/scripts/budgets.mjs):
+the page's JS and CSS (gzip) and fonts in "desktop checks"; the executable
+and installers of every system, and on Windows the time until the window
+shows and the memory at rest (the app opened four times), in "desktop
+budget". Each limit has the 0.5 goal and its reason next to it; raising one
+needs a reason written there. To measure locally:
+
+```sh
+cd apps/desktop
+npm run build && node scripts/budget.mjs front
+node scripts/budget.mjs bundle windows src-tauri/target/release/bundle src-tauri/target/release/lockpick-desktop.exe
+node scripts/budget.mjs run src-tauri/target/release/lockpick-desktop.exe  # Windows, the app closed
+```
+
+`run` opens the app with your own data folder, as a normal launch would.
+
 Roadmap:
 
 - 0.4: reduzir tamanho da CLI (avaliar features opcionais / tree-sitter

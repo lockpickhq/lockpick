@@ -55,6 +55,14 @@ jobs:
       - name: No demo code in the production build
         run: node src/demo/catalog/assert-not-in-build.mjs
         working-directory: apps/desktop
+      # The desktop budget (X8), the page: JS and CSS gzipped, fonts, against
+      # scripts/budgets.mjs. The executables, the installers and the launch
+      # are the "desktop budget" job below.
+      - name: Desktop budget, the page
+        run: |
+          node --test scripts/budget.test.mjs
+          node scripts/budget.mjs front
+        working-directory: apps/desktop
       - run: cargo fmt --check
         working-directory: apps/desktop/src-tauri
       - run: cargo clippy --all-targets --locked -- -D warnings
@@ -70,9 +78,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: linux, os: ubuntu-22.04, args: "" }
-          - { name: windows, os: windows-latest, args: "" }
-          - { name: macos, os: macos-latest, args: "--target universal-apple-darwin" }
+          - { name: linux, os: ubuntu-22.04, args: "", exe: release/lockpick-desktop }
+          - { name: windows, os: windows-latest, args: "", exe: release/lockpick-desktop.exe }
+          - { name: macos, os: macos-latest, args: "--target universal-apple-darwin", exe: universal-apple-darwin/release/lockpick-desktop }
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -118,3 +126,47 @@ jobs:
             apps/desktop/src-tauri/target/release/bundle/appimage/*.AppImage
             apps/desktop/src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
           if-no-files-found: error
+      # The executable alone, for the desktop budget.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-budget-${{ matrix.name }}
+          path: apps/desktop/src-tauri/target/${{ matrix.exe }}
+          if-no-files-found: error
+          retention-days: 3
+
+  # The desktop budget (X8): the executable and the installers of every
+  # system, then the Windows app opened four times (the time until its window
+  # shows, the memory at rest), against apps/desktop/scripts/budgets.mjs. Over
+  # a limit fails; raising one needs a written reason there.
+  budget:
+    name: desktop budget
+    needs: build
+    runs-on: windows-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+      # Each artifact in its own folder: art/<name>/.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: lockpick-desktop-*
+          path: art
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: desktop-budget-*
+          path: art
+      - name: Sizes (executables and installers)
+        shell: bash
+        run: |
+          status=0
+          for os in linux windows macos; do
+            node apps/desktop/scripts/budget.mjs bundle "$os" "art/lockpick-desktop-$os" "art/desktop-budget-$os" || status=1
+          done
+          exit "$status"
+      - name: Launch (Windows)
+        run: node apps/desktop/scripts/budget.mjs run art/desktop-budget-windows/lockpick-desktop.exe

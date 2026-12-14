@@ -1,6 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-import "@fontsource-variable/geist";
-import "@fontsource-variable/geist-mono";
+import "./fonts.css";
 import "./app.css";
 import "./lib/report.css";
 import { mount } from "svelte";
