@@ -5,6 +5,7 @@
 //! end proves the proxy does see the app's traffic (and only to the listed
 //! host).
 
+use lockpick_desktop_lib::confirm::{Confirmer, Fixed};
 use serde_json::{json, Value};
 use std::io::{BufRead, BufReader, Write};
 use std::net::TcpListener;
@@ -71,7 +72,10 @@ fn zero_connections_with_everything_off() {
     let osv = tempfile::tempdir().unwrap();
     std::env::set_var("LOCKPICK_OSV_DIR", osv.path());
 
+    // The user says yes to every native question (S6: turning a network
+    // feature on asks first); a real dialog would wait forever in CI.
     let mut app = lockpick_desktop_lib::builder(mock_builder(), Vec::new())
+        .manage(Confirmer(Arc::new(Fixed(true))))
         .build(tauri::generate_context!())
         .unwrap();
     #[allow(deprecated)] // one iteration, not a loop
