@@ -213,10 +213,10 @@
   .menu .eyebrow { padding: 10px 8px 6px; }
   .menu button { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; }
   .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-3); }
-  .menu button:disabled { opacity: 0.45; }
-  .box { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
+  .menu button:disabled { color: var(--fg-disabled); }
+  .box { width: 14px; height: 14px; border: 1px solid var(--line-input); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
   .box :global(.icon) { width: 12px; height: 12px; }
-  [aria-checked="true"] .box { border-color: var(--fg); color: var(--fg); }
+  [aria-checked="true"] .box { border-color: var(--key); background: var(--key); color: var(--key-ink); }
   .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
   .count:empty { display: none; }

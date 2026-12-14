@@ -67,7 +67,7 @@
     transition: border-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
   }
   .sw:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
-  .sw:disabled { opacity: 0.55; }
+  .sw:disabled { color: var(--fg-disabled); border-color: var(--line); }
   .on .sw { color: var(--fg); }
   .on :global(.icon) { color: var(--ok); }
 
