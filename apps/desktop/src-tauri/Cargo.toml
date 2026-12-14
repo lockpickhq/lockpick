@@ -74,3 +74,91 @@ tempfile = "3"
 lto = "thin"
 codegen-units = 1
 strip = true
+
+# X8 experiment: size over speed for the PDF report only (typst and what only it uses).
+[profile.release.package.typst]
+opt-level = "s"
+[profile.release.package.typst-assets]
+opt-level = "s"
+[profile.release.package.typst-eval]
+opt-level = "s"
+[profile.release.package.typst-html]
+opt-level = "s"
+[profile.release.package.typst-layout]
+opt-level = "s"
+[profile.release.package.typst-library]
+opt-level = "s"
+[profile.release.package.typst-pdf]
+opt-level = "s"
+[profile.release.package.typst-realize]
+opt-level = "s"
+[profile.release.package.typst-svg]
+opt-level = "s"
+[profile.release.package.typst-syntax]
+opt-level = "s"
+[profile.release.package.typst-utils]
+opt-level = "s"
+[profile.release.package.krilla]
+opt-level = "s"
+[profile.release.package.krilla-svg]
+opt-level = "s"
+[profile.release.package.hayro]
+opt-level = "s"
+[profile.release.package.hayro-interpret]
+opt-level = "s"
+[profile.release.package.hayro-syntax]
+opt-level = "s"
+[profile.release.package.hayro-svg]
+opt-level = "s"
+[profile.release.package.hayro-jpeg2000]
+opt-level = "s"
+[profile.release.package.hayro-jbig2]
+opt-level = "s"
+[profile.release.package.hayagriva]
+opt-level = "s"
+[profile.release.package.citationberg]
+opt-level = "s"
+[profile.release.package.biblatex]
+opt-level = "s"
+[profile.release.package.syntect]
+opt-level = "s"
+[profile.release.package.two-face]
+opt-level = "s"
+[profile.release.package.wasmi]
+opt-level = "s"
+[profile.release.package.wasmi_core]
+opt-level = "s"
+[profile.release.package.wasmi_ir]
+opt-level = "s"
+[profile.release.package.wasmparser]
+opt-level = "s"
+[profile.release.package.usvg]
+opt-level = "s"
+[profile.release.package.resvg]
+opt-level = "s"
+[profile.release.package.tiny-skia]
+opt-level = "s"
+[profile.release.package.vello_cpu]
+opt-level = "s"
+[profile.release.package.vello_common]
+opt-level = "s"
+[profile.release.package.rustybuzz]
+opt-level = "s"
+[profile.release.package.subsetter]
+opt-level = "s"
+[profile.release.package.skrifa]
+opt-level = "s"
+[profile.release.package.read-fonts]
+opt-level = "s"
+[profile.release.package.write-fonts]
+opt-level = "s"
+[profile.release.package.image]
+opt-level = "s"
+[profile.release.package.zune-jpeg]
+opt-level = "s"
+[profile.release.package.pdf-writer]
+opt-level = "s"
+[profile.release.package.fontdb]
+opt-level = "s"
+[profile.release.package.ttf-parser]
+opt-level = "s"
