@@ -123,4 +123,5 @@ test("every system has a budget for what its build makes", () => {
   // The goals of the 0.5 plan (4.6) that are already met may not be lost.
   assert.ok(budgets.front.js_gzip <= 120 * 1024);
   assert.ok(budgets.windows.nsis <= 16.4 * 1024 * 1024);
+  assert.ok(budgets.windows.private_bytes <= 200 * 1024 * 1024);
 });
