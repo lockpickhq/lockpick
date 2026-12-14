@@ -287,7 +287,10 @@ function retested(report: Report, previous: Report | null, fp: string) {
   const was = previous?.findings.find((f) => f.fingerprint === fp);
   if (!was) return;
   const r = report.retest?.find((x) => x.fingerprint === fp);
-  const outcome = r?.outcome ?? "open";
+  // No entry: still there with the same fingerprint, or gone before this scan (the
+  // folder watch saved a scan in between, so Rust compared with that one): say nothing.
+  const outcome = r?.outcome ?? (report.findings.some((f) => f.fingerprint === fp) ? "open" : null);
+  if (!outcome) return;
   const place = outcome === "open" ? (r?.now ?? fp) : fp;
   if (outcome === "fixed") app.resolved = [...app.resolved, { finding: was, rule_id: was.rule_id, backup_id: "" }];
   app.aiResult = { fingerprint: place, scan_id: report.scan_id, outcome };
