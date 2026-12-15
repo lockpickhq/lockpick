@@ -92,16 +92,16 @@
   .back { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; font: var(--text-sm) / 1 var(--sans); color: var(--fg-3); }
   .back :global(.icon) { transform: scaleX(-1); }
   .back:hover { color: var(--fg); }
-  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 12px; }
+  h1 { font: var(--weight-strong) var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 12px; }
   .lead { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; font-size: var(--text-md); color: var(--fg-2); }
-  .lead b { font-weight: 500; }
+  .lead b { font-weight: var(--weight-medium); }
   .arrow { color: var(--fg-3); }
   .moves { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 6px; font: var(--text-xs) / 1 var(--sans); }
   .moves li { padding: 5px 8px; border-radius: var(--radius-pill); background: var(--bg-2); color: var(--fg-2); }
   .moves li b { font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
-  .moves li b { font-weight: 500; }
+  .moves li b { font-weight: var(--weight-medium); }
   .moves .up b { color: var(--ok); }
-  .moves .down b { color: var(--sev-critical); }
+  .moves .down b { color: var(--sev-high); }
   .ph { margin-top: 28px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
   .ph i { display: block; height: 160px; }
   .cols { margin-top: 24px; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }

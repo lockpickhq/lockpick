@@ -12,77 +12,125 @@
    once below, under "legacy sizes". */
 @import "../../../packages/tokens/dist/v3.css";
 
+/* Three layers. Primitives: two neutral ramps (one per theme; the dark one a true
+   neutral near-black, no blue cast) plus the accent and severity hues. Semantic: the names every
+   screen uses (--bg..., --fg..., --key..., --sev-...), set per theme below. Component:
+   --btn-*, --input-*, --overlay-* further down, built only from semantic names.
+   Rules both themes keep:
+   - Surfaces step evenly: --side (chrome) < --bg (app) < --bg-1 (panel, card) <
+     --bg-2 (raised: inputs, tags, selected rows) < --bg-3 (pressed, the strongest
+     fill), and --bg-overlay for menus, the palette and dialogs, lifted by its border
+     and shadow rather than by a jump in tone. No pure black, no pure white text.
+     Layers are told apart by lightness; a border is there only where an edge is needed.
+   - Borders are tokens: --line (hairline between areas, barely there on dark),
+     --line-2 (a control's edge), --line-input (fields and boxes, 3:1 against the
+     panel, WCAG 1.4.11).
+   - One accent, --key (a sober blue), only for action: the main
+     button, links (--key-fg), focus (--focus) and checked controls. Selection and
+     hover stay neutral (--bg-2, --hover).
+   - Red is critical severity, an error or a destructive action (--danger), never a
+     decoration, and only ever a dot, an icon or a word: never a whole tinted block.
+     Each severity is legible as text on every surface and always comes with its word
+     or icon.
+   Every pair is measured in the PR (node script over this file). */
 :root, :root[data-theme="light"] {
   --bg: #f7f7f8;
   --bg-1: #ffffff;
   --bg-2: #f0f0f2;
   --bg-3: #e6e6e9;
+  --bg-overlay: #ffffff;
   --side: #f2f2f4;
   --line: #e4e4e7;
   --line-2: #d1d1d6;
+  --line-input: #84848d;
+  --hover: rgba(24, 24, 27, 0.05);
   --fg: #18181b;
   --fg-2: #4b4b53;
   --fg-3: #62626a;
-  --key: #18181b;
-  --key-2: #000000;
+  --fg-disabled: #9b9ba3;
+  --key: #1f5ccc;
+  --key-hover: #1b53b8;
+  --key-active: #184aa6;
+  --key-2: #184aa6;
   --key-ink: #ffffff;
-  --key-bg: rgba(24, 24, 27, 0.06);
-  --link: #1d64b0;
+  --key-fg: #1f5ccc;
+  --key-bg: rgba(31, 92, 204, 0.08);
+  --focus: #1f5ccc;
+  --link: var(--key-fg);
   --ok: #127034;
   --ok-bg: rgba(21, 122, 58, 0.09);
   --add: #127034;
   --add-bg: rgba(21, 122, 58, 0.08);
   --del: #b42318;
   --del-bg: rgba(180, 35, 24, 0.07);
-  --sev-critical: #c0261b;
-  --sev-high: #a64504;
+  --danger: #b42318;
+  --sev-critical: #b42318;
+  --sev-high: #9e4103;
   --sev-medium: #7d5c00;
   --sev-low: #5a5a63;
-  --sev-info: #1d64b0;
+  --sev-info: #0a6590;
   --shadow-sm: none;
   --shadow: 0 1px 2px rgba(24, 24, 27, 0.04), 0 4px 12px rgba(24, 24, 27, 0.05);
   --shadow-lg: 0 24px 64px -16px rgba(24, 24, 27, 0.22), 0 0 0 1px rgba(24, 24, 27, 0.06);
   --scrim: rgba(24, 24, 27, 0.32);
+  --tint: 12%;
 }
 :root[data-theme="dark"] {
-  --bg: #0e0e10;
-  --bg-1: #17171a;
-  --bg-2: #1e1e22;
-  --bg-3: #28282d;
-  --side: #121214;
-  --line: rgba(255, 255, 255, 0.07);
-  --line-2: rgba(255, 255, 255, 0.13);
+  --bg: #0f0f10;
+  --bg-1: #161617;
+  --bg-2: #1c1c1e;
+  --bg-3: #242426;
+  --bg-overlay: #19191b;
+  --side: #0b0b0c;
+  --line: rgba(255, 255, 255, 0.06);
+  --line-2: rgba(255, 255, 255, 0.1);
+  --line-input: #6a6a71;
+  --hover: rgba(255, 255, 255, 0.045);
   --fg: #ededef;
-  --fg-2: #a8a8b0;
-  --fg-3: #94949d;
-  --key: #f4f4f5;
-  --key-2: #ffffff;
-  --key-ink: #0e0e10;
-  --key-bg: rgba(255, 255, 255, 0.07);
-  --link: #8ccbff;
-  --ok: #4ade80;
-  --ok-bg: rgba(74, 222, 128, 0.1);
-  --add: #4ade80;
-  --add-bg: rgba(74, 222, 128, 0.08);
-  --del: #ff6b6b;
-  --del-bg: rgba(255, 92, 92, 0.09);
-  --sev-critical: #ff5c5c;
-  --sev-high: #ffa94d;
-  --sev-medium: #e8c860;
-  --sev-low: #a8a8b0;
-  --sev-info: #7cc4ff;
+  --fg-2: #a1a1a8;
+  --fg-3: #8a8a91;
+  --fg-disabled: #56565c;
+  --key: #2b67e0;
+  --key-hover: #2f6ce6;
+  --key-active: #2660d4;
+  --key-2: #2f6ce6;
+  --key-ink: #ffffff;
+  --key-fg: #7aaaff;
+  --key-bg: rgba(122, 170, 255, 0.1);
+  --focus: #6ea2ff;
+  --link: var(--key-fg);
+  --ok: #5ac787;
+  --ok-bg: rgba(90, 199, 135, 0.1);
+  --add: #5ac787;
+  --add-bg: rgba(90, 199, 135, 0.08);
+  --del: #ee7c74;
+  --del-bg: rgba(238, 124, 116, 0.09);
+  --danger: #f27670;
+  --sev-critical: #f27670;
+  --sev-high: #e3924f;
+  --sev-medium: #d2ae52;
+  --sev-low: #9da0ab;
+  --sev-info: #62b3da;
   --shadow-sm: none;
-  --shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-  --shadow-lg: 0 32px 80px -16px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.06);
+  /* Dark shadows read only as a darker halo: the edge comes from the border and a
+     faint top highlight instead. */
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03), 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 0 0 1px rgba(255, 255, 255, 0.08), 0 24px 64px -12px rgba(0, 0, 0, 0.7);
   --scrim: rgba(0, 0, 0, 0.6);
+  --tint: 12%;
+  /* Light text on a dark ground looks heavier than the same weight in ink: one
+     step lighter (Geist is variable), so titles read firm without glaring. */
+  --weight-medium: 470;
+  --weight-strong: 560;
 }
 :root {
   /* Tinted backgrounds of the severity pills, from the colors above. */
-  --sev-critical-bg: color-mix(in srgb, var(--sev-critical) 13%, transparent);
-  --sev-high-bg: color-mix(in srgb, var(--sev-high) 13%, transparent);
-  --sev-medium-bg: color-mix(in srgb, var(--sev-medium) 13%, transparent);
-  --sev-low-bg: color-mix(in srgb, var(--sev-low) 13%, transparent);
-  --sev-info-bg: color-mix(in srgb, var(--sev-info) 13%, transparent);
+  --sev-critical-bg: color-mix(in srgb, var(--sev-critical) var(--tint), transparent);
+  --sev-high-bg: color-mix(in srgb, var(--sev-high) var(--tint), transparent);
+  --sev-medium-bg: color-mix(in srgb, var(--sev-medium) var(--tint), transparent);
+  --sev-low-bg: color-mix(in srgb, var(--sev-low) var(--tint), transparent);
+  --sev-info-bg: color-mix(in srgb, var(--sev-info) var(--tint), transparent);
+  --danger-bg: color-mix(in srgb, var(--danger) var(--tint), transparent);
   --radius-control: 8px;
   --radius-card: 14px;
 }
@@ -131,8 +179,10 @@
   --wc-close: #c42b1c;
   --wc-close-fg: #ffffff;
 
-  /* v1 names the older screens use, on v2 values: the one primary button is the key. */
+  /* Component tokens: the one main button is the accent. */
   --btn-bg: var(--key);
+  --btn-bg-hover: var(--key-hover);
+  --btn-bg-active: var(--key-active);
   --btn-fg: var(--key-ink);
   --mono: var(--font-mono);
   --sans: var(--font-sans);
@@ -170,12 +220,12 @@ body {
 }
 #app { height: 100%; }
 p, h1, h2, h3, h4, ul, ol, pre, figure { margin: 0; }
-h1, h2, h3, h4 { font-weight: 500; }
+h1, h2, h3, h4 { font-weight: var(--weight-medium); }
 ul { padding: 0; list-style: none; }
 code, pre, kbd { font-family: var(--mono); }
 button { font: inherit; color: inherit; background: none; border: 0; border-radius: var(--radius-control); padding: 0; cursor: pointer; text-align: inherit; }
 button:disabled { cursor: default; }
-:focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
+:focus-visible { outline: var(--focus-ring) solid var(--focus); outline-offset: 2px; }
 [hidden] { display: none !important; }
 .sel { user-select: text; -webkit-user-select: text; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -191,27 +241,29 @@ button:disabled { cursor: default; }
 
 /* ---------- shared bits ---------- */
 .eyebrow { font: var(--weight-medium) var(--text-md) / var(--leading-none) var(--sans); color: var(--fg-3); }
-/* Buttons: .btn is the one main action of a screen, the light neutral; .btn.ghost is
-   every other action. Soft corners, Geist (sans) for the words, no shadow. */
+/* Buttons: .btn is the one main action of a screen, in the accent; .btn.ghost is every
+   other action, neutral. Soft corners, Geist (sans) for the words, no shadow. Hover,
+   pressed and disabled are tokens, never a filter, so both themes keep their contrast. */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   height: var(--grid-control); padding: 0 var(--space-4);
   font: var(--weight-medium) var(--type-body) / 1 var(--font-sans);
-  background: var(--key); color: var(--key-ink); border: 1px solid transparent; white-space: nowrap;
+  background: var(--btn-bg); color: var(--btn-fg); border: 1px solid transparent; white-space: nowrap;
   border-radius: var(--radius-control);
-  transition: filter var(--duration-fast) var(--ease), border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease);
+  transition: border-color var(--duration-fast) var(--ease), background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease);
 }
-.btn:hover:not(:disabled) { filter: brightness(1.06); }
-.btn:active:not(:disabled) { filter: brightness(0.94); }
-.btn:disabled { opacity: 0.45; }
+.btn:hover:not(:disabled) { background: var(--btn-bg-hover); }
+.btn:active:not(:disabled) { background: var(--btn-bg-active); }
+.btn:disabled { background: var(--bg-2); color: var(--fg-disabled); border-color: var(--line); }
 .btn.ghost { background: transparent; color: var(--fg); border-color: var(--line-2); padding: 0 var(--space-3); }
-.btn.ghost:hover:not(:disabled) { background: var(--key-bg); filter: none; }
-.btn.ghost:active:not(:disabled) { background: var(--bg-3); filter: none; }
+.btn.ghost:hover:not(:disabled) { background: var(--hover); border-color: var(--line-input); }
+.btn.ghost:active:not(:disabled) { background: var(--bg-3); }
+.btn.ghost:disabled { background: transparent; color: var(--fg-disabled); border-color: var(--line); }
 .btn.sm { height: var(--control-sm); padding: 0 10px; gap: 6px; }
 .btn.lg { height: var(--grid-control-lg); padding: 0 var(--space-5); }
 .btn.ghost.lg { padding: 0 var(--space-4); }
 .btn .k { font: var(--weight-medium) var(--type-label) / 1 var(--font-mono); padding: 3px 5px; border: 1px solid var(--line-2); border-radius: 5px; color: var(--fg-3); }
-.btn:not(.ghost) .k { border-color: color-mix(in srgb, var(--key-ink) 35%, transparent); color: var(--key-ink); }
+.btn:not(.ghost):not(:disabled) .k { border-color: color-mix(in srgb, var(--btn-fg) 40%, transparent); color: var(--btn-fg); }
 .btn.icon-only { width: var(--control); padding: 0; }
 .btn.sm.icon-only { width: var(--control-sm); }
 .tag {
@@ -238,7 +290,7 @@ kbd, .kbd {
 .display { font: var(--weight-strong) var(--type-display) / var(--leading-display) var(--font-sans); letter-spacing: var(--tracking-display); }
 .panel2 { border: 1px solid var(--line); background: var(--bg-1); border-radius: var(--radius-card); }
 .delta-up { color: var(--ok); font-variant-numeric: tabular-nums; }
-.delta-down { color: var(--sev-critical); font-variant-numeric: tabular-nums; }
+.delta-down { color: var(--sev-high); font-variant-numeric: tabular-nums; }
 
 /* A v2 page: centered on the 12-column grid, header with a rule under it. */
 .page2 { max-width: var(--grid-content-max); margin: 0 auto; padding: var(--space-6) var(--space-7) var(--space-7); }

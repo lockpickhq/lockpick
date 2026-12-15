@@ -259,7 +259,7 @@
   .hop b { font-weight: var(--weight-medium); overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .hop small { display: block; color: var(--fg-3); font-size: var(--text-sm); }
   .hop.fail .pin { background: var(--sev-critical); color: var(--bg); }
-  .hop.fail b { color: var(--sev-critical); }
+  .hop.fail b { color: var(--fg); }
 
   .watchcard { margin-top: var(--space-4); }
   .watchcard :global(.watch) { display: flex; }

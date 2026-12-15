@@ -76,7 +76,7 @@
 <style>
   .wn { padding: 0; border: 0; background: transparent; margin: auto; width: min(920px, calc(100vw - 48px)); color: var(--fg); overflow: visible; }
   .wn::backdrop { background: var(--scrim); }
-  .box { background: var(--bg-1); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card); max-height: calc(100vh - 48px); overflow: auto; }
+  .box { background: var(--bg-overlay); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card); max-height: calc(100vh - 48px); overflow: auto; }
   .head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-5); padding: var(--space-6) var(--space-6) var(--space-5); }
   .title { margin-top: 6px; }
   .lead { color: var(--fg-2); margin-top: var(--space-2); max-width: 62ch; }
@@ -84,7 +84,7 @@
   .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .card { padding: var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .card + .card { border-left: 1px solid var(--line); }
-  .card h3 { font: 600 var(--type-body) / 1.3 var(--font-sans); }
+  .card h3 { font: var(--weight-strong) var(--type-body) / 1.3 var(--font-sans); }
   .card p { color: var(--fg-2); }
   .n { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .foot { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); }

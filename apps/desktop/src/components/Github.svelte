@@ -249,10 +249,10 @@
   .hint { display: flex; align-items: center; gap: var(--space-2); color: var(--fg-2); }
   .panel { display: flex; align-items: flex-start; gap: var(--space-3); margin-top: var(--space-6); padding: var(--space-4) var(--space-5); border: 1px solid var(--line-2); background: var(--bg-1); color: var(--fg-2); }
   .panel .btn { margin-top: var(--space-3); }
-  .search { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding: 0 var(--space-4); height: 40px; border: 1px solid var(--line-2); background: var(--bg-1); }
+  .search { display: flex; align-items: center; gap: var(--space-3); margin-top: var(--space-5); padding: 0 var(--space-4); height: 40px; border: 1px solid var(--line-input); background: var(--bg-1); border-radius: var(--radius-control); }
   .search :global(.icon) { color: var(--fg-3); }
   .search input { flex: 1; min-width: 0; height: 100%; background: none; border: 0; color: var(--fg); font: var(--type-body) / 1 var(--font-sans); outline: none; }
-  .search:focus-within { border-color: var(--fg-3); }
+  .search:focus-within { border-color: var(--focus); }
   .list { margin-top: var(--space-3); border: 1px solid var(--line); }
   .tr { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto 180px 120px; align-items: center; gap: var(--space-4); height: var(--grid-row); padding: 0 var(--space-4); border-top: 1px solid var(--line); }
   .tr:first-child { border-top: 0; }

@@ -274,7 +274,7 @@
   .files li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-radius: var(--radius-control); }
   .files li.sel { background: var(--bg-2); }
   /* 16px box with a clear 24px circle around it (WCAG 2.5.8 spacing): the column keeps the file button out of it. */
-  .files input { margin: 12px 0 0 8px; accent-color: var(--ok); width: 16px; height: 16px; }
+  .files input { margin: 12px 0 0 8px; accent-color: var(--key); width: 16px; height: 16px; }
   .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
   .fname { font: var(--weight-medium) var(--type-small) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .off .fname { color: var(--fg-3); }
@@ -284,7 +284,7 @@
   .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .fhead h2 { font: 600 var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
+  .fhead h2 { font: var(--weight-strong) var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
   .why { color: var(--fg-2); }
   .shared { font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
   .dbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-1); min-width: 0; }
