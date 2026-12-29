@@ -16,7 +16,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = dict[lang];
 const other = paths.home[lang === "pt" ? "en" : "pt"];
-const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, install, code, reportPdf, shot } = home(lang);
+const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, install, installWin, code, reportPdf, shot } = home(lang);
 const h = l.home;
 const stops = l.path.stops;
 const hrefs: Record<string, string> = { "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`, "waitlist-team": `${paths.waitlist[lang]}?plan=team` };
@@ -146,7 +146,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <div class="hm-ways">
               <dl>
                 <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
-                <div class="hm-way-cli"><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p} {l.how.watch}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
+                <div class="hm-way-cli"><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p} {l.how.watch}</dd><dd><button type="button" data-copy={install} data-win={installWin} data-done="✓">{l.ways.cli.cta}</button></dd></div>
                 <div><dt>{l.ways.agent.b} <small>{l.soon}</small></dt><dd>{l.ways.agent.p}</dd><dd><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></dd></div>
               </dl>
                           </div>
@@ -302,7 +302,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <div class="hm-ctas">
               <a class="btn btn-key btn-lg hm-get" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
               <a class="btn btn-key btn-lg hm-send" href={`mailto:?subject=Lockpick&body=https://getlockpick.com${paths.download[lang]}`}>{h.sendLink}</a>
-              <span class="hm-install"><code><span>$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+              <span class="hm-install"><code><span>$</span> <span data-win-text={installWin}>{install}</span></code><button type="button" class="icon-btn" data-copy={install} data-win={installWin} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
             </div>
           </div>
           <div>

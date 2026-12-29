@@ -535,4 +535,4 @@ Saiba mais: <https://nextjs.org/docs/app/api-reference/config/next-config-js/pro
 - Tabelas: 3
 - Pacotes: 6
 - Base de alertas \(OSV\): 5 de dezembro de 2026 \(embutida, pacotes mais usados\)
-- Tempo de varredura: 130 ms
+- Tempo de varredura: 103 ms

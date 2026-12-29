@@ -21,8 +21,6 @@ const cli = [
   { id: "windows", cmd: "irm https://getlockpick.com/install.ps1 | iex" },
   { id: "macos", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
   { id: "linux", cmd: "curl -fsSL https://getlockpick.com/install | sh" },
-  { id: "npm", cmd: "npx @lockpickhq/cli scan" },
-  { id: "cargo", cmd: "cargo install lockpick-cli" },
 ] as const;
 const verify: Record<Os, string> = {
   windows: "Get-FileHash .\\lockpick-desktop-windows-x64-setup.exe -Algorithm SHA256",

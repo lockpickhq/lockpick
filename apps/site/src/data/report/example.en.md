@@ -535,4 +535,4 @@ Learn more: <https://nextjs.org/docs/app/api-reference/config/next-config-js/pro
 - Tables: 3
 - Packages: 6
 - Advisory base \(OSV\): December 5, 2026 \(built in, most used packages\)
-- Scan time: 136 ms
+- Scan time: 109 ms

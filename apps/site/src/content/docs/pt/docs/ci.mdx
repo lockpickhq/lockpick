@@ -81,7 +81,7 @@ Barre um deploy com uma brecha crítica (fixe a versão, para um deploy nunca ro
 binário que você não escolheu):
 
 ```json
-{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.3.0 scan . --fail-on critical && next build" } }
+{ "scripts": { "vercel-build": "curl -fsSL https://getlockpick.com/install | LOCKPICK_VERSION=0.5.0 sh && $HOME/.local/bin/lockpick scan . --fail-on critical && next build" } }
 ```
 
 ## Hook de pre-commit

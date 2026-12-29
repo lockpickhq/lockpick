@@ -11,7 +11,8 @@
 .hm h1 em { font-style: normal; color: var(--sev-critical); }
 .hm-lead { color: var(--fg-2); font-size: 17px; line-height: 1.5; max-width: 60ch; }
 .hm-ctas { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-top: 20px; }
-.hm-install { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 4px 0 16px; border: 1px solid var(--line-2); border-radius: 8px; font-size: 14px; white-space: nowrap; }
+.hm-install { display: inline-flex; align-items: center; gap: 8px; min-height: 48px; max-width: 100%; padding: 2px 4px 2px 16px; border: 1px solid var(--line-2); border-radius: 8px; font-size: 14px; }
+.hm-install code { min-width: 0; overflow-wrap: anywhere; }
 .hm-install code span { color: var(--fg-3); }
 .hm .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; color: var(--fg-2); }
 .hm .icon-btn:hover { background: var(--bg-2); color: var(--fg); }

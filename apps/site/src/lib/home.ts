@@ -63,7 +63,10 @@ export function home(lang: Lang) {
   return {
     lang, l, ex, fill, cliVersion, osFiles, patch, squares, scan,
     supa: ex.recheck.find((r) => r.id === "LP-SUPA-001")!,
-    install: "npm i -g @lockpickhq/cli",
+    // The install scripts always fetch the latest release (npm and crates.io are
+    // stuck at 0.1.2). site.ts swaps in the PowerShell one on Windows.
+    install: "curl -fsSL https://getlockpick.com/install | sh",
+    installWin: "irm https://getlockpick.com/install.ps1 | iex",
     code: {
       client: source("lib/supabase.ts", 3, 6),
       orders: source("supabase/migrations/20240501120000_init.sql", 11, 18),

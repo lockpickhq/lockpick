@@ -22,6 +22,12 @@ for (const root of document.querySelectorAll<HTMLElement>("[data-tabs]")) {
   });
 }
 
+// The install command shown and copied is the visitor's: PowerShell on Windows.
+if (/windows|win32|win64/i.test(navigator.userAgent)) {
+  for (const e of document.querySelectorAll<HTMLElement>("[data-win]")) e.dataset.copy = e.dataset.win;
+  for (const e of document.querySelectorAll<HTMLElement>("[data-win-text]")) e.textContent = e.dataset.winText!;
+}
+
 // Copy buttons.
 for (const b of document.querySelectorAll<HTMLButtonElement>("[data-copy]")) {
   const label = b.innerHTML;

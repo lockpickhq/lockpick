@@ -81,7 +81,7 @@ Block a deploy on a critical hole (pin the version so a deploy never runs a bina
 you have not chosen):
 
 ```json
-{ "scripts": { "vercel-build": "npx --yes @lockpickhq/cli@0.3.0 scan . --fail-on critical && next build" } }
+{ "scripts": { "vercel-build": "curl -fsSL https://getlockpick.com/install | LOCKPICK_VERSION=0.5.0 sh && $HOME/.local/bin/lockpick scan . --fail-on critical && next build" } }
 ```
 
 ## Pre-commit hook
