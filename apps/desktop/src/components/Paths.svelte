@@ -2,7 +2,6 @@
   // Attack paths (DK2): one per rule, worst first. The chosen one drawn as a route,
   // where fixing it breaks the path and what the fix gives, and what the path is
   // built from. Everything is read from the report: nothing here is a guess.
-  import { fmtNum } from "../lib/i18n";
   import { catLabel } from "../lib/labels";
   import { pathsOf, breakAt } from "../lib/paths";
   import { fixableCount, todos } from "../lib/overview";
@@ -24,10 +23,10 @@
 
   let tabs = $state<HTMLElement | null>(null);
   function onTabsKey(e: KeyboardEvent) {
-    if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
     e.preventDefault();
     const n = paths.length;
-    app.pathAt = (at + (e.key === "ArrowRight" ? 1 : -1) + n) % n;
+    app.pathAt = (at + (e.key === "ArrowDown" ? 1 : -1) + n) % n;
     queueMicrotask(() => tabs?.querySelector<HTMLButtonElement>("[aria-current]")?.focus());
   }
   function fix() {
@@ -45,24 +44,31 @@
     {:else}
       <header class="page2-head">
         <div class="hd">
-          <h1 class="title">{path.steps.at(-1)?.text[app.lang] ?? path.finding.title[app.lang]}</h1>
-          <div class="meta">
-            <Sev sev={path.finding.severity} />
-            <span>{t("ap.eyebrow")} · {t("ap.steps", { n: path.steps.length })}{#if path.more}{` · ${t("ap.more", { n: path.more })}`}{/if}</span>
-          </div>
+          <h1 class="title">{t("nav.paths")}</h1>
+          <p class="lead">{t("ap.lead")}</p>
         </div>
       </header>
 
+      <div class="layout" class:one={paths.length < 2}>
       {#if paths.length > 1}
         <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <nav class="tabs" aria-label={t("ap.list")} bind:this={tabs} onkeydown={onTabsKey}>
           {#each paths as p, i (p.finding.rule_id)}
-            <button aria-current={i === at ? "true" : undefined} tabindex={i === at ? 0 : -1} onclick={() => (app.pathAt = i)} title={p.finding.title[app.lang]}>
-              <Sev sev={p.finding.severity} dot /><span class="num">{fmtNum(app.lang, i + 1)}</span><span class="tl">{p.finding.title[app.lang]}</span>
+            <button aria-current={i === at ? "true" : undefined} tabindex={i === at ? 0 : -1} onclick={() => (app.pathAt = i)}>
+              <Sev sev={p.finding.severity} dot /><span class="tl">{p.finding.title[app.lang]}</span>
             </button>
           {/each}
         </nav>
       {/if}
+
+      <div class="one-path">
+        <div class="hd">
+          <h2 class="what">{path.finding.title[app.lang]}</h2>
+          <div class="meta">
+            <Sev sev={path.finding.severity} />
+            <span>{t("ap.steps", { n: path.steps.length })}{#if path.more}{` · ${t("ap.more", { n: path.more })}`}{/if}</span>
+          </div>
+        </div>
 
       <AttackRoute {path} />
 
@@ -70,7 +76,6 @@
         <section class="fixcard panel2" aria-labelledby="ap-fix-h">
           <header>
             <h2 id="ap-fix-h">{path.finding.autofix ? t("ap.fixTitle", { n: String(cut + 1).padStart(2, "0") }) : t("ap.fixManual", { n: String(cut + 1).padStart(2, "0") })}</h2>
-            <span class="tag">{path.finding.rule_id}</span>
           </header>
           <p class="sel fixtext">{path.finding.fix[app.lang]}</p>
           <footer>
@@ -102,26 +107,33 @@
           <p class="static">{t("ap.static")}</p>
         </section>
       </div>
+      </div>
+      </div>
     {/if}
   </div>
 </div>
 
 <style>
   .scroll { height: 100%; overflow: auto; }
-  .paths { display: grid; gap: var(--space-6); align-content: start; }
+  .paths { display: grid; gap: var(--space-5); align-content: start; max-width: 1180px; }
+  .lead { margin-top: var(--space-1); color: var(--fg-2); }
+  .layout { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: var(--space-6); align-items: start; border-top: 1px solid var(--line); padding-top: var(--space-4); }
+  .layout.one { grid-template-columns: minmax(0, 1fr); }
+  .one-path { display: grid; gap: var(--space-5); min-width: 0; }
+  .what { font: var(--weight-strong) var(--text-2xl) / 1.3 var(--font-sans); text-wrap: balance; }
   .hd { min-width: 0; }
-  .hd .title { font-size: var(--text-3xl); text-wrap: balance; }
+  .hd .title { font-size: var(--text-3xl); }
   .hd .meta { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-2); color: var(--fg-3); font-size: var(--type-small); }
   .none { color: var(--fg-2); }
-  .tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: calc(-1 * var(--space-3)); }
+  .tabs { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .tabs button {
-    display: inline-flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 10px; border-radius: var(--radius-control);
-    max-width: 260px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
+    display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: var(--space-3); align-items: start; padding: 8px 10px; border-radius: var(--radius-control);
+    color: var(--fg-2); font: var(--type-small) / 1.4 var(--font-sans);
   }
+  .tabs :global(.sd) { margin-top: 5px; }
   .tabs button:hover { background: var(--hover); color: var(--fg); }
   .tabs button[aria-current] { color: var(--fg); background: var(--bg-2); }
-  .num { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
-  .tl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tl { min-width: 0; }
   .below { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--grid-gutter); align-items: start; }
   .fixcard header { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-4); border-bottom: 1px solid var(--line); }
   .fixcard h2 { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-sans); }
@@ -137,7 +149,10 @@
   .how small { display: block; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-2); overflow-wrap: anywhere; }
   .static { margin-top: var(--space-3); font: var(--text-sm) / 1.6 var(--font-sans); color: var(--fg-3); }
   .fixcard, .how { border-radius: var(--radius-card); }
-  @media (max-width: 1000px) {
+  @media (max-width: 1280px) {
     .below { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 760px) {
+    .layout { grid-template-columns: minmax(0, 1fr); }
   }
 </style>

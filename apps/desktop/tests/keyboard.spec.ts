@@ -80,3 +80,14 @@ for (const [state, dialog] of [
     done();
   });
 }
+
+// The smallest window the app allows (tauri.conf.json: 960 x 620).
+test("the filter menu opens inside the smallest window", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 620 });
+  await page.goto("?state=screen-filters&theme=dark&lang=pt");
+  await page.locator("[data-catalog-ready]").waitFor();
+  const menu = await page.locator(".filters .menu").boundingBox();
+  const main = await page.locator("#main").boundingBox();
+  expect(menu!.x, "left edge").toBeGreaterThanOrEqual(main!.x);
+  expect(menu!.x + menu!.width, "right edge").toBeLessThanOrEqual(960);
+});

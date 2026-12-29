@@ -1,16 +1,21 @@
 <script lang="ts">
-  // An attacker's path drawn as stops joined by the symbol's notch (DK2): the way in,
-  // the access, the hole (where a fix breaks the whole path) and the damage. A list
-  // for screen readers, each stop a sentence; a stop in a file opens it in the report.
+  // The attacker's path, the app's signature (DK2, same drawing as the site): numbered
+  // squares on one line, from the way in to the damage. The line turns red at the hole,
+  // where a fix breaks the whole path. A list for screen readers, each stop a sentence;
+  // a stop in a file opens it in the report.
   import { app, t, showFinding } from "../../lib/state.svelte";
-  import { breakAt, rolesOf, type AttackPath, type StepRole } from "../../lib/paths";
-  import { Icon, type IconName } from "../icons";
+  import { chunks } from "../../lib/rich";
+  import { breakAt, rolesOf, type AttackPath } from "../../lib/paths";
 
-  let { path, vertical = false }: { path: AttackPath; vertical?: boolean } = $props();
+  let {
+    path,
+    vertical = false,
+    compact = false,
+    still = false,
+  }: { path: AttackPath; vertical?: boolean; compact?: boolean; still?: boolean } = $props();
 
   const roles = $derived(rolesOf(path.steps));
   const cut = $derived(breakAt(path));
-  const ICON: Record<StepRole, IconName | null> = { entry: "globe", access: "terminal", hole: null, damage: "database", step: null };
 
   const where = (s: AttackPath["steps"][number]) => (s.file ? (s.line ? `${s.file}:${s.line}` : s.file) : null);
   /** A step in a file opens the finding it is, else the path's own finding. */
@@ -21,69 +26,71 @@
   }
 </script>
 
-<ol class="route" class:vertical aria-label={t("ap.eyebrow")}>
-  {#each path.steps as s, i (i)}
-    {#if i > 0}
-      <li class="join" class:hot={i > cut && cut >= 0} aria-hidden="true">
-        <svg viewBox="0 0 40 20"><path d="M6 10 H32 M27 5 L32 10 L27 15" /></svg>
+<div class="rw">
+  <ol class="route" class:vertical class:compact aria-label={t("ap.eyebrow")} style:--n={path.steps.length}>
+    {#each path.steps as s, i (i)}
+      <li class="stop" class:fail={i === cut} class:hot={cut >= 0 && i >= cut} class:impact={roles[i] === "damage"}>
+        <span class="pin" aria-hidden="true">{i + 1}</span>
+        <div class="txt">
+          <span class="role">
+            {t(`ap.role.${roles[i]}`)}
+            {#if i === cut}<span class="breakhere">· {t("ap.breakHere")}</span>{/if}
+          </span>
+          <b class="sel">{#each chunks(s.text[app.lang]) as c, k (k)}{#if c.code}<code>{c.s}</code>{:else}{c.s}{/if}{/each}</b>
+          {#if !compact && i === cut && path.finding.levels}
+            <p>{path.finding.levels.plain[app.lang]}</p>
+          {/if}
+          {#if where(s)}
+            {#if still}
+              <span class="loc">{where(s)}</span>
+            {:else}
+              <button class="loc" title={t("ap.openStep", { where: where(s)! })} onclick={() => open(i)}>{where(s)}</button>
+            {/if}
+          {/if}
+        </div>
       </li>
-    {/if}
-    <li class="stop" class:fail={i === cut} class:impact={roles[i] === "damage"}>
-      <div class="label">
-        <span class="role"><span class="pin" aria-hidden="true">{i + 1}</span>{t(`ap.role.${roles[i]}`)}</span>
-        {#if i === cut}
-          <span class="breakhere"><Icon name="fix" />{t("ap.breakHere")}</span>
-        {:else if ICON[roles[i]]}
-          <Icon name={ICON[roles[i]]!} />
-        {/if}
-      </div>
-      <b class="sel">{s.text[app.lang]}</b>
-      {#if i === cut && path.finding.levels}
-        <p>{path.finding.levels.plain[app.lang]}</p>
-      {/if}
-      {#if where(s)}
-        <button class="loc" title={t("ap.openStep", { where: where(s)! })} onclick={() => open(i)}>{where(s)}</button>
-      {/if}
-    </li>
-  {/each}
-</ol>
+    {/each}
+  </ol>
+</div>
 
 <style>
-  .route { display: flex; align-items: stretch; list-style: none; margin: 0; padding: 0; }
-  .stop {
-    flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-3);
-    padding: var(--space-4); border: 1px solid var(--line); background: var(--bg-1); border-radius: var(--radius-card);
+  .rw { container-type: inline-size; min-width: 0; }
+  .route { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); list-style: none; margin: 0; padding: 0; }
+  .stop { position: relative; min-width: 0; padding-right: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
+  .stop:last-child { padding-right: 0; }
+  /* The line between two squares takes the color of the stretch it starts. */
+  .stop:not(:last-child)::after { content: ""; position: absolute; top: 12px; left: 32px; right: 8px; height: 2px; background: var(--line-2); }
+  .stop.hot::after { background: var(--sev-critical) !important; }
+  .pin {
+    width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 1.5px solid var(--line-input);
+    font: var(--weight-strong) var(--text-md) / 1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums;
   }
-  .role { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-sm); color: var(--fg-3); }
-  .pin { width: 20px; height: 20px; border-radius: 50%; background: var(--bg-2); display: grid; place-items: center; font: var(--weight-medium) var(--text-2xs) / 1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .stop.hot .pin { border-color: var(--sev-critical); color: var(--sev-critical); }
   .stop.fail .pin { background: var(--sev-critical); color: var(--bg); }
-  .stop .label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); }
-  .stop .label :global(.icon) { color: var(--fg-3); }
-  .stop b {
-    font: var(--weight-strong) var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere;
-    display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+  .txt { min-width: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+  .role { font-size: var(--text-sm); color: var(--fg-3); }
+  .breakhere { color: var(--sev-critical); font-weight: var(--weight-medium); }
+  b { font: var(--weight-medium) var(--type-body) / 1.45 var(--font-sans); color: var(--fg); overflow-wrap: anywhere; text-wrap: pretty; }
+  b code { font-size: 0.9em; }
+  p { font-size: var(--text-md); line-height: 1.5; color: var(--fg-2); }
+  .loc { text-align: left; max-width: 100%; font: var(--text-sm) / 1.5 var(--font-mono); color: var(--fg-3); overflow-wrap: anywhere; }
+  button.loc:hover { color: var(--fg); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Stacked: in the finding's detail pane, and wherever four columns do not fit. */
+  .route.vertical { grid-template-columns: minmax(0, 1fr); }
+  .route.vertical .stop { flex-direction: row; gap: var(--space-3); padding: 0 0 var(--space-4); }
+  .route.vertical .stop:last-child { padding-bottom: 0; }
+  .route.vertical .stop:not(:last-child)::after { top: 30px; bottom: 4px; left: 12px; right: auto; width: 2px; height: auto; }
+  .route.vertical .txt { gap: 2px; padding-top: 3px; }
+  @container (max-width: 620px) {
+    .route { grid-template-columns: minmax(0, 1fr); }
+    .stop { flex-direction: row; gap: var(--space-3); padding: 0 0 var(--space-4); }
+    .stop:last-child { padding-bottom: 0; }
+    .stop:not(:last-child)::after { top: 30px; bottom: 4px; left: 12px; right: auto; width: 2px; height: auto; }
+    .txt { gap: 2px; padding-top: 3px; }
   }
-  .stop p { color: var(--fg-2); display: -webkit-box; -webkit-line-clamp: 4; line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .loc {
-    margin-top: auto; text-align: left; font: var(--type-label) / 1.5 var(--font-mono); color: var(--fg-2);
-    overflow-wrap: anywhere;
-  }
-  .loc:hover { color: var(--fg); text-decoration: underline; }
-  .stop.fail { border-color: var(--line-2); background: var(--bg-2); }
-  .stop.fail b { color: var(--fg); }
-  .breakhere { display: inline-flex; align-items: center; gap: 4px; color: var(--sev-critical); }
-  .breakhere :global(.icon) { color: currentColor !important; width: 12px; height: 12px; }
-  .join { flex: 0 0 32px; display: flex; align-items: center; justify-content: center; }
-  .join svg { width: 28px; height: 14px; }
-  .join path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-  /* Stacked: in the finding's detail pane (v3), and in any window under 1000 px. */
-  .route.vertical { flex-direction: column; }
-  .route.vertical .stop { padding: var(--space-3) var(--space-4); gap: var(--space-2); }
-  .route.vertical .join { flex-basis: 20px; }
-  .route.vertical .join svg { width: 20px; height: 10px; transform: rotate(90deg); }
-  @media (max-width: 1000px) {
-    .route { flex-direction: column; }
-    .join { flex-basis: 20px; }
-    .join svg { width: 20px; height: 10px; transform: rotate(90deg); }
+  @media (forced-colors: active) {
+    .stop::after { forced-color-adjust: none; background: CanvasText !important; }
+    .stop.fail .pin { forced-color-adjust: none; background: Highlight; color: HighlightText; border-color: Highlight; }
   }
 </style>

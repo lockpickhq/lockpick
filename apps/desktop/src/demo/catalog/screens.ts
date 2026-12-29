@@ -69,7 +69,7 @@ export const screenSetups: Record<string, Setup> = {
     // The second file rejected: the plan is made again without its rule.
     (await until(".fa .files li:nth-child(2) input")).click();
     await until(".fa .files li.off");
-    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    while (document.querySelector(".fa .pred .spin")) await new Promise((r) => setTimeout(r, 25));
   } },
   "screen-switcher": { run: async () => {
     await overview();
@@ -162,7 +162,7 @@ export const screenSetups: Record<string, Setup> = {
     await until(".overview");
     go("fixall");
     await until(".fa .files li");
-    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    while (document.querySelector(".fa .pred .spin")) await new Promise((r) => setTimeout(r, 25));
     (await until(".fa .bar .btn.lg:not(:disabled)")).click();
     await until(".fa .bar .done");
   } },

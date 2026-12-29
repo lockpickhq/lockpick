@@ -38,6 +38,8 @@
   let width = $state(window.innerWidth);
   let reportView = $state<ReturnType<typeof ReportView> | null>(null);
   const narrow = $derived(width < NARROW);
+  // The sidebar keeps its words down to 760 px: icons alone are a riddle to a first-time user.
+  const tiny = $derived(width < 760);
 
   // Theme and language follow the settings, live.
   $effect(() => {
@@ -141,10 +143,10 @@
 
 <a class="skip" href="#main">{t("a11y.skip")}</a>
 
-<div class="win" class:dragging class:narrow>
-  <TitleBar {narrow} />
+<div class="win" class:dragging class:narrow class:tiny>
+  <TitleBar narrow={tiny} />
   <div class="shell">
-    <Sidebar {narrow} />
+    <Sidebar narrow={tiny} />
     <main class="main" id="main" tabindex="-1">
       {#if app.screen === "home"}
         <Home {dragging} />
@@ -224,8 +226,9 @@
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
   .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: var(--weight-medium) var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
 
-  /* D10: in a narrow window the sidebar keeps only its icons. */
-  .win.narrow { --sidebar: 56px; }
+  .win.narrow { --sidebar: 208px; }
+  /* D10: in a very small window the sidebar keeps only its icons. */
+  .win.tiny { --sidebar: 56px; }
   :global(.grade-Ap), :global(.grade-A) { color: var(--ok); }
   :global(.grade-B) { color: var(--sev-info); }
   :global(.grade-C) { color: var(--sev-medium); }

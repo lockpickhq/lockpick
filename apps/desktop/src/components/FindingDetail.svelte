@@ -1,7 +1,7 @@
 <script lang="ts">
-  // The detail of one problem, in the order a person reads it (0.5): what happens,
-  // why, where, how to fix it and the action; then the proof, how an attacker uses
-  // it and the references.
+  // The detail of one problem, in the order a person asks: what is it, how someone
+  // would use it, where it is, how to fix it; then why, the proof and the references.
+  // Technical names (rule id, confidence) close the page.
   import type { Group } from "../lib/groups";
   import { pick } from "../lib/i18n";
   import { catLabel } from "../lib/labels";
@@ -61,46 +61,22 @@
       {:else}
         <Sev sev={f.severity} />
       {/if}
-      <span class="mono rid">{f.rule_id}</span>
-      <span class="m">{catLabel(app.lang, categoryOf(f.category, f.rule_id))}</span>
-      <span class="m">{t("f.confidence", { c: confidence })}</span>
       {#if f.client_exposed}<span class="tag warn">{t("report.browser")}</span>{/if}
     </div>
     <h2 id="ftitle" class:struck={resolved}>{pick(app.lang, f.title)}</h2>
     {#if f.message}<p class="msg sel">{@render rich(pick(app.lang, f.message))}</p>{/if}
   </header>
 
-  {#if places.length > 1}
-    <section>
-      <h3 id="places-h">{t("f.places", { n: places.length })}</h3>
-      <ul class="places" aria-labelledby="places-h">
-        {#each places as p (p.fingerprint)}
-          <li>
-            <button class:on={p.fingerprint === f.fingerprint} aria-current={p.fingerprint === f.fingerprint ? "true" : undefined} onclick={() => (app.place = p.fingerprint)}>
-              <span class="pf">{p.file}</span><span class="pl">:{p.line}</span>
-              {#if p.message}<span class="pm">{pick(app.lang, p.message)}</span>{/if}
-            </button>
-          </li>
-        {/each}
-      </ul>
-    </section>
-  {/if}
-
-  <section>
-    <div class="h3row">
-      <h3 id="what-h">{t("f.what")}</h3>
-      {#if f.levels}
-        <div class="levels" role="radiogroup" aria-labelledby="what-h">
-          {#each LEVELS as l, i (l)}
-            <button role="radio" aria-checked={level === l} onclick={() => (app.explain = i)}>{t(`f.level.${l}`)}</button>
-          {/each}
-          <kbd title={t("keys.explain")}>E</kbd>
-        </div>
-      {/if}
-    </div>
-    <p class="body sel">{@render rich(pick(app.lang, explain))}</p>
-    {#if level === "audit" && (f.cwe?.length || f.owasp?.length)}
-      <p class="std mono sel">{[...(f.cwe ?? []), ...(f.owasp ?? []).map((o) => `OWASP ${o}`)].join(" · ")}</p>
+  <section class="attack">
+    <h3>{t("f.attack")}</h3>
+    <p class="body sel">{@render rich(pick(app.lang, f.attack))}</p>
+    {#if f.path?.length && !resolved}
+      <!-- v3 detail pane: the attacker's path of this very place, step by step, with
+           the step a fix breaks; the fix comes right after it. -->
+      <div class="route-wrap">
+        <p class="label">{t("ap.eyebrow")} · {t("ap.steps", { n: f.path.length })}</p>
+        <AttackRoute path={{ finding: f, steps: f.path, more: 0 }} vertical />
+      </div>
     {/if}
   </section>
 
@@ -117,6 +93,22 @@
       <pre class="sel" tabindex="0" aria-label={`${f.file}:${f.line}`}><code>{#each f.snippet as l (l.line)}<span class="ln" class:hl={l.highlight}><span class="no">{l.line}</span>{l.text || " "}</span>{/each}</code></pre>
     </figure>
   </section>
+
+  {#if places.length > 1}
+    <section>
+      <h3 id="places-h">{t("f.places", { n: places.length })}</h3>
+      <ul class="places" aria-labelledby="places-h">
+        {#each places as p (p.fingerprint)}
+          <li>
+            <button class:on={p.fingerprint === f.fingerprint} aria-current={p.fingerprint === f.fingerprint ? "true" : undefined} onclick={() => (app.place = p.fingerprint)}>
+              <span class="pf">{p.file}</span><span class="pl">:{p.line}</span>
+              {#if p.message}<span class="pm">{pick(app.lang, p.message)}</span>{/if}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    </section>
+  {/if}
 
   <section>
     <h3>{t("f.fix")}</h3>
@@ -146,6 +138,24 @@
     <LeakAssistant finding={f} path={app.folder.path} />
   {/if}
 
+  <section>
+    <div class="h3row">
+      <h3 id="what-h">{t("f.what")}</h3>
+      {#if f.levels}
+        <div class="levels" role="radiogroup" aria-labelledby="what-h">
+          {#each LEVELS as l, i (l)}
+            <button role="radio" aria-checked={level === l} onclick={() => (app.explain = i)}>{t(`f.level.${l}`)}</button>
+          {/each}
+          <kbd title={t("keys.explain")}>E</kbd>
+        </div>
+      {/if}
+    </div>
+    <p class="body sel">{@render rich(pick(app.lang, explain))}</p>
+    {#if level === "audit" && (f.cwe?.length || f.owasp?.length)}
+      <p class="std mono sel">{[...(f.cwe ?? []), ...(f.owasp ?? []).map((o) => `OWASP ${o}`)].join(" · ")}</p>
+    {/if}
+  </section>
+
   {#if f.evidence}
     <section>
       <h3>{t("f.proof")}</h3>
@@ -154,32 +164,23 @@
     </section>
   {/if}
 
-  <section class="attack">
-    <h3>{t("f.attack")}</h3>
-    <p class="body sel">{@render rich(pick(app.lang, f.attack))}</p>
-    {#if f.path?.length && !resolved}
-      <!-- v3 detail pane: the attacker's path of this very place, step by step, with
-           the step a fix breaks; the fix comes right after it. -->
-      <div class="route-wrap">
-        <p class="label">{t("ap.eyebrow")} · {t("ap.steps", { n: f.path.length })}</p>
-        <AttackRoute path={{ finding: f, steps: f.path, more: 0 }} vertical />
-      </div>
-    {/if}
-  </section>
-
   {#if f.references.length}
     <section>
       <h3>{t("f.refs")}</h3>
       <ul class="refs sel">{#each f.references as r (r)}<li>{r}</li>{/each}</ul>
     </section>
   {/if}
+  <p class="tech sel">
+    <span class="mono">{f.rule_id}</span>
+    <span>{catLabel(app.lang, categoryOf(f.category, f.rule_id))}</span>
+    <span>{t("f.confidence", { c: confidence })}</span>
+  </p>
 </article>
 
 <style>
   .d { padding: var(--space-5) var(--space-7) var(--space-9); max-width: 860px; }
   .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; font-size: var(--text-sm); color: var(--fg-3); }
-  .meta .m::before { content: "·"; margin-right: 8px; }
-  .rid { font-size: var(--text-xs); color: var(--fg-2); }
+  .tech { display: flex; flex-wrap: wrap; gap: 4px var(--space-4); margin-top: var(--space-6); padding-top: var(--space-3); border-top: 1px solid var(--line); font-size: var(--text-xs); color: var(--fg-3); }
   .warn { color: var(--sev-high); background: var(--sev-high-bg); }
   h2 { font: var(--weight-strong) 20px / 1.3 var(--sans); letter-spacing: -0.01em; margin-top: 10px; text-wrap: balance; }
   h2.struck { text-decoration: line-through; text-decoration-color: var(--fg-3); color: var(--fg-2); }

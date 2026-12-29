@@ -110,6 +110,7 @@
       </button>
     {/each}
   </div>
+  <div class="find">
   <label class="search">
     <Icon name="search" />
     <span class="sr">{t("filter.search")}</span>
@@ -173,6 +174,8 @@
     {/if}
   </div>
 
+  </div>
+
   <p class="count" aria-live="polite">
     {#if (active || f.query) && !(tab && !f.query)}
       {t("filter.showing", { shown, total: groups.length })}
@@ -186,6 +189,8 @@
 <style>
   .bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-6) var(--space-3); border-bottom: 1px solid var(--line); min-width: 0; }
   .tabs { display: flex; align-items: center; gap: 4px; margin-right: auto; flex-wrap: wrap; }
+  /* Search and filter wrap together and stay at the right, so the menu (right: 0) has room. */
+  .find { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; flex: 0 1 340px; justify-content: flex-end; min-width: 0; }
   .tab { height: 28px; padding: 0 10px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans); white-space: nowrap; }
   .tab:hover { background: var(--hover); color: var(--fg); }
   .tab.on { background: var(--bg-2); color: var(--fg); }
@@ -195,7 +200,7 @@
   .sev-critical { --c: var(--sev-critical); }
   .sev-low { --c: var(--fg-3); }
   .search {
-    flex: 0 1 240px; min-width: 120px; display: flex; align-items: center; gap: var(--space-2);
+    flex: 1 1 240px; min-width: 120px; display: flex; align-items: center; gap: var(--space-2);
     height: 28px; padding: 0 var(--space-2); border: 1px solid var(--line-input); border-radius: var(--radius-control); background: var(--bg-1); color: var(--fg-3);
     transition: border-color var(--duration-fast) var(--ease);
   }
@@ -223,9 +228,7 @@
   .clear { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
   .clear:hover { color: var(--fg); }
   @media (max-width: 640px) {
-    .search { flex: 1 1 auto; }
-    /* The button wraps to the start of its row here: open the menu toward the room. */
-    .menu { right: auto; left: 0; max-width: calc(100vw - 2 * var(--space-4)); }
+    .find { flex: 1 1 100%; }
   }
   @media (max-width: 1099px) {
     .bar { padding: 0 var(--space-4) var(--space-3); }

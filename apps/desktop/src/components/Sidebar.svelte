@@ -166,7 +166,7 @@
   .none { padding: var(--space-2) 10px; display: grid; gap: 2px; font: var(--type-small) / 1.3 var(--font-sans); }
   .none b { font-weight: var(--weight-medium); }
   .none span { color: var(--fg-3); font-size: var(--text-xs); }
-  .sub { display: grid; gap: 1px; }
+  .sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .narrow .projects { padding: var(--space-2) var(--space-2); }
   .narrow .phead { justify-content: center; padding: var(--space-3) 0 var(--space-2); }
   .narrow .sec { display: none; }
@@ -175,7 +175,7 @@
   .narrow .who { display: none; }
   .narrow .none { display: none; }
 
-  .nav { padding: var(--space-2); display: grid; gap: 1px; align-content: start; }
+  .nav { padding: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-content: start; }
   .item {
     position: relative; display: flex; align-items: center; gap: var(--space-3);
     height: 32px; padding: 0 var(--space-3) 0 10px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);

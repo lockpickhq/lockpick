@@ -221,8 +221,12 @@
 <style>
   .page { padding: var(--space-6) var(--space-7) var(--space-8); overflow: auto; height: 100%; max-width: 820px; margin: 0 auto; }
   h1 { font: var(--weight-strong) var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; }
-  section { margin-top: var(--space-4); padding: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); }
-  h2 { font: var(--weight-medium) var(--type-body) / 1.2 var(--sans); color: var(--fg); margin-bottom: 12px; }
+  h1 { margin-bottom: var(--space-4); }
+  /* One setting per line: its name on the left, the control beside it. */
+  section { display: grid; grid-template-columns: 168px minmax(0, 1fr); column-gap: var(--space-5); align-content: start; padding: var(--space-4) 0; border-top: 1px solid var(--line); }
+  section > :global(*) { grid-column: 2; justify-self: start; min-width: 0; }
+  section > h2 { grid-column: 1; grid-row: 1 / span 40; }
+  h2 { font: var(--weight-medium) var(--type-body) / 28px var(--sans); color: var(--fg); }
   .seg { display: inline-flex; flex-wrap: wrap; gap: 2px; padding: 2px; background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius-control); }
   .seg button { min-height: 28px; padding: 0 14px; border-radius: 6px; font-size: var(--text-md); color: var(--fg-2); transition: background-color var(--duration-fast) var(--ease), color var(--duration-fast) var(--ease); }
   .seg button:hover { color: var(--fg); }
@@ -247,7 +251,8 @@
   }
   @media (max-width: 640px) {
     .page { padding: var(--space-4); }
-    section { padding: var(--space-4); }
+    section { grid-template-columns: minmax(0, 1fr); row-gap: var(--space-2); }
+    section > :global(*), section > h2 { grid-column: 1; grid-row: auto; }
   }
   @media (forced-colors: active) {
     .seg button[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
