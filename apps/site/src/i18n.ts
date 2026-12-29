@@ -48,14 +48,15 @@ const en = {
   pricing: {
     eyebrow: "08 · Pricing",
     h2: "The scanner is free. The cloud is optional.",
-    lead: "Paid plans add watching every deploy, opening fixes as pull requests and a public trust page.",
+    lead: "Paid plans add an automatic scan on every push, opening fixes as pull requests and a public trust page.",
     note: "Paid plans open after launch. Join the waitlist and we'll send one email when they do. Prices exclude taxes.",
     privacy: "How we handle your data",
+    yearly: "Yearly billing: 2 months free.",
     plans: [
-      { name: "Free", price: "$0", alt: "", per: "", cta: "Install", href: paths.download.en, items: ["CLI and desktop app", "Unlimited local scans", "All open source rules", "lockpick fix with re-check", "JSON and SARIF output"] },
-      { name: "Pro", price: "$19", alt: "R$ 59 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=pro`, items: ["Everything in Free", "Scan on every deploy", "Fixes opened as pull requests and re-attacked", "Leaked-key assistant", "Public “Verified by Lockpick” page", "Coming soon: tests against your live site, with proof of ownership"] },
-      { name: "Team", price: "$79", alt: "R$ 249 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=team`, items: ["Everything in Pro", "20 projects, 5 people", "Reports with your brand", "Shared dashboard and history", "Yearly: 2 months free"] },
-      { name: "Enterprise", price: "Custom", alt: "", per: "", cta: "Contact us", href: paths.contact.en, items: ["Self-hosted", "Commercial license", "SSO and audit log", "Support with an SLA"] },
+      { id: "free", name: "Free", price: "$0", alt: "", per: "", cta: "Install", href: paths.download.en, items: ["CLI and desktop app", "Unlimited local scans", "All open source rules", "lockpick fix with re-check", "Leaked-key assistant", "JSON and SARIF output"] },
+      { id: "pro", name: "Pro", price: "$19", alt: "R$ 59 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=pro`, items: ["Everything in Free", "Automatic scan on every push", "Fixes opened as pull requests and re-attacked", "Public “Verified by Lockpick” page", "Coming soon: tests against your live site, with proof of ownership"] },
+      { id: "team", name: "Team", price: "$79", alt: "R$ 249 in Brazil", per: "/mo", cta: "Join the waitlist", href: `${paths.waitlist.en}?plan=team`, items: ["Everything in Pro", "20 projects, 5 people", "Reports with your brand", "Shared dashboard and history"] },
+      { id: "enterprise", name: "Enterprise", price: "Custom", alt: "", per: "", cta: "Contact us", href: paths.contact.en, items: ["Self-hosted", "Commercial license", "SSO and audit log", "Support with an SLA"] },
     ],
   },
   footer: {
@@ -75,14 +76,15 @@ const pt: Dict = {
   pricing: {
     eyebrow: "08 · Preços",
     h2: "O scanner é grátis. A nuvem é opcional.",
-    lead: "Os planos pagos acrescentam vigiar cada deploy, abrir as correções como pull request e uma página pública de confiança.",
+    lead: "Os planos pagos acrescentam a varredura automática a cada push, abrir as correções como pull request e uma página pública de confiança.",
     note: "Os planos pagos abrem depois do lançamento. Entre na lista e mandamos um único e-mail quando abrir. Preços sem impostos.",
     privacy: "Como tratamos os seus dados",
+    yearly: "No plano anual, 2 meses grátis.",
     plans: [
-      { name: "Free", price: "R$ 0", alt: "", per: "", cta: "Instalar", href: paths.download.pt, items: ["CLI e app desktop", "Varreduras locais ilimitadas", "Todas as regras open source", "lockpick fix com reconferência", "Saída JSON e SARIF"] },
-      { name: "Pro", price: "R$ 59", alt: "US$ 19 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=pro`, items: ["Tudo do Free", "Varredura a cada deploy", "Correções em pull request, reatacadas", "Assistente de chave vazada", "Página pública “Verified by Lockpick”", "Em breve: testes no site no ar, com prova de posse"] },
-      { name: "Team", price: "R$ 249", alt: "US$ 79 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=team`, items: ["Tudo do Pro", "20 projetos, 5 pessoas", "Laudo com a sua marca", "Painel e histórico compartilhados", "Anual: 2 meses grátis"] },
-      { name: "Enterprise", price: "Sob consulta", alt: "", per: "", cta: "Falar com a gente", href: paths.contact.pt, items: ["Instalado na sua infraestrutura", "Licença comercial", "SSO e log de auditoria", "Suporte com SLA"] },
+      { id: "free", name: "Grátis", price: "R$ 0", alt: "", per: "", cta: "Instalar", href: paths.download.pt, items: ["CLI e app desktop", "Varreduras locais ilimitadas", "Todas as regras open source", "lockpick fix com reconferência", "Assistente de chave vazada", "Saída JSON e SARIF"] },
+      { id: "pro", name: "Pro", price: "R$ 59", alt: "US$ 19 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=pro`, items: ["Tudo do Grátis", "Varredura automática a cada push", "Correções em pull request, reatacadas", "Página pública “Verified by Lockpick”", "Em breve: testes no site no ar, com prova de posse"] },
+      { id: "team", name: "Time", price: "R$ 249", alt: "US$ 79 fora do Brasil", per: "/mês", cta: "Entrar na lista", href: `${paths.waitlist.pt}?plan=team`, items: ["Tudo do Pro", "20 projetos, 5 pessoas", "Laudo com a sua marca", "Painel e histórico compartilhados"] },
+      { id: "enterprise", name: "Enterprise", price: "Sob consulta", alt: "", per: "", cta: "Falar com a gente", href: paths.contact.pt, items: ["Instalado na sua infraestrutura", "Licença comercial", "SSO e log de auditoria", "Suporte com SLA"] },
     ],
   },
   footer: {

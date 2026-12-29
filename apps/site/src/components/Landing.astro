@@ -30,8 +30,6 @@ for (let i = 0, seen = 0; i < scan.text.length; i++) {
   if (/^ {2}[◆●▬▲■] /.test(scan.text[i]) && ++seen === 4) { cut = i; break; }
 }
 if (!cut) throw new Error("home: the recorded scan has fewer findings than the terminal shows");
-// The two-column table of areas does not fit a phone: CSS hides those lines there.
-const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ? [i] : [])));
 ---
 <Base lang={lang} title={l.title} description={l.description} alt={paths.home}>
   <a class="skip" href="#main">{t.skip}</a>
@@ -98,17 +96,13 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
               <li class="hm-stop hm-hole">
                 <span class="hm-node" aria-hidden="true">3</span>
                 <h2><span class="hm-before">{stops[2].b}</span><span class="hm-after">{h.fixed3}</span></h2>
-                <p><span class="hm-before">{stops[2].s}</span><span class="hm-after">{l.how.steps[2].p}</span></p>
+                <p><span class="hm-before">{stops[2].s}</span><span class="hm-after">{h.fixedP}</span></p>
                 <div class="hm-proof">
                   <p class="hm-file">…_init.sql · <span class="hm-before">{fill(h.line, { n: 11 })}</span><span class="hm-after">{h.after}</span></p>
-                  <p class="hm-key hm-before hit"><span><code>create table public.<wbr />orders (</code><small>{h.noRule}</small></span></p>
-                  <p class="hm-key hm-after add"><code>alter table public.orders <br />enable row level security;</code></p>
-                  <details class="hm-before"><summary>{h.openFile}</summary>
-                    <pre tabindex="0"><code>{code.orders.map((c) => <span class:list={["ln", { hit: c.n === 11 }]}><i>{c.n}</i>{c.text}</span>)}</code></pre>
-                  </details>
-                  <details class="hm-after"><summary>{h.openPatch}</summary>
-                    <pre tabindex="0"><code>{patch.map((s) => <span class="ln add">{s}</span>)}</code></pre>
-                  </details>
+                  <pre class="hm-proofcode hm-before hit" tabindex="0"><code>{code.orders.filter((c) => c.text.trim()).map((c) => <span class="ln">{c.text}</span>)}</code></pre>
+                  <pre class="hm-proofcode hm-after add" tabindex="0"><code>{patch.map((s) => <span class="ln">{s}</span>)}</code></pre>
+                  <p class="hm-cap hm-before">{h.noRuleP}</p>
+                  <p class="hm-cap hm-after">{h.ownRule}</p>
                 </div>
               </li>
               <li class="hm-stop hm-end">
@@ -117,11 +111,9 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
                 <p><span class="hm-before">{stops[3].s}</span><span class="hm-after">{h.endFixedP}</span></p>
                 <div class="hm-proof">
                   <p class="hm-file"><span class="hm-before">{h.answer}</span><span class="hm-after">{h.expected}</span></p>
-                  <p class="hm-key hm-before hit"><code>"shipping_address": "…"</code></p>
+                  <pre class="hm-proofcode hm-before hit" tabindex="0"><code><span class="ln">{"{"}</span><span class="ln">  "user_id": "…",</span><span class="ln">  "total_cents": …,</span><span class="ln">  "shipping_address": "…"</span><span class="ln">{"}"}</span><span class="ln">{h.everyRow}</span></code></pre>
                   <p class="hm-key hm-after add hm-empty"><code>[]</code></p>
-                  <details class="hm-before"><summary>{h.openAnswer}</summary>
-                    <pre tabindex="0"><code><span class="ln">{"{"}</span><span class="ln">  "user_id": "…",</span><span class="ln">  "total_cents": …,</span><span class="ln">  "shipping_address": "…"</span><span class="ln">{"}"}</span><span class="ln">{h.everyRow}</span></code></pre>
-                  </details>
+                  <p class="hm-cap hm-before">{h.everyOrder}</p>
                 </div>
               </li>
             </ol>
@@ -132,25 +124,20 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
       <section id="how" class="hm-sec" aria-labelledby="how-h">
         <div class="hm-wrap">
           <h2 class="hm-h hm-h-wide" id="how-h">{l.how.h2}</h2>
+          <p class="hm-sub">{h.howSub}</p>
           <div class="hm-scan">
-            <div>
-              <ol class="hm-steps">
-                {l.how.steps.map((s) => <li><h3>{s.b}</h3><p>{s.p}</p>{s.code && <code>{s.code}</code>}</li>)}
-                <li><p>{l.how.watch}</p></li>
-              </ol>
+            <div class="hm-ways">
+              <dl>
+                <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
+                <div><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
+                <div><dt>{l.ways.agent.b} <small>{l.soon}</small></dt><dd>{l.ways.agent.p}</dd><dd><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></dd></div>
+              </dl>
+              <p class="hm-small">{l.how.watch}</p>
             </div>
             <figure class="hm-term">
-              <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line, i) => <span class:list={["ln", { wide: table.has(i) }]} set:html={line || " "} />)}</code></pre>
+              <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line) => <span class="ln" set:html={line || " "} />)}</code></pre>
               <figcaption>{fill(l.ways.cliCaption)}</figcaption>
             </figure>
-          </div>
-          <div class="hm-ways">
-            <h3>{h.waysH}</h3>
-            <dl>
-              <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
-              <div><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
-              <div><dt>{l.ways.agent.b} <small>{l.soon}</small></dt><dd>{l.ways.agent.p}</dd><dd><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></dd></div>
-            </dl>
           </div>
         </div>
       </section>
@@ -162,16 +149,18 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
           <div class="hm-pr">
             <figure class="hm-branch" aria-label={l.pr.aria}>
               <figcaption><Icon name="pr" /><b>{fill(l.pr.title)}</b><span>{fill(h.wire, { branch: l.pr.branch, base: l.pr.base })}</span></figcaption>
-              <ul>{ex.files.map((f) => <li><code>{f.file}</code><span class="add">+{f.add}</span><span class="del">−{f.del}</span></li>)}</ul>
+              <details class="hm-more"><summary>{fill(h.openFiles)}<Icon name="plus" /></summary>
+                <ul>{ex.files.map((f) => <li><code>{f.file}</code><span class="add">+{f.add}</span><span class="del">−{f.del}</span></li>)}</ul>
+              </details>
               <div class="hm-yours"><b>{l.pr.yoursH}</b><ul>{ex.notes.slice(0, 2).map((n) => <li>{n}</li>)}</ul><p>{fill(l.pr.moreNotes, { more: ex.notes.length - 2 })}</p></div>
             </figure>
             <div class="hm-result">
               <h3>{l.pr.recheck}</h3>
-              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{r.title}<code>{r.id}</code></span></li>)}</ul>
+              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{h.plain[r.id] ?? r.title}<a href={squares.find((q) => q.id === r.id)!.href}><code>{r.id}</code></a></span></li>)}</ul>
               <p class="hm-jump" aria-label={`${l.pr.grade}: ${ex.before.score} → ${ex.after.score}`}>
                 <span class="from">{ex.before.score}</span><span aria-hidden="true">→</span><span class="to">{ex.after.score}</span>
               </p>
-              <p class="hm-left">{fill(l.pr.left)}</p>
+              <p class="hm-left">{fill(h.stillLow)}</p>
               <p class="hm-note">{l.pr.cli}</p>
             </div>
           </div>
@@ -197,12 +186,15 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
               <p class="hm-small">{fill(h.sevNote)}</p>
             </div>
             <div class="hm-finding">
-              <p class="hm-find-t"><strong>{metaSev}</strong> · {ex.report.title}<code>{ex.report.where}</code></p>
-              <ol>
-                {([[l.report.what, ex.report.what], [l.report.attack, ex.report.attack], [l.report.how, ex.report.how]] as const).map(([label, runs]) => (
-                  <li><h3>{label.replace(/\.$/, "")}</h3><p>{runs.map((r, i) => (i % 2 ? <code>{r}</code> : r))}</p></li>
-                ))}
-              </ol>
+              <p class="hm-find-t"><strong>{metaSev}</strong> · {h.plain["LP-SUPA-001"]}<code>{ex.report.where}</code></p>
+              <details class="hm-more"><summary>{h.openFinding}<Icon name="plus" /></summary>
+                <p class="hm-find-t">{ex.report.title}</p>
+                <ol>
+                  {([[l.report.what, ex.report.what], [l.report.attack, ex.report.attack], [l.report.how, ex.report.how]] as const).map(([label, runs]) => (
+                    <li><h3>{label.replace(/\.$/, "")}</h3><p>{runs.map((r, i) => (i % 2 ? <code>{r}</code> : r))}</p></li>
+                  ))}
+                </ol>
+              </details>
             </div>
           </article>
         </div>
@@ -224,13 +216,16 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
             </div>
             <div class="hm-out">
               <h3>{h.outside}</h3>
-              <ul>{l.privacy.features.map((f) => <li><span>{f.b}</span><em>{l.privacy.off}</em><code>{f.hosts}</code></li>)}</ul>
+              <ul>{l.privacy.features.map((f) => <li><span>{f.b}</span><em>{l.privacy.off}</em></li>)}</ul>
+              <details class="hm-more"><summary>{h.openHosts}<Icon name="plus" /></summary>
+                <dl>{l.privacy.features.map((f) => <><dt>{f.b}</dt><dd><code>{f.hosts}</code></dd></>)}</dl>
+              </details>
             </div>
           </div>
           <dl class="hm-claims">
             {l.privacy.items.slice(2).map((it) => <div><dt>{it.b}</dt><dd>{it.p}</dd></div>)}
           </dl>
-          <p class="hm-note"><a href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code}: net.rs →</a></p>
+          <p class="hm-note"><a href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code} →</a></p>
         </div>
       </section>
 
@@ -280,7 +275,7 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
                   <a class="btn" href={hrefs[p.href]}>{l.pricing.join}<span class="sr"> · {p.name}</span></a>
                 </div>
               ))}
-              <p class="hm-note">{l.pricing.waitlistP} {l.pricing.enterprise} <a href={paths.contact[lang]}>{l.pricing.enterpriseCta} →</a></p>
+              <p class="hm-note"><strong>{l.pricing.yearly}</strong> {l.pricing.waitlistP} {l.pricing.enterprise} <a href={paths.contact[lang]}>{l.pricing.enterpriseCta} →</a></p>
             </div>
           </div>
         </div>

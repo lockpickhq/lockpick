@@ -50,6 +50,17 @@
 .hm-key.hit { background: var(--del-bg); box-shadow: inset 3px 0 var(--sev-critical); }
 .hm-key.add { background: var(--add-bg); box-shadow: inset 3px 0 var(--ok); }
 .hm-empty code { font-size: 32px; }
+.hm-stop pre.hm-proofcode { padding: 10px 0; border: 0; min-height: 78px; }
+.hm-stop pre.hm-proofcode.hit { background: var(--del-bg); box-shadow: inset 3px 0 var(--sev-critical); }
+.hm-stop pre.hm-proofcode.add { background: var(--add-bg); box-shadow: inset 3px 0 var(--ok); }
+.hm-proofcode .ln { text-indent: -2ch; padding-left: calc(12px + 2ch) !important; }
+.hm-stop p.hm-cap { margin-top: 8px; color: var(--fg); }
+.hm-more summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; cursor: pointer; font-size: 14px; list-style: none; border-block: 1px solid var(--line); }
+.hm-more summary::-webkit-details-marker { display: none; }
+.hm-more[open] > summary svg { transform: rotate(45deg); }
+.hm-more dl { margin: 8px 0 0; font-size: 12px; }
+.hm-more dd { margin: 0 0 8px; color: var(--fg-3); overflow-wrap: anywhere; }
+.hm-paper .hm-more summary { border-color: #dcdcd6; }
 .hm-proof summary { display: inline-flex; align-items: center; min-height: 44px; cursor: pointer; font-size: 14px; color: var(--fg-2); text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; }
 .hm-proof summary:hover { color: var(--fg); }
 .hm-stop pre { margin: 0; padding: 10px 0; font-size: 12px; line-height: 1.7; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-1); white-space: pre-wrap; overflow-wrap: anywhere; }
@@ -90,11 +101,10 @@
 .hm-term .I.r { background: var(--ansi-critical); color: var(--ansi-bg); }
 .hm-term figcaption { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ansi-dim); }
 
-.hm-ways { margin-top: 64px; }
-.hm-ways h3 { font-size: 18px; margin-bottom: 12px; }
+.hm-ways > p { padding-top: 16px; border-top: 1px solid var(--line); }
 .hm small { font-size: 13px; font-weight: 400; color: var(--fg-3); margin-left: 8px; }
 .hm-ways dl { margin: 0; }
-.hm-ways dl > div { display: grid; grid-template-columns: 200px minmax(0, 1fr) 190px; gap: 24px; align-items: center; padding-block: 8px; border-top: 1px solid var(--line); }
+.hm-ways dl > div { display: grid; gap: 4px; padding-block: 16px 4px; border-top: 1px solid var(--line); }
 .hm-ways dt { font-weight: 600; }
 .hm-ways dd { margin: 0; color: var(--fg-2); font-size: 15px; }
 .hm-ways a, .hm-ways button { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; color: var(--fg); }
@@ -121,7 +131,8 @@
 .hm-recheck { list-style: none; margin: 8px 0 0; padding: 0; }
 .hm-recheck li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .hm-recheck .mono { color: var(--ok); white-space: nowrap; }
-.hm-recheck code { display: block; color: var(--fg-3); font-size: 12px; }
+.hm-recheck a { display: table; }
+.hm-recheck code { color: var(--fg-3); font-size: 12px; }
 
 /* the report: a sheet of paper, the same in both themes */
 .hm-report { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
@@ -160,6 +171,7 @@
 .hm-pc p b { font-weight: 600; }
 .hm-out { border: 2px dashed var(--line-2); border-radius: 12px; padding: 24px 32px; }
 .hm-out ul { list-style: none; margin: 8px 0 0; padding: 0; }
+.hm-out ul + .hm-more summary { border-bottom: 0; }
 .hm-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 14px; border-top: 1px solid var(--line); }
 .hm-out em { font-style: normal; color: var(--fg-3); font-size: 14px; }
 .hm-out code { grid-column: 1 / -1; font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
@@ -226,7 +238,6 @@
 @media (max-width: 900px) {
   .hm-intro, .hm-scan, .hm-pr, .hm-two, .hm-report, .hm-map, .hm-bench, .hm-plans, .hm-claims { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .hm-report > div { position: static; }
-  .hm-ways dl > div { grid-template-columns: minmax(0, 1fr); gap: 4px; padding-block: 16px; }
 }
 @media (max-width: 760px) {
   .hm-wrap { padding-inline: 16px; }
@@ -248,9 +259,6 @@
   .hm-key { padding: 12px 10px; }
   .hm-key code { font-size: 13.5px; overflow-wrap: anywhere; }
   .hm-empty code { font-size: 32px; }
-  .hm-term pre { font-size: 11px; padding: 12px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
-  .hm-term .ln.wide { display: none; }
-  .hm-paper { padding: 24px 20px; }
   .hm-pc, .hm-out { padding: 20px 16px; }
   .hm-pc ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .hm-pc li { min-height: 56px; }
@@ -259,6 +267,22 @@
   .hm-plan .btn { grid-column: 1; }
   .hm-nums div { grid-template-columns: 104px minmax(0, 1fr); }
   .hm-nums dt { font-size: 32px; }
+  .hm-sec { padding: 48px 0; }
+  /* the sheet and the terminal repeat the path above; on a phone the PDF button stands in */
+  .hm-term, .hm-paper { display: none; }
+  .hm-scan, .hm-pr, .hm-report, .hm-map, .hm-bench { margin-top: 24px; }
+  .hm-report { margin-top: 0; }
+  .hm-rules { grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 6px; }
+  .hm-pc { gap: 12px; }
+  .hm-pc ol { gap: 12px !important; }
+  .hm-pc li { min-height: 44px !important; }
+  .hm-pc li:not(:last-child)::after { height: 12px !important; }
+  .hm-ways dl > div { padding-block: 12px 0; }
+  .hm-claims { margin-top: 20px; gap: 20px; }
+  .hm-free .hm-price { font-size: 56px; margin-block: 8px; }
+  .hm-free ul { margin-bottom: 20px; }
+  .hm-plan { padding-block: 20px; gap: 12px; }
+  .hm-fine, .hm-file, .hm-small, .hm-note { font-size: 14px !important; }
   .hm-vs thead { position: absolute; left: -9999px; }
   .hm-vs tr, .hm-vs th, .hm-vs td { display: block; width: auto !important; }
   .hm-vs th { padding-bottom: 4px; }

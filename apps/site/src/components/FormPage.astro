@@ -18,7 +18,7 @@ const w = pages[lang].waitlist;
 const k = pages[lang].contact;
 const alt = kind === "waitlist" ? paths.waitlist : paths.contact;
 const other = alt[lang === "pt" ? "en" : "pt"];
-const plans = t.pricing.plans.filter((p) => p.name === "Pro" || p.name === "Team");
+const plans = t.pricing.plans.filter((p) => p.id === "pro" || p.id === "team");
 const projects = ["1", "2-5", "6-20", "20+"];
 const privacy = paths.privacy[lang];
 const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{privacy}");
@@ -40,6 +40,7 @@ const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{p
                 <ul>{p.items.slice(1).map((it) => <li>{it}</li>)}</ul>
               </div>
             ))}
+            <p class="direct">{t.pricing.yearly}</p>
             <div class="mini-plan free">
               <h2><span>{w.meanwhile}</span></h2>
               <p>{w.meanwhileD} <a href={paths.download[lang]}>{t.nav.download} →</a></p>
@@ -49,7 +50,7 @@ const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{p
           <div class="form-aside">
             <div class="mini-plan">
               <h2><span>Enterprise</span></h2>
-              <ul>{t.pricing.plans.find((p) => p.name === "Enterprise")!.items.map((it) => <li>{it}</li>)}</ul>
+              <ul>{t.pricing.plans.find((p) => p.id === "enterprise")!.items.map((it) => <li>{it}</li>)}</ul>
             </div>
             <p class="direct">{k.direct} <a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
             <div class="direct company-box"><CompanyInfo lang={lang} /></div>
@@ -72,7 +73,7 @@ const [consentA, consentB] = f.consent.replace("{purpose}", c.purpose).split("{p
               <div class="seg">
                 {plans.map((p, i) => (
                   <label>
-                    <input type="radio" name="plan" value={p.name.toLowerCase()} checked={i === 0} required />
+                    <input type="radio" name="plan" value={p.id} checked={i === 0} required />
                     <span class="seg-name">{p.name}</span>
                     <span class="seg-price">{p.price}{p.per}</span>
                   </label>
