@@ -19,6 +19,12 @@ foreach ($t in "x86_64-pc-windows-msvc", "aarch64-pc-windows-msvc") {
 }
 $sums = Get-ChildItem $rel -Filter "lockpick-*" | ForEach-Object { "$((Get-FileHash -Algorithm SHA256 $_.FullName).Hash.ToLowerInvariant())  $($_.Name)" }
 [System.IO.File]::WriteAllText((Join-Path $rel "SHA256SUMS"), (($sums -join "`n") + "`n"))
+# Only downloaded when a cosign is found; the fake one below never reads it.
+[System.IO.File]::WriteAllText((Join-Path $rel "SHA256SUMS.sigstore.json"), "{}")
+# A fake cosign that, like the real one, reports on stderr, also when it succeeds.
+$fakeCosign = Join-Path $work "cosign"
+New-Item -ItemType Directory -Path $fakeCosign | Out-Null
+[System.IO.File]::WriteAllText((Join-Path $fakeCosign "cosign.cmd"), "@echo off`r`necho %FAKE_COSIGN_SAYS% 1>&2`r`nexit /b %FAKE_COSIGN_EXIT%`r`n")
 New-Item -ItemType Directory -Force -Path (Join-Path $work "srv\latest") | Out-Null
 Copy-Item -Recurse $rel (Join-Path $work "srv\latest\download")
 
@@ -33,10 +39,11 @@ if (-not $ready) { throw "test server did not start" }
 
 $shell = (Get-Process -Id $PID).Path
 $fails = 0
-function Run-Installer([hashtable]$Env, [switch]$ViaIex) {
+function Run-Installer([hashtable]$Env, [switch]$ViaIex, [string]$Before) {
     $vars = @{ LOCKPICK_DOWNLOAD_URL = "http://127.0.0.1:$port"; LOCKPICK_NO_MODIFY_PATH = "1" }
     foreach ($k in $Env.Keys) { $vars[$k] = $Env[$k] }
     $set = ($vars.GetEnumerator() | ForEach-Object { "`$env:$($_.Key) = '$($_.Value)'" }) -join "; "
+    if ($Before) { $set = "$set; $Before" }
     $cmd = if ($ViaIex) { "$set; Get-Content -Raw '$installer' | Invoke-Expression" } else { "$set; & '$installer'" }
     $out = & $shell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command $cmd 2>&1 | Out-String
     return @{ Code = $LASTEXITCODE; Out = $out }
@@ -73,6 +80,35 @@ try {
         $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; LOCKPICK_REQUIRE_SIGNATURE = "1" }
         Check "require-signature without cosign fails" ($r.Code -ne 0 -and $r.Out -match "cosign is not installed" -and -not (Test-Path (Join-Path $d "lockpick.exe"))) $r
     }
+
+    # With the fake cosign first on PATH (it wins over a real one).
+    $path = $env:PATH
+    $env:PATH = "$fakeCosign;$env:PATH"
+    try {
+        $d = Join-Path $work "t9"
+        $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; FAKE_COSIGN_SAYS = "Verified OK"; FAKE_COSIGN_EXIT = "0" }
+        Check "installs when cosign accepts the signature" ($r.Code -eq 0 -and $r.Out -match "signed by the Lockpick release workflow" -and (Test-Path (Join-Path $d "lockpick.exe"))) $r
+
+        $d = Join-Path $work "t10"
+        $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; FAKE_COSIGN_SAYS = "Error: no matching signatures"; FAKE_COSIGN_EXIT = "1" }
+        Check "refuses a signature cosign rejects" ($r.Code -ne 0 -and $r.Out -match "signature of SHA256SUMS is not valid" -and -not (Test-Path (Join-Path $d "lockpick.exe"))) $r
+        # A cosign that cannot even start must not pass, not even in a session
+        # whose last program succeeded.
+        $broken = Join-Path $work "broken"
+        New-Item -ItemType Directory -Path $broken | Out-Null
+        [System.IO.File]::WriteAllText((Join-Path $broken "cosign.exe"), "not a program")
+        $env:PATH = "$broken;$path"
+        $d = Join-Path $work "t11"
+        $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d } -ViaIex -Before "cmd /c exit 0"
+        Check "refuses when cosign cannot run" ($r.Out -match "error: " -and -not (Test-Path (Join-Path $d "lockpick.exe"))) $r
+    } finally {
+        $env:PATH = $path
+    }
+
+    # A warning on stderr from the installed program is not a failed install.
+    $d = Join-Path $work "t12"
+    $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; FAKE_LOCKPICK_WARN = "1" }
+    Check "installs when lockpick warns on stderr" ($r.Code -eq 0 -and $r.Out -match "lockpick 0.1.0") $r
 
     $d = Join-Path $work "t7"
     $r = Run-Installer @{ LOCKPICK_INSTALL_DIR = $d; LOCKPICK_DOWNLOAD_URL = "http://127.0.0.1:$port/redirect" }
