@@ -209,7 +209,14 @@ pub async fn install<R: Runtime>(
             return Err(not_installed());
         }
         let _ = on_progress.send(UpdateProgress::Installing);
-        u.install(bytes)?;
+        // The installer is started from the main thread, which has the message
+        // loop Windows' shell expects: from the command's thread the app
+        // stayed on "Installing".
+        let (done, result) = std::sync::mpsc::channel();
+        app.run_on_main_thread(move || {
+            let _ = done.send(u.install(bytes));
+        })?;
+        result.recv().context("the installer did not start")??;
         Ok(())
     })
     .await?;

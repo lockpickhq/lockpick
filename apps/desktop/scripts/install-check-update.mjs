@@ -158,7 +158,7 @@ await row("instala a versão antiga, varre o exemplo e liga a atualização", as
   await until(() => existsSync(exe), "não instalou");
   // The first start right after an install sometimes never opens its debug port: start again.
   app = await launch().catch(async () => {
-    ps("Stop-Process -Name lockpick-desktop -Force -ErrorAction SilentlyContinue");
+    ps("Get-Process lockpick-desktop -ErrorAction SilentlyContinue | Stop-Process -Force; exit 0");
     return launch();
   });
   await app.page.locator("button.ex").first().click();
@@ -211,6 +211,8 @@ await row(`atualiza pelo ${drive === "button" ? "botão da janela" : "comando do
     }
     if (said || Date.now() - t0 > 5 * 60_000) {
       await app.page.screenshot({ path: join(out, "03b-not-installed.png") }).catch(() => {});
+      console.log(ps("Get-Process lockpick-desktop -ErrorAction SilentlyContinue | ForEach-Object { \"| responding=$($_.Responding) threads=$($_.Threads.Count) $(($_.Threads | Group-Object WaitReason | ForEach-Object { $_.Name + ':' + $_.Count }) -join ' ')\" }"));
+      console.log(ps("Get-ChildItem $env:TEMP -Recurse -Depth 2 -Filter '*.exe' -ErrorAction SilentlyContinue | ForEach-Object { \"| temp $($_.FullName) $($_.Length)\" }"));
       console.log(ps("Get-CimInstance Win32_Process | Where-Object Name -match 'lockpick|setup' | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"));
       throw new Error(`a versão registrada não virou 0.5.0 ${said}`);
     }
