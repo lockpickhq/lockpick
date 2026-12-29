@@ -119,7 +119,7 @@
 </div>
 
 <style>
-  .scroll { height: 100%; overflow: auto; }
+  .scroll { position: relative; height: 100%; overflow: auto; }
   .paths { display: grid; gap: var(--space-5); align-content: start; max-width: 1180px; }
   code { font: 0.92em var(--font-mono); background: var(--bg-2); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
   .lead { margin-top: var(--space-1); color: var(--fg-2); }

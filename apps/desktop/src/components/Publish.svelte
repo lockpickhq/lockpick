@@ -53,7 +53,7 @@
   details { margin-top: var(--space-2); }
   summary { cursor: pointer; font-size: var(--text-sm); color: var(--link); }
   ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
-  li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
+  li { position: relative; display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
   .mark { display: grid; place-items: center; color: var(--fg-3); }
   .pass .mark { color: var(--ok); }
   .fail .mark { color: var(--sev-critical); }

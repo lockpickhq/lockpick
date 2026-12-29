@@ -176,7 +176,7 @@
 </div>
 
 <style>
-  .scroll { height: 100%; overflow: auto; }
+  .scroll { position: relative; height: 100%; overflow: auto; }
   .overview { max-width: 1180px; }
   .page2-head { align-items: center; }
   .head-l { min-width: 0; }
