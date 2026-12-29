@@ -16,15 +16,19 @@ foreach ($i in 1..40) {
 }
 try {
   if (-not $dialog) { throw 'no system dialog appeared' }
-  Start-Sleep -Seconds 1
+  # The dialog shows before its controls exist: keep looking for the box.
   $edit = $null
-  # 1152: the folder picker's box; 1001 and 1148: the save and open boxes.
-  foreach ($id in '1152', '1001', '1148') {
-    $box = Find $dialog $A::AutomationIdProperty $id
-    if ($box) {
-      $edit = if ($box.Current.ClassName -eq 'Edit') { $box } else { Find $box $A::ClassNameProperty 'Edit' }
-      if ($edit) { break }
+  foreach ($try in 1..40) {
+    Start-Sleep -Milliseconds 500
+    # 1152: the folder picker's box; 1001 and 1148: the save and open boxes.
+    foreach ($id in '1152', '1001', '1148') {
+      $box = Find $dialog $A::AutomationIdProperty $id
+      if ($box) {
+        $edit = if ($box.Current.ClassName -eq 'Edit') { $box } else { Find $box $A::ClassNameProperty 'Edit' }
+        if ($edit) { break }
+      }
     }
+    if ($edit) { break }
   }
   if (-not $edit) { throw 'no name box in the dialog' }
   # The box takes neither UI Automation's value nor, always, its focus: bring
