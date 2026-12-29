@@ -84,15 +84,15 @@
           </header>
           <p class="sel fixtext">{@render rich(path.finding.fix[app.lang])}</p>
           <footer>
+            <button class={path.finding.autofix ? "btn ghost" : "btn"} style:order={path.finding.autofix ? 1 : 0} onclick={() => showFinding(path.finding.rule_id, path.finding.fingerprint)}>{t("ap.seeFinding")}</button>
             {#if path.finding.autofix}
               <button class="btn" onclick={fix}><Icon name="fix" />{t("ap.fixThis")}</button>
             {/if}
             {#if fixable && !app.historic}
               <button class="btn ghost" onclick={() => go("fixall")}>{t("ap.fixAll", { n: fixable })}</button>
             {/if}
-            <button class="btn ghost" onclick={() => showFinding(path.finding.rule_id, path.finding.fingerprint)}>{t("ap.seeFinding")}</button>
             {#if todo}
-              <span class="gain">{catLabel(app.lang, todo.category)} {todo.before} → <b>{todo.after}</b> · {t("ov.score")} {report.score} → <b>{todo.overall}</b></span>
+              <span class="gain" style:order="2">{catLabel(app.lang, todo.category)} {todo.before} → <b>{todo.after}</b> · {t("ov.score")} {report.score} → <b>{todo.overall}</b></span>
             {/if}
           </footer>
         </section>

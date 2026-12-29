@@ -255,8 +255,7 @@
   .top { flex: none; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
   .ht { min-width: 0; flex: 1; }
   .ht .title { font-size: var(--text-3xl); display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .sub { margin-top: 4px; font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: center; }
-  .sub > span + span::before { content: "·"; margin-right: var(--space-2); }
+  .sub { margin-top: 4px; font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-4); align-items: center; }
   .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
   .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
