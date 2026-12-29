@@ -154,6 +154,13 @@
   .sample { padding-top: var(--space-5); border-top: 1px solid var(--line); }
   .sample h2 { font: var(--weight-strong) var(--text-xl) / 1.3 var(--font-sans); }
   .sample p { margin: var(--space-1) 0 var(--space-5); color: var(--fg-3); }
+  @media (max-height: 700px) {
+    .hello.big { padding: var(--space-2) 0 var(--space-5); gap: var(--space-3); }
+    .hello.big h1 { font-size: 32px; }
+    .sample { padding-top: var(--space-4); }
+    .sample p { margin-bottom: var(--space-3); }
+    .private { padding-top: var(--space-4); }
+  }
   .private { display: flex; align-items: center; gap: var(--space-2); margin-top: auto; padding-top: var(--space-6); color: var(--fg-3); font-size: var(--text-sm); }
 
   .recent { margin-top: var(--space-5); }

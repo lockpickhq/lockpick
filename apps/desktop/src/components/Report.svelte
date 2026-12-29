@@ -153,7 +153,7 @@
       <button class="btn ghost icon-only" onclick={rescan} disabled={!app.folder} title="{t('report.rescan')} ({keyLabel('Mod')} R)" aria-label={t("report.rescan")}>
         <Icon name="rescan" />
       </button>
-      <div class="export">
+      {#if !empty}<div class="export">
         <button class="btn ghost" aria-haspopup="menu" aria-expanded={exportOpen} onclick={() => (exportOpen = !exportOpen)}>
           <Icon name="export" /><span class="lbl">{t("report.export")}</span><Icon name="chevron-down" />
         </button>
@@ -166,7 +166,7 @@
             <button role="menuitem" onclick={() => doExport("print")}>{t("report.print")}</button>
           </div>
         {/if}
-      </div>
+      </div>{/if}
       {#if fixable && !app.historic && app.folder}
         <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span class="lbl">{t("fa.cta", { n: fixable })}</span></button>
       {/if}

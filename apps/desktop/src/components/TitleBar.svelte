@@ -89,9 +89,11 @@
   .wc:hover { background: var(--bg-3); color: var(--fg); }
   .wc.close:hover, .wc.close:active { background: var(--wc-close); color: var(--wc-close-fg); }
   .wc:focus-visible { outline-offset: -2px; }
+  @media (max-width: 1040px) {
+    .crumbs > span { display: none; }
+  }
   @media (max-width: 640px) {
     .crumbs { padding: 0 var(--space-2); }
-    .crumbs > span { display: none; }
     .palette .kbd { display: none; }
   }
   @media (forced-colors: active) {

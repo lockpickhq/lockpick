@@ -98,7 +98,7 @@ const worstOf = (r: Report) => {
 };
 // The recorded project, and two more for the start screen's list (they open the same report).
 const allProjects: ProjectEntry[] = [
-  ...f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score, ...worstOf(afterFix) })),
+  ...f.projects.map((p) => ({ ...p, last_grade: base.grade, last_score: base.score, ...worstOf(base) })),
   { id: "a1d2c3b4e5f60718", path: "~/code/landing", name: "landing", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 1 * DAY, last_grade: "A", last_score: 94, last_open: 2, last_worst: "low", last_worst_count: 2 },
   { id: "b7c6d5e4f3a2b1c0", path: "~/agencia/cliente-x", name: "cliente-x", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 3 * DAY, last_grade: "B", last_score: 81, last_open: 1, last_worst: "high", last_worst_count: 1 },
 ];

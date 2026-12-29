@@ -60,6 +60,7 @@ export const screenSetups: Record<string, Setup> = {
   "screen-publish": { run: async () => {
     // N5 "Can I publish?": the checklist with every row, on the overview.
     await overview();
+    (await until(".overview .pub summary")).click();
     (await until(".overview .pub")).scrollIntoView({ block: "start" });
   } },
   "screen-ai": { run: async () => {

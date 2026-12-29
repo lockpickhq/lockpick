@@ -226,7 +226,7 @@
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
   .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: var(--weight-medium) var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
 
-  .win.narrow { --sidebar: 208px; }
+  .win.narrow { --sidebar: 224px; }
   /* D10: in a very small window the sidebar keeps only its icons. */
   .win.tiny { --sidebar: 56px; }
   :global(.grade-Ap), :global(.grade-A) { color: var(--ok); }

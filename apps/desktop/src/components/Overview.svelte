@@ -36,7 +36,10 @@
   const verdict = $derived(
     critical ? t("ov.verdictCritical", { n: critical }) : high ? t("ov.verdictHigh", { n: high }) : problems.length ? t("ov.verdictOther", { n: problems.length }) : t("ov.verdictClean"),
   );
+  // The same problem can sit in several places; other screens count places, so say both.
+  const places = $derived(report.findings.filter((f) => f.severity === (critical ? "critical" : "high")).length);
   const stacks = $derived([...new Set(report.findings.flatMap((f) => stacksOf(f)))].map(stackLabel));
+  const STACKS = 4;
   const paths = $derived(pathsOf(report));
   const route = $derived(paths[0] ?? null);
   const score = $derived(card.overall ?? 0);
@@ -67,8 +70,8 @@
       <div class="head-l">
         <h1 class="name">{report.project_name}</h1>
         <p class="meta">
-          {#if stacks.length}<span class="stacks">{stacks.join(" · ")}</span>{/if}
-          <span class="sepdot">{t("ov.scanned", { ago: fmtAgo(app.lang, report.scanned_at), took: fmtMs(app.lang, report.duration_ms) })}</span>
+          {#if stacks.length}<span class="stacks" title={stacks.join(" · ")}>{stacks.slice(0, STACKS).join(" · ")}{stacks.length > STACKS ? ` +${stacks.length - STACKS}` : ""}</span>{/if}
+          <span>{t("ov.scanned", { ago: fmtAgo(app.lang, report.scanned_at), took: fmtMs(app.lang, report.duration_ms) })}</span>
         </p>
       </div>
       <div class="actions">
@@ -86,6 +89,7 @@
       </div>
       <div class="say">
         <h2 id="ov-score-h">{verdict}</h2>
+        {#if (critical || high) && places > (critical || high)}<p class="trendtxt">{t("ov.inPlaces", { n: places })}</p>{/if}
         {#if list.length}
           <p class="why">{t("ov.takesTo", { n: list.length, score: next.score, grade: next.grade })}</p>
         {:else}
@@ -178,8 +182,6 @@
   .head-l { min-width: 0; }
   .name { font: var(--weight-strong) var(--text-2xl) / 1.3 var(--font-sans); overflow-wrap: anywhere; }
   .page2-head .meta { margin-top: 0; }
-  .meta .sepdot::before { content: "·"; margin-right: var(--space-3); }
-  .meta > :first-child.sepdot::before { content: none; }
   .stacks { color: var(--fg-2); }
 
   .band-ok { --g: var(--ok); }

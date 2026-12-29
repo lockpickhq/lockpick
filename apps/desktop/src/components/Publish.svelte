@@ -24,6 +24,8 @@
       {:else if failing}{t("pub.no", { n: failing, total: applicable })}
       {:else}{t("pub.unknown")}{/if}
     </p>
+    <details>
+      <summary>{t("pub.show", { n: check.items.length })}</summary>
     <ul>
       {#each check.items as i (i.id)}
         {@const f = report.findings.find((x) => x.fingerprint === i.findings?.[0])}
@@ -37,6 +39,7 @@
         </li>
       {/each}
     </ul>
+    </details>
     {#each check.notes ?? [] as n, k (k)}<p class="note warn">{pick(app.lang, n)}</p>{/each}
     <p class="note">{t("pub.limits")}</p>
   </section>
@@ -47,6 +50,8 @@
   h2 { font: var(--weight-strong) var(--text-lg) / 1.3 var(--font-sans); }
   .answer { margin-top: var(--space-1); color: var(--sev-high); font-weight: var(--weight-medium); }
   .answer.yes { color: var(--fg); }
+  details { margin-top: var(--space-2); }
+  summary { cursor: pointer; font-size: var(--text-sm); color: var(--link); }
   ul { list-style: none; margin: var(--space-3) 0 0; padding: 0; }
   li { display: grid; grid-template-columns: 16px minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-top: 1px solid var(--line); }
   .mark { display: grid; place-items: center; color: var(--fg-3); }

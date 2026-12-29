@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { chunks } from "../lib/rich";
   // Attack paths (DK2): one per rule, worst first. The chosen one drawn as a route,
   // where fixing it breaks the path and what the fix gives, and what the path is
   // built from. Everything is read from the report: nothing here is a guess.
@@ -35,6 +36,10 @@
     app.fixRequest++;
   }
 </script>
+
+{#snippet rich(text: string)}
+  {#each chunks(text) as c, i (i)}{#if c.code}<code>{c.s}</code>{:else}{c.s}{/if}{/each}
+{/snippet}
 
 <div class="scroll">
   <div class="page2 paths">
@@ -77,7 +82,7 @@
           <header>
             <h2 id="ap-fix-h">{path.finding.autofix ? t("ap.fixTitle", { n: String(cut + 1).padStart(2, "0") }) : t("ap.fixManual", { n: String(cut + 1).padStart(2, "0") })}</h2>
           </header>
-          <p class="sel fixtext">{path.finding.fix[app.lang]}</p>
+          <p class="sel fixtext">{@render rich(path.finding.fix[app.lang])}</p>
           <footer>
             {#if path.finding.autofix}
               <button class="btn" onclick={fix}><Icon name="fix" />{t("ap.fixThis")}</button>
@@ -97,10 +102,10 @@
             <h2 class="label" id="ap-how-h">{t("ap.how")}</h2>
             <ul>
               {#if path.finding.evidence}
-                <li><Icon name="check" /><span class="sel">{path.finding.evidence[app.lang]}</span></li>
+                <li><Icon name="check" /><span class="sel">{@render rich(path.finding.evidence[app.lang])}</span></li>
               {/if}
               {#each known as s, i (i)}
-                <li><Icon name="check" /><span><span class="sel">{s.text[app.lang]}</span><small class="sel">{s.file}{s.line ? `:${s.line}` : ""}</small></span></li>
+                <li><Icon name="check" /><span><span class="sel">{@render rich(s.text[app.lang])}</span><small class="sel">{s.file}{s.line ? `:${s.line}` : ""}</small></span></li>
               {/each}
             </ul>
           </div>
@@ -116,6 +121,7 @@
 <style>
   .scroll { height: 100%; overflow: auto; }
   .paths { display: grid; gap: var(--space-5); align-content: start; max-width: 1180px; }
+  code { font: 0.92em var(--font-mono); background: var(--bg-2); border-radius: 4px; padding: 1px 4px; overflow-wrap: anywhere; }
   .lead { margin-top: var(--space-1); color: var(--fg-2); }
   .layout { display: grid; grid-template-columns: minmax(200px, 270px) minmax(0, 1fr); gap: var(--space-6); align-items: start; border-top: 1px solid var(--line); padding-top: var(--space-4); }
   .layout.one { grid-template-columns: minmax(0, 1fr); }
