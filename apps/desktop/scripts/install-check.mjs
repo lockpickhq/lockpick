@@ -224,7 +224,7 @@ await row("uso: corrige tudo o que dá", async () => {
   await app.page.locator(".fa .files li").first().waitFor();
   await sleep(2000);
   await shot(app.page, "07-fix-review");
-  await app.page.locator(".fa .bar .btn.lg:not(:disabled)").click();
+  await app.page.locator(".fa .bar [data-apply]:not(:disabled)").click();
   await app.page.locator(".fa .bar .done").waitFor({ timeout: 90_000 });
   await shot(app.page, "08-fix-done");
 });
@@ -241,6 +241,9 @@ await row("uso: confere de novo e a nota sobe", async () => {
 
 await row("uso: exporta o laudo em HTML", async () => {
   await sidebar(app.page, /Achados|Findings/i).click();
+  // Narrow window: an open finding slides over the list and its buttons.
+  await app.page.keyboard.press("Escape");
+  await sleep(800);
   await app.page.locator(".export > button").click();
   await app.page.locator(".export [role=menuitem]").first().click();
   answerDialog(report, "save");

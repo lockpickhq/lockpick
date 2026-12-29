@@ -27,7 +27,12 @@ try {
     }
   }
   if (-not $edit) { throw 'no name box in the dialog' }
-  $edit.GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern).SetValue($Path)
+  # The box does not take UI Automation's value: focus it and type.
+  $edit.SetFocus()
+  Start-Sleep -Milliseconds 500
+  [System.Windows.Forms.SendKeys]::SendWait('^a')
+  [System.Windows.Forms.SendKeys]::SendWait(($Path -replace '([+^%~(){}\[\]])', '{$1}'))
+  Start-Sleep -Milliseconds 800
   $ok = Find $dialog $A::AutomationIdProperty '1' 'Children'
   if (-not $ok) { throw 'no confirm button in the dialog' }
   $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
