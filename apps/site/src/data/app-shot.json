@@ -1,15 +1,14 @@
 {
-  "kind": "overview",
   "en": {
-    "width": 1028,
-    "height": 779,
-    "phoneWidth": 446,
-    "phoneHeight": 202
+    "width": 1200,
+    "height": 800,
+    "phoneWidth": 568,
+    "phoneHeight": 366
   },
   "pt": {
-    "width": 960,
-    "height": 620,
-    "phoneWidth": 446,
-    "phoneHeight": 202
+    "width": 1200,
+    "height": 800,
+    "phoneWidth": 568,
+    "phoneHeight": 366
   }
 }

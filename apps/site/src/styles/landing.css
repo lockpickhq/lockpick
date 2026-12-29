@@ -89,6 +89,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm .hm-app { margin: 0; }
 .hm-app img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 12px; }
 .hm-app figcaption { margin-top: 12px; font-size: 14px; color: var(--fg-3); }
+.hm-tap { display: none; }
 .hm-how { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .hm-how > .hm-more { grid-column: 1 / -1; }
 .hm-how > .hm-more { margin-top: 32px; }
@@ -224,7 +225,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 
 .hm-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
 .hm-faq details { border-top: 1px solid var(--line); }
-.hm-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
+.hm-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; padding-block: 8px; cursor: pointer; font-weight: 500; list-style: none; }
 .hm-faq summary::-webkit-details-marker { display: none; }
 .hm-faq details[open] summary svg { transform: rotate(45deg); }
 .hm-faq p { padding-bottom: 20px; color: var(--fg-2); max-width: 68ch; }
@@ -284,7 +285,11 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   /* on a phone the PDF button stands in for the sheet, and the CLI command for people at a desk */
   .hm-paper { display: none; }
   .hm-term pre { font-size: 11px; padding: 12px; }
-  .hm .hm-app { margin-top: 24px; }
+  /* edge to edge on a phone: every pixel of width makes the app's text easier to read */
+  .hm .hm-app { margin: 24px -16px 0; }
+  .hm-app img { border-width: 1px 0; border-radius: 0; }
+  .hm-app figcaption { padding-inline: 16px; }
+  .hm-tap { display: inline; }
   .hm-recheck li { padding-block: 8px; }
   .hm-hero .hm-install, .hm-final .hm-install { display: none; }
   .hm-how .hm-ways dl { gap: 0; }

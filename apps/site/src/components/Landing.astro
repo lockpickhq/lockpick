@@ -133,10 +133,10 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <a href={`/landing/app.${lang}.webp`}>
               <picture>
                 <source media="(max-width: 760px)" srcset={`/landing/app.${lang}.phone.webp`} width={shot.phoneWidth} height={shot.phoneHeight} />
-                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={shot.kind === "paths" ? h.pathsAlt : h.shotAlt} loading="lazy" decoding="async" />
+                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={h.shotAlt} loading="lazy" decoding="async" />
               </picture>
             </a>
-            <figcaption>{shot.kind === "paths" ? h.pathsCap : h.shotCap}</figcaption>
+            <figcaption>{fill(h.shotCap)} <span class="hm-tap">{h.shotTap}</span></figcaption>
           </figure>
             <div class="hm-ways">
               <dl>
