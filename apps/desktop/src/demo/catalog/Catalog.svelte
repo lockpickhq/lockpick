@@ -385,7 +385,7 @@
           {#snippet actions()}<button class="btn"><Icon name="rescan" />{L("Tentar de novo", "Try again")}</button><button class="btn ghost"><Icon name="copy" />{L("Copiar detalhes", "Copy details")}</button>{/snippet}
         </StatePanel>
       {:else if id === "clean"}
-        <StatePanel icon="verified" tone="ok" code="24 {L('regras', 'rules')} · 0 {L('achados', 'findings')}" title={L("Nenhum problema encontrado", "No problems found")} body={L("As 24 regras rodaram e nada apareceu. Isso não prova que o app é seguro: veja o que as regras não cobrem.", "All 24 rules ran and nothing came up. That does not prove the app is safe: see what the rules do not cover.")}>
+        <StatePanel icon="verified" tone="ok" code="34 {L('regras', 'rules')} · 0 {L('achados', 'findings')}" title={L("Nenhum problema encontrado", "No problems found")} body={L("As 34 regras rodaram e nada apareceu. Isso não prova que o app é seguro: veja o que as regras não cobrem.", "All 34 rules ran and nothing came up. That does not prove the app is safe: see what the rules do not cover.")}>
           {#snippet actions()}<button class="btn ghost"><Icon name="external" />{L("O que não cobrimos", "What we do not cover")}</button>{/snippet}
         </StatePanel>
       {/if}
