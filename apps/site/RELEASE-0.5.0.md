@@ -1,18 +1,15 @@
-# The day desktop 0.5.0 is released
+# Desktop 0.5.0: what is left to check on the published release
 
-The site still says 0.3.1. Do these after the release is published, not before.
+The site already shows 0.5.0, recorded with the CLI that CI built from the same
+source as the `v0.5.0` tag. Do not merge the site before the release is published.
 
-- **Download links change by themselves.** They point to
-  `/dl/latest/download/<fixed name>` (`desktop` in `src/i18n.ts`). Check that the
-  0.5.0 release has every name listed there, and click each link on `/download`.
-- **The version and numbers shown come from recorded CLI output**
-  (`src/data/cli/meta.json`, now 0.3.1): run `npm run capture-cli` with the
-  released CLI, then rebuild the example reports and PDFs
-  (`src/data/report/`, `public/landing/laudo-exemplo.*.pdf`). Check 36 → 46,
+- **Downloads.** Links point to `/dl/latest/download/<fixed name>` (`desktop` in
+  `src/i18n.ts`). Check that the release has every name, and click each one on
+  `/download`.
+- **CLI output.** Run `npm run capture-cli` with the published binary and compare
+  `src/data/cli/`: only timings and dates should change. Check 36 → 46,
   16 problems in 21 places, and 36 → 37 in the app picture caption.
-- **App picture:** it already shows 0.5.0. If the released screen differs, see
-  `LANDING-PICTURES.md`.
-- **Docs:** `content/docs/**/desktop.mdx` still has "New in 0.3"; add what is new
-  in 0.5 (see `CHANGELOG.md`), and the `.msi` note if the download page mentions it.
-- **Changelog page:** it renders `CHANGELOG.md`; check the 0.5.0 entry. The line
-  saying the app does not install updates by itself stays until it does.
+- **npm.** The home page says `npm i -g @lockpickhq/cli`. Check that
+  `npm view @lockpickhq/cli version` answers 0.5.0; publishing failed for 0.3.0
+  and 0.3.1. If it did not publish, use the install script there and in
+  `content/docs/**/ci.mdx` (the `npx` example).

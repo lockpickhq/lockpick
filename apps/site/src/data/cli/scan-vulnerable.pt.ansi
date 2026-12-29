@@ -1,6 +1,6 @@
 
-  [1m▚ lockpick[0m [38;5;245m0.3.1 · varredura local · nada sai desta máquina[0m
-  [38;5;245mConferi   [0m[38;5;245m15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 99 ms[0m
+  [1m▚ lockpick[0m [38;5;245m0.5.0 · varredura local · nada sai desta máquina[0m
+  [38;5;245mConferi   [0m[38;5;245m15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 159 ms[0m
   [38;5;245mBase      [0m[38;5;245malertas OSV de 2026-12-05 · embutida (pacotes mais usados; todos: lockpick db update)[0m
 
   [1m[7m[38;5;203m F [0m  [1mNOTA F · 36 de 100[0m
@@ -22,7 +22,7 @@
   [1m[38;5;203m■ CRÍTICA   [0m[1mDependência com falha conhecida[0m[38;5;245m  ×2[0m
               [38;5;245mLP-DEP-001[0m[38;5;245m · [0m[38;5;116mpackage.json:10[0m[38;5;245m · [0m[38;5;116mpackage.json:15[0m
               [38;5;203m▶[0m [1m10[0m [1m│     "next": "14.1.0",[0m
-              [38;5;77mcomo   [0mAtualize para a versão corrigida indicada (`npm install <pacote>@<versão>`…
+              [38;5;77mcomo   [0mAtualize o pacote para a versão corrigida que aparece no achado (por…
 
   [1m[38;5;203m■ CRÍTICA   [0m[1mChave service_role do Supabase exposta[0m
               [38;5;245mLP-SEC-001[0m[38;5;245m · [0m[38;5;116m.env:4[0m  [38;5;203m! no navegador de todo visitante[0m

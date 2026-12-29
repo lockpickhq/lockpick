@@ -1,6 +1,6 @@
 # next-supabase-vulnerable
 
-Laudo de segurança · 9 de dezembro de 2026 · Lockpick 0.3.1
+Laudo de segurança · 29 de dezembro de 2026 · Lockpick 0.5.0
 
 ## Resumo
 
@@ -63,9 +63,9 @@ Saiba mais: <https://owasp.org/www-project-web-security-testing-guide/latest/4-W
 
 **O que está errado.** Um pacote instalado neste projeto tem uma falha conhecida publicamente \(CVE / alerta do GitHub\). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.
 
-**Como um invasor usaria.** Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.
+**Como um invasor usaria.** Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.
 
-**Como corrigir.** Atualize para a versão corrigida indicada \(`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun\), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.
+**Como corrigir.** Atualize o pacote para a versão corrigida que aparece no achado \(por exemplo, `npm install pacote@versão`\), teste o app e publique de novo.
 
 - `package.json:10`: next@14.1.0 tem 36 falhas conhecidas: GHSA-2464-fhr4-w9xw \(critical\): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when SVG files are used; GHSA-2xp9-vwfh-vxw4 \(critical\): Next.js: Unauthenticated Remote Code Execution in Image Optimization API when AVIF files are used; CVE-2025-29927 \(critical\): Authorization Bypass in Next.js Middleware; CVE-2026-75604 \(critical\): Next.js: Unauthenticated Remote Code Execution on windows-hosted servers; CVE-2026-44573 \(high\): Next.js has a Middleware / Proxy bypass in Pages Router applications using i18n; GHSA-5j59-xgg2-r9c4 \(high\): Next has a Denial of Service with Server Components - Incomplete Fix Follow-Up; CVE-2024-51479 \(high\): Next.js authorization bypass vulnerability; GHSA-8h8q-6873-q5fj \(high\): Next.js Vulnerable to Denial of Service with Server Components; CVE-2026-44578 \(high\): Next.js vulnerable to server-side request forgery in applications using WebSocket upgrades; CVE-2024-34351 \(high\): Next.js Server-Side Request Forgery in Server Actions; CVE-2024-46982 \(high\): Next.js Cache Poisoning; GHSA-h25m-26qc-wcjf \(high\): Next.js HTTP request deserialization can lead to DoS when using insecure React Server Components; CVE-2026-64641 \(high\): Next.js: Denial of Service in App Router using Server Actions; GHSA-mwv6-3258-q52c \(high\): Next Vulnerable to Denial of Service with Server Components; CVE-2026-94482 \(high\): Next.js: Denial of Service in App Router using Server Actions; CVE-2026-64645 \(high\): Next.js: Server-Side Request Forgery in rewrites via attacker-controlled destination hostname; GHSA-q4gf-8mx6-v5v3 \(high\): Next.js has a Denial of Service with Server Components; CVE-2026-27980 \(medium\): Next.js: Unbounded next/image disk cache growth can exhaust storage; CVE-2025-57822 \(medium\): Next.js Improper Middleware Redirect Handling Leads to SSRF; CVE-2026-64647 \(medium\): Next.js: Cache confusion of response bodies for requests with bodies containing invalid UTF-8 byte sequences; CVE-2026-64646 \(medium\): Next.js: Unbounded Server Action payload in Edge runtime; CVE-2026-64648 \(medium\): Next.js: Cache confusion of response bodies for requests with bodies; CVE-2024-56332 \(medium\): Next.js Allows a Denial of Service \(DoS\) with Server Actions; CVE-2026-64643 \(medium\): Next.js: Unauthenticated disclosure of internal Server Function endpoints; CVE-2025-59471 \(medium\): Next.js self-hosted applications vulnerable to DoS via Image Optimizer remotePatterns configuration; CVE-2026-44581 \(medium\): Next.js vulnerable to cross-site scripting in App Router applications using CSP nonces; CVE-2025-57752 \(medium\): Next.js Affected by Cache Key Confusion for Image Optimization API Routes; CVE-2024-47831 \(medium\): Denial of Service condition in Next.js image optimization; CVE-2026-29057 \(medium\): Next.js: HTTP request smuggling in rewrites; CVE-2026-44580 \(medium\): Next.js has cross-site scripting in beforeInteractive scripts with untrusted input; CVE-2026-44577 \(medium\): Next.js has a Denial of Service in the Image Optimization API; CVE-2026-119348 \(medium\): Next.js: Cross-client response injection and disclosure in self-hosted Next.js applications forwarding fetched responses; CVE-2025-55173 \(medium\): Next.js Content Injection Vulnerability for Image Optimization; CVE-2026-44572 \(low\): Next.js's Middleware / Proxy redirects can be cache-poisoned; CVE-2025-32421 \(low\): Next.js Race Condition to Cache Poisoning; CVE-2026-44582 \(low\): Next.js vulnerable to cache poisoning via collisions in React Server Component cache-busting
 
@@ -523,10 +523,10 @@ Saiba mais: <https://nextjs.org/docs/app/api-reference/config/next-config-js/pro
 
 ## Detalhes técnicos
 
-- Ferramenta: `lockpick 0.3.1`
-- Conjunto de regras: `b958671f20c0aa9b`
+- Ferramenta: `lockpick 0.5.0`
+- Conjunto de regras: `fdd8a3daf31e6c1f`
 - Formato: `lockpick.report.v1`
-- Data: `2026-12-09`
+- Data: `2026-12-29`
 - Pasta: `examples/next-supabase-vulnerable`
 - Marcadores de projeto: `package.json`
 - Arquivos varridos: 15
@@ -535,4 +535,4 @@ Saiba mais: <https://nextjs.org/docs/app/api-reference/config/next-config-js/pro
 - Tabelas: 3
 - Pacotes: 6
 - Base de alertas \(OSV\): 5 de dezembro de 2026 \(embutida, pacotes mais usados\)
-- Tempo de varredura: 134 ms
+- Tempo de varredura: 130 ms
