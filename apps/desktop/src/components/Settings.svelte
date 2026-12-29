@@ -64,24 +64,6 @@
       checking = false;
     }
   }
-  // D23: without this button a newer version could only be installed by hand.
-  let installing = $state("");
-  async function installUpdate() {
-    checked = "";
-    installing = t("set.updating");
-    try {
-      await api.updateInstall((p) => {
-        installing =
-          p.stage === "downloading" && p.total
-            ? t("set.downloading", { pct: Math.min(100, Math.round((p.done / p.total) * 100)) })
-            : t("set.updating");
-      });
-    } catch (e) {
-      checked = asError(e)[app.lang];
-    } finally {
-      installing = "";
-    }
-  }
   // The advisory base (F7): Rust downloads, checks the signature and installs.
   let db = $state<DbStatus | null>(null);
   let updatingDb = $state(false);
@@ -216,8 +198,8 @@
             <button class="btn ghost" disabled={checking} onclick={checkNow}>{t("set.checkNow")}</button>
           </div>
           {#if sys.update}
-            <p role="status">{installing || t("set.updateFound", { v: sys.update.version })}</p>
-            <button class="btn primary" data-update disabled={!!installing} aria-busy={!!installing} onclick={installUpdate}>{t("set.installUpdate")}</button>
+            <p role="status">{t("set.updateFound", { v: sys.update.version })}</p>
+            <p class="hint sel">{t("set.getUpdate")}</p>
           {/if}
         {/if}
       </div>

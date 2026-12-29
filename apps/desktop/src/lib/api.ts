@@ -28,7 +28,6 @@ import type {
   ScanSummary,
   UpdateChannel,
   UpdateInfo,
-  UpdateProgress,
   WatchState,
   WatchUpdate,
   ChatRuleRaw,
@@ -126,15 +125,6 @@ export const api = {
   privacy: () => call<NetFeature[]>("privacy_list"),
   setPrivacy: (id: NetFeatureId, enabled: boolean) => call<NetFeature[]>("privacy_set", { id, enabled }),
   updateCheck: () => call<UpdateInfo | null>("update_check"),
-  /** D23: Rust downloads what the last check found, verifies the signature, installs and restarts. */
-  updateInstall(onProgress: (p: UpdateProgress) => void): Promise<void> {
-    if (inTauri) {
-      const ch = new Channel<UpdateProgress>();
-      ch.onmessage = onProgress;
-      return invoke<void>("update_install", { onProgress: ch });
-    }
-    return call<void>("update_install", { onProgress });
-  },
   setUpdateChannel: (channel: UpdateChannel) => call<void>("update_set_channel", { channel }),
   /** The advisory base (F7); updating goes through the `advisory-db` switch. */
   dbStatus: () => call<DbStatus>("db_status"),

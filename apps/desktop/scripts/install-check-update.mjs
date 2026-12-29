@@ -5,10 +5,9 @@
 // refused; the signed one must install, restart and keep the data. Changes the
 // machine it runs on: CI only.
 //
-//   node scripts/install-check-update.mjs <old-setup.exe> <dist> <command|button> <out-dir>
+//   node scripts/install-check-update.mjs <old-setup.exe> <dist> <out-dir>
 //
-// "command" calls the Rust commands (0.3.1 has no install button); "button"
-// uses the window.
+// Calls the Rust commands: the window has no install button.
 import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
@@ -17,7 +16,7 @@ import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
 
 if (process.env.CI !== "true") throw new Error("install-check-update changes the machine: it only runs in CI");
-const [oldSetup, dist, drive, out] = process.argv.slice(2);
+const [oldSetup, dist, out] = process.argv.slice(2);
 mkdirSync(out, { recursive: true });
 
 const env = process.env;
@@ -140,17 +139,6 @@ function snapshot() {
   return found;
 }
 
-/** In the window: the notice in the sidebar, then the button in Settings. */
-async function byButton(page) {
-  await page.getByText(/0\.5\.0 (está disponível|is available)/).first().waitFor({ timeout: 90_000 });
-  await page.screenshot({ path: join(out, "01-notice.png") });
-  await page.locator("aside button, nav button").filter({ hasText: /Configurações|Settings/ }).first().click();
-  const button = page.locator("button[data-update]");
-  await button.scrollIntoViewIfNeeded();
-  await page.screenshot({ path: join(out, "02-settings.png") });
-  await button.click();
-}
-
 let app;
 let before = new Map();
 await row("instala a versão antiga, varre o exemplo e liga a atualização", async () => {
@@ -175,18 +163,10 @@ await row("instala a versão antiga, varre o exemplo e liga a atualização", as
 await row("pacote adulterado é recusado e nada muda", async () => {
   const old = version();
   app = await launch();
-  let said;
-  if (drive === "button") {
-    await byButton(app.page);
-    const line = app.page.locator('p.hint[role="status"]').filter({ hasText: /assinatura|signature/i });
-    await line.waitFor({ timeout: 90_000 });
-    said = await line.innerText();
-  } else {
-    const found = await invoke(app.page, "update_check");
-    must(found.ok?.version === "0.5.0", `não achou: ${JSON.stringify(found)}`);
-    said = (await invoke(app.page, "update_install")).error ?? "";
-    must(/signature/i.test(said), `resposta: ${said || "instalou"}`);
-  }
+  const found = await invoke(app.page, "update_check");
+  must(found.ok?.version === "0.5.0", `não achou: ${JSON.stringify(found)}`);
+  const said = (await invoke(app.page, "update_install")).error ?? "";
+  must(/signature/i.test(said), `resposta: ${said || "instalou"}`);
   await app.page.screenshot({ path: join(out, "03-refused.png") });
   await close(app);
   must(asked.some((u) => u.endsWith(SETUP)), "o pacote nem foi baixado");
@@ -194,29 +174,13 @@ await row("pacote adulterado é recusado e nada muda", async () => {
   return said;
 });
 
-await row(`atualiza pelo ${drive === "button" ? "botão da janela" : "comando do app (sem botão na 0.3.1)"} e reabre`, async () => {
+await row("atualiza pelo comando do app e reabre", async () => {
   tamper = false;
   app = await launch();
-  // What the app said if it did not install: the call only answers on failure.
-  let said = "";
-  if (drive === "button") await byButton(app.page);
-  else {
-    must((await invoke(app.page, "update_check")).ok?.version === "0.5.0", "não achou a 0.5.0");
-    invoke(app.page, "update_install").then((r) => (said = r.error ?? ""), () => {});
-  }
-  for (const t0 = Date.now(); version() !== "0.5.0"; await sleep(2000)) {
-    if (drive === "button") {
-      const lines = await app.page.locator('[role="status"]').allInnerTexts().catch(() => []);
-      if (lines.length) console.log(`janela: ${lines.join(" | ")}`);
-    }
-    if (said || Date.now() - t0 > 5 * 60_000) {
-      await app.page.screenshot({ path: join(out, "03b-not-installed.png") }).catch(() => {});
-      console.log(ps("Get-Process lockpick-desktop -ErrorAction SilentlyContinue | ForEach-Object { \"| responding=$($_.Responding) threads=$($_.Threads.Count) $(($_.Threads | Group-Object WaitReason | ForEach-Object { $_.Name + ':' + $_.Count }) -join ' ')\" }"));
-      console.log(ps("Get-ChildItem $env:TEMP -Recurse -Depth 2 -Filter '*.exe' -ErrorAction SilentlyContinue | ForEach-Object { \"| temp $($_.FullName) $($_.Length)\" }"));
-      console.log(ps("Get-CimInstance Win32_Process | Where-Object Name -match 'lockpick|setup' | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"));
-      throw new Error(`a versão registrada não virou 0.5.0 ${said}`);
-    }
-  }
+  must((await invoke(app.page, "update_check")).ok?.version === "0.5.0", "não achou a 0.5.0");
+  // The app exits to run the installer: the call never answers.
+  invoke(app.page, "update_install").catch(() => {});
+  await until(() => version() === "0.5.0", "a versão registrada não virou 0.5.0", 5 * 60_000);
   await until(() => ps("@(Get-Process lockpick-desktop -ErrorAction SilentlyContinue).Count") !== "0", "o app não reabriu sozinho");
   await app.browser.close().catch(() => {});
   await sleep(10_000);
@@ -239,7 +203,7 @@ await row("a versão nova abre e os dados continuam iguais byte a byte", async (
 });
 
 server.close();
-const table = [`### Atualização pelo app (${drive})`, "| Linha | Resultado | Detalhe |", "|---|---|---|", ...rows.map((r) => `| ${r.name} | ${r.ok ? "passou" : "FALHOU"} | ${r.note.replaceAll("|", "/")} |`)].join("\n");
+const table = ["### Atualização assinada, a partir da 0.3.1", "| Linha | Resultado | Detalhe |", "|---|---|---|", ...rows.map((r) => `| ${r.name} | ${r.ok ? "passou" : "FALHOU"} | ${r.note.replaceAll("|", "/")} |`)].join("\n");
 writeFileSync(join(out, "resultado.md"), table + "\n");
 if (env.GITHUB_STEP_SUMMARY) appendFileSync(env.GITHUB_STEP_SUMMARY, table + "\n");
 console.log(table);

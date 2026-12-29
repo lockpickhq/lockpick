@@ -33,10 +33,10 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ### Fixed
 
-- **Desktop: updates can be installed from the app.** 0.3.1 said a newer
-  version was available but had no button to install it. From 0.3.1,
-  download and run the 0.5.0 installer once (your data stays); from 0.5.0
-  on, use "Update and restart".
+- **Desktop: how to update is said on screen.** A newer version is
+  announced in the sidebar and in Settings with where to download the
+  installer (0.3.1 only said that one existed). Run it over the old one;
+  your data stays.
 - **Desktop: "Fix all" counts what it really fixes.** The button, the
   sidebar and the screen now say the same number of places; a key that is
   already in `.env` is no longer shown as fixed automatically.

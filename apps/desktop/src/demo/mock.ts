@@ -267,8 +267,6 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
     case "update_check":
       if (!updates) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
       return r(knobs.update ? { version: "0.5.1", date: null, notes: null, channel: "stable" } : null);
-    case "update_install":
-      return r(undefined);
     case "update_set_channel":
       return r(undefined);
     case "list_projects":

@@ -73,18 +73,11 @@ jobs:
   # key and only github.com, so the old app is built here with a throwaway key
   # and the runner answers as github.com.
   updater:
-    name: update through the app (${{ matrix.name }})
+    name: signed update from 0.3.1
     needs: windows
     if: ${{ !cancelled() }}
     runs-on: windows-latest
     timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { name: from 0.3.1, ref: v0.3.1, version: 0.3.1, drive: command }
-          # This branch as if it were older: its own button does the update.
-          - { name: from this build, ref: "", version: 0.4.9, drive: button }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,7 +85,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ matrix.ref }}
+          ref: v0.3.1
           path: old
       - run: rustup toolchain install
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -135,16 +128,16 @@ jobs:
           grep -q "$pub" old/apps/desktop/src-tauri/tauri.conf.json
           cd old/apps/desktop
           npm ci
-          npx --no-install tauri build --bundles nsis --config '{"version":"${{ matrix.version }}"}'
+          npx --no-install tauri build --bundles nsis
       - name: Update through the app
         shell: bash
         working-directory: apps/desktop
         run: |
           node scripts/install-check-update.mjs "$(ls ../../old/apps/desktop/src-tauri/target/release/bundle/nsis/*setup.exe)" \
-            "$RUNNER_TEMP/dist" ${{ matrix.drive }} "$RUNNER_TEMP/update-check"
+            "$RUNNER_TEMP/dist" "$RUNNER_TEMP/update-check"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
-          name: desktop-update-check-${{ matrix.drive }}
+          name: desktop-update-check
           path: ${{ runner.temp }}/update-check
           retention-days: 7
