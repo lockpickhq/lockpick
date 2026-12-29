@@ -274,7 +274,10 @@ jobs:
           case "$NAME" in
             windows)
               one "$B/nsis/Lockpick_${V}_x64-setup.exe" lockpick-desktop-windows-x64-setup.exe
-              one "$B/msi/Lockpick_${V}_x64_*.msi" lockpick-desktop-windows-x64.msi ;;
+              # One MSI per language (X9); the English one keeps the name
+              # the updater's latest.json points at.
+              one "$B/msi/Lockpick_${V}_x64_en-US.msi" lockpick-desktop-windows-x64.msi
+              one "$B/msi/Lockpick_${V}_x64_pt-BR.msi" lockpick-desktop-windows-x64-pt-BR.msi ;;
             macos)
               one "$B/dmg/Lockpick_${V}_universal.dmg" lockpick-desktop-macos-universal.dmg
               # The updater's package (D23): the app bundle, gzipped tar.

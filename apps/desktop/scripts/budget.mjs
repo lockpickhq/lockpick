@@ -51,7 +51,11 @@ export function classify(path) {
   // The executable itself, not its copies inside the bundles (the AppImage's
   // AppDir, the macOS .app).
   if ((name === "lockpick-desktop" || name === "lockpick-desktop.exe") && !p.includes("/bundle/")) return "exe";
-  if (name.endsWith(".msi")) return "msi";
+  // One MSI per language (X9), each measured and budgeted on its own.
+  if (name.endsWith(".msi")) {
+    const lang = /_([a-z]{2})-([A-Z]{2})\.msi$/.exec(name);
+    return lang ? `msi_${lang[1]}_${lang[2].toLowerCase()}` : "msi";
+  }
   if (/\/nsis\/[^/]+-setup\.exe$/.test(p)) return "nsis";
   if (name.endsWith(".deb")) return "deb";
   if (name.endsWith(".rpm")) return "rpm";

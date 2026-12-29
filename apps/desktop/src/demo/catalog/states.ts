@@ -64,6 +64,8 @@ export const states: State[] = [
   { id: "screen-leak", group: "screens", title: { pt: "Chave vazada: passos e conferência do histórico (DK10)", en: "Leaked key: steps and the history check (DK10)" } },
   { id: "screen-switcher", group: "screens", title: { pt: "Painel de projetos (v3)", en: "Projects pane (v3)" } },
   { id: "screen-whats-new", group: "screens", title: { pt: "O que há de novo, depois de atualizar (DK0)", en: "What's new, after an update (DK0)" } },
+  { id: "screen-first-run", group: "screens", title: { pt: "Primeiro uso: quais recursos de rede ligar (X9)", en: "First run: which network features to turn on (X9)" } },
+  { id: "screen-stale", group: "screens", title: { pt: "Versão com mais de 60 dias, sem rede (X9)", en: "A version over 60 days old, no network (X9)" } },
   { id: "screen-news", group: "screens", title: { pt: "Novidades, todas as versões (DK0)", en: "What's new, every version (DK0)" } },
   { id: "screen-tour", group: "screens", title: { pt: "App de exemplo com o tour (D1)", en: "Example app with the tour (D1)" } },
   { id: "screen-scanning", group: "screens", title: { pt: "Varredura em andamento", en: "Scan in progress" } },

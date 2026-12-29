@@ -23,10 +23,9 @@ export const paths = {
 // Desktop installers. The Release workflow publishes them under these fixed
 // names, so /dl/latest/download/<file> (public/_redirects) always works.
 export const desktop = {
-  windows: [
-    { file: "lockpick-desktop-windows-x64-setup.exe", kind: "exe" },
-    { file: "lockpick-desktop-windows-x64.msi", kind: "msi" },
-  ],
+  // Windows: the per-user installer only (X9). The MSIs are on the release
+  // page, for IT.
+  windows: [{ file: "lockpick-desktop-windows-x64-setup.exe", kind: "exe" }],
   macos: [{ file: "lockpick-desktop-macos-universal.dmg", kind: "dmg" }],
   linux: [
     { file: "lockpick-desktop-linux-x86_64.AppImage", kind: "appimage" },

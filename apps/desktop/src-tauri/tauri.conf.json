@@ -68,6 +68,20 @@
     "longDescription": "Lockpick scans your app folder on your machine for the security holes AI-built apps ship with, shows the proof, and fixes them with a verified re-check. Nothing leaves your computer.",
     "copyright": "Copyright (C) 2026 EduardoxDev. AGPL-3.0-only.",
     "license": "AGPL-3.0-only",
+    "windows": {
+      "webviewInstallMode": {
+        "type": "embedBootstrapper",
+        "silent": true
+      },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["English", "PortugueseBR"],
+        "displayLanguageSelector": false
+      },
+      "wix": {
+        "language": ["en-US", "pt-BR"]
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
