@@ -25,12 +25,12 @@
   // Every other project the app knows; the open one is the card above them.
   const list = $derived(app.projects.filter((p) => p.id !== app.folder?.project_id).slice(0, 30));
 
-  type Item = { id: Screen; label: string; icon: IconName; count?: number; hot?: boolean };
+  type Item = { id: Screen; label: string; icon: IconName; count?: number };
   const projectNav = $derived<Item[]>(
     app.report && app.folder
       ? [
           { id: "overview", label: t("nav.overview"), icon: "home" },
-          ...(paths ? [{ id: "paths", label: t("nav.paths"), icon: "path", count: paths, hot: true } satisfies Item] : []),
+          ...(paths ? [{ id: "paths", label: t("nav.paths"), icon: "path", count: paths } satisfies Item] : []),
           ...(fixable ? [{ id: "fixall", label: t("nav.fixAll"), icon: "fix", count: fixable } satisfies Item] : []),
           { id: "report", label: t("nav.findings"), icon: "report", count: findings },
           { id: "history", label: t("nav.history"), icon: "history" },
@@ -66,6 +66,10 @@
       fail(e);
     }
   }
+  function toUpdate() {
+    go("settings");
+    queueMicrotask(() => document.getElementById("net-updates")?.scrollIntoView({ block: "start" }));
+  }
   function toDb() {
     go("settings");
     queueMicrotask(() => document.getElementById("set-db")?.scrollIntoView({ block: "start" }));
@@ -79,7 +83,7 @@
         <Icon name={n.icon} /><span class="nl">{n.label}</span>
         {#if n.count}
           {#if home}<span class="count" title={t("side.watching", { n: n.count })}><Icon name="eye" />{fmtNum(app.lang, n.count)}</span>
-          {:else}<span class="count" class:hot={n.hot}>{fmtNum(app.lang, n.count)}</span>{/if}
+          {:else}<span class="count">{fmtNum(app.lang, n.count)}</span>{/if}
         {/if}
       </button>
     {/each}
@@ -89,12 +93,12 @@
     {#if app.folder}
       {#if current}
         {@const open = current}
-        <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={open.path}>
+        <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={`${app.folder.name}\n${open.path}`}>
           <GradeTile grade={grade} size="md" />
           <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
         </button>
       {:else}
-        <span class="proj current" aria-current="true" title={folderWhere(app.folder)}>
+        <span class="proj current" aria-current="true" title={`${app.folder.name}\n${folderWhere(app.folder)}`}>
           <GradeTile grade={grade} size="md" />
           <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
         </span>
@@ -109,7 +113,7 @@
     <ul>
       {#each list as p (p.id)}
         <li>
-          <button class="proj" disabled={scanning()} onclick={() => pick(p)} title={p.path}>
+          <button class="proj" disabled={scanning()} onclick={() => pick(p)} title={`${p.name}\n${p.path}`}>
             <GradeTile grade={p.last_grade} size="sm" />
             <span class="who"><b>{p.name}</b></span>
           </button>
@@ -128,6 +132,12 @@
 
   {#if !narrow}
     <div class="foot">
+      {#if sys.update}
+        <div class="row">
+          <span>{t("set.updateFound", { v: sys.update.version })}</span>
+          <button class="link" onclick={toUpdate}>{t("side.update")}</button>
+        </div>
+      {/if}
       {#if sys.db}
         <div class="row">
           <span>{t("side.db")} <b class:warn={sys.db.stale || sys.db.broken}>{shortDate(app.lang, sys.db.date)}</b></span>
@@ -144,29 +154,33 @@
 
 <style>
   .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--side); border-right: 1px solid var(--line); }
-  .projects { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-2) var(--space-2); }
-  .projects ul { display: grid; gap: 1px; }
+  .projects { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--space-3) var(--space-2) var(--space-2); }
+  .projects ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .phead { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-1) var(--space-1) 10px; }
   .projects > .phead:first-child { padding-top: 0; }
   .sec { font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
   .add { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fg-3); }
-  .add:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
+  .add:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
   .proj {
     width: 100%; display: flex; align-items: center; gap: var(--space-3); height: 32px; padding: 0 var(--space-2);
     border-radius: var(--radius-control); text-align: left; color: var(--fg-2);
   }
-  button.proj:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
+  button.proj:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
   button.proj:disabled { opacity: 0.6; }
   .proj.current { height: auto; padding: var(--space-2); background: var(--bg-1); border: 1px solid var(--line); border-radius: 10px; margin-bottom: var(--space-3); color: var(--fg); }
   button.proj.current:hover:not(:disabled) { background: var(--bg-2); }
   .who { min-width: 0; flex: 1; }
   .who b { display: block; font: var(--weight-regular) var(--type-small) / 1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .current .who b { font-weight: var(--weight-medium); }
+  /* A name too long for the sidebar ends in an ellipsis; hovering tells it in
+     full and the keyboard focus unfolds it in place. */
+  .proj:focus-visible { height: auto; min-height: 32px; }
+  .proj:focus-visible .who b, .proj:focus-visible .who span { white-space: normal; overflow-wrap: anywhere; }
   .who span { display: block; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .none { padding: var(--space-2) 10px; display: grid; gap: 2px; font: var(--type-small) / 1.3 var(--font-sans); }
   .none b { font-weight: var(--weight-medium); }
   .none span { color: var(--fg-3); font-size: var(--text-xs); }
-  .sub { display: grid; gap: 1px; }
+  .sub { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .narrow .projects { padding: var(--space-2) var(--space-2); }
   .narrow .phead { justify-content: center; padding: var(--space-3) 0 var(--space-2); }
   .narrow .sec { display: none; }
@@ -175,21 +189,20 @@
   .narrow .who { display: none; }
   .narrow .none { display: none; }
 
-  .nav { padding: var(--space-2); display: grid; gap: 1px; align-content: start; }
+  .nav { padding: var(--space-2); display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; align-content: start; }
   .item {
     position: relative; display: flex; align-items: center; gap: var(--space-3);
     height: 32px; padding: 0 var(--space-3) 0 10px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
     border-radius: var(--radius-control);
   }
   .item :global(.icon) { color: var(--fg-3); }
-  .item:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
-  .item:disabled { opacity: 0.45; }
+  .item:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+  .item:disabled { color: var(--fg-disabled); }
   .item.on { background: var(--bg-2); color: var(--fg); }
   .item.on :global(.icon) { color: var(--fg); }
   .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count :global(.icon) { width: 12px; height: 12px; }
-  .count.hot { color: var(--sev-critical); }
 
   .narrow .item { justify-content: center; padding: 0; }
   .narrow .nl, .narrow .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -203,4 +216,8 @@
   .netdot { display: inline-flex; align-items: center; gap: 8px; }
   .netdot::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--ok); }
   .netdot.on::before { background: var(--sev-medium); }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .item, .proj { height: 38px; }
+    .proj.current, .proj:focus-visible { height: auto; }
+  }
 </style>

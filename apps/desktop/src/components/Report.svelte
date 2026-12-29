@@ -15,6 +15,7 @@
   import FindingDetail from "./FindingDetail.svelte";
   import FixDialog from "./FixDialog.svelte";
   import GroupList from "./GroupList.svelte";
+  import GradeTile from "./v2/GradeTile.svelte";
   import { Icon } from "./icons";
   import Skipped from "./Skipped.svelte";
   import WatchAlert from "./WatchAlert.svelte";
@@ -132,6 +133,7 @@
 
 <div class="wrap">
   <header class="top">
+    {#if !empty && card.grade}<GradeTile grade={card.grade} size="md" label={t("report.gradeLabel", { grade: card.grade, score: card.overall ?? 0 })} />{/if}
     <div class="ht">
       <h1 class="title">
         {#if empty}{report.project_name}
@@ -141,7 +143,7 @@
       </h1>
       {#if !empty}
         <p class="sub">
-          <span>{t("report.ranIn", { rules: report.rules_run, files: report.files_scanned, ms: fmtMs(app.lang, report.duration_ms) })}</span>
+          <span title={t("report.ranIn", { rules: report.rules_run, files: report.files_scanned, ms: fmtMs(app.lang, report.duration_ms) })}>{t("report.filesChecked", { n: report.files_scanned })}</span>
           {#if app.baseline}<span>{t("report.vsLast", { date: fmtDate(app.lang, app.baseline.scanned_at) })}</span>{/if}
           {#if app.resolved.length}<span class="okc"><Icon name="verified" />{t("report.fixedCount", { n: app.resolved.length })}</span>{/if}
         </p>
@@ -151,7 +153,7 @@
       <button class="btn ghost icon-only" onclick={rescan} disabled={!app.folder} title="{t('report.rescan')} ({keyLabel('Mod')} R)" aria-label={t("report.rescan")}>
         <Icon name="rescan" />
       </button>
-      <div class="export">
+      {#if !empty}<div class="export">
         <button class="btn ghost" aria-haspopup="menu" aria-expanded={exportOpen} onclick={() => (exportOpen = !exportOpen)}>
           <Icon name="export" /><span class="lbl">{t("report.export")}</span><Icon name="chevron-down" />
         </button>
@@ -164,16 +166,16 @@
             <button role="menuitem" onclick={() => doExport("print")}>{t("report.print")}</button>
           </div>
         {/if}
-      </div>
+      </div>{/if}
       {#if fixable && !app.historic && app.folder}
-        <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span class="lbl">{t("fa.cta", { n: fixable })}</span></button>
+        <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span>{t("fa.cta", { n: fixable })}</span></button>
       {/if}
     </div>
   </header>
 
   {#if empty}
     <div class="center">
-      <EmptyState icon="info" code={'status: "empty"'} title={t("edge.notProject.title")} body={t("edge.notProject.body")} detail={report.root}>
+      <EmptyState icon="info" title={t("edge.notProject.title")} body={t("edge.notProject.body")} detail={report.root}>
         {#snippet actions()}
           <button class="btn" onclick={() => go("home")}><Icon name="folder" />{t("edge.chooseOther")}</button>
         {/snippet}
@@ -250,15 +252,14 @@
 
 <style>
   .wrap { display: flex; flex-direction: column; height: 100%; min-height: 0; position: relative; }
-  .top { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
-  .ht { min-width: 0; }
-  .ht .title { font-size: 20px; display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .sub { margin-top: 4px; font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-2); align-items: center; }
-  .sub > span + span::before { content: "·"; margin-right: var(--space-2); }
+  .top { flex: none; display: flex; align-items: center; gap: var(--space-4); padding: var(--space-5) var(--space-6) var(--space-4); }
+  .ht { min-width: 0; flex: 1; }
+  .ht .title { font-size: var(--text-3xl); display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
+  .sub { margin-top: 4px; font: var(--type-small) / 1.4 var(--font-sans); color: var(--fg-3); display: flex; flex-wrap: wrap; gap: 0 var(--space-4); align-items: center; }
   .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
   .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
-  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-1); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-overlay); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
   .menu button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 9px 10px; font-size: var(--text-md); }
   .menu button:hover, .menu button:focus-visible { background: var(--bg-3); }
   .menu button { border-radius: 6px; }

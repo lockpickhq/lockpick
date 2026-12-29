@@ -23,7 +23,7 @@ import chatRules from "./chat-rules.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
 import { clock } from "../lib/clock";
-import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
+import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, Scorecard, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
@@ -46,11 +46,14 @@ function leakOf(x: Finding): Finding["leak"] {
   return x.rule_id in LEAK_RULES ? { provider: LEAK_RULES[x.rule_id] } : undefined;
 }
 
+/** The categories the recorded engine listed, ai-cost included. */
+const RAN = (f.report.scorecard?.categories ?? []).map((c) => c.id as Scorecard["categories"][number]["id"]);
+
 /** What the v0.2 backend adds to a report (docs/adr/0002 3.1). */
 function v2(r: Report): Report {
   const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x), leak: x.leak ?? leakOf(x) }));
   const empty = r.status === "empty";
-  const scorecard = r.scorecard ?? computeScorecard(findings, empty);
+  const scorecard = r.scorecard ?? computeScorecard(findings, empty, RAN);
   return {
     ...r,
     findings,
@@ -76,6 +79,10 @@ export const knobs = {
   watchalert: url.has("watchalert"),
   github: url.has("github"),
   nokeychain: url.has("nokeychain"),
+  /** Every project with a name far wider than any list. */
+  longname: url.has("longname"),
+  /** Updates on and a newer release waiting. */
+  update: url.has("update"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
@@ -95,7 +102,7 @@ const worstOf = (r: Report) => {
 };
 // The recorded project, and two more for the start screen's list (they open the same report).
 const allProjects: ProjectEntry[] = [
-  ...f.projects.map((p) => ({ ...p, last_grade: afterFix.grade, last_score: afterFix.score, ...worstOf(afterFix) })),
+  ...f.projects.map((p) => ({ ...p, last_grade: base.grade, last_score: base.score, ...worstOf(base) })),
   { id: "a1d2c3b4e5f60718", path: "~/code/landing", name: "landing", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 1 * DAY, last_grade: "A", last_score: 94, last_open: 2, last_worst: "low", last_worst_count: 2 },
   { id: "b7c6d5e4f3a2b1c0", path: "~/agencia/cliente-x", name: "cliente-x", last_scan_id: base.scan_id, last_scan_at: base.scanned_at - 3 * DAY, last_grade: "B", last_score: 81, last_open: 1, last_worst: "high", last_worst_count: 1 },
 ];
@@ -161,7 +168,7 @@ function err(code: string) {
   return { code, ...(text[code] ?? { en: "Unexpected failure in the engine.", pt: "Falha inesperada no motor." }) };
 }
 
-let updates = false;
+let updates = knobs.update;
 let advisoryDb = false;
 
 // GitHub (DK4). The device flow waits until the user (or the catalog) cancels it.
@@ -206,11 +213,13 @@ const calls: string[] = [];
 (globalThis as { __lockpickCalls?: string[] }).__lockpickCalls = calls;
 
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
-  const r = (v: unknown) => v as T;
+  const LONG = "loja-de-cosmeticos-artesanais-da-dona-mariazinha-versao-final-2026-agora-vai";
+  const r = (v: unknown) =>
+    (knobs.longname && v !== undefined ? JSON.parse(JSON.stringify(v).replace(/"(name|project_name)":"[^"]*"/g, `"$1":"${LONG}"`)) : v) as T;
   calls.push(cmd);
   switch (cmd) {
     case "app_info":
-      return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
+      return r({ version: "0.5.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
     case "window_control":
     case "tray_show":
@@ -257,7 +266,7 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r({ installed: true, status: dbStatus });
     case "update_check":
       if (!updates) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
-      return r(null);
+      return r(knobs.update ? { version: "0.5.1", date: null, notes: null, channel: "stable" } : null);
     case "update_set_channel":
       return r(undefined);
     case "list_projects":
@@ -331,8 +340,8 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
         rules: f.fix_all.rules.filter((id) => kept.includes(id)),
         patches,
         notes: f.fix_all.notes.filter((n) => kept.includes(n.rule_id)),
-        before: computeScorecard(from.findings),
-        predicted: computeScorecard(left),
+        before: computeScorecard(from.findings, false, RAN),
+        predicted: computeScorecard(left, false, RAN),
         closes: from.findings.length - left.length,
         manual: left.length,
         ready: patches.length > 0,

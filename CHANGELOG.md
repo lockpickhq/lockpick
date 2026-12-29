@@ -7,8 +7,48 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
+### Added
+
+- **Desktop: "Ask your AI to fix it"**: every problem has a text to paste
+  into the AI tool the app was built with, and "Check again" tells a fix
+  from a hidden problem.
+- **Desktop: "Can I publish?"**: a short checklist on the overview, with what
+  was checked and what was not.
+- **Desktop installer for Windows**: per user, no admin, in English or
+  Portuguese, with a first-run question about network access and a notice
+  when the version is old.
+
+### Changed
+
+- **Desktop: new look for every screen**, a darker dark theme, plain words,
+  and a new logo in the app, its icons and the reports.
+
+### Security
+
+- Desktop security fixes (S1 to S8): secrets are masked before they reach the
+  window, and the window's permissions are narrower.
+- `zbus` updated (RUSTSEC-2026-0724); yanked `field-offset` replaced.
+
 ### Fixed
 
+- **Desktop: how to update is said on screen.** A newer version is
+  announced in the sidebar and in Settings with where to download the
+  installer (0.3.1 only said that one existed). Run it over the old one;
+  your data stays.
+- **Desktop: "Fix all" counts what it really fixes.** The button, the
+  sidebar and the screen now say the same number of places; a key that is
+  already in `.env` is no longer shown as fixed automatically.
+- **Desktop: long project names** end in an ellipsis instead of pushing
+  the sidebar and the lists sideways.
+- **Desktop, big windows**: bigger text and wider columns.
+- **Plain words for the dependency finding** (the attack path and how to
+  fix it), in every output.
+- **Desktop: the predicted score** after fixing no longer leaves out the
+  categories that had nothing open, so it agrees with the current score.
+- **Desktop, smallest window**: the filter menu, the sidebar and the diff are
+  no longer cut.
 - **`lockpick init --workflow` wrote a workflow that could not run**: it
   called `npx @lockpickhq/cli@<version>`, and npm has no version after
   0.1.2. The workflow now runs the official action

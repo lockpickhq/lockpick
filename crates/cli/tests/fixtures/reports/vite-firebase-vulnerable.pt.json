@@ -280,7 +280,7 @@
       ]
     },
     {
-      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "attack": "Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.",
       "category": "dependencies",
       "client_exposed": false,
       "column": 5,
@@ -289,7 +289,7 @@
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
       "fingerprint": "0b7e8b1ad4f5573ea53261043046c09b",
-      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "fix": "Atualize o pacote para a versão corrigida que aparece no achado (por exemplo, `npm install pacote@versão`), teste o app e publique de novo.",
       "line": 13,
       "path": [
         {
@@ -298,7 +298,7 @@
         },
         {
           "kind": "entry",
-          "title": "Baixa o exploit público daquele alerta"
+          "title": "Baixa um ataque pronto para essa falha"
         },
         {
           "file": "package.json",
@@ -309,7 +309,7 @@
         },
         {
           "kind": "impact",
-          "title": "Aponta para o seu site: o que ganha depende do alerta"
+          "title": "Usa contra o seu site: o estrago depende da falha"
         }
       ],
       "references": [
@@ -341,7 +341,7 @@
       ]
     },
     {
-      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "attack": "Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.",
       "category": "dependencies",
       "client_exposed": false,
       "column": 5,
@@ -350,7 +350,7 @@
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
       "fingerprint": "0dc10e011b65deeccd7cd3c7b30309f9",
-      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "fix": "Atualize o pacote para a versão corrigida que aparece no achado (por exemplo, `npm install pacote@versão`), teste o app e publique de novo.",
       "line": 14,
       "path": [
         {
@@ -359,7 +359,7 @@
         },
         {
           "kind": "entry",
-          "title": "Baixa o exploit público daquele alerta"
+          "title": "Baixa um ataque pronto para essa falha"
         },
         {
           "file": "package.json",
@@ -370,7 +370,7 @@
         },
         {
           "kind": "impact",
-          "title": "Aponta para o seu site: o que ganha depende do alerta"
+          "title": "Usa contra o seu site: o estrago depende da falha"
         }
       ],
       "references": [
@@ -480,7 +480,7 @@
       ]
     },
     {
-      "attack": "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.",
+      "attack": "Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.",
       "category": "dependencies",
       "client_exposed": false,
       "column": 5,
@@ -489,7 +489,7 @@
       "explain": "Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.",
       "file": "package.json",
       "fingerprint": "9f1f03f9b84c74b2d49f3cc9ec7e4f4a",
-      "fix": "Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.",
+      "fix": "Atualize o pacote para a versão corrigida que aparece no achado (por exemplo, `npm install pacote@versão`), teste o app e publique de novo.",
       "line": 10,
       "path": [
         {
@@ -498,7 +498,7 @@
         },
         {
           "kind": "entry",
-          "title": "Baixa o exploit público daquele alerta"
+          "title": "Baixa um ataque pronto para essa falha"
         },
         {
           "file": "package.json",
@@ -509,7 +509,7 @@
         },
         {
           "kind": "impact",
-          "title": "Aponta para o seu site: o que ganha depende do alerta"
+          "title": "Usa contra o seu site: o estrago depende da falha"
         }
       ],
       "references": [

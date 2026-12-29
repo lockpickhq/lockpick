@@ -37,9 +37,16 @@
     }
   }
 
+  // A rule's plain title, not its code; the code only until the titles arrive.
+  let titles = $state<Record<string, string>>({});
+  $effect(() => {
+    api.chatRules(app.lang).then((l) => (titles = Object.fromEntries(l.map((r) => [r.id, r.title]))), () => {});
+  });
+  const ruleName = (id: string | null | undefined) => (id ? (titles[id] ?? id) : "");
+
   function kind(s: ScanSummary) {
-    if (s.kind === "fix") return t("hist.kind.fix", { rule: s.rule_id ?? "" });
-    if (s.kind === "undo") return t("hist.kind.undo", { rule: s.rule_id ?? "" });
+    if (s.kind === "fix") return t("hist.kind.fix", { rule: ruleName(s.rule_id) });
+    if (s.kind === "undo") return t("hist.kind.undo", { rule: ruleName(s.rule_id) });
     if (s.kind === "watch") return t("hist.kind.watch");
     return t("hist.kind.scan");
   }
@@ -116,8 +123,9 @@
 </div>
 
 <style>
-  .page { padding: var(--space-6) var(--space-7); overflow: auto; height: 100%; max-width: 1040px; margin: 0 auto; }
-  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 12px; }
+  .page { padding: var(--space-6) var(--space-7); overflow: auto; height: 100%; width: 100%; max-width: 1040px; margin: 0 auto; }
+  h1, .lead { overflow-wrap: anywhere; }
+  h1 { font: var(--weight-strong) var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 12px; }
   .lead { margin-top: 10px; color: var(--fg-2); }
   .ph { margin-top: 28px; display: flex; flex-direction: column; gap: 10px; }
   .ph i { display: block; height: 44px; }
@@ -130,16 +138,16 @@
   .list li.cur { background: var(--bg-2); }
   .pick { display: flex; align-items: center; padding: 0 4px 0 10px; cursor: pointer; position: relative; }
   .pick input { position: absolute; opacity: 0; width: 24px; height: 24px; margin: 0; cursor: pointer; }
-  .box { width: 16px; height: 16px; border: 1px solid var(--line-2); border-radius: 4px; display: inline-grid; place-items: center; }
+  .box { width: 16px; height: 16px; border: 1px solid var(--line-input); border-radius: 4px; display: inline-grid; place-items: center; }
   .box :global(.icon) { width: 12px; height: 12px; }
-  .pick:has(input:checked) .box { border-color: var(--fg); background: var(--btn-bg); color: var(--btn-fg); }
-  .pick:has(input:focus-visible) .box { outline: var(--focus-ring) solid var(--fg); outline-offset: 2px; }
+  .pick:has(input:checked) .box { border-color: var(--key); background: var(--key); color: var(--key-ink); }
+  .pick:has(input:focus-visible) .box { outline: var(--focus-ring) solid var(--focus); outline-offset: 2px; }
   .row { flex: 1; min-width: 0; display: flex; align-items: center; gap: 16px; padding: var(--row-y) 10px; transition: background-color var(--duration-fast) var(--ease); }
   .row:hover { background: var(--bg-2); }
-  .g { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, currentColor 13%, transparent); font: 600 13px/1 var(--sans); flex: none; }
-  .score { width: 30px; font: 400 13px/1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums; }
+  .g { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 8px; background: color-mix(in srgb, currentColor 13%, transparent); font: var(--weight-strong) var(--type-small)/1 var(--sans); flex: none; }
+  .score { width: 30px; font: 400 var(--type-small)/1 var(--font-sans); color: var(--fg-2); font-variant-numeric: tabular-nums; }
   .k { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-  .kind { display: inline-flex; align-items: center; gap: 6px; font: 500 13px/1.2 var(--sans); }
+  .kind { display: inline-flex; align-items: center; gap: 6px; font: var(--weight-medium) var(--type-small)/1.2 var(--sans); }
   .kind :global(.icon) { color: var(--fg-3); }
   .kind.fix, .kind.fix :global(.icon) { color: var(--ok); }
   .kind.undo :global(.icon) { color: var(--sev-medium); }
@@ -152,5 +160,11 @@
   @media (max-width: 640px) {
     .page { padding: var(--space-4); }
     .facts { display: none; }
+  }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .page { max-width: 1440px; }
+    .g { width: 38px; height: 38px; font-size: 16px; }
+    .score { width: 40px; }
+    .ph i { height: 56px; }
   }
 </style>

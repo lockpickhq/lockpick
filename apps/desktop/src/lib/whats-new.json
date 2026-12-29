@@ -2,6 +2,67 @@
   "$comment": "What's new (DK0): one entry per minor version, newest first. The app shows the entry of its own version once, on the first start after an update, and lists them all under What's new. Plain text only: it is rendered as text, never as HTML.",
   "versions": [
     {
+      "version": "0.5",
+      "date": "2026-12",
+      "title": {
+        "pt": "A resposta primeiro, em palavras simples.",
+        "en": "The answer first, in plain words."
+      },
+      "lead": {
+        "pt": "Seus projetos e laudos continuam aqui. Mudaram as telas, e você ganhou duas ajudas novas.",
+        "en": "Your projects and reports are all still here. The screens changed, and you got two new helpers."
+      },
+      "cards": [
+        {
+          "picture": "overview",
+          "title": {
+            "pt": "Telas novas",
+            "en": "New screens"
+          },
+          "body": {
+            "pt": "A nota, o que corrigir primeiro e por onde um invasor entraria, logo de cara.",
+            "en": "The grade, what to fix first and the way an attacker would get in, right away."
+          }
+        },
+        {
+          "picture": "path",
+          "title": {
+            "pt": "Peça para sua IA",
+            "en": "Ask your AI to fix it"
+          },
+          "body": {
+            "pt": "Cada problema tem um texto pronto para colar na IA que fez o seu app.",
+            "en": "Every problem has a text to paste into the AI that built your app."
+          }
+        },
+        {
+          "picture": "fix",
+          "title": {
+            "pt": "Posso publicar?",
+            "en": "Can I publish?"
+          },
+          "body": {
+            "pt": "Uma lista curta do que foi conferido e do que não foi, antes de pôr no ar.",
+            "en": "A short list of what was checked and what was not, before you go live."
+          }
+        }
+      ],
+      "notes": {
+        "pt": [
+          "Visual novo em todas as telas, com letras maiores em telas grandes, e logo nova.",
+          "“Corrigir tudo” diz quantos lugares vai corrigir de verdade.",
+          "Instalador do Windows sem precisar de administrador, em português ou inglês.",
+          "Correções de segurança no próprio app."
+        ],
+        "en": [
+          "A new look on every screen, bigger text on big screens, and a new logo.",
+          "“Fix all” says how many places it really fixes.",
+          "A Windows installer that needs no administrator, in English or Portuguese.",
+          "Security fixes in the app itself."
+        ]
+      }
+    },
+    {
       "version": "0.3",
       "date": "2026-12",
       "title": {

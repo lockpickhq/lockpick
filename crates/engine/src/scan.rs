@@ -449,20 +449,25 @@ pub fn stable_fingerprint(rule_id: &str, file: &str, anchor: &str, occurrence: u
 /// `lockpick-ignore` (optionally followed by rule ids) on the line or the
 /// line above silences a finding.
 fn is_suppressed(file: &SourceFile, line: usize, rule_id: &str) -> bool {
-    [line, line.saturating_sub(1)].iter().any(|&l| {
-        let text = file.line_text(l);
-        match text.find("lockpick-ignore") {
-            None => false,
-            Some(i) => {
-                let rest = &text[i + "lockpick-ignore".len()..];
-                let ids: Vec<&str> = rest
-                    .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
-                    .filter(|s| s.starts_with("LP-"))
-                    .collect();
-                ids.is_empty() || ids.iter().any(|id| id.eq_ignore_ascii_case(rule_id))
-            }
+    [line, line.saturating_sub(1)]
+        .iter()
+        .any(|&l| silences(file.line_text(l), rule_id))
+}
+
+/// True when `text` (one line) holds a `lockpick-ignore` that covers
+/// `rule_id`: one with no rule ids, or one that names it.
+pub(crate) fn silences(text: &str, rule_id: &str) -> bool {
+    match text.find("lockpick-ignore") {
+        None => false,
+        Some(i) => {
+            let rest = &text[i + "lockpick-ignore".len()..];
+            let ids: Vec<&str> = rest
+                .split(|c: char| !(c.is_ascii_alphanumeric() || c == '-'))
+                .filter(|s| s.starts_with("LP-"))
+                .collect();
+            ids.is_empty() || ids.iter().any(|id| id.eq_ignore_ascii_case(rule_id))
         }
-    })
+    }
 }
 
 /// FNV-1a, stable across platforms and versions. Not used for findings any

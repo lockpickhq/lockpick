@@ -155,6 +155,13 @@ export async function onWatch(handlers: {
   return () => offs.forEach((off) => off());
 }
 
+/** The background check (updates on) found a newer release. */
+export async function onUpdateAvailable(handler: (u: UpdateInfo) => void): Promise<() => void> {
+  if (!inTauri) return () => {};
+  const { listen } = await import("@tauri-apps/api/event");
+  return listen<UpdateInfo>("update-available", (e) => handler(e.payload));
+}
+
 /** A folder handed to the app from outside (dropped on its icon, D24): already authorized. */
 export async function onOpenFolder(handler: (f: FolderInfo) => void): Promise<() => void> {
   if (!inTauri) return () => {};

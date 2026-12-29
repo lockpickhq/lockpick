@@ -46,7 +46,8 @@ test("the scorecard matches the engine's, when the fixture recorded one", (t) =>
   assert.ok(after.overall > before.overall, "the recorded fix raises the overall score");
   if (!fx.report.scorecard) return t.skip("fixture predates the v0.2 scorecard: regenerate after #13");
   for (const r of [fx.report, fx.fix.report]) {
-    const card = computeScorecard(r.findings);
+    // The engine also lists a category whose rules ran and found nothing (ai-cost).
+    const card = computeScorecard(r.findings, false, r.scorecard.categories.map((c) => c.id));
     assert.deepEqual(card, r.scorecard, r.scan_id);
     assert.equal(card.overall, r.score, r.scan_id);
   }
@@ -62,4 +63,12 @@ test("delta uses tenths when the whole score did not move", () => {
   const d = deltas(after, before).find((c) => c.id === "data");
   assert.ok(d.delta > 0 && d.delta < 1, String(d.delta));
   assert.equal(deltas(after, null)[0].before, null);
+});
+
+test("a category that ran and found nothing stays in the mean", () => {
+  const one = [{ severity: "critical", category: "data", rule_id: "LP-SUPA-001" }];
+  const without = computeScorecard(one);
+  const withAi = computeScorecard(one, false, ["ai-cost"]);
+  assert.equal(withAi.categories.find((c) => c.id === "ai-cost").score, 100);
+  assert.ok(withAi.overall >= without.overall);
 });

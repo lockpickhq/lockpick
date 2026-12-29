@@ -1,7 +1,7 @@
 <script lang="ts">
   import { api, asError } from "../lib/api";
   import { edgeFor, known, type Action } from "../lib/edge";
-  import { fmtNum } from "../lib/i18n";
+  import { fmtNum, type PlainKey } from "../lib/i18n";
   import { app, t, go, startScan, cancelScan, openExample, fail, HUGE_PROJECT } from "../lib/state.svelte";
   import EmptyState from "./EmptyState.svelte";
   import { Icon } from "./icons";
@@ -25,6 +25,13 @@
     if (at >= 1) return run.files !== null ? t("scan.readingDone", { n: run.files }) : t("scan.files");
     return t("scan.reading");
   });
+
+  /** The engine's check in plain words; a new one shows its own name until it gets a sentence. */
+  function checkName(name: string): string {
+    const key = `scan.an.${name}` as PlainKey;
+    const text = t(key);
+    return !text || text === key ? name : text;
+  }
 
   async function act(a: Action) {
     if (!run) return;
@@ -96,9 +103,9 @@
 <svelte:window onkeydown={onKey} />
 
 {#if run}
-  <div class="page">
+  <div class="page" class:edge={!!run.error}>
     {#if run.error && edge}
-      <EmptyState live icon={edge.icon} tone={edge.tone} code={run.error.code ?? "error"} title={edge.title} body={edge.body} detail={[run.folder.path, known(run.error.code) === "other" ? run.error[app.lang] : null, run.error.detail ?? null].filter(Boolean).join("\n")}>
+      <EmptyState live icon={edge.icon} tone={edge.tone} code={known(run.error.code) === "other" ? run.error.code ?? "error" : undefined} title={edge.title} body={edge.body} detail={[run.folder.path, known(run.error.code) === "other" ? run.error[app.lang] : null, run.error.detail ?? null].filter(Boolean).join("\n")}>
         {#snippet actions()}
           {#each edge.actions as a, i (a)}
             <button class="btn" class:ghost={i > 0} class:back={a === "back"} onclick={() => act(a)}><Icon name={icon[a]} />{label[a]()}</button>
@@ -107,8 +114,8 @@
       </EmptyState>
     {:else}
       <header>
-        <p class="eyebrow">{t("scan.lead")}</p>
         <h1>{t("scan.title", { name: run.folder.name })}</h1>
+        <p class="lead">{t("scan.lead")}</p>
       </header>
 
       <p class="sr" role="status" aria-live="polite">{spoken}</p>
@@ -150,7 +157,7 @@
             {#if run.analyzersTotal}<span class="d">{run.analyzers.length}/{run.analyzersTotal}</span>{/if}
           </p>
           {#each run.analyzers as a (a.rule_id + a.name)}
-            <p class="row sub done"><span class="mark"><Icon name="check" /></span><span class="lbl">{a.name}</span><span class="d mono">{a.rule_id}</span></p>
+            <p class="row sub done" title="{a.name} · {a.rule_id}"><span class="mark"><Icon name="check" /></span><span class="lbl">{checkName(a.name)}</span></p>
           {/each}
 
           <p class="row {step(4)}">
@@ -173,11 +180,13 @@
 <style>
   .page { padding: var(--space-7) var(--space-7); overflow: auto; height: 100%; max-width: 860px; margin: 0 auto; width: 100%; }
   .back :global(.icon) { transform: scaleX(-1); }
-  h1 { font: 600 var(--text-3xl) / 1.2 var(--sans); letter-spacing: -0.015em; margin-top: 6px; overflow-wrap: anywhere; }
-  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--sev-medium-bg); color: var(--sev-medium); }
+  .page.edge { display: flex; flex-direction: column; justify-content: center; align-items: center; }
+  h1 { font: var(--weight-strong) var(--text-4xl) / 1.2 var(--sans); letter-spacing: -0.02em; overflow-wrap: anywhere; }
+  .lead { margin-top: var(--space-1); color: var(--fg-2); }
+  .huge { margin-top: 20px; display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); color: var(--sev-medium); }
   .huge p { color: var(--fg-2); font-size: var(--text-md); }
-  .huge b { color: var(--fg); font-weight: 500; }
-  .term { margin-top: var(--space-5); background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5) var(--space-5); }
+  .huge b { color: var(--fg); font-weight: var(--weight-medium); }
+  .term { margin-top: var(--space-5); border-block: 1px solid var(--line); padding: var(--space-4) 0; }
   .where { font-size: var(--text-xs); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding-bottom: var(--space-3); margin-bottom: var(--space-3); border-bottom: 1px solid var(--line); }
   .out { font: var(--type-body) / 1.9 var(--sans); }
   .d { color: var(--fg-3); font-size: var(--text-sm); }

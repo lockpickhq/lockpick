@@ -48,30 +48,27 @@ explain:
       `--osv-db`) e não confere se o trecho vulnerável é alcançável; pacotes
       fora da cópia não aparecem.
 attack:
-  en: "Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site."
-  pt: "Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site."
+  en: "Looks up the version your site runs, downloads a ready-made attack for that flaw and runs it against your site."
+  pt: "Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site."
 fix:
   en: >
-    Upgrade to the fixed version shown (`npm install <package>@<version>`,
-    or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick
-    checks an offline snapshot of advisories; pass `--osv-db <folder>` with
-    an OSV export for full coverage.
+    Update the package to the fixed version shown in the finding (for
+    example `npm install package@version`), test your app and publish it
+    again.
   pt: >
-    Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>`
-    ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O
-    Lockpick consulta uma cópia offline dos alertas; use
-    `--osv-db <pasta>` com um export do OSV para cobertura completa.
+    Atualize o pacote para a versão corrigida que aparece no achado (por
+    exemplo, `npm install pacote@versão`), teste o app e publique de novo.
 references:
   - https://osv.dev
 path:
   entry:
     - en: "Looks up the version your site runs"
       pt: "Descobre a versão que o seu site usa"
-    - en: "Downloads the public exploit for that advisory"
-      pt: "Baixa o exploit público daquele alerta"
+    - en: "Downloads a ready-made attack for that flaw"
+      pt: "Baixa um ataque pronto para essa falha"
   impact:
-    - en: "Points it at your site: what it gets depends on the advisory"
-      pt: "Aponta para o seu site: o que ganha depende do alerta"
+    - en: "Runs it against your site: the damage depends on the flaw"
+      pt: "Usa contra o seu site: o estrago depende da falha"
 detect:
   - kind: builtin
     name: osv-dependencies

@@ -7,6 +7,7 @@ import { configure, type knobs } from "../mock";
 import { api } from "../../lib/api";
 import { app, startScan, openExample, go, showFinding } from "../../lib/state.svelte";
 import { entries, news } from "../../lib/whatsnew.svelte";
+import { sys } from "../../lib/sys.svelte";
 import type { Lang } from "../../lib/i18n";
 
 const frame = () => new Promise((r) => requestAnimationFrame(() => r(null)));
@@ -56,6 +57,23 @@ export const screenSetups: Record<string, Setup> = {
     await overview();
     await until(".overview .trendtxt:not(.wait)");
   } },
+  "screen-publish": { run: async () => {
+    // N5 "Can I publish?": the checklist with every row, on the overview.
+    await overview();
+    (await until(".overview .pub summary")).click();
+    (await until(".overview .pub")).scrollIntoView({ block: "start" });
+  } },
+  "screen-ai": { run: async () => {
+    // N1 "Ask your AI": the engine's text for one problem, opened.
+    await report();
+    const open = app.report!.findings.find((f) => f.rule_id === "LP-SUPA-002" && f.ai_prompt)!;
+    showFinding(open.rule_id, open.fingerprint);
+    await frame();
+    await frame();
+    (await until(".ai summary")).click();
+    await until(".ai details[open] pre");
+    (await until(".ai")).scrollIntoView({ block: "center" });
+  } },
   "screen-paths": { run: async () => {
     await overview();
     go("paths");
@@ -68,7 +86,7 @@ export const screenSetups: Record<string, Setup> = {
     // The second file rejected: the plan is made again without its rule.
     (await until(".fa .files li:nth-child(2) input")).click();
     await until(".fa .files li.off");
-    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    while (document.querySelector(".fa .pred .spin")) await new Promise((r) => setTimeout(r, 25));
   } },
   "screen-switcher": { run: async () => {
     await overview();
@@ -78,6 +96,20 @@ export const screenSetups: Record<string, Setup> = {
     await until(".recent .tr:not(.th)");
     news.open = entries[0];
     await until("dialog.wn[open]");
+  } },
+  "screen-first-run": { knobs: { fresh: true }, run: async () => {
+    // X9: a fresh install has answered nothing yet; the mock's list says it has.
+    await until(".hello");
+    while (!sys.net.length) await new Promise((r) => setTimeout(r, 25));
+    sys.net = sys.net.map((f) => ({ ...f, enabled: false, asked: false }));
+    await until("dialog.fr[open]");
+  } },
+  "screen-stale": { run: async () => {
+    // X9: a build from more than 60 days ago, by the clock; updates are off in the mock.
+    await until(".recent .tr:not(.th)");
+    while (!app.info) await new Promise((r) => setTimeout(r, 25));
+    app.info = { ...app.info, built: "2026-09-01", stale: true };
+    await until(".stale");
   } },
   "screen-news": { run: async () => {
     go("news");
@@ -147,7 +179,7 @@ export const screenSetups: Record<string, Setup> = {
     await until(".overview");
     go("fixall");
     await until(".fa .files li");
-    while (document.querySelector(".fa .right .spin")) await new Promise((r) => setTimeout(r, 25));
+    while (document.querySelector(".fa .pred .spin")) await new Promise((r) => setTimeout(r, 25));
     (await until(".fa .bar .btn.lg:not(:disabled)")).click();
     await until(".fa .bar .done");
   } },

@@ -1,10 +1,10 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, onFolderDrop, onOpenFolder } from "./lib/api";
+  import { api, onFolderDrop, onOpenFolder, onUpdateAvailable } from "./lib/api";
   import { handleKey, registerReport } from "./lib/commands";
   import { errorText } from "./lib/edge";
   import { app, t, fail, refreshProjects, startScan, scanning } from "./lib/state.svelte";
-  import { refreshSys } from "./lib/sys.svelte";
+  import { refreshSys, sys } from "./lib/sys.svelte";
   import { checkNews, news } from "./lib/whatsnew.svelte";
   import { initWatch } from "./lib/watch.svelte";
   import { Icon } from "./components/icons";
@@ -27,6 +27,9 @@
   import AskPanel from "./components/AskPanel.svelte";
   import Shortcuts from "./components/Shortcuts.svelte";
   import Tour from "./components/Tour.svelte";
+  import FirstRun from "./components/FirstRun.svelte";
+  import StaleNotice from "./components/StaleNotice.svelte";
+  import { needsAsk } from "./lib/install";
 
   /** D10: below this window width the report is one column with a sliding detail. */
   const NARROW = 1100;
@@ -35,6 +38,9 @@
   let width = $state(window.innerWidth);
   let reportView = $state<ReturnType<typeof ReportView> | null>(null);
   const narrow = $derived(width < NARROW);
+  // The sidebar keeps its words down to 760 px: icons alone are a riddle to a first-time user.
+  // "Fix all" is three panes: below the narrow width the sidebar gives it its words' room.
+  const tiny = $derived(width < 760 || (app.screen === "fixall" && narrow));
 
   // Theme and language follow the settings, live.
   $effect(() => {
@@ -120,6 +126,12 @@
     }).then((f) => offs.push(f));
     onOpenFolder((f) => take(f)).then((f) => offs.push(f));
     initWatch().then((f) => offs.push(f));
+    // Rust may have found a release before the page was listening: ask once.
+    onUpdateAvailable((u) => (sys.update = u)).then(async (f) => {
+      offs.push(f);
+      const on = (await api.privacy().catch(() => [])).some((n) => n.id === "updates" && n.enabled);
+      if (on) sys.update = await api.updateCheck().catch(() => sys.update);
+    });
     return () => offs.forEach((f) => f());
   });
 
@@ -138,10 +150,10 @@
 
 <a class="skip" href="#main">{t("a11y.skip")}</a>
 
-<div class="win" class:dragging class:narrow>
-  <TitleBar {narrow} />
+<div class="win" class:dragging class:narrow class:tiny>
+  <TitleBar narrow={tiny} />
   <div class="shell">
-    <Sidebar {narrow} />
+    <Sidebar narrow={tiny} />
     <main class="main" id="main" tabindex="-1">
       {#if app.screen === "home"}
         <Home {dragging} />
@@ -191,7 +203,8 @@
   <Tour />
 </div>
 
-{#if news.open}<WhatsNew entry={news.open} />{/if}
+{#if news.open}<WhatsNew entry={news.open} />{:else if needsAsk(sys.net)}<FirstRun />{/if}
+{#if !app.error}<StaleNotice />{/if}
 {#if app.palette}<CommandPalette />{/if}
 {#if app.shortcuts}<Shortcuts />{/if}
 
@@ -202,7 +215,7 @@
 <style>
   .skip {
     position: absolute; left: 8px; top: -60px; z-index: var(--z-toast); padding: 10px 14px;
-    background: var(--btn-bg); color: var(--btn-fg); font: 500 var(--text-md) / 1 var(--sans); text-decoration: none;
+    background: var(--btn-bg); color: var(--btn-fg); font: var(--weight-medium) var(--text-md) / 1 var(--sans); text-decoration: none;
   }
   .skip:focus { top: 8px; }
   .win { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100%; position: relative; }
@@ -212,16 +225,17 @@
   .error {
     position: absolute; right: 16px; bottom: 16px; z-index: var(--z-toast); max-width: 460px;
     display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px;
-    background: var(--bg-1); border: 1px solid var(--sev-critical); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
+    background: var(--bg-overlay); border: 1px solid var(--line-2); box-shadow: var(--shadow-lg); border-radius: var(--radius-card);
   }
-  .error > :global(.icon) { color: var(--sev-critical); margin-top: 2px; }
-  .etitle { font: 500 var(--text-md) / 1.4 var(--sans); color: var(--sev-critical); margin-bottom: 4px; }
+  .error > :global(.icon) { color: var(--danger); margin-top: 2px; }
+  .etitle { font: var(--weight-medium) var(--text-md) / 1.4 var(--sans); color: var(--danger); margin-bottom: 4px; }
   .error p:last-child { font-size: var(--text-md); color: var(--fg-2); word-break: break-word; }
   .toast-region { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: var(--z-toast); max-width: 70%; }
-  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: 500 var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
+  .toast { padding: 10px 16px; background: var(--fg); color: var(--bg); font: var(--weight-medium) var(--text-sm) / 1.4 var(--sans); word-break: break-word; border-radius: var(--radius-pill); box-shadow: var(--shadow-lg); }
 
-  /* D10: in a narrow window the sidebar keeps only its icons. */
-  .win.narrow { --sidebar: 56px; }
+  .win.narrow { --sidebar: 224px; }
+  /* D10: in a very small window the sidebar keeps only its icons. */
+  .win.tiny { --sidebar: 56px; }
   :global(.grade-Ap), :global(.grade-A) { color: var(--ok); }
   :global(.grade-B) { color: var(--sev-info); }
   :global(.grade-C) { color: var(--sev-medium); }
