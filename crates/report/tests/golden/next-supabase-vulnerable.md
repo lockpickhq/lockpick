@@ -57,9 +57,9 @@ Saiba mais: <https://owasp.org/www-project-web-security-testing-guide/latest/4-W
 
 **O que está errado.** Um pacote instalado neste projeto tem uma falha conhecida publicamente \(CVE / alerta do GitHub\). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.
 
-**Como um invasor usaria.** Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.
+**Como um invasor usaria.** Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.
 
-**Como corrigir.** Atualize o pacote para a versão corrigida que aparece no achado \(por exemplo, `npm install pacote@versão`\), teste o app e publique de novo.
+**Como corrigir.** Atualize para a versão corrigida indicada \(`npm install <pacote>@<versão>` ou o equivalente no pnpm/yarn/bun\), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use `--osv-db <pasta>` com um export do OSV para cobertura completa.
 
 - `package.json:10`: next@14.1.0 tem 3 falhas conhecidas: CVE-2025-29927 \(critical\): Authorization bypass in Next.js middleware; CVE-2024-34351 \(high\): Server-Side Request Forgery in Next.js Server Actions; CVE-2024-46982 \(high\): Next.js cache poisoning
 

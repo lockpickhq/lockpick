@@ -112,7 +112,7 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: throwaway
         run: |
           cargo build --release --locked --manifest-path packaging/ci/minisign-sign/Cargo.toml
-          signer=packaging/ci/minisign-sign/target/release/minisign-sign.exe
+          signer=packaging/ci/minisign-sign/target/release/lockpick-minisign-sign.exe
           $signer keygen "$RUNNER_TEMP/key"
           dist="$RUNNER_TEMP/dist"
           mkdir -p "$dist"

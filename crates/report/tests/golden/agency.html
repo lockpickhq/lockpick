@@ -600,8 +600,8 @@ main > .sec { max-width: var(--w); }
 <h3 id="rule-lp-dep-001-t">Dependência com falha conhecida</h3>
 <div class="three">
 <div><h4>O que está errado</h4><p>Um pacote instalado neste projeto tem uma falha conhecida publicamente (CVE / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões vulneráveis, principalmente de frameworks como o Next.js, porque o ataque já está pronto.</p></div>
-<div><h4>Como um invasor usaria</h4><p>Descobre a versão que o seu site usa, baixa um ataque pronto para essa falha e usa contra o seu site.</p></div>
-<div><h4>Como corrigir</h4><p>Atualize o pacote para a versão corrigida que aparece no achado (por exemplo, <code>npm install pacote@versão</code>), teste o app e publique de novo.</p></div>
+<div><h4>Como um invasor usaria</h4><p>Descobre a versão que o seu site usa, baixa o exploit público daquele alerta e o aponta para o seu site.</p></div>
+<div><h4>Como corrigir</h4><p>Atualize para a versão corrigida indicada (<code>npm install &lt;pacote&gt;@&lt;versão&gt;</code> ou o equivalente no pnpm/yarn/bun), rode os testes e publique de novo. O Lockpick consulta uma cópia offline dos alertas; use <code>--osv-db &lt;pasta&gt;</code> com um export do OSV para cobertura completa.</p></div>
 </div>
 <h4 class="where">Onde · 2 locais</h4>
 <figure class="pane">
