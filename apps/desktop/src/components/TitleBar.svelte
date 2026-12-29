@@ -33,7 +33,7 @@
   </div>
   <div class="crumbs">
     {#if project && app.folder}
-      <span>{t("nav.projects")}</span><span class="sep" aria-hidden="true">/</span><b title={folderWhere(app.folder)}>{app.folder.name}</b>
+      <span>{t("nav.projects")}</span><span class="sep" aria-hidden="true">/</span><b title={`${app.folder.name}\n${folderWhere(app.folder)}`}>{app.folder.name}</b>
     {:else}
       <span>Lockpick</span><span class="sep" aria-hidden="true">/</span><b>{here}</b>
     {/if}
@@ -65,7 +65,7 @@
   .ver { margin-left: auto; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .narrow .brand { justify-content: center; padding: 0; }
   .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-small) / 1 var(--font-sans); color: var(--fg-3); min-width: 0; white-space: nowrap; }
-  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; }
+  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .crumbs .sep { opacity: 0.6; }
   .right { display: flex; align-items: center; gap: var(--space-1); height: 100%; padding-left: var(--space-2); }
   .palette {

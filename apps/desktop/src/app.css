@@ -197,6 +197,31 @@
   --pad-summary: var(--space-5);
   --section-gap: var(--space-6);
 }
+/* A big window is read from farther away: every word one step up, wider columns. */
+@media (min-width: 1600px) and (min-height: 860px) {
+  :root {
+    --text-2xs: 12.5px;
+    --text-xs: 13px;
+    --text-sm: 14px;
+    --text-md: 14.5px;
+    --text-base: 15px;
+    --text-lg: 16px;
+    --text-xl: 19px;
+    --text-2xl: 22px;
+    --text-3xl: 28px;
+    --type-label: 14px;
+    --type-small: 15px;
+    --type-body: 16.5px;
+    --type-title: 28px;
+    --grid-sidebar: 268px;
+    --grid-pane-findings: 440px;
+    --grid-content-max: 1280px;
+    --control: 36px;
+    --control-sm: 32px;
+    --grid-control: 38px;
+    --grid-control-lg: 46px;
+  }
+}
 :root[data-density="compact"] {
   --pad-x: var(--space-3);
   --row-y: 6px;

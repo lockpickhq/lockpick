@@ -7,6 +7,8 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-29
+
 ### Added
 
 - **Desktop: "Ask your AI to fix it"**: every problem has a text to paste
@@ -31,6 +33,14 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ### Fixed
 
+- **Desktop: "Fix all" counts what it really fixes.** The button, the
+  sidebar and the screen now say the same number of places; a key that is
+  already in `.env` is no longer shown as fixed automatically.
+- **Desktop: long project names** end in an ellipsis instead of pushing
+  the sidebar and the lists sideways.
+- **Desktop, big windows**: bigger text and wider columns.
+- **Plain words for the dependency finding** (the attack path and how to
+  fix it), in every output.
 - **Desktop: the predicted score** after fixing no longer leaves out the
   categories that had nothing open, so it agrees with the current score.
 - **Desktop, smallest window**: the filter menu, the sidebar and the diff are

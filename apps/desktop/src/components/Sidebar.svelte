@@ -89,12 +89,12 @@
     {#if app.folder}
       {#if current}
         {@const open = current}
-        <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={open.path}>
+        <button class="proj current" aria-current="true" disabled={scanning()} onclick={() => pick(open)} title={`${app.folder.name}\n${open.path}`}>
           <GradeTile grade={grade} size="md" />
           <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
         </button>
       {:else}
-        <span class="proj current" aria-current="true" title={folderWhere(app.folder)}>
+        <span class="proj current" aria-current="true" title={`${app.folder.name}\n${folderWhere(app.folder)}`}>
           <GradeTile grade={grade} size="md" />
           <span class="who"><b>{app.folder.name}</b><span class="mono">{folderWhere(app.folder)}</span></span>
         </span>
@@ -109,7 +109,7 @@
     <ul>
       {#each list as p (p.id)}
         <li>
-          <button class="proj" disabled={scanning()} onclick={() => pick(p)} title={p.path}>
+          <button class="proj" disabled={scanning()} onclick={() => pick(p)} title={`${p.name}\n${p.path}`}>
             <GradeTile grade={p.last_grade} size="sm" />
             <span class="who"><b>{p.name}</b></span>
           </button>
@@ -144,8 +144,8 @@
 
 <style>
   .side { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--side); border-right: 1px solid var(--line); }
-  .projects { flex: 1; min-height: 0; overflow: auto; padding: var(--space-3) var(--space-2) var(--space-2); }
-  .projects ul { display: grid; gap: 1px; }
+  .projects { flex: 1; min-height: 0; overflow: hidden auto; padding: var(--space-3) var(--space-2) var(--space-2); }
+  .projects ul { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .phead { display: flex; align-items: center; justify-content: space-between; padding: var(--space-4) var(--space-1) var(--space-1) 10px; }
   .projects > .phead:first-child { padding-top: 0; }
   .sec { font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
@@ -162,6 +162,10 @@
   .who { min-width: 0; flex: 1; }
   .who b { display: block; font: var(--weight-regular) var(--type-small) / 1.3 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .current .who b { font-weight: var(--weight-medium); }
+  /* A name too long for the sidebar ends in an ellipsis; hovering tells it in
+     full and the keyboard focus unfolds it in place. */
+  .proj:focus-visible { height: auto; min-height: 32px; }
+  .proj:focus-visible .who b, .proj:focus-visible .who span { white-space: normal; overflow-wrap: anywhere; }
   .who span { display: block; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .none { padding: var(--space-2) 10px; display: grid; gap: 2px; font: var(--type-small) / 1.3 var(--font-sans); }
   .none b { font-weight: var(--weight-medium); }
@@ -202,4 +206,8 @@
   .netdot { display: inline-flex; align-items: center; gap: 8px; }
   .netdot::before { content: ""; width: 6px; height: 6px; border-radius: var(--radius-pill); background: var(--ok); }
   .netdot.on::before { background: var(--sev-medium); }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .item, .proj { height: 38px; }
+    .proj.current, .proj:focus-visible { height: auto; }
+  }
 </style>

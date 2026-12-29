@@ -65,7 +65,6 @@
     </div>
     <div class="foot">
       <button class="more" onclick={notes}>{t("news.notes", { v: entry.version })}<Icon name="arrow" /></button>
-      <span class="cli">{t("news.terminal")} <code>lockpick news</code></span>
       <button class="btn lg" bind:this={main} onclick={see}>
         {latest ? t("news.see") : t("news.start")}<span class="k" aria-hidden="true">↵</span>
       </button>
@@ -90,12 +89,9 @@
   .foot { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4) var(--space-6); }
   .more { display: inline-flex; gap: 6px; align-items: center; color: var(--fg-2); }
   .more:hover { color: var(--fg); }
-  .cli { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
-  .cli code { color: var(--fg-3); }
   .foot .btn { margin-left: auto; }
   @media (max-width: 760px) {
     .cards { grid-template-columns: minmax(0, 1fr); }
     .card + .card { border-left: 0; border-top: 1px solid var(--line); }
-    .cli { display: none; }
   }
 </style>

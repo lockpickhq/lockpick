@@ -605,8 +605,8 @@ main > .sec { max-width: var(--w); }
 <h3 id="rule-lp-dep-001-t">Dependency with a known vulnerability</h3>
 <div class="three">
 <div><h4>What is wrong</h4><p>A package installed in this project has a publicly known vulnerability (CVE / GitHub advisory). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.</p></div>
-<div><h4>How an attacker would use it</h4><p>Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.</p></div>
-<div><h4>How to fix</h4><p>Upgrade to the fixed version shown (<code>npm install &lt;package&gt;@&lt;version&gt;</code>, or the pnpm/yarn/bun equivalent), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass <code>--osv-db &lt;folder&gt;</code> with an OSV export for full coverage.</p></div>
+<div><h4>How an attacker would use it</h4><p>Looks up the version your site runs, downloads a ready-made attack for that flaw and runs it against your site.</p></div>
+<div><h4>How to fix</h4><p>Update the package to the fixed version shown in the finding (for example <code>npm install package@version</code>), test your app and publish it again.</p></div>
 </div>
 <h4 class="where">Where · 2 locations</h4>
 <figure class="pane">

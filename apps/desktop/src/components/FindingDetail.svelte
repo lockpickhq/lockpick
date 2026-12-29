@@ -195,7 +195,7 @@
   .levels button[aria-checked="true"] { background: var(--bg-3); color: var(--fg); }
   .levels kbd { margin: 0 4px 0 4px; }
   .std { margin-top: 8px; font-size: var(--text-xs); color: var(--fg-2); }
-  .body { font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg-2); text-wrap: pretty; }
+  .body { font-size: var(--type-body); line-height: 1.6; max-width: 70ch; color: var(--fg-2); text-wrap: pretty; }
   :global(.d code) { font-size: 0.88em; background: var(--bg-2); padding: 1px 5px; border-radius: 5px; color: var(--fg); }
 
   .places { background: var(--bg-1); border: 1px solid var(--line); max-height: 220px; overflow: auto; border-radius: 10px; padding: 4px; }
@@ -223,7 +223,7 @@
   .proof { padding: 10px 14px; background: var(--bg-1); border: 1px solid var(--line); font: 12.5px / 1.6 var(--mono); white-space: pre-wrap; border-radius: 10px; word-break: break-word; }
   .note { margin-top: 8px; font: var(--text-xs) / 1.4 var(--sans); color: var(--fg-3); }
   .route-wrap { margin-top: var(--space-4); display: grid; gap: var(--space-2); max-width: 70ch; }
-  .steps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg-2); }
+  .steps { padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: var(--type-body); line-height: 1.6; max-width: 70ch; color: var(--fg-2); }
   .steps li::marker { font-family: var(--font-sans); color: var(--fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }
   .fixrow { display: flex; align-items: center; gap: 14px; margin-top: 16px; flex-wrap: wrap; }
   .onbtn { background: transparent; color: inherit; border-color: color-mix(in srgb, currentColor 40%, transparent); margin-left: 2px; }
@@ -236,5 +236,8 @@
   @media (forced-colors: active) {
     .ln.hl { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
     .levels button[aria-checked="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
+  }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .d { max-width: 1080px; }
   }
 </style>

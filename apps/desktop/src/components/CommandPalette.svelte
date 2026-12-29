@@ -176,7 +176,7 @@
             <span class="meta">{it.n > 1 ? `${it.rule} · ×${it.n}` : it.rule}</span>
           {:else}
             <span class="ic"><Icon name="folder" /></span>
-            <span class="lb">{it.name}<span class="meta path">{it.path}</span></span>
+            <span class="lb" title={`${it.name}\n${it.path}`}>{it.name}<span class="meta path">{it.path}</span></span>
             <span class="meta grade-{it.grade.replace('+', 'p')}">{it.grade}</span>
           {/if}
         </li>

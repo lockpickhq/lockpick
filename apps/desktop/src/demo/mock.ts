@@ -79,6 +79,8 @@ export const knobs = {
   watchalert: url.has("watchalert"),
   github: url.has("github"),
   nokeychain: url.has("nokeychain"),
+  /** Every project with a name far wider than any list. */
+  longname: url.has("longname"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
@@ -209,11 +211,13 @@ const calls: string[] = [];
 (globalThis as { __lockpickCalls?: string[] }).__lockpickCalls = calls;
 
 export async function call<T>(cmd: string, args: Record<string, unknown> = {}): Promise<T> {
-  const r = (v: unknown) => v as T;
+  const LONG = "loja-de-cosmeticos-artesanais-da-dona-mariazinha-versao-final-2026-agora-vai";
+  const r = (v: unknown) =>
+    (knobs.longname && v !== undefined ? JSON.parse(JSON.stringify(v).replace(/"(name|project_name)":"[^"]*"/g, `"$1":"${LONG}"`)) : v) as T;
   calls.push(cmd);
   switch (cmd) {
     case "app_info":
-      return r({ version: "0.3.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
+      return r({ version: "0.5.0", engine: base.engine_version, ...f.info, startup_ms: 212 });
     case "window_ready":
     case "window_control":
     case "tray_show":

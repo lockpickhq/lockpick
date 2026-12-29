@@ -142,9 +142,9 @@ Learn more: <https://nextjs.org/docs/app/guides/environment-variables#bundling-e
 
 **What is wrong.** A package installed in this project has a publicly known vulnerability \(CVE / GitHub advisory\). Attackers scan the internet for apps running vulnerable versions, especially of frameworks like Next.js, because the exploit is already written.
 
-**How an attacker would use it.** Looks up the version your site runs, downloads the public exploit for that advisory and points it at your site.
+**How an attacker would use it.** Looks up the version your site runs, downloads a ready-made attack for that flaw and runs it against your site.
 
-**How to fix.** Upgrade to the fixed version shown \(`npm install <package>@<version>`, or the pnpm/yarn/bun equivalent\), run your tests, and redeploy. Lockpick checks an offline snapshot of advisories; pass `--osv-db <folder>` with an OSV export for full coverage.
+**How to fix.** Update the package to the fixed version shown in the finding \(for example `npm install package@version`\), test your app and publish it again.
 
 - `package.json:13`: axios@1.6.0 has 1 known vulnerability: CVE-2025-27152 \(high\): axios sends requests \(and credentials\) to absolute URLs, enabling SSRF
 

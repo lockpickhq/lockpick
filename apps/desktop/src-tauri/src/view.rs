@@ -8,7 +8,7 @@ use lockpick_engine::model::{ScanStats, Scorecard, Skipped};
 use lockpick_engine::publish::{can_publish, PublishCheck};
 use lockpick_engine::{Confidence, Finding, Report, RuleSet, Severity, SnippetLine, L};
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -229,6 +229,26 @@ pub struct Meta<'a> {
     pub project_name: &'a str,
     pub scanned_at: u64,
     pub kind: ScanKind,
+}
+
+/// A rule having a fixer does not mean this finding gets one (a key that is
+/// already in `.env` only gets a note). `planned` is what the fix planner
+/// would write, so every "automatic fix" the screens show and count is one
+/// that "Fix all" really makes; the others get the text for the user's AI.
+pub fn only_planned(view: &mut ReportView, rules: &RuleSet, r: &Report, planned: &[String]) {
+    let planned: BTreeSet<&str> = planned.iter().map(String::as_str).collect();
+    for v in &mut view.findings {
+        if !v.autofix || planned.contains(v.fingerprint.as_str()) {
+            continue;
+        }
+        v.autofix = false;
+        let rule = rules.get(&v.rule_id).map(|r| &r.rule);
+        v.ai_prompt = r
+            .findings
+            .iter()
+            .find(|f| f.fingerprint == v.fingerprint && f.rule_id == v.rule_id)
+            .map(|f| ai_prompt(f, rule));
+    }
 }
 
 pub fn report(rules: &RuleSet, r: &Report, m: Meta) -> ReportView {

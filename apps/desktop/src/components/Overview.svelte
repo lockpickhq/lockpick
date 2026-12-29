@@ -5,7 +5,7 @@
   // One main action: fix what can be fixed. Every prediction is the engine's formula
   // on the findings that would be left (lib/overview.ts), never a guess.
   import { api } from "../lib/api";
-  import { fmtAgo, fmtMs, pick, sevLabel } from "../lib/i18n";
+  import { fmtAgo, pick, sevLabel } from "../lib/i18n";
   import { catLabel, stackLabel } from "../lib/labels";
   import { afterFixAll, afterTodos, byScore, fixableCount, todos, trend } from "../lib/overview";
   import { scorecardOf } from "../lib/score";
@@ -36,8 +36,6 @@
   const verdict = $derived(
     critical ? t("ov.verdictCritical", { n: critical }) : high ? t("ov.verdictHigh", { n: high }) : problems.length ? t("ov.verdictOther", { n: problems.length }) : t("ov.verdictClean"),
   );
-  // The same problem can sit in several places; other screens count places, so say both.
-  const places = $derived(report.findings.filter((f) => f.severity === (critical ? "critical" : "high")).length);
   const stacks = $derived([...new Set(report.findings.flatMap((f) => stacksOf(f)))].map(stackLabel));
   const STACKS = 4;
   const paths = $derived(pathsOf(report));
@@ -71,7 +69,7 @@
         <h1 class="name">{report.project_name}</h1>
         <p class="meta">
           {#if stacks.length}<span class="stacks" title={stacks.join(" · ")}>{stacks.slice(0, STACKS).join(" · ")}{stacks.length > STACKS ? ` +${stacks.length - STACKS}` : ""}</span>{/if}
-          <span>{t("ov.scanned", { ago: fmtAgo(app.lang, report.scanned_at), took: fmtMs(app.lang, report.duration_ms) })}</span>
+          <span>{t("ov.scanned", { ago: fmtAgo(app.lang, report.scanned_at) })}</span>
         </p>
       </div>
       <div class="actions">
@@ -89,9 +87,8 @@
       </div>
       <div class="say">
         <h2 id="ov-score-h">{verdict}</h2>
-        {#if (critical || high) && places > (critical || high)}<p class="trendtxt">{t("ov.inPlaces", { n: places })}</p>{/if}
         {#if list.length}
-          <p class="why">{t("ov.takesTo", { n: list.length, score: next.score, grade: next.grade })}{#if next.capped}{" "}{t("ov.capped")}{/if}</p>
+          <p class="why">{t("ov.takesTo", { n: list.length, score: next.score })}{#if next.capped}{" "}{t("ov.capped")}{/if}</p>
         {:else}
           <p class="why">{t("ov.verdictCleanSub")}</p>
         {/if}
@@ -100,7 +97,7 @@
       <div class="do">
         {#if fixable && !app.historic}
           <button class="btn lg" onclick={() => go("fixall")}><Icon name="fix" />{t("fa.cta", { n: fixable })}</button>
-          <small>{t("ov.fixHint", { n: fixable })}</small>
+          <small>{t("ov.fixHint")}</small>
         {:else}
           <button class="btn lg" onclick={() => go("report")}><Icon name="report" />{t("ov.seeAll", { n: report.findings.length })}</button>
         {/if}
@@ -111,7 +108,7 @@
       <section class="path" aria-labelledby="ov-route-h">
         <div class="ch">
           <h2 id="ov-route-h">{t("ov.routeTitle")}</h2>
-          <button class="linkish" onclick={() => { app.pathAt = 0; go("paths"); }}>{t("ov.pathAll", { n: paths.length })} →</button>
+          <button class="linkish" onclick={() => { app.pathAt = 0; go("paths"); }}>{t("ov.pathAll")} →</button>
         </div>
         <AttackRoute path={route} compact />
       </section>
@@ -121,7 +118,7 @@
       <section class="todo" aria-labelledby="ov-now-h">
         <div class="ch">
           <h2 id="ov-now-h">{t("ov.first")}</h2>
-          <button class="linkish" onclick={() => go("report")}>{t("ov.seeAllLink", { n: report.findings.length })} →</button>
+          <button class="linkish" onclick={() => go("report")}>{t("ov.seeAllLink")} →</button>
         </div>
         {#if list.length}
           <ol>
@@ -131,14 +128,9 @@
                   <b>{pick(app.lang, item.group.title)}</b>
                   <div class="f">
                     <Sev sev={item.group.severity} />
-                    <span class="mono" title="{item.first.file}:{item.first.line}">{item.first.file}:{item.first.line}</span>
-                    {#if item.group.findings.length > 1}<span>{t("ov.places", { n: item.group.findings.length })}</span>{/if}
+                    <span class="mono" title="{item.first.file}:{item.first.line}">{item.first.file}</span>
                     <span class="who">{t(handoffKey[item.handoff])}</span>
                   </div>
-                </div>
-                <div class="gain">
-                  <small>{catLabel(app.lang, item.category)}</small>
-                  {#if item.after > item.before}<b>{item.before} → {item.after}</b>{/if}
                 </div>
                 <button class="btn ghost sm" onclick={() => showFinding(item.group.rule_id, item.first.fingerprint)} aria-label="{t('ov.view')}: {pick(app.lang, item.group.title)}">{t("ov.view")}</button>
               </li>
@@ -158,13 +150,12 @@
               {@const a = after.get(c.id) ?? c.score}
               <li class="cat sev-{c.worst ?? 'none'}">
                 <span class="cn">{catLabel(app.lang, c.id)}</span>
-                <span class="bar" aria-hidden="true"><i style:width="{c.score}%"></i>{#if fixable && a > c.score}<em style:left="calc({a}% - 1px)"></em>{/if}</span>
+                <span class="bar" aria-hidden="true"><i style:width="{c.score}%"></i></span>
                 <span class="n">{c.score}</span>
                 <span class="sr">{c.worst ? `, ${sevLabel(app.lang, c.worst)}` : ""}{a > c.score ? `, ${t("ov.afterSr", { n: a })}` : ""}</span>
               </li>
             {/each}
           </ul>
-          {#if fixable}<p class="legend"><i aria-hidden="true"></i>{t("ov.afterMark")}</p>{/if}
         </section>
       </div>
     </div>
@@ -211,15 +202,12 @@
 
   .cols2 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); padding-top: var(--space-5); align-items: start; }
   .todo ol { list-style: none; margin: 0; padding: 0; counter-reset: first; }
-  .it { counter-increment: first; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto auto; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
+  .it { counter-increment: first; display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); padding: var(--space-3) 0; border-top: 1px solid var(--line); }
   .it::before { content: counter(first); font: var(--weight-strong) var(--text-xl) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .what { min-width: 0; }
   .what > b { display: block; font-weight: var(--weight-medium); overflow-wrap: anywhere; }
   .f { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-3); margin-top: 2px; font-size: var(--text-sm); color: var(--fg-3); min-width: 0; }
   .f .mono { overflow-wrap: anywhere; }
-  .gain { text-align: right; min-width: 64px; }
-  .gain b { display: block; font: var(--weight-medium) var(--text-md) / 1.2 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--ok); }
-  .gain small { display: block; font-size: var(--text-xs); color: var(--fg-3); }
   .empty { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) 0; color: var(--ok); border-top: 1px solid var(--line); }
   .empty p { color: var(--fg-2); }
 
@@ -229,15 +217,12 @@
   .cat .n { text-align: right; font: var(--weight-medium) var(--text-md) / 1 var(--font-sans); font-variant-numeric: tabular-nums; color: var(--fg-2); }
   .bar { position: relative; height: 4px; border-radius: 2px; background: var(--bg-3); }
   .bar > i { position: absolute; inset: 0 auto 0 0; border-radius: 2px; background: var(--fg-3); }
-  .bar > em { position: absolute; top: -3px; width: 2px; height: 10px; border-radius: 1px; background: var(--fg); opacity: 0.5; }
   /* The bars stay neutral: the number carries the severity color, so a report full of
      critical areas is not a wall of red. */
   .sev-critical .n { color: var(--sev-critical); }
   .sev-high .n { color: var(--sev-high); }
   .sev-medium .n { color: var(--sev-medium); }
   .sev-none .bar > i { background: var(--ok); }
-  .legend { display: flex; align-items: center; gap: 8px; margin-top: var(--space-3); font-size: var(--text-xs); color: var(--fg-3); }
-  .legend i { display: inline-block; width: 2px; height: 10px; background: var(--fg); opacity: 0.5; border-radius: 1px; }
 
   .watchcard { margin-top: var(--space-5); }
   .watchcard :global(.watch) { display: flex; }
@@ -258,10 +243,16 @@
     .do { grid-column: 1 / -1; justify-items: start; text-align: left; }
     .aside { grid-template-columns: minmax(0, 1fr); }
     .it { grid-template-columns: 24px minmax(0, 1fr) auto; }
-    .it .gain { display: none; }
   }
   @media (forced-colors: active) {
     .mark b { border-color: CanvasText; color: CanvasText; }
     .bar > i { forced-color-adjust: none; background: CanvasText; }
+  }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .overview { max-width: 1440px; }
+    .cols2 { grid-template-columns: minmax(0, 1fr) 440px; gap: var(--space-7); }
+    .say h2 { font-size: 36px; }
+    .it { padding: var(--space-4) 0; }
+    .cat { height: 34px; grid-template-columns: minmax(120px, 150px) 1fr 40px; }
   }
 </style>

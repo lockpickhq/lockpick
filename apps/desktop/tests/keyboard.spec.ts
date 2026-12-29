@@ -91,3 +91,22 @@ test("the filter menu opens inside the smallest window", async ({ page }) => {
   expect(menu!.x, "left edge").toBeGreaterThanOrEqual(main!.x);
   expect(menu!.x + menu!.width, "right edge").toBeLessThanOrEqual(960);
 });
+
+// A project name of any length stays inside its list: nothing scrolls
+// sideways, the hover text has it in full and the focus unfolds it.
+for (const width of [960, 1920]) {
+  test(`a huge project name stays inside the lists at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 960 ? 620 : 1032 });
+    for (const state of ["screen-home-projects", "screen-overview", "screen-history"]) {
+      await openState(page, `${state}&longname`, "dark", "pt");
+      const wide = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("html, .side, .side .projects, .titlebar, .page, .scroll, .list")]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.className || e.tagName),
+      );
+      expect(wide, state).toEqual([]);
+    }
+    const row = page.locator(".side button.proj").first();
+    await expect(row).toHaveAttribute("title", /agora-vai/);
+  });
+}

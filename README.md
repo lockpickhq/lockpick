@@ -111,7 +111,7 @@ Com o projeto de exemplo deste repositório
 laudo fica assim:
 
 ```text
-  ▚ lockpick 0.3.1 · varredura local · nada sai desta máquina
+  ▚ lockpick 0.5.0 · varredura local · nada sai desta máquina
   Conferi   15 arquivos · 1 arquivo SQL (3 tabelas) · 6 pacotes · 34 regras · 216 ms
 
    F   NOTA F · 36 de 100

@@ -136,7 +136,7 @@
   <header class="head">
     <div>
       <h1 class="title">
-        {#if full}{t("fa.title", { n: full.rules.length, f: t("fa.files", { n: full.patches.length }) })}{:else}{t("nav.fixAll")}{/if}
+        {#if current}{t("fa.title", { n: current.closes, f: t("fa.files", { n: nAccepted }) })}{:else}{t("nav.fixAll")}{/if}
       </h1>
       <p class="lead">{t("fa.lead")}</p>
     </div>
@@ -320,5 +320,11 @@
     .files, .center { min-height: 340px; overflow: visible; }
     .right { overflow: visible; }
     .right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .cols3 { grid-template-columns: 360px minmax(0, 1fr) 420px; }
+    .center { padding: var(--space-5) var(--space-6); }
+    .right { padding: var(--space-5); }
+    .fbtn { padding-block: 14px; }
   }
 </style>

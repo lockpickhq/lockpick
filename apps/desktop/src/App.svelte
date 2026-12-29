@@ -39,7 +39,8 @@
   let reportView = $state<ReturnType<typeof ReportView> | null>(null);
   const narrow = $derived(width < NARROW);
   // The sidebar keeps its words down to 760 px: icons alone are a riddle to a first-time user.
-  const tiny = $derived(width < 760);
+  // "Fix all" is three panes: below the narrow width the sidebar gives it its words' room.
+  const tiny = $derived(width < 760 || (app.screen === "fixall" && narrow));
 
   // Theme and language follow the settings, live.
   $effect(() => {

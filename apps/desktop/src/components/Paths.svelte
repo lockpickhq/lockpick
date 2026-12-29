@@ -161,4 +161,9 @@
   @media (max-width: 760px) {
     .layout { grid-template-columns: minmax(0, 1fr); }
   }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .paths { max-width: 1520px; }
+    .layout { grid-template-columns: minmax(260px, 360px) minmax(0, 1fr); gap: var(--space-7); }
+    .tabs button { padding: 12px 14px; }
+  }
 </style>

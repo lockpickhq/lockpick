@@ -108,7 +108,7 @@
               <GradeTile grade={p.last_grade} size={i === 0 ? "lg" : "md"} />
               <div class="who">
                 <span class="nm">
-                  <button class="open" onclick={() => openProject(p)} title={t("home.open")}>{p.name}</button>
+                  <button class="open" onclick={() => openProject(p)} title={p.name}>{p.name}</button>
                   {#if w}<span class="r-watch" title={t("watch.on")}><Icon name="eye" label={t("watch.on")} /></span>{/if}
                   {#if w?.alert_total}<span class="r-alert">{t("watch.badge", { n: w.alert_total })}</span>{/if}
                 </span>
@@ -171,6 +171,7 @@
   .who { min-width: 0; }
   .nm { display: flex; align-items: center; gap: var(--space-2); min-width: 0; }
   .open { font: var(--weight-medium) var(--type-body) / 1.4 var(--font-sans); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .open:focus-visible { white-space: normal; overflow-wrap: anywhere; text-align: left; }
   .first .open { font: var(--weight-strong) 28px / 1.3 var(--font-sans); letter-spacing: -0.02em; }
   /* The whole row opens the project; the name is the button a keyboard reaches. */
   .open::after { content: ""; position: absolute; inset: 0; }

@@ -133,7 +133,7 @@
 </ul>
 
 <style>
-  .groups { display: grid; gap: 1px; }
+  .groups { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
   .area { display: flex; align-items: baseline; gap: var(--space-2); padding: var(--space-4) 10px 6px; font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
   .area.first { padding-top: var(--space-2); }
   .ascore { margin-left: auto; font-family: var(--font-sans); font-variant-numeric: tabular-nums; }
