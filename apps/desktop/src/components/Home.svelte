@@ -145,7 +145,7 @@
   .ex:hover { text-decoration: underline; text-underline-offset: 3px; }
 
   .hello.big { flex-direction: column; align-items: flex-start; gap: var(--space-4); padding: var(--space-6) 0 var(--space-7); }
-  .hello.big h1 { font-size: 40px; line-height: 1.12; letter-spacing: -0.03em; max-width: 16ch; text-wrap: balance; }
+  .hello.big h1 { font-size: 40px; line-height: 1.12; letter-spacing: -0.03em; max-width: 20ch; text-wrap: balance; }
   .lead { margin-top: var(--space-3); max-width: 52ch; color: var(--fg-2); font-size: var(--text-xl); line-height: 1.5; text-wrap: pretty; }
   .big .hint { flex-basis: auto; }
 

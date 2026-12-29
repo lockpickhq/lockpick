@@ -97,7 +97,6 @@
   }}
 >
   <header>
-    <p class="eyebrow mono">{finding.rule_id}</p>
     <h2 id="fix-title">{t("fix.title", { rule: pick(app.lang, finding.title) })}</h2>
   </header>
 

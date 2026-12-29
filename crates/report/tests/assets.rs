@@ -30,7 +30,8 @@ fn tokens_are_in_sync() {
 /// goes back to `same()`.
 #[test]
 fn lockup_carries_the_cut_l() {
-    let svg = std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/lockup.svg"))
-        .unwrap();
+    let svg =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/lockup.svg"))
+            .unwrap();
     assert!(svg.contains("M1 1H8.8V15.2L1 23Z M4.6 23L12.4 15.2H23V23Z"));
 }

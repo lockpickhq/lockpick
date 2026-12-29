@@ -80,7 +80,10 @@ async function launch() {
       }
       await browser.close();
     } catch (e) {
-      must(Date.now() - t0 < 90_000, `no window to drive: ${e.message}`);
+      if (Date.now() - t0 >= 90_000) {
+        console.log(ps("Get-CimInstance Win32_Process | Where-Object Name -match 'lockpick|msedgewebview2' | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"));
+        throw new Error(`no window to drive: ${e.message.split("\n")[0]}`);
+      }
     }
     await sleep(1000);
   }
@@ -116,6 +119,10 @@ async function answerDialog(path) {
 }
 
 const sidebar = (page, label) => page.locator("aside button, nav button").filter({ hasText: label }).first();
+
+// The runner is elevated, where WebView2 ignores the environment variable: the
+// debug port is also asked for through its machine policy.
+ps(`$k = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowserArguments'; New-Item -Path $k -Force | Out-Null; New-ItemProperty -Path $k -Name 'lockpick-desktop.exe' -Value '--remote-debugging-port=${PORT}' -Force | Out-Null`);
 
 // ------------------------------------------------------------ old version
 
@@ -250,7 +257,7 @@ await row("desinstala (/S): o programa sai e os dados ficam", async () => {
 // ------------------------------------------------------------ standard user and MSI
 
 const user = "lptester";
-const password = `Lp-${createHash("sha256").update(String(Math.random())).digest("hex").slice(0, 20)}!`;
+const password = `Lp-${createHash("sha256").update(String(Math.random())).digest("hex").slice(0, 10)}!`;
 const shared = join(env.PUBLIC, "lockpick-setup.exe");
 const asUser = (file, args) =>
   ps(`$c = New-Object System.Management.Automation.PSCredential(${quote(user)}, (ConvertTo-SecureString ${quote(password)} -AsPlainText -Force)); $p = Start-Process -FilePath ${quote(file)} -ArgumentList ${quote(args)} -Credential $c -LoadUserProfile -WorkingDirectory $env:PUBLIC -PassThru -Wait; $p.ExitCode`);
@@ -269,8 +276,9 @@ await row("usuário comum (sem admin): instala e desinstala", async () => {
 
 await row("MSI em português: instala por máquina e desinstala", async () => {
   const installed = join(env.ProgramFiles, "Lockpick", "lockpick-desktop.exe");
-  execFileSync("msiexec.exe", ["/i", msi, "/qn", "/norestart"], { timeout: 5 * 60_000 });
-  must(existsSync(installed), "não instalou em Program Files");
+  execFileSync("msiexec.exe", ["/i", msi, "/qn", "/norestart", "/l*v", join(out, "msi.log")], { timeout: 5 * 60_000 });
+  const where = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"].map((v) => join(env[v], "Lockpick", "lockpick-desktop.exe")).filter(existsSync);
+  must(existsSync(installed), `não instalou em Program Files; achado em: ${where.join(", ") || "lugar nenhum"}`);
   execFileSync("msiexec.exe", ["/x", msi, "/qn", "/norestart"], { timeout: 5 * 60_000 });
   must(!existsSync(installed), "não desinstalou");
 });
