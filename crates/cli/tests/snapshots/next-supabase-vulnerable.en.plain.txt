@@ -22,7 +22,7 @@
   ■ CRITICAL  Dependency with a known vulnerability  ×2
               LP-DEP-001 · package.json:10 · package.json:15
               ▶ 10 │     "next": "14.1.0",
-              fix    Upgrade to the fixed version shown (`npm install <package>@<version>`, or…
+              fix    Update the package to the fixed version shown in the finding (for example…
 
   ■ CRITICAL  Supabase service_role key exposed
               LP-SEC-001 · .env:4  ! in every visitor's browser

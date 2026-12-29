@@ -13,8 +13,8 @@
               written.
 
               HOW IT IS ATTACKED
-              Looks up the version your site runs, downloads a ready-made attack for
-              that flaw and runs it against your site.
+              Looks up the version your site runs, downloads a ready-made attack for that flaw
+              and runs it against your site.
 
               HOW TO FIX IT
               Update the package to the fixed version shown in the finding (for example `npm

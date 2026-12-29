@@ -162,8 +162,8 @@
                      / alerta do GitHub). Atacantes varrem a internet atrás de apps com versões
                      vulneráveis, principalmente de frameworks como o Next.js, porque o ataque
                      já está pronto.
-              ataque Descobre a versão que o seu site usa, baixa um ataque pronto para
-                     essa falha e usa contra o seu site.
+              ataque Descobre a versão que o seu site usa, baixa um ataque pronto para essa
+                     falha e usa contra o seu site.
               como   Atualize o pacote para a versão corrigida que aparece no achado (por
                      exemplo, `npm install pacote@versão`), teste o app e publique de novo.
               mais   https://osv.dev

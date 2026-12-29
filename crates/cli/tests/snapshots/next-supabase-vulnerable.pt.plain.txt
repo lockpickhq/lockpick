@@ -22,7 +22,7 @@
   ■ CRÍTICA   Dependência com falha conhecida  ×2
               LP-DEP-001 · package.json:10 · package.json:15
               ▶ 10 │     "next": "14.1.0",
-              como   Atualize para a versão corrigida indicada (`npm install <pacote>@<versão>`…
+              como   Atualize o pacote para a versão corrigida que aparece no achado (por…
 
   ■ CRÍTICA   Chave service_role do Supabase exposta
               LP-SEC-001 · .env:4  ! no navegador de todo visitante

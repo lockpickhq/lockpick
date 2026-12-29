@@ -313,8 +313,8 @@
                      / GitHub advisory). Attackers scan the internet for apps running vulnerable
                      versions, especially of frameworks like Next.js, because the exploit is
                      already written.
-              attack Looks up the version your site runs, downloads a ready-made attack for
-                     that flaw and runs it against your site.
+              attack Looks up the version your site runs, downloads a ready-made attack for that
+                     flaw and runs it against your site.
               fix    Update the package to the fixed version shown in the finding (for example
                      `npm install package@version`), test your app and publish it again.
               more   https://osv.dev
