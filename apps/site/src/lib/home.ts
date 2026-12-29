@@ -6,6 +6,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { desktop, dl, type Lang } from "../i18n";
 import { landing } from "../i18n-landing";
+import shot from "../data/app-shot.json";
 import { facts } from "./facts";
 import { example } from "./example";
 import { cliVersion, output } from "./cli";
@@ -67,6 +68,7 @@ export function home(lang: Lang) {
       client: source("lib/supabase.ts", 3, 6),
       orders: source("supabase/migrations/20240501120000_init.sql", 11, 18),
     },
+    shot: shot[lang],
     reportPdf: `/landing/laudo-exemplo.${lang}.pdf`,
   };
 }

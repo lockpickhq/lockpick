@@ -19,7 +19,7 @@ const en = {
       linux: "x86_64 with WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 or newer)",
     },
     kinds: {
-      exe: "Installer (.exe)", msi: "Windows Installer (.msi)", dmg: "Disk image (.dmg)",
+      exe: "Installer (.exe)", dmg: "Disk image (.dmg)",
       appimage: "AppImage (any distribution)", deb: "Debian / Ubuntu (.deb)", rpm: "Fedora / openSUSE (.rpm)",
     },
     version: "Latest release: v{v}",
@@ -146,7 +146,7 @@ const pt: Pages = {
       linux: "x86_64 com WebKitGTK 4.1 (Ubuntu 22.04, Debian 12, Fedora 38 ou mais novos)",
     },
     kinds: {
-      exe: "Instalador (.exe)", msi: "Windows Installer (.msi)", dmg: "Imagem de disco (.dmg)",
+      exe: "Instalador (.exe)", dmg: "Imagem de disco (.dmg)",
       appimage: "AppImage (qualquer distribuição)", deb: "Debian / Ubuntu (.deb)", rpm: "Fedora / openSUSE (.rpm)",
     },
     version: "Versão mais recente: v{v}",

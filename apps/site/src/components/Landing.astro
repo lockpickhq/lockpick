@@ -16,7 +16,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = dict[lang];
 const other = paths.home[lang === "pt" ? "en" : "pt"];
-const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, install, code, reportPdf } = home(lang);
+const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, install, code, reportPdf, shot } = home(lang);
 const h = l.home;
 const stops = l.path.stops;
 const hrefs: Record<string, string> = { "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`, "waitlist-team": `${paths.waitlist[lang]}?plan=team` };
@@ -43,8 +43,8 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <div>
               <p class="hm-lead">{l.hero.lead}</p>
               <div class="hm-ctas">
-                <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
-                <span class="hm-install"><code><span>$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+                <a class="btn btn-key btn-lg hm-get" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
+                <a class="btn btn-key btn-lg hm-send" href={`mailto:?subject=Lockpick&body=https://getlockpick.com${paths.download[lang]}`}>{h.sendLink}</a>
               </div>
               <p class="hm-fine">{cliVersion} · {l.hero.avail}<br />{l.hero.fine} <a href={paths.download[lang]}>{l.hero.others}</a></p>
             </div>
@@ -64,7 +64,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </p>
               <div class="hm-switch" role="radiogroup" aria-label={h.attackH}>
                 <label for="fix-off">{l.pr.before}</label>
-                <label for="fix-on">{l.pr.after} <code>lockpick fix</code></label>
+                <label for="fix-on">{h.afterFix}</label>
               </div>
             </div>
 
@@ -74,7 +74,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <h2>{stops[0].b}</h2>
                 <p>{stops[0].s}</p>
                 <div class="hm-proof">
-                  <p class="hm-file">lib/supabase.ts</p>
+                  <p class="hm-file">{h.keyLabel}</p>
                   <p class="hm-key"><span>{h.keyProof}</span></p>
                   <details><summary>{h.showCode}</summary>
                     <pre tabindex="0"><code>{code.client.map((c) => <span class:list={["ln", { hit: c.n === 5 }]}><i>{c.n}</i>{c.text}</span>)}</code></pre>
@@ -117,7 +117,6 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                   <p class="hm-file"><span class="hm-before">{h.answer}</span><span class="hm-after">{h.expected}</span></p>
                   <ul class="hm-key hm-before hit hm-fields">{h.fields.map((x) => <li>{x}</li>)}</ul>
                   <p class="hm-key hm-after add hm-empty"><b>{h.zero}</b></p>
-                  <p class="hm-cap hm-before">{h.everyOrder}</p>
                 </div>
               </li>
             </ol>
@@ -130,14 +129,22 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
           <h2 class="hm-h hm-h-wide" id="how-h">{l.how.h2}</h2>
           <p class="hm-sub">{h.howSub}</p>
           <div class="hm-how">
+          <figure class="hm-app">
+            <a href={`/landing/app.${lang}.webp`}>
+              <picture>
+                <source media="(max-width: 760px)" srcset={`/landing/app.${lang}.phone.webp`} width={shot.phoneWidth} height={shot.phoneHeight} />
+                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={h.shotAlt} loading="lazy" decoding="async" />
+              </picture>
+            </a>
+            <figcaption>{h.shotCap}</figcaption>
+          </figure>
             <div class="hm-ways">
               <dl>
                 <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
-                <div><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
+                <div><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p} {l.how.watch}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
                 <div><dt>{l.ways.agent.b} <small>{l.soon}</small></dt><dd>{l.ways.agent.p}</dd><dd><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></dd></div>
               </dl>
-              <p class="hm-small">{l.how.watch}</p>
-            </div>
+                          </div>
             <details class="hm-more"><summary>{h.showTerm}<Icon name="plus" /></summary>
             <figure class="hm-term">
               <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line) => <span class="ln" set:html={line || " "} />)}</code></pre>
@@ -214,17 +221,8 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
       <section id="privacy" class="hm-sec" aria-labelledby="privacy-h">
         <div class="hm-wrap">
           <h2 class="hm-h hm-h-wide" id="privacy-h">{l.privacy.h2}</h2>
-          <p class="hm-sub"><strong>{l.privacy.items[0].b}.</strong> {l.privacy.items[0].p}</p>
+          <p class="hm-sub"><strong>{l.privacy.items[0].b}.</strong> {l.privacy.items[0].p} <strong>{l.privacy.panelFoot}.</strong></p>
           <div class="hm-map">
-            <div class="hm-pc">
-              <h3>{h.pc}</h3>
-              <ol>
-                <li>{h.folder}</li>
-                <li><code>lockpick scan</code></li>
-                <li>{h.reportNode}</li>
-              </ol>
-              <p><b>{l.privacy.panelFoot}</b></p>
-            </div>
             <div class="hm-out">
               <h3>{h.outside}</h3>
               <ul>{l.privacy.features.map((f) => <li><span>{f.b}</span><em>{l.privacy.off}</em></li>)}</ul>
@@ -232,29 +230,26 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <dl>{l.privacy.features.map((f) => <><dt>{f.b}</dt><dd><code>{f.hosts}</code></dd></>)}</dl>
               </details>
             </div>
-          </div>
           <dl class="hm-claims">
             {l.privacy.items.slice(2).map((it) => <div><dt>{it.b}</dt><dd>{it.p}</dd></div>)}
           </dl>
+          </div>
           <p class="hm-note"><a href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code} →</a></p>
         </div>
       </section>
 
       <section id="compare" class="hm-sec" aria-labelledby="proof-h">
         <div class="hm-wrap">
-          <h2 class="hm-h hm-h-wide" id="proof-h">{l.proof.h2}</h2>
+          <h2 class="hm-h hm-h-wide" id="proof-h">{fill(l.proof.h2)}</h2>
           <div class="hm-bench">
-            <div>
-              <ul class="hm-rules" aria-label={fill(h.rulesAria)}>
-                {squares.map((r) => <li><a class:list={[{ fired: r.fired }]} href={r.href} title={`${r.id} · ${r.title}`}><span class="sr">{r.id} {r.title}</span></a></li>)}
-              </ul>
-              <p class="hm-small">{fill(h.rulesKey)}</p>
-            </div>
             <div>
               <dl class="hm-nums">
                 {l.proof.items.slice(0, 3).map((it) => <div><dt>{fill(it.n)}</dt><dd>{fill(it.p)}</dd></div>)}
               </dl>
+            </div>
+            <div>
               <p class="hm-note">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
+              <p class="hm-note"><a href={lang === "pt" ? "/pt/regras" : "/rules"}>{fill(h.allRules)} →</a></p>
             </div>
           </div>
           <details class="hm-versus">
@@ -306,7 +301,8 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
           <div>
             <h2 class="hm-h" id="final-h">{l.final.h2}</h2>
             <div class="hm-ctas">
-              <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
+              <a class="btn btn-key btn-lg hm-get" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
+              <a class="btn btn-key btn-lg hm-send" href={`mailto:?subject=Lockpick&body=https://getlockpick.com${paths.download[lang]}`}>{h.sendLink}</a>
               <span class="hm-install"><code><span>$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
             </div>
           </div>

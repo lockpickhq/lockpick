@@ -15,7 +15,8 @@
 .hm-install code span { color: var(--fg-3); }
 .hm .icon-btn { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 6px; color: var(--fg-2); }
 .hm .icon-btn:hover { background: var(--bg-2); color: var(--fg); }
-.hm-fine { margin-top: 12px; font-size: 13px; color: var(--fg-3); }
+.hm .hm-send { display: none; }
+.hm-fine { margin-top: 12px; font-size: 14px; color: var(--fg-3); }
 
 /* ---- the path ---- */
 .hm-run { margin-top: 32px; scroll-margin-top: 80px; }
@@ -43,10 +44,10 @@
 .hm-stop p { font-size: 14px; line-height: 1.5; color: var(--fg-2); }
 .hm figure { margin: 0; }
 .hm-proof { min-width: 0; align-self: start; margin-top: 8px; }
-.hm-file { font: 13px/1.4 var(--font-mono) !important; color: var(--fg-3) !important; margin-bottom: 6px; }
+.hm-file { font: 14px/1.4 var(--font-mono) !important; color: var(--fg-3) !important; margin-bottom: 6px; }
 .hm-key { padding: 14px 14px; border-radius: 8px; background: var(--bg-2); font-size: 16px !important; line-height: 1.55 !important; color: var(--fg) !important; min-height: 78px; display: flex; align-items: center; }
 .hm-key code { font-size: 15px; }
-.hm-key small { display: block; margin: 4px 0 0; font: 13px/1.4 var(--font-sans); color: var(--sev-critical); }
+.hm-key small { display: block; margin: 4px 0 0; font: 14px/1.4 var(--font-sans); color: var(--sev-critical); }
 .hm-key.hit { background: var(--del-bg); box-shadow: inset 3px 0 var(--sev-critical); }
 .hm-key.add { background: var(--add-bg); box-shadow: inset 3px 0 var(--ok); }
 .hm-empty b { font-size: 28px; }
@@ -81,8 +82,11 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-sub { margin-top: 16px; color: var(--fg-2); max-width: 68ch; }
 .hm-note { margin-top: 24px; font-size: 14px; color: var(--fg-3); max-width: 80ch; }
 
-.hm-how { margin-top: 48px; }
-.hm-how .hm-ways dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+.hm .hm-app { margin: 0; }
+.hm-app img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 12px; }
+.hm-app figcaption { margin-top: 12px; font-size: 14px; color: var(--fg-3); }
+.hm-how { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
+.hm-how > .hm-more { grid-column: 1 / -1; }
 .hm-how > .hm-more { margin-top: 32px; }
 .hm-how .hm-term { margin-top: 16px; }
 .hm-steps { list-style: none; padding: 0; margin: 0; counter-reset: s; }
@@ -101,10 +105,10 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-term .g { color: var(--ansi-ok); } .hm-term .r { color: var(--ansi-critical); } .hm-term .o { color: var(--ansi-high); }
 .hm-term .y { color: var(--ansi-medium); } .hm-term .b, .hm-term .b2 { color: var(--ansi-info); } .hm-term .m { color: var(--ansi-low); }
 .hm-term .I.r { background: var(--ansi-critical); color: var(--ansi-bg); }
-.hm-term figcaption { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 13px; color: var(--ansi-dim); }
+.hm-term figcaption { padding: 12px 24px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ansi-dim); }
 
 .hm-ways > p { padding-top: 16px; border-top: 1px solid var(--line); }
-.hm small { font-size: 13px; font-weight: 400; color: var(--fg-3); margin-left: 8px; }
+.hm small { font-size: 14px; font-weight: 400; color: var(--fg-3); margin-left: 8px; }
 .hm-ways dl { margin: 0; }
 .hm-ways dl > div { display: grid; gap: 4px; padding-block: 16px 4px; border-top: 1px solid var(--line); }
 .hm-ways dt { font-weight: 600; }
@@ -143,7 +147,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-points { margin: 24px 0 32px; padding-left: 18px; color: var(--fg-2); font-size: 15px; }
 .hm-points li { padding-block: 3px; }
 .hm-paper { background: #f8f8f6; color: #171715; border: 1px solid var(--line-2); border-radius: 4px; padding: 48px 56px; }
-.hm-cover { font: 13px/1.4 var(--font-mono); color: #5f5f59; padding-bottom: 16px; border-bottom: 1px solid #dcdcd6; }
+.hm-cover { font: 14px/1.4 var(--font-mono); color: #5f5f59; padding-bottom: 16px; border-bottom: 1px solid #dcdcd6; }
 .hm-grade { margin: 24px 0 8px; font-size: 24px; font-variant-numeric: tabular-nums; }
 .hm-grade b { font-size: 64px; line-height: 1; color: #c22a1f; margin-right: 12px; font-weight: 600; }
 .hm-sevs { margin-top: 24px; }
@@ -165,29 +169,19 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-small { margin-top: 8px; font-size: 14px; color: var(--fg-3); }
 
 /* privacy: what stays on the computer, and the three doors, all off */
-.hm-map { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 32px; margin-top: 48px; align-items: stretch; }
-.hm-pc { border: 2px solid var(--fg); border-radius: 12px; padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; }
-.hm-pc h3, .hm-out h3 { font-size: 15px; }
-.hm-pc ol { list-style: none; margin: auto 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
-.hm-pc li { position: relative; min-height: 72px; display: grid; place-items: center; text-align: center; padding: 12px; background: var(--bg-2); border-radius: 8px; font-size: 15px; }
-.hm-pc li:not(:last-child)::after { content: ""; position: absolute; left: 100%; width: 32px; top: 50%; height: 2px; background: var(--ok); }
-.hm-pc p b { font-weight: 600; }
+.hm-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; align-items: start; }
 .hm-out { border: 2px dashed var(--line-2); border-radius: 12px; padding: 24px 32px; }
 .hm-out ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .hm-out ul + .hm-more summary { border-bottom: 0; }
 .hm-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 14px; border-top: 1px solid var(--line); }
 .hm-out em { font-style: normal; color: var(--fg-3); font-size: 14px; }
 .hm-out code { grid-column: 1 / -1; font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
-.hm-claims { margin: 32px 0 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; }
+.hm-claims { margin: 0; display: grid; gap: 32px; }
 .hm-claims dt { font-weight: 600; margin-bottom: 4px; }
 .hm-claims dd { margin: 0; color: var(--fg-2); font-size: 15px; }
 
 /* the rules: one square each, red where the example app tripped one */
 .hm-bench { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; margin-top: 48px; align-items: start; }
-.hm-rules { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 8px; }
-.hm-rules a { display: block; aspect-ratio: 1; border-radius: 6px; border: 1px solid var(--line-2); background: var(--bg-2); }
-.hm-rules a.fired { background: var(--sev-critical); border-color: transparent; }
-.hm-rules a:hover { border-color: var(--fg); }
 .hm-nums { margin: 0; }
 .hm-nums div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: baseline; padding-block: 12px; border-top: 1px solid var(--line); }
 .hm-nums dt { font-size: 40px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
@@ -198,7 +192,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-versus[open] summary svg { transform: rotate(45deg); }
 .hm-vs { width: 100%; border-collapse: collapse; font-size: 15px; }
 .hm-vs th, .hm-vs td { text-align: left; vertical-align: top; padding: 16px 24px 16px 0; border-top: 1px solid var(--line); }
-.hm-vs thead th { font-size: 13px; font-weight: 500; color: var(--fg-3); }
+.hm-vs thead th { font-size: 14px; font-weight: 500; color: var(--fg-3); }
 .hm-vs tbody th { width: 24%; }
 .hm-vs td { width: 38%; color: var(--fg-2); }
 .hm-vs td.us { color: var(--fg); }
@@ -215,7 +209,8 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-plan .hm-price span.per { display: inline; margin-left: 4px; }
 .hm-plan { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px 24px; padding-block: 24px; border-top: 1px solid var(--line); }
 .hm-plan ul { margin: 0; padding-left: 18px; font-size: 15px; color: var(--fg-2); }
-.hm-plan .btn { grid-column: 2; justify-self: start; }
+.hm-plan .btn { grid-column: 1; justify-self: start; align-self: start; }
+.hm-plan ul { grid-column: 2; grid-row: 1 / span 2; }
 
 .hm-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
 .hm-faq details { border-top: 1px solid var(--line); }
@@ -239,11 +234,13 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   .hm-key { min-height: 0; }
 }
 @media (max-width: 900px) {
-  .hm-intro, .hm-how .hm-ways dl, .hm-pr, .hm-two, .hm-report, .hm-map, .hm-bench, .hm-plans, .hm-claims { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .hm-intro, .hm-how, .hm-pr, .hm-two, .hm-report, .hm-map, .hm-bench, .hm-plans, .hm-claims { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .hm-report > div { position: static; }
 }
 @media (max-width: 760px) {
   .hm-wrap { padding-inline: 16px; }
+  .hm .hm-get { display: none; }
+  .hm .hm-send { display: flex; justify-content: center; }
   .hm-sec { padding: 64px 0; }
   .hm-hero { padding-bottom: 40px; }
   .hm h1 { font-size: 40px; }
@@ -262,28 +259,21 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   .hm-key { padding: 12px 10px; }
   .hm-key code { font-size: 13.5px; overflow-wrap: anywhere; }
   .hm-empty b { font-size: 28px; }
-  .hm-pc, .hm-out { padding: 20px 16px; }
-  .hm-pc ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }
-  .hm-pc li { min-height: 56px; }
-  .hm-pc li:not(:last-child)::after { left: 50%; top: 100%; width: 2px; height: 24px; }
-  .hm-plan { grid-template-columns: minmax(0, 1fr); }
-  .hm-plan .btn { grid-column: 1; }
+          .hm-plan { grid-template-columns: minmax(0, 1fr); }
+  .hm-plan ul { grid-column: 1; grid-row: auto; }
   .hm-nums div { grid-template-columns: 104px minmax(0, 1fr); }
   .hm-nums dt { font-size: 32px; }
   .hm-sec { padding: 48px 0; }
   /* on a phone the PDF button stands in for the sheet, and the CLI command for people at a desk */
   .hm-paper { display: none; }
   .hm-term pre { font-size: 11px; padding: 12px; }
+  .hm .hm-app { margin-top: 24px; }
+  .hm-recheck li { padding-block: 8px; }
   .hm-hero .hm-install, .hm-final .hm-install { display: none; }
   .hm-how .hm-ways dl { gap: 0; }
   .hm-how, .hm-pr, .hm-report, .hm-map, .hm-bench { margin-top: 24px; }
   .hm-report { margin-top: 0; }
-  .hm-rules { grid-template-columns: repeat(auto-fill, minmax(28px, 1fr)); gap: 6px; }
-  .hm-pc { gap: 12px; }
-  .hm-pc ol { gap: 12px !important; }
-  .hm-pc li { min-height: 44px !important; }
-  .hm-pc li:not(:last-child)::after { height: 12px !important; }
-  .hm-ways dl > div { padding-block: 12px 0; }
+            .hm-ways dl > div { padding-block: 12px 0; }
   .hm-claims { margin-top: 20px; gap: 20px; }
   .hm-free .hm-price { font-size: 56px; margin-block: 8px; }
   .hm-free ul { margin-bottom: 20px; }

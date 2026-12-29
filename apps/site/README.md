@@ -58,7 +58,7 @@ Nada no terminal do site é escrito à mão:
 - `src/data/cli/rules.{en,pt}.json`: saída de `lockpick rules --json`.
 - `/rules/<id>` e `/pt/regras/<id>`: uma página por regra, gerada no build direto de `crates/engine/rules/*.yaml` (formato 2, `src/lib/rules.ts`): os três níveis de explicação, o ataque, a correção, um caso que a regra aponta e um que não aponta (os testes da própria regra) e as referências. Regra nova ganha página sem passo de cópia; `test-static` falha se alguma regra ficar sem página em algum idioma.
 - A página inicial (`src/components/Landing.astro`, texto em `src/i18n-landing.ts`, dados em `src/lib/home.ts`) é a direção "O caminho", escolhida pelo dono em 29/12/2026: o ataque real ao app `examples/next-supabase-vulnerable` em quatro passos, um "antes e depois do `lockpick fix`" só em CSS (funciona sem JS) e, abaixo, uma seção por pergunta sobre esse caminho. Os números vêm de `crates/engine/rules/`, `bench/baseline.json` (`src/lib/facts.ts`) e das gravações da CLI e do laudo.
-- `public/landing/`: o PDF do laudo de exemplo. As capturas do app que estão na pasta não são usadas pela página (ver `LANDING-PICTURES.md`).
+- `public/landing/`: o PDF do laudo de exemplo e a imagem do app (como trocar: `LANDING-PICTURES.md`).
 
 A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contagens e nomes de colunas.
 

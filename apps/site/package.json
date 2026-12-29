@@ -16,7 +16,8 @@
     "deploy": "npm run build && wrangler deploy",
     "capture-cli": "node scripts/capture-cli.mjs",
     "build-logos": "node scripts/build-logos.mjs",
-    "build-og": "node scripts/build-og.mjs"
+    "build-og": "node scripts/build-og.mjs",
+    "build-app-shot": "node scripts/build-app-shot.mjs"
   },
   "dependencies": {
     "@astrojs/starlight": "^0.43.2",
@@ -32,5 +33,11 @@
     "typescript": "^7.0.2",
     "wrangler": "^4.169.0",
     "yaml": "^2.9.1"
+  },
+  "overrides": {
+    "svgo": {
+      "css-select": "^7.0.0",
+      "css-what": "^8.1.0"
+    }
   }
 }
