@@ -1,0 +1,245 @@
+---
+// Draft direction A, "The way in": the real attack on the example app runs
+// across the first screen, file by file, and a switch shows what lockpick fix
+// changes (CSS only, no script). Same facts as the other draft (lib/draft.ts).
+import "../../styles/draft-path.css";
+import Base from "../../layouts/Base.astro";
+import Header from "../Header.astro";
+import Footer from "../Footer.astro";
+import Icon from "../Icon.astro";
+import { dict, paths, dl, desktop, GITHUB } from "../../i18n";
+import { draft } from "../../lib/draft";
+
+const { lang, l, ex, fill, cliVersion, osFiles, patch, scan, supa, install, code, reportPdf } = draft();
+const t = dict[lang];
+const stops = l.path.stops;
+const hrefs: Record<string, string> = { "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`, "waitlist-team": `${paths.waitlist[lang]}?plan=team` };
+const names = JSON.stringify(l.hero.os);
+const [metaSev] = ex.report.meta.split(" · ");
+// The terminal shows the first findings of the real scan, cut at a finding's blank line.
+let cut = 0;
+for (let i = 0, seen = 0; i < scan.text.length; i++) {
+  if (/^ {2}[◆●▬▲■] /.test(scan.text[i]) && ++seen === 4) { cut = i; break; }
+}
+if (!cut) throw new Error("draft: the recorded scan has fewer findings than the terminal shows");
+---
+<Base lang={lang} title={l.title} description={l.description} noindex>
+  <a class="skip" href="#main">{t.skip}</a>
+  <div class="dp">
+    <Header lang={lang} home />
+    <main id="main">
+      <section class="dp-hero">
+        <div class="dp-wrap">
+          <div class="dp-intro">
+            <h1>{l.hero.h1a}<em>{l.hero.em}</em>{l.hero.h1b}</h1>
+            <div>
+              <p class="dp-lead">{l.hero.lead}</p>
+              <div class="dp-ctas">
+                <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
+                <span class="dp-install"><code><span>$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+              </div>
+              <p class="dp-fine">{cliVersion} · {l.hero.avail}<br />{l.hero.fine} <a href={paths.download[lang]}>{l.hero.others}</a></p>
+            </div>
+          </div>
+
+          <div class="dp-run" id="path">
+            <input type="radio" name="fix" id="fix-off" class="sr" checked />
+            <input type="radio" name="fix" id="fix-on" class="sr" />
+            <div class="dp-bar">
+              <p class="dp-score dp-before">
+                <span class:list={["grade", `grade-${ex.before.grade.toLowerCase()}`]}>{ex.before.grade}</span>
+                <span><b>{ex.before.score}/100</b> {fill(l.report.counts)}<small class="dp-ex">Example app: next-supabase-vulnerable</small></span>
+              </p>
+              <p class="dp-score dp-after">
+                <span class:list={["grade", `grade-${ex.after.grade.toLowerCase()}`]}>{ex.after.grade}</span>
+                <span><b>{ex.after.score}/100</b> {ex.left} ways in left<small class="dp-ex">{l.path.closed} <code>LP-SUPA-001 {supa.from} → {supa.to}</code></small></span>
+              </p>
+              <div class="dp-switch">
+                <label for="fix-off">{l.pr.before}</label>
+                <label for="fix-on"><Icon name="check" />{l.pr.after} <code>lockpick fix</code></label>
+              </div>
+            </div>
+
+            <ol class="dp-path" aria-label={l.path.aria}>
+              <li class="dp-stop">
+                <span class="dp-node">1</span>
+                <h2>{stops[0].b}</h2>
+                <p>{stops[0].s}</p>
+                <figure>
+                  <figcaption>lib/supabase.ts</figcaption>
+                  <pre tabindex="0"><code>{code.client.map((c) => <span class:list={["ln", c.n === 5 && "hit"]}><i>{c.n}</i>{c.text}</span>)}</code></pre>
+                </figure>
+              </li>
+              <li class="dp-stop">
+                <span class="dp-node">2</span>
+                <h2>{stops[1].b}</h2>
+                <p>{stops[1].s}</p>
+                <figure>
+                  <figcaption>HTTP</figcaption>
+                  <pre tabindex="0"><code><span class="ln hit">GET /rest/v1/orders</span><span class="ln">apikey: eyJhbGciOi…lYWw</span></code></pre>
+                </figure>
+              </li>
+              <li class="dp-stop dp-hole">
+                <span class="dp-node">3</span>
+                <h2><span class="dp-before">{stops[2].b}</span><span class="dp-after">lockpick fix writes the access rule</span></h2>
+                <p><span class="dp-before">{stops[2].s}</span><span class="dp-after">{fill(l.how.steps[2].p)}</span></p>
+                <figure>
+                  <figcaption>supabase/migrations</figcaption>
+                  <pre tabindex="0"><code>{code.orders.map((c) => <span class:list={["ln", c.n === 11 && "hit"]}><i>{c.n}</i>{c.text}</span>)}<span class="dp-after dp-patch">{patch.map((p) => <span class="ln add"><i>+</i>{p}</span>)}</span></code></pre>
+                </figure>
+              </li>
+              <li class="dp-stop dp-end">
+                <span class="dp-node">4</span>
+                <h2><span class="dp-before">{stops[3].b}</span><span class="dp-after">Migration applied, the same request gets nothing</span></h2>
+                <p><span class="dp-before">{stops[3].s}</span><span class="dp-after">A visitor with the site's key is not signed in, so no row matches the rule.</span></p>
+                <figure>
+                  <figcaption><span class="dp-before">public.orders, every row</span><span class="dp-after">expected response</span></figcaption>
+                  <pre tabindex="0"><code><span class="dp-before">{['{', '  "user_id": "…",', '  "total_cents": …,', '  "shipping_address": "…"', '}'].map((t) => <span class="ln hit">{t}</span>)}<span class="ln">… every row of the table</span></span><span class="dp-after"><span class="ln">[]</span></span></code></pre>
+                </figure>
+              </li>
+            </ol>
+          </div>
+        </div>
+      </section>
+
+      <section id="how" class="dp-sec" aria-labelledby="how-h">
+        <div class="dp-wrap dp-scan">
+          <div>
+            <h2 class="dp-h" id="how-h">{l.how.h2}</h2>
+            <ol class="dp-steps">
+              {l.how.steps.map((s) => (
+                <li><b>{s.b}</b><p>{fill(s.p)}</p>{"code" in s && s.code && <code>{s.code}</code>}</li>
+              ))}
+            </ol>
+            <p class="dp-note">{l.how.watch}</p>
+          </div>
+          <figure class="dp-term">
+            <pre tabindex="0"><code><span class="ln"><span class="D">$</span> lockpick scan</span><span class="ln"> </span>{scan.html.slice(0, cut).map((h) => <span class="ln" set:html={h || " "} />)}</code></pre>
+            <figcaption>Real output of lockpick {cliVersion} on the example app, first findings.</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section id="app" class="dp-sec" aria-labelledby="ways-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h" id="ways-h">{l.ways.h2}</h2>
+          <div class="dp-frame"><img class="dp-shot" src="/landing/v0.5/app-findings.en.1280.webp" srcset="/landing/v0.5/app-findings.en.1280.webp 1280w, /landing/v0.5/app-findings.en.2560.webp 2560w" sizes="(max-width: 1312px) calc(100vw - 32px), 1280px" width="1280" height="820" alt={fill("The findings screen of the Lockpick desktop app on the example app: {problems} problems in {spots} places, the list by area and one finding open with what is wrong, where and how to fix")} loading="lazy" decoding="async" /></div>
+          <div class="dp-three">
+            <div><h3>{l.ways.desktop.b}</h3><p>{l.ways.desktop.p}</p><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></div>
+            <div><h3>{l.ways.cli.b}</h3><p>{l.ways.cli.p}</p><button type="button" data-copy={install} data-done="Copied">{l.ways.cli.cta}</button></div>
+            <div><h3>{l.ways.agent.b} <small>{l.soon}</small></h3><p>{l.ways.agent.p}</p><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="pr" class="dp-sec" aria-labelledby="pr-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h dp-h-wide" id="pr-h">{l.pr.h2}</h2>
+          <p class="dp-sub">{l.pr.lead}</p>
+          <div class="dp-pr">
+            <figure class="dp-prbox" aria-label={l.pr.aria}>
+              <figcaption><Icon name="pr" /><b>{fill(l.pr.title)}</b><code>{l.pr.branch} → {l.pr.base}</code></figcaption>
+              <ul class="dp-files">{ex.files.map((f) => <li><code>{f.file}</code><span class="add">+{f.add}</span><span class="del">−{f.del}</span></li>)}</ul>
+              <div class="dp-yours"><b>{l.pr.yoursH}</b><ul>{ex.notes.slice(0, 2).map((n) => <li>{n}</li>)}</ul><p>{fill(l.pr.moreNotes, { more: ex.notes.length - 2 })}</p></div>
+            </figure>
+            <div>
+              <h3>{l.pr.recheck}</h3>
+              <ul class="dp-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{r.title}<code>{r.id}</code></span></li>)}</ul>
+              <p>{fill(l.pr.left)}</p>
+              <p class="dp-note">{l.pr.cli}</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="report" class="dp-sec" aria-labelledby="report-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h dp-h-wide" id="report-h">{l.report.h2}</h2>
+          <p class="dp-sub">{l.report.lead}</p>
+          <div class="dp-finding" aria-label={l.report.aria}>
+            <p class="dp-find-t"><span class="sev sev-critical">{metaSev}</span> {ex.report.title} <code>{ex.report.where}</code></p>
+            {([[l.report.what, ex.report.what], [l.report.attack, ex.report.attack], [l.report.how, ex.report.how]] as const).map(([label, runs]) => (
+              <div><h3>{label.replace(/\.$/, "")}</h3><p>{runs.map((r, i) => (i % 2 ? <code>{r}</code> : r))}</p></div>
+            ))}
+          </div>
+          <div class="dp-report-foot">
+            <a class="btn btn-lg" href={reportPdf}><Icon name="report" />{l.report.pdf}</a>
+            <ul>{l.report.points.map((p) => <li>{p}</li>)}</ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="privacy" class="dp-sec" aria-labelledby="privacy-h">
+        <div class="dp-wrap dp-two">
+          <div>
+            <h2 class="dp-h" id="privacy-h">{l.privacy.h2}</h2>
+            <a href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code}: net.rs →</a>
+          </div>
+          <dl class="dp-claims">
+            {l.privacy.items.map((it) => <div><dt>{it.b}</dt><dd>{it.p}</dd></div>)}
+          </dl>
+        </div>
+      </section>
+
+      <section id="compare" class="dp-sec" aria-labelledby="proof-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h dp-h-wide" id="proof-h">{l.proof.h2}</h2>
+          <ul class="dp-proof">{l.proof.items.map((it) => <li><b>{fill(it.n)}</b><p>{fill(it.p)}</p></li>)}</ul>
+          <p class="dp-note">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
+          <table class="dp-vs">
+            <caption>{l.vs.h2}</caption>
+            <thead><tr>{l.vs.head.map((h) => <th scope="col">{h}</th>)}</tr></thead>
+            <tbody>{l.vs.rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={l.vs.head[1]}>{b}</td><td class="us" data-label={l.vs.head[2]}>{fill(c)}</td></tr>)}</tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="pricing" class="dp-sec" aria-labelledby="pricing-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h dp-h-wide" id="pricing-h">{l.pricing.h2}</h2>
+          <div class="dp-plans">
+            <div class="dp-free">
+              <h3>{l.pricing.free.name}</h3>
+              <p class="dp-price">{l.pricing.free.price} <span>{l.pricing.free.alt}</span></p>
+              <ul>{l.pricing.free.items.map((i) => <li>{i}</li>)}</ul>
+              <a class="btn btn-key btn-lg" href={paths.download[lang]}>{l.pricing.free.cta}</a>
+            </div>
+            {l.pricing.plans.map((p) => (
+              <div>
+                <h3>{p.name} <small>{l.pricing.waitlist}</small></h3>
+                <p class="dp-price">{p.price} <span>{l.pricing.per} · {p.alt}</span></p>
+                <ul>{p.items.map((i) => <li>{i}</li>)}</ul>
+                <a class="btn" href={hrefs[p.href]}>{l.pricing.join}</a>
+              </div>
+            ))}
+          </div>
+          <p class="dp-note">{l.pricing.waitlistP} {l.pricing.enterprise} <a href={paths.contact[lang]}>{l.pricing.enterpriseCta} →</a></p>
+        </div>
+      </section>
+
+      <section id="faq" class="dp-sec" aria-labelledby="faq-h">
+        <div class="dp-wrap dp-two">
+          <h2 class="dp-h" id="faq-h">{l.faq.h2}</h2>
+          <div class="dp-faq">
+            {l.faq.items.map((it) => (<details><summary>{it.q}<Icon name="plus" /></summary><p>{fill(it.a)}</p></details>))}
+          </div>
+        </div>
+      </section>
+
+      <section class="dp-sec dp-final" aria-labelledby="final-h">
+        <div class="dp-wrap">
+          <h2 class="dp-h dp-h-wide" id="final-h">{l.final.h2}</h2>
+          <div class="dp-ctas">
+            <a class="btn btn-key btn-lg" href={paths.download[lang]} data-os-dl={osFiles} data-os-label={l.hero.ctaFor} data-os-names={names}><span>{l.hero.cta}</span></a>
+            <span class="dp-install"><code><span>$</span> {install}</code><button type="button" class="icon-btn" data-copy={install} data-done="✓" aria-label={l.copy}><Icon name="copy" /></button></span>
+          </div>
+          <p class="dp-fine">
+            {l.final.os.map((o) => <><a href={dl(desktop[o.os as keyof typeof desktop][0].file)}>{o.b} {o.f}</a> · </>)}
+            {fill(l.final.fine)} <a href={paths.download[lang]}>{l.final.all}</a>
+          </p>
+        </div>
+      </section>
+    </main>
+    <Footer lang={lang} />
+  </div>
+</Base>
