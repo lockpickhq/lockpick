@@ -10,6 +10,7 @@ import { execFileSync, spawn } from "node:child_process";
 import { appendFileSync, cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { chromium } from "playwright-core";
 
 if (process.env.CI !== "true") throw new Error("install-check changes the machine: it only runs in CI");
@@ -112,10 +113,9 @@ async function dismiss(page, name) {
 }
 
 /** Types a path into the system dialog the app just opened. */
-async function answerDialog(path) {
-  await sleep(3000);
-  const keys = path.replace(/[+^%~(){}[\]]/g, "{$&}");
-  ps(`$s = New-Object -ComObject WScript.Shell; $s.SendKeys('^a'); $s.SendKeys(${quote(keys)}); Start-Sleep -Milliseconds 500; $s.SendKeys('{ENTER}')`);
+function answerDialog(path, name) {
+  const script = fileURLToPath(new URL("./install-check-dialog.ps1", import.meta.url));
+  execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", script, "-Path", path, "-Shot", join(out, `${name}-dialog.png`)], { stdio: "inherit", timeout: 90_000 });
 }
 
 const sidebar = (page, label) => page.locator("aside button, nav button").filter({ hasText: label }).first();
@@ -192,13 +192,22 @@ await row("uso: escolhe uma pasta no diálogo do Windows e varre", async () => {
   app = await launch();
   await dismiss(app.page, "use");
   await app.page.keyboard.press("Control+o");
-  await answerDialog(folder);
+  answerDialog(folder, "folder");
   await app.page.locator(".overview").waitFor({ timeout: 90_000 });
   await sleep(1500);
   await dismiss(app.page, "scan");
   await shot(app.page, "04-overview");
   return (await app.page.locator(".overview").innerText()).match(/\d+ de 100|\d+ of 100/)?.[0] ?? "";
 });
+
+if (app && !(await app.page.locator(".overview").count())) {
+  await close(app).catch(() => ps(`Stop-Process -Id ${app.pid} -Force -ErrorAction SilentlyContinue`));
+  app = await launch();
+  await dismiss(app.page, "fallback");
+  await app.page.locator("aside, nav").getByText(/Projetos|Projects/).first().click();
+  await app.page.locator(".recent .open").first().click();
+  await app.page.locator(".overview").waitFor({ timeout: 60_000 });
+}
 
 await row("uso: lê o caminho do invasor e um achado", async () => {
   await sidebar(app.page, /Caminhos|paths/i).click();
@@ -234,7 +243,7 @@ await row("uso: exporta o laudo em HTML", async () => {
   await sidebar(app.page, /Achados|Findings/i).click();
   await app.page.locator(".export > button").click();
   await app.page.locator(".export [role=menuitem]").first().click();
-  await answerDialog(report);
+  answerDialog(report, "save");
   await until(() => existsSync(report) && statSync(report).size > 1000, "o arquivo não foi gravado");
   await shot(app.page, "10-exported");
   must(readFileSync(report, "utf8").includes("M1 1H8.8V15.2L1 23Z"), "laudo sem a logo nova");
@@ -244,6 +253,7 @@ await row("uso: exporta o laudo em HTML", async () => {
 if (app) await close(app).catch((e) => console.log(e.message));
 
 // ------------------------------------------------------------ uninstall
+
 
 await row("desinstala (/S): o programa sai e os dados ficam", async () => {
   execFileSync(join(program, "uninstall.exe"), ["/S"]);
