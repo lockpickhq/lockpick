@@ -17,9 +17,9 @@ const groups = categoryOrder.map((c) => [c, rules.filter((r) => r.category === c
   <a class="skip" href="#main">{t.skip}</a>
   <Header lang={lang} other={other} />
   <main id="main" class="wrap sub rules-index">
-    <p class="eyebrow">{s.count.replace("{n}", String(rules.length))}</p>
     <h1>{s.index.h1}</h1>
     <p class="lead">{s.index.lead}</p>
+    <p class="updated">{s.count.replace("{n}", String(rules.length))}</p>
     {groups.map(([cat, rs]) => (
       <section class="rule-group" id={cat}>
         <h2>{s.cat[cat] ?? cat}<span class="faint"> · {rs.length}</span></h2>

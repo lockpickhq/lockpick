@@ -27,11 +27,11 @@ const html = (dir) =>
   );
 const sha = (s) => `'sha256-${createHash("sha256").update(s, "utf8").digest("base64")}'`;
 
-// style="…" -> class="sN". The declarations get !important so the class still
+// style="…" -> class="sa-N" (never a name the pages use: "sr" hid a bar). The declarations get !important so the class still
 // wins over the page's own rules, as the attribute did.
 const attrClasses = new Map();
 const classFor = (decls) => {
-  if (!attrClasses.has(decls)) attrClasses.set(decls, `s${attrClasses.size.toString(36)}`);
+  if (!attrClasses.has(decls)) attrClasses.set(decls, `sa-${attrClasses.size.toString(36)}`);
   return attrClasses.get(decls);
 };
 const important = (decls) =>
@@ -41,6 +41,7 @@ const important = (decls) =>
     .filter(Boolean)
     .map((d) => (/!important$/i.test(d) ? d : `${d} !important`))
     .join(";");
+
 
 const files = html(dist);
 const pagesWithAttrs = [];

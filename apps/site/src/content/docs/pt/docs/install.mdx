@@ -12,7 +12,7 @@ Ele roda o mesmo motor e as mesmas regras da CLI.
 
 Os instaladores ainda não têm assinatura de código, então o sistema avisa na primeira
 vez que você abre o app; a página de download mostra como seguir e o SHA-256 de cada
-arquivo. Instaladores assinados estão previstos para a 0.3.
+arquivo. Instaladores assinados estão previstos.
 
 ## Linha de comando
 
@@ -32,19 +32,6 @@ assinatura Sigstore quando o `cosign` está instalado) e não pedem administrado
     irm https://getlockpick.com/install.ps1 | iex
     ```
     Instala em `%LOCALAPPDATA%\lockpick\bin` e põe no `PATH`.
-  </TabItem>
-  <TabItem label="npm">
-    ```sh
-    npx @lockpickhq/cli scan          # roda sem instalar
-    npm install -g @lockpickhq/cli    # ou instala
-    ```
-    Precisa do Node.js 18 ou mais novo.
-  </TabItem>
-  <TabItem label="cargo">
-    ```sh
-    cargo install lockpick-cli
-    ```
-    Compila a partir do código-fonte.
   </TabItem>
 </Tabs>
 

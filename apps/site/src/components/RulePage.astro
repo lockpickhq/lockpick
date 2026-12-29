@@ -28,7 +28,7 @@ const cweUrl = (c: string) => `https://cwe.mitre.org/data/definitions/${c.replac
   <a class="skip" href="#main">{t.skip}</a>
   <Header lang={lang} other={other} />
   <main id="main" class="wrap sub rule-page">
-    <p class="eyebrow"><a href={rulePath(lang)}>{s.all}</a> / {rule.id}</p>
+    <p class="crumb"><a href={rulePath(lang)}>{s.all}</a> / {rule.id}</p>
     <h1>{rule.title[lang]}</h1>
     <dl class="rule-meta">
       <div><dt>{s.meta.severity}</dt><dd><span class={`sev sev-${rule.severity}`}>{s.sev[rule.severity]}</span></dd></div>
@@ -48,7 +48,8 @@ const cweUrl = (c: string) => `https://cwe.mitre.org/data/definitions/${c.replac
       ))}
     </div>
 
-    <section class="rule-sec" id="attack">
+    <div class="rule-path">
+    <section class="rule-sec rule-attack" id="attack">
       <h2>{s.attack}</h2>
       <p set:html={inline(rule.attack[lang])} />
     </section>
@@ -57,6 +58,7 @@ const cweUrl = (c: string) => `https://cwe.mitre.org/data/definitions/${c.replac
       <p set:html={inline(rule.fix[lang])} />
       <p class="note">{rule.autofix ? s.autofix : s.noAutofix}</p>
     </section>
+    </div>
 
     <section class="rule-sec examples" id="example">
       {[[s.bad, bad, "bad"], [s.good, good, "good"]].filter(([, c]) => c).map(([h, c, kind]) => (

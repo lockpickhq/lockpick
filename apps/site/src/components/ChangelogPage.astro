@@ -15,20 +15,21 @@ const other = paths.changelog[lang === "pt" ? "en" : "pt"];
 const body = repoHtml(splitH1(await changelog.compiledContent())[0]);
 const versions = changelog.getHeadings().filter((h) => h.depth === 2);
 const c = lang === "pt"
-  ? { title: "Changelog · Lockpick", description: "Tudo o que mudou em cada versão do Lockpick: regras, CLI, app desktop, formatos e correções de segurança.", h1: "Changelog", note: "O changelog é escrito em inglês, igual ao arquivo CHANGELOG.md do repositório.", toc: "Versões", src: "Ver no GitHub" }
-  : { title: "Changelog · Lockpick", description: "Everything that changed in each Lockpick release: rules, CLI, desktop app, formats and security fixes.", h1: "Changelog", note: "The same text as CHANGELOG.md in the repository.", toc: "Versions", src: "View on GitHub" };
+  ? { title: "Changelog · Lockpick", description: "Tudo o que mudou em cada versão do Lockpick: regras, CLI, app desktop, formatos e correções de segurança.", h1: "Changelog", note: "O changelog é escrito em inglês, igual ao arquivo CHANGELOG.md do repositório.", upd: "O app desktop não instala atualizações sozinho, mesmo onde uma versão antiga diz “auto-update”: para atualizar, baixe o instalador e abra.", toc: "Versões", src: "Ver no GitHub" }
+  : { title: "Changelog · Lockpick", description: "Everything that changed in each Lockpick release: rules, CLI, desktop app, formats and security fixes.", h1: "Changelog", note: "The same text as CHANGELOG.md in the repository.", upd: "The desktop app does not install updates by itself, even where an older version says “auto-update”: to update, download the installer and run it.", toc: "Versions", src: "View on GitHub" };
 ---
 <Base lang={lang} title={c.title} description={c.description} alt={paths.changelog}>
   <a class="skip" href="#main">{t.skip}</a>
   <Header lang={lang} other={other} />
   <main id="main" class="wrap sub doc-page">
     <aside class="doc-toc" aria-label={c.toc}>
-      <p class="eyebrow">{c.toc}</p>
+      <p class="doc-toc-h">{c.toc}</p>
       <ol>{versions.map((v) => <li><a href={`#${v.slug}`}>{v.text.replace(/^\[(.+?)\]/, "$1")}</a></li>)}</ol>
     </aside>
     <div>
       <h1>{c.h1}</h1>
       <p class="updated">{c.note} <a href={`${GITHUB}/blob/main/CHANGELOG.md`}>{c.src}</a></p>
+      <p class="updated">{c.upd} <a href={paths.download[lang]}>{t.nav.download}</a></p>
       <div class="md" set:html={body} />
     </div>
   </main>

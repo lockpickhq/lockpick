@@ -57,14 +57,14 @@ Nada no terminal do site é escrito à mão:
 
 - `src/data/cli/rules.{en,pt}.json`: saída de `lockpick rules --json`.
 - `/rules/<id>` e `/pt/regras/<id>`: uma página por regra, gerada no build direto de `crates/engine/rules/*.yaml` (formato 2, `src/lib/rules.ts`): os três níveis de explicação, o ataque, a correção, um caso que a regra aponta e um que não aponta (os testes da própria regra) e as referências. Regra nova ganha página sem passo de cópia; `test-static` falha se alguma regra ficar sem página em algum idioma.
-- A landing (`src/components/Landing.astro`, texto em `src/i18n-landing.ts`) parte do protótipo `design/v0.3/site/landing.html` com o redesenho da auditoria do site de 2026-12-12: títulos em Geist sans, mono só em código, botão principal claro, o vermelho como única ênfase (`src/styles/site-tokens.css`, por cima dos tokens v2 de `@lockpick/tokens`). A página inteira usa um exemplo só, o app `examples/next-supabase-vulnerable`: o caminho do invasor (arquivo, linha e o patch que o `lockpick fix` grava, cortado da gravação), a reconferência e o achado do terminal vêm das gravações da CLI; os números (regras, recall, precisão, apps do benchmark) são lidos de `crates/engine/rules/` e `bench/baseline.json` no build (`src/lib/facts.ts`).
-- `public/landing/`: capturas do app desktop real no mesmo exemplo, em 2×, feitas do catálogo visual do desktop (`apps/desktop`, `npm run dev` e `?state=screen-overview&theme=dark&lang=pt|en` numa janela de 1280×820 com deviceScaleFactor 2). `app-overview.<lang>.{1280,2560}.webp` é a janela inteira do hero; `app-score.<lang>.webp` é o recorte do card da nota que o celular recebe no lugar dela; `app-route.<lang>.webp` é o painel do caminho do invasor, no card do Desktop.
+- A página inicial (`src/components/Landing.astro`, texto em `src/i18n-landing.ts`, dados em `src/lib/home.ts`) é a direção "O caminho", escolhida pelo dono em 29/12/2026: o ataque real ao app `examples/next-supabase-vulnerable` em quatro passos, um "antes e depois do `lockpick fix`" só em CSS (funciona sem JS) e, abaixo, uma seção por pergunta sobre esse caminho. Os números vêm de `crates/engine/rules/`, `bench/baseline.json` (`src/lib/facts.ts`) e das gravações da CLI e do laudo.
+- `public/landing/`: o PDF do laudo de exemplo e a imagem do app (como trocar: `LANDING-PICTURES.md`).
 
 A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contagens e nomes de colunas.
 
 ## Marca
 
-A logo oficial é a **Keyway** (escolhida pelo dono em 2026-11-26): um bloco sólido com o canal de chave em degrau. No terminal ela aparece como `▚`.
+A logo oficial é o **L cortado** (escolhida pelo dono em 29/12/2026): um L cortado na diagonal, em duas peças, numa grade de 24×24; o nome é Hanken Grotesk 700 (OFL) em curvas. Os arquivos saem de `npm run build-logos` e as imagens de compartilhamento de `npm run build-og`. A CLI e o app desktop ainda usam a marca anterior (no terminal, `▚`).
 
 - `npm run build-logos` gera tudo a partir de `scripts/build-logos.mjs`: em `public/brand/` ficam o símbolo, o logo (lockup), o wordmark e os ícones de app, nas versões `currentColor`, `-on-dark` e `-on-light`. Em `public/` ficam `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` e `site.webmanifest`.
 - `npm run build-og` gera as imagens de prévia de link (`public/og-en.png`, `public/og-pt.png`) com as fontes e o logo do site. Precisa de um Chromium do Playwright.

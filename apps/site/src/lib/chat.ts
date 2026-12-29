@@ -60,7 +60,6 @@ export const ui: Record<Lang, Record<string, string>> & { en: Record<string, str
   en: {
     title: "Ask Lockpick · Lockpick",
     description: "Paste a Lockpick report or a rule id and get the problem, how someone uses it and how to fix it, explained. Runs in your browser: nothing you paste is sent anywhere.",
-    eyebrow: "Ask Lockpick",
     h1: "What does this finding mean?",
     lead: "Paste the output of lockpick scan --json, a rule id such as LP-SUPA-001, or a few words. The answer comes from the rules themselves.",
     local: "Runs entirely in your browser. What you paste is never sent: this page makes no request after it loads.",
@@ -123,7 +122,6 @@ export const ui: Record<Lang, Record<string, string>> & { en: Record<string, str
   pt: {
     title: "Pergunte ao Lockpick · Lockpick",
     description: "Cole um relatório do Lockpick ou o id de uma regra e veja o problema, como alguém usa e como corrigir. Roda no seu navegador: nada do que você cola é enviado.",
-    eyebrow: "Pergunte ao Lockpick",
     h1: "O que este achado quer dizer?",
     lead: "Cole a saída do lockpick scan --json, o id de uma regra como LP-SUPA-001 ou algumas palavras. A resposta vem das próprias regras.",
     local: "Roda inteiro no seu navegador. O que você cola nunca é enviado: esta página não faz nenhuma requisição depois de carregar.",

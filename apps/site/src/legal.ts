@@ -5,7 +5,7 @@
 import { CONTACT, type Lang } from "./i18n";
 
 export type Section = readonly [heading: string, paragraphs: readonly string[]];
-export interface LegalDoc { title: string; description: string; eyebrow: string; h1: string; updated: string; sections: readonly Section[] }
+export interface LegalDoc { title: string; description: string; h1: string; updated: string; sections: readonly Section[] }
 
 const mail = `<a href="mailto:${CONTACT}">${CONTACT}</a>`;
 
@@ -13,7 +13,6 @@ const terms: Record<Lang, LegalDoc> = {
   en: {
     title: "Terms of use · Lockpick",
     description: "The terms for using the Lockpick CLI, desktop app, website and paid plans.",
-    eyebrow: "Legal",
     h1: "Terms of use",
     updated: "Last updated: December 6, 2026",
     sections: [
@@ -72,7 +71,6 @@ const terms: Record<Lang, LegalDoc> = {
   pt: {
     title: "Termos de uso · Lockpick",
     description: "Os termos para usar a CLI, o app desktop, o site e os planos pagos do Lockpick.",
-    eyebrow: "Jurídico",
     h1: "Termos de uso",
     updated: "Última atualização: 6 de dezembro de 2026",
     sections: [
@@ -135,7 +133,6 @@ const refund: Record<Lang, LegalDoc> = {
   en: {
     title: "Refund policy · Lockpick",
     description: "Cancel at any time; a full refund within 7 days of any payment, no questions asked.",
-    eyebrow: "Legal",
     h1: "Refund policy",
     updated: "Last updated: December 6, 2026",
     sections: [
@@ -167,7 +164,6 @@ const refund: Record<Lang, LegalDoc> = {
   pt: {
     title: "Política de reembolso · Lockpick",
     description: "Cancele quando quiser; reembolso integral em até 7 dias depois de qualquer pagamento, sem perguntas.",
-    eyebrow: "Jurídico",
     h1: "Política de reembolso",
     updated: "Última atualização: 6 de dezembro de 2026",
     sections: [

@@ -1,6 +1,7 @@
 ---
 import { dict, paths, GITHUB, type Lang } from "../i18n";
 import Icon from "./Icon.astro";
+import lockup from "../../public/brand/lockup.svg?raw";
 
 interface Props { lang: Lang; home?: boolean; other?: string }
 const { lang, other } = Astro.props;
@@ -23,7 +24,8 @@ const links: [string, string][] = [
 <footer class="site">
   <div class="wrap">
     <div>
-      <span>Lockpick · {t.footer.oss}, AGPL-3.0 · © 2026</span>
+      <span class="foot-logo" aria-hidden="true" set:html={lockup} />
+      <span>{t.footer.oss}, AGPL-3.0 · © 2026</span>
       <p>{t.footer.disclaimer}</p>
       <div class="prefs">
         <a href={other ?? t.nav.otherHref} hreflang={lang === "pt" ? "en" : "pt-BR"} lang={lang === "pt" ? "en" : "pt-BR"}><Icon name="globe" />{t.nav.otherLabel}</a>

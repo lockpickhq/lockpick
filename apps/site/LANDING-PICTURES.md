@@ -1,27 +1,24 @@
 # Landing pictures
 
-The captures in `public/landing`. The landing (`src/components/Landing.astro`, `slot`) has a fixed frame for each
-capture of the desktop app, so a new capture drops in by replacing the file:
-nothing else moves. Every capture is of the example app
-(`examples/next-supabase-vulnerable`) and must show the numbers the rest of the
-page shows, from the recorded CLI run in `src/data/cli`: grade **F, 36 of 100**
-before the fix and **D, 46** after it, 16 problems in 21 places.
+The home page shows one picture of the desktop app, in the "how it works"
+section: the attack paths screen with the orders table path, light and dark
+following the site theme. The sidebar is cropped out.
 
-WebP, quality about 82, one file per language (`en`, `pt`), the app in that
-language and in its dark theme.
+To swap it:
 
-| File | Size (px) | Ratio | Where |
-|---|---|---|---|
-| `app-overview.<lang>.2560.webp` | 2560 × 1600 | 16:10 | Hero, computer, 2x |
-| `app-overview.<lang>.1280.webp` | 1280 × 800 | 16:10 | Hero, computer, 1x |
-| `app-score.<lang>.webp` | 840 × 504 | 5:3 | Hero on a phone (up to 760 px wide): a crop of the grade card, 2x |
-| `app-route.<lang>.webp` | 720 × 800 | 9:10 | The Desktop card: the attack path panel, 2x; the card shows its top 300 px or so |
-| `laudo-exemplo.<lang>.pdf` | | | The full report (`lockpick report --format pdf`), linked from the report section |
+1. Capture that screen at 1200x800, per language and theme, named
+   `site-caminho-pedidos-{en,pt}-{light,dark}-1200.png`.
+2. `npm run build-app-shot -- <folder with those files>` copies them to
+   `src/assets/app-shot/` and writes `public/landing/app.<lang>[.dark].webp`,
+   the `.phone.webp` crops (the column with the path) and `src/data/app-shot.json`.
+   Another window size stops the build until the crops are adjusted.
+3. Check the alt text and the caption (`shotAlt`, `shotCap` in
+   `src/i18n-landing.ts`), and open the crops.
 
-The hero frame is the app alone: no title bar, window buttons or system chrome,
-square top corners (the frame rounds them). The stage behind it is dark in both
-themes, so the app's dark theme is the one to capture.
+A final capture must be of the released version, of the example app
+(`examples/next-supabase-vulnerable`), with the numbers of the rest of the page:
+grade F, 36 of 100 before the fix and D, 46 after it, 16 problems in 21 places.
 
-Today's captures are a little off these sizes (and still show the old grade, 28),
-so they sit in their frames with `object-fit`; captures at the sizes above fill
-them exactly.
+The other `app-*.webp` files in `public/landing` are older and unused.
+
+`laudo-exemplo.<lang>.pdf` is the full report, linked from the report section.

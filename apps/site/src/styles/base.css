@@ -59,10 +59,10 @@ svg.i { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor;
 svg.i path { vector-effect: non-scaling-stroke; }
 svg.i-20 { width: 20px; height: 20px; }
 
-/* ---- buttons: pills, the main one light on dark, the same on every page ---- */
+/* ---- buttons: the main one light on dark, the same on every page ---- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
-  height: var(--grid-control-lg); padding: 0 18px; border-radius: var(--pill);
+  height: var(--grid-control-lg); padding: 0 18px; border-radius: 8px;
   border: 1px solid var(--line-2); background: var(--bg-2); color: var(--fg);
   font: var(--weight-medium) 14px / 1 var(--font-sans);
   white-space: nowrap; cursor: pointer; text-decoration: none;
@@ -96,7 +96,7 @@ svg.i-20 { width: 20px; height: 20px; }
 .grade-f { --g: var(--sev-critical); }
 
 /* ---- small parts ---- */
-.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: var(--pill); font: var(--weight-medium) 13px / 1 var(--font-sans); color: var(--fg-2); white-space: nowrap; vertical-align: middle; }
+.tag { display: inline-flex; align-items: center; height: 22px; padding: 0 8px; border: 1px solid var(--line-2); border-radius: 8px; font: var(--weight-medium) 13px / 1 var(--font-sans); color: var(--fg-2); white-space: nowrap; vertical-align: middle; }
 
 /* ---- header: lockup, five links, GitHub and Download ---- */
 .top { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(12px); border-bottom: 1px solid transparent; }
@@ -104,7 +104,7 @@ svg.i-20 { width: 20px; height: 20px; }
 .lockup { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; font: 600 17px / 1 var(--font-sans); letter-spacing: -0.015em; text-decoration: none; flex: none; }
 .lockup svg { width: 22px; height: 22px; }
 .top nav { display: flex; gap: var(--space-1); font: 14px / 1 var(--font-sans); color: var(--fg-2); }
-.top nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: var(--pill); text-decoration: none; }
+.top nav a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 10px; border-radius: 8px; text-decoration: none; }
 .top nav a:hover, .top nav a[aria-current="page"] { color: var(--fg); background: var(--bg-2); }
 .top .right { margin-left: auto; display: flex; align-items: center; gap: var(--space-2); }
 .top .right .btn { height: 40px; }
@@ -125,7 +125,7 @@ footer.site nav { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); max-wid
 footer.site a { text-decoration: none; display: inline-flex; align-items: center; min-height: 32px; }
 footer.site a:hover { color: var(--fg); }
 footer.site .prefs { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); }
-footer.site .prefs a, footer.site .prefs button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: var(--pill); color: var(--fg-2); font: 14px / 1 var(--font-sans); }
+footer.site .prefs a, footer.site .prefs button { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border: 1px solid var(--line-2); border-radius: 8px; color: var(--fg-2); font: 14px / 1 var(--font-sans); }
 footer.site .prefs a:hover, footer.site .prefs button:hover { color: var(--fg); border-color: var(--fg-3); }
 
 @media (max-width: 960px) {
@@ -138,6 +138,13 @@ footer.site .prefs a:hover, footer.site .prefs button:hover { color: var(--fg); 
   footer.site nav { justify-content: flex-start; }
   footer.site a { min-height: 44px; }
   .btn, .top .right .btn { height: 44px; }
-  .btn-lg, .btn.big { height: 48px; }
+.btn-lg, .btn.big { height: 48px; }
   footer.site .prefs a, footer.site .prefs button { height: 44px; }
 }
+
+/* the lockup is one drawing (public/brand), never typed */
+.top .lockup svg { width: auto; height: 22px; display: block; color: inherit; }
+.foot-logo { display: block; margin-bottom: 16px; color: var(--fg); }
+footer.site .foot-logo + span { display: block; }
+footer.site .foot-logo + span::first-letter { text-transform: uppercase; }
+.foot-logo svg { width: auto; height: 20px; display: block; color: inherit; }
