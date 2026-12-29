@@ -1,14 +1,6 @@
 {
-  "en": {
-    "width": 1200,
-    "height": 800,
-    "phoneWidth": 568,
-    "phoneHeight": 366
-  },
-  "pt": {
-    "width": 1200,
-    "height": 800,
-    "phoneWidth": 568,
-    "phoneHeight": 366
-  }
+  "width": 928,
+  "height": 744,
+  "phoneWidth": 568,
+  "phoneHeight": 366
 }

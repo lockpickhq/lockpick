@@ -90,6 +90,13 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-app img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 12px; }
 .hm-app figcaption { margin-top: 12px; font-size: 14px; color: var(--fg-3); }
 .hm-tap { display: none; }
+/* one picture per theme: the system's, unless the footer button chose (a hidden lazy image is not fetched) */
+.hm-app a.on-dark, :root[data-theme="dark"] .hm-app a.on-light { display: none; }
+:root[data-theme="dark"] .hm-app a.on-dark { display: block; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .hm-app a.on-light { display: none; }
+  :root:not([data-theme="light"]) .hm-app a.on-dark { display: block; }
+}
 .hm-how { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .hm-how > .hm-more { grid-column: 1 / -1; }
 .hm-how > .hm-more { margin-top: 32px; }

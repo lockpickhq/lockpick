@@ -130,12 +130,17 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
           <p class="hm-sub">{h.howSub}</p>
           <div class="hm-how">
           <figure class="hm-app">
-            <a href={`/landing/app.${lang}.webp`}>
-              <picture>
-                <source media="(max-width: 760px)" srcset={`/landing/app.${lang}.phone.webp`} width={shot.phoneWidth} height={shot.phoneHeight} />
-                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={h.shotAlt} loading="lazy" decoding="async" />
-              </picture>
-            </a>
+            {(["light", "dark"] as const).map((theme) => {
+              const name = `/landing/app.${lang}${theme === "dark" ? ".dark" : ""}`;
+              return (
+                <a class={`on-${theme}`} href={`${name}.webp`}>
+                  <picture>
+                    <source media="(max-width: 760px)" srcset={`${name}.phone.webp`} width={shot.phoneWidth} height={shot.phoneHeight} />
+                    <img src={`${name}.webp`} width={shot.width} height={shot.height} alt={h.shotAlt} loading="lazy" decoding="async" />
+                  </picture>
+                </a>
+              );
+            })}
             <figcaption>{fill(h.shotCap)} <span class="hm-tap">{h.shotTap}</span></figcaption>
           </figure>
             <div class="hm-ways">
