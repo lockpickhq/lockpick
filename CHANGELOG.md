@@ -7,8 +7,34 @@ change rule ids, output formats or flags; every such change is listed here.
 
 ## [Unreleased]
 
+### Added
+
+- **Desktop: "Ask your AI to fix it"**: every problem has a text to paste
+  into the AI tool the app was built with, and "Check again" tells a fix
+  from a hidden problem.
+- **Desktop: "Can I publish?"**: a short checklist on the overview, with what
+  was checked and what was not.
+- **Desktop installer for Windows**: per user, no admin, in English or
+  Portuguese, with a first-run question about network access and a notice
+  when the version is old.
+
+### Changed
+
+- **Desktop: new look for every screen**, a darker dark theme, plain words,
+  and a new logo in the app, its icons and the reports.
+
+### Security
+
+- Desktop security fixes (S1 to S8): secrets are masked before they reach the
+  window, and the window's permissions are narrower.
+- `zbus` updated (RUSTSEC-2026-0724); yanked `field-offset` replaced.
+
 ### Fixed
 
+- **Desktop: the predicted score** after fixing no longer leaves out the
+  categories that had nothing open, so it agrees with the current score.
+- **Desktop, smallest window**: the filter menu, the sidebar and the diff are
+  no longer cut.
 - **`lockpick init --workflow` wrote a workflow that could not run**: it
   called `npx @lockpickhq/cli@<version>`, and npm has no version after
   0.1.2. The workflow now runs the official action

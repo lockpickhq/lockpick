@@ -187,11 +187,8 @@ const report = join(work, "laudo.html");
 let app = null;
 
 await row("uso: escolhe uma pasta no diálogo do Windows e varre", async () => {
-  const [project] = [JSON.parse(readFileSync(join(data, "projects.json"), "utf8"))].flat();
-  const list = Array.isArray(project) ? project : Object.values(project.projects ?? project);
-  const source = [list].flat().find((p) => p?.path)?.path;
-  must(source && existsSync(source), "a pasta do exemplo não foi encontrada");
-  cpSync(source, folder, { recursive: true });
+  // The same vulnerable app the desktop embeds as its example, as a folder of the user's.
+  cpSync(resolve("../../examples/next-supabase-vulnerable"), folder, { recursive: true });
   app = await launch();
   await dismiss(app.page, "use");
   await app.page.keyboard.press("Control+o");
@@ -274,13 +271,24 @@ await row("usuário comum (sem admin): instala e desinstala", async () => {
   return "não abri a janela com esse usuário";
 });
 
-await row("MSI em português: instala por máquina e desinstala", async () => {
-  const installed = join(env.ProgramFiles, "Lockpick", "lockpick-desktop.exe");
-  execFileSync("msiexec.exe", ["/i", msi, "/qn", "/norestart", "/l*v", join(out, "msi.log")], { timeout: 5 * 60_000 });
-  const where = ["ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"].map((v) => join(env[v], "Lockpick", "lockpick-desktop.exe")).filter(existsSync);
-  must(existsSync(installed), `não instalou em Program Files; achado em: ${where.join(", ") || "lugar nenhum"}`);
-  execFileSync("msiexec.exe", ["/x", msi, "/qn", "/norestart"], { timeout: 5 * 60_000 });
-  must(!existsSync(installed), "não desinstalou");
+const perMachine = join(env.ProgramFiles, "Lockpick", "lockpick-desktop.exe");
+const msiexec = (verb, log) => execFileSync("msiexec.exe", [verb, msi, "/qn", "/norestart", "/l*v", join(out, log)], { timeout: 5 * 60_000 });
+
+// The setup.exe leaves its folder in the registry, and the MSI reads it back.
+await row("MSI depois do setup.exe já ter passado pela máquina: onde instala", async () => {
+  msiexec("/i", "msi-after-exe.log");
+  const found = [perMachine, exe].filter(existsSync);
+  msiexec("/x", "msi-after-exe-remove.log");
+  must(found.length > 0, "não instalou");
+  return found.join(", ");
+});
+
+await row("MSI em português numa máquina sem o setup.exe: instala por máquina e desinstala", async () => {
+  ps("Get-ChildItem HKCU:\\Software -ErrorAction SilentlyContinue | ForEach-Object { $k = Join-Path $_.PSPath 'Lockpick'; if (Test-Path $k) { Remove-Item $k -Recurse -Force } }");
+  msiexec("/i", "msi.log");
+  must(existsSync(perMachine), "não instalou em Program Files");
+  msiexec("/x", "msi-remove.log");
+  must(!existsSync(perMachine), "não desinstalou");
 });
 
 const table = ["| Linha | Resultado | Detalhe |", "|---|---|---|", ...rows.map((r) => `| ${r.name} | ${r.ok ? "passou" : "FALHOU"} | ${r.note.replaceAll("|", "/")} |`)].join("\n");
