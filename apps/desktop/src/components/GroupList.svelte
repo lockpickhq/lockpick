@@ -69,7 +69,7 @@
     {#if i === 0 || groups[i - 1].category !== g.category}
       <li class="area" class:first={i === 0}>
         <span>{catLabel(app.lang, g.category)}</span>
-        {#if scores?.has(g.category)}<span class="ascore" title={t("report.areaScore", { n: scores.get(g.category)! })}>{scores.get(g.category)}</span>{/if}
+        {#if scores?.has(g.category)}<span class="ascore" title={t("report.areaScore", { n: scores.get(g.category)! })}>{scores.get(g.category)}/100</span>{/if}
       </li>
     {/if}
     <li class="enter" style:--i={i}>

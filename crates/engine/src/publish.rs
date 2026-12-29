@@ -113,8 +113,8 @@ pub fn can_publish(r: &Report) -> PublishCheck {
             CheckId::NoCritical,
             L::new("No critical problem open", "Nenhum problema crítico aberto"),
             L::new(
-                "Fix the critical problems first. Open: {n}.",
-                "Corrija antes os problemas críticos. Em aberto: {n}.",
+                "Fix the critical problems first. Places still open: {n}.",
+                "Corrija antes os problemas críticos. Lugares em aberto: {n}.",
             ),
             of(&|f| f.severity == Severity::Critical),
             project,

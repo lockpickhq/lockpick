@@ -119,7 +119,7 @@
                 <span class="when" title={fmtDate(app.lang, p.last_scan_at)}>
                   {fmtAgo(app.lang, p.last_scan_at)}
                   {#if d !== null && d !== undefined && d !== 0}
-                    · <span class={d > 0 ? "delta-up" : "delta-down"} title={t("home.col30")}>{d > 0 ? "▲" : "▼"} {Math.abs(d)}</span>
+                    · <span class={d > 0 ? "delta-up" : "delta-down"} title={t("home.col30")}>{d > 0 ? "▲" : "▼"} {Math.abs(d)} pts</span>
                   {/if}
                 </span>
               </div>

@@ -2192,8 +2192,8 @@
             ],
             "id": "no-critical",
             "missing": {
-              "en": "Fix the critical problems first. Open: 10.",
-              "pt": "Corrija antes os problemas críticos. Em aberto: 10."
+              "en": "Fix the critical problems first. Places still open: 10.",
+              "pt": "Corrija antes os problemas críticos. Lugares em aberto: 10."
             },
             "status": "fail",
             "title": {
@@ -5262,8 +5262,8 @@
           ],
           "id": "no-critical",
           "missing": {
-            "en": "Fix the critical problems first. Open: 11.",
-            "pt": "Corrija antes os problemas críticos. Em aberto: 11."
+            "en": "Fix the critical problems first. Places still open: 11.",
+            "pt": "Corrija antes os problemas críticos. Lugares em aberto: 11."
           },
           "status": "fail",
           "title": {

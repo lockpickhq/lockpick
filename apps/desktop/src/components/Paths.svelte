@@ -88,7 +88,7 @@
             {#if path.finding.autofix}
               <button class="btn" onclick={fix}><Icon name="fix" />{t("ap.fixThis")}</button>
             {/if}
-            {#if fixable && !app.historic}
+            {#if fixable && !app.historic && path.finding.autofix}
               <button class="btn ghost" onclick={() => go("fixall")}>{t("ap.fixAll", { n: fixable })}</button>
             {/if}
             {#if todo}

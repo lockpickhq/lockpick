@@ -172,7 +172,7 @@
               <button id="fa-file-{i}" class="fbtn" aria-current={i === at ? "true" : undefined} onclick={() => (at = i)} title={p.file}>
                 <span class="fname">{base(p.file)}</span>
                 <span class="fcount"><span class="add">+{p.added}</span>{#if p.removed}<span class="del"> −{p.removed}</span>{/if}</span>
-                <span class="fdir"><Sev sev={sevOf(p.rules[0])} dot />{dir(p.file)}{p.created ? ` · ${t("fa.new")}` : ""}{!on ? ` · ${t("fa.rejectedTag")}` : ""}</span>
+                <span class="fdir"><Sev sev={sevOf(p.rules[0])} dot />{!on ? `${t("fa.rejectedTag")} · ` : ""}{dir(p.file)}{p.created ? ` · ${t("fa.new")}` : ""}</span>
               </button>
             </li>
           {/each}
@@ -220,13 +220,13 @@
           {:else if current.token && !current.ready}
             <p class="warn" role="alert">{t("fa.notReady")}</p>
           {/if}
-          {#if current.notes.length || current.manual}
-            <h2 class="label yours">{t("fa.yours", { n: current.notes.length + (current.manual ? 1 : 0) })}</h2>
+          {#if current.notes.length || full?.manual}
+            <h2 class="label yours">{t("fa.yours")}</h2>
             {#each current.notes as n, i (i)}
               <div class="note panel2"><b>{titleOf(n.rule_id)}</b><p>{n.text[app.lang]}</p></div>
             {/each}
-            {#if current.manual}
-              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
+            {#if full?.manual}
+              <div class="note panel2"><p>{t("fa.manual", { n: full.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
             {/if}
           {/if}
         {/if}
@@ -235,8 +235,8 @@
   {/if}
 
   <footer class="bar">
-    {#if current && (current.notes.length || current.manual)}
-      <button class="linkish yourslink" onclick={() => document.querySelector(".fa .right .yours")?.scrollIntoView({ block: "start" })}>{t("fa.yours", { n: current.notes.length + (current.manual ? 1 : 0) })} ↓</button>
+    {#if current && (current.notes.length || full?.manual)}
+      <button class="linkish yourslink" onclick={() => document.querySelector(".fa .right .yours")?.scrollIntoView({ block: "start" })}>{t("fa.yours")} ↓</button>
     {/if}
     {#if pull && remote}
       <p class="done" role="status"><Icon name="pr" />{t("fa.prOpened", { n: pull.number, branch: pull.branch })}</p>
@@ -285,7 +285,7 @@
   .fcount { font: var(--type-label) / 1.8 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .fcount .add { color: var(--add); }
   .fcount .del { color: var(--del); }
-  .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow-wrap: anywhere; }
   .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
   .fhead h2 { font: var(--weight-strong) var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }

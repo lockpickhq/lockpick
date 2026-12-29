@@ -37,9 +37,16 @@
     }
   }
 
+  // A rule's plain title, not its code; the code only until the titles arrive.
+  let titles = $state<Record<string, string>>({});
+  $effect(() => {
+    api.chatRules(app.lang).then((l) => (titles = Object.fromEntries(l.map((r) => [r.id, r.title]))), () => {});
+  });
+  const ruleName = (id: string | null | undefined) => (id ? (titles[id] ?? id) : "");
+
   function kind(s: ScanSummary) {
-    if (s.kind === "fix") return t("hist.kind.fix", { rule: s.rule_id ?? "" });
-    if (s.kind === "undo") return t("hist.kind.undo", { rule: s.rule_id ?? "" });
+    if (s.kind === "fix") return t("hist.kind.fix", { rule: ruleName(s.rule_id) });
+    if (s.kind === "undo") return t("hist.kind.undo", { rule: ruleName(s.rule_id) });
     if (s.kind === "watch") return t("hist.kind.watch");
     return t("hist.kind.scan");
   }
