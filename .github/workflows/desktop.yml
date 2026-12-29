@@ -70,6 +70,17 @@ jobs:
       - name: Tests (scan, fix, re-check, undo, history)
         run: cargo test --locked
         working-directory: apps/desktop/src-tauri
+      # The browser preview, the catalog and the screenshots replay this file:
+      # it is always real engine output, downloaded from here and committed.
+      - name: Record the demo fixture from the engine
+        run: cargo test --locked write_demo_fixture -- --ignored
+        working-directory: apps/desktop/src-tauri
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: desktop-demo-fixture
+          path: apps/desktop/src/demo/fixture.json
+          if-no-files-found: error
+          retention-days: 7
 
   build:
     name: build (${{ matrix.name }})
