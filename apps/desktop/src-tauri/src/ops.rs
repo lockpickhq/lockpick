@@ -307,6 +307,7 @@ pub fn scan(
     if is_cancelled() {
         return Err(cancelled());
     }
+    let before = last_scan(store, root);
     let s = record(
         store,
         root,
@@ -318,7 +319,18 @@ pub fn scan(
             backup_id: None,
         },
     )?;
-    Ok(to_view(&s, root))
+    let mut view = to_view(&s, root);
+    if let Some(before) = before {
+        view.retest = fix::prompt::retest(root, &before.report, &s.report);
+    }
+    Ok(view)
+}
+
+/// The project's latest saved scan, for the re-check of a new one (N1).
+fn last_scan(store: &Store, root: &Path) -> Option<StoredScan> {
+    let id = store::project_id(root);
+    let entry = store.projects().into_iter().find(|p| p.id == id)?;
+    store.load_scan(&id, &entry.last_scan_id).ok()
 }
 
 #[derive(Serialize)]

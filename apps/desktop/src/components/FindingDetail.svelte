@@ -9,6 +9,7 @@
   import { app, t, type Resolved } from "../lib/state.svelte";
   import type { Finding } from "../lib/types";
   import { Icon } from "./icons";
+  import AskAi from "./AskAi.svelte";
   import LeakAssistant from "./LeakAssistant.svelte";
   import AttackRoute from "./v2/AttackRoute.svelte";
   import Sev from "./v2/Sev.svelte";
@@ -137,6 +138,8 @@
       {/if}
     </div>
   </section>
+
+  {#if f.ai_prompt && !resolved}<AskAi finding={f} />{/if}
 
   {#if f.leak && app.folder}
     <!-- A key someone may have copied stays dangerous after the file is fixed: always shown. -->
