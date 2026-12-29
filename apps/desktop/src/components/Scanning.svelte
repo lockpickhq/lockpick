@@ -105,7 +105,7 @@
 {#if run}
   <div class="page" class:edge={!!run.error}>
     {#if run.error && edge}
-      <EmptyState live icon={edge.icon} tone={edge.tone} code={run.error.code ?? "error"} title={edge.title} body={edge.body} detail={[run.folder.path, known(run.error.code) === "other" ? run.error[app.lang] : null, run.error.detail ?? null].filter(Boolean).join("\n")}>
+      <EmptyState live icon={edge.icon} tone={edge.tone} code={known(run.error.code) === "other" ? run.error.code ?? "error" : undefined} title={edge.title} body={edge.body} detail={[run.folder.path, known(run.error.code) === "other" ? run.error[app.lang] : null, run.error.detail ?? null].filter(Boolean).join("\n")}>
         {#snippet actions()}
           {#each edge.actions as a, i (a)}
             <button class="btn" class:ghost={i > 0} class:back={a === "back"} onclick={() => act(a)}><Icon name={icon[a]} />{label[a]()}</button>

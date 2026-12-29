@@ -17,7 +17,7 @@
   }: {
     icon: IconName;
     tone?: "neutral" | "warn" | "error" | "ok";
-    code: string;
+    code?: string;
     title: string;
     body: string;
     detail?: string;
@@ -32,7 +32,7 @@
   <span class="mark"><Icon name={icon} size={20} /></span>
   <h2 id="{id}-t">{title}</h2>
   <p class="body">{body}</p>
-  <p class="code mono">{code}</p>
+  {#if code}<p class="code mono">{code}</p>{/if}
   {#if detail}<p class="detail mono sel">{detail}</p>{/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </section>

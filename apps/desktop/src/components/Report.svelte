@@ -175,7 +175,7 @@
 
   {#if empty}
     <div class="center">
-      <EmptyState icon="info" code={'status: "empty"'} title={t("edge.notProject.title")} body={t("edge.notProject.body")} detail={report.root}>
+      <EmptyState icon="info" title={t("edge.notProject.title")} body={t("edge.notProject.body")} detail={report.root}>
         {#snippet actions()}
           <button class="btn" onclick={() => go("home")}><Icon name="folder" />{t("edge.chooseOther")}</button>
         {/snippet}
