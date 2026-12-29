@@ -12,6 +12,7 @@
   import { app, t, showFinding } from "../lib/state.svelte";
   import type { Sev } from "../lib/types";
   import { Icon } from "./icons";
+  import { inApp } from "../lib/rich";
 
   type Msg = { id: number; who: "you" | "bot"; text?: string; a?: Answer };
 
@@ -102,7 +103,7 @@
         <h4>{t("ask.attack")}</h4>
         <p>{r.attack}</p>
         <h4>{t("ask.fix")}</h4>
-        <p>{r.fix}</p>
+        <p>{inApp(r.fix, app.lang)}</p>
         {#if r.autofix}<p class="note"><Icon name="fix" />{t("ask.autofix")}</p>{/if}
       {/if}
       {#if inReport(r.id)}

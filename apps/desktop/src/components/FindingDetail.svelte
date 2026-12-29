@@ -9,6 +9,7 @@
   import { app, t, type Resolved } from "../lib/state.svelte";
   import type { Finding } from "../lib/types";
   import { Icon } from "./icons";
+  import { inApp } from "../lib/rich";
   import AskAi from "./AskAi.svelte";
   import LeakAssistant from "./LeakAssistant.svelte";
   import AttackRoute from "./v2/AttackRoute.svelte";
@@ -112,12 +113,12 @@
 
   <section>
     <h3>{t("f.fix")}</h3>
-    {#if steps(pick(app.lang, f.fix)).length > 1}
+    {#if steps(inApp(pick(app.lang, f.fix), app.lang)).length > 1}
       <ol class="steps sel">
-        {#each steps(pick(app.lang, f.fix)) as s, i (i)}<li>{@render rich(s)}</li>{/each}
+        {#each steps(inApp(pick(app.lang, f.fix), app.lang)) as s, i (i)}<li>{@render rich(s)}</li>{/each}
       </ol>
     {:else}
-      <p class="body sel">{@render rich(pick(app.lang, f.fix))}</p>
+      <p class="body sel">{@render rich(inApp(pick(app.lang, f.fix), app.lang))}</p>
     {/if}
     <div class="fixrow">
       {#if resolved}

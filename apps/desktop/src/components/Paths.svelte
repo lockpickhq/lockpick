@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { chunks } from "../lib/rich";
+  import { chunks, inApp } from "../lib/rich";
   // Attack paths (DK2): one per rule, worst first. The chosen one drawn as a route,
   // where fixing it breaks the path and what the fix gives, and what the path is
   // built from. Everything is read from the report: nothing here is a guess.
@@ -82,7 +82,7 @@
           <header>
             <h2 id="ap-fix-h">{path.finding.autofix ? t("ap.fixTitle", { n: String(cut + 1).padStart(2, "0") }) : t("ap.fixManual", { n: String(cut + 1).padStart(2, "0") })}</h2>
           </header>
-          <p class="sel fixtext">{@render rich(path.finding.fix[app.lang])}</p>
+          <p class="sel fixtext">{@render rich(inApp(path.finding.fix[app.lang], app.lang))}</p>
           <footer>
             <button class={path.finding.autofix ? "btn ghost" : "btn"} style:order={path.finding.autofix ? 1 : 0} onclick={() => showFinding(path.finding.rule_id, path.finding.fingerprint)}>{t("ap.seeFinding")}</button>
             {#if path.finding.autofix}
