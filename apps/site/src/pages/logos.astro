@@ -1,6 +1,8 @@
 ---
 // Brand page: the Lockpick logo (Keyway), how to use it and where to download it.
 import Base from "../layouts/Base.astro";
+import Header from "../components/Header.astro";
+import Footer from "../components/Footer.astro";
 import { GITHUB } from "../i18n";
 import symbol from "../../public/brand/symbol.svg?raw";
 import lockup from "../../public/brand/lockup.svg?raw";
@@ -24,9 +26,9 @@ const rules = [
 ];
 ---
 <Base lang="en" title="Lockpick: brand" description="The Lockpick logo, how to use it and where to download it.">
-  <header class="top"><div class="wrap top-in"><a class="brand" href="/" aria-label="Lockpick" set:html={lockup} /><nav class="links" style="display:flex"><a href="/">Home</a><a href="/pt/">Português</a></nav></div></header>
-  <main class="wrap brandpage">
-    <p class="eyebrow">Brand</p>
+  <a class="skip" href="#main">Skip to content</a>
+  <Header lang="en" />
+  <main id="main" class="wrap brandpage">
     <h1>The keyway.</h1>
     <p class="lead">The Lockpick mark is a keyway, the stepped slot a key slides into, cut through a solid block. It's built on a 24-unit grid with only right angles, so it stays sharp at 16 px. In a terminal it's written <code>▚</code>, which has the same shape.</p>
 
@@ -63,14 +65,15 @@ const rules = [
 
     <p class="tm">The Lockpick name and logo are trademarks and aren't covered by the open source license. See <a href={`${GITHUB}/blob/main/TRADEMARKS.md`}>TRADEMARKS.md</a>.</p>
   </main>
+  <Footer lang="en" />
 </Base>
 
 <style>
   .brandpage { padding-top: 72px; padding-bottom: 120px; }
-  .brandpage h1 { font: 400 clamp(32px, 4vw, 48px)/1.1 var(--mono); letter-spacing: -0.04em; margin-top: 16px; }
+  .brandpage h1 { font: 600 clamp(32px, 4vw, 48px)/1.08 var(--font-sans); letter-spacing: -0.03em; }
   .brandpage .lead { margin: 20px 0 48px; }
-  .brandpage h2 { font: 400 18px/1.3 var(--mono); margin-bottom: 16px; }
-  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); }
+  .brandpage h2 { font: 600 18px/1.3 var(--font-sans); margin-bottom: 16px; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .cell { display: flex; align-items: center; flex-wrap: wrap; gap: 28px; padding: 36px; min-height: 150px; }
   .dark { background: #0b0b0b; color: #f4f4f2; }
   .light { background: #f4f4f2; color: #0b0b0b; }

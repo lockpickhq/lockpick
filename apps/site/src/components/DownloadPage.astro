@@ -35,7 +35,6 @@ const verify: Record<Os, string> = {
   <Header lang={lang} other={other} />
   <main id="main" class="sub" data-download data-for={d.for} data-detected-text={d.detected} data-os-names={JSON.stringify(d.os)} data-version-text={d.version}>
     <section class="wrap page-head">
-      <p class="eyebrow">{d.eyebrow}</p>
       <h1>{d.h1}</h1>
       <p class="lead">{d.lead}</p>
     </section>
@@ -47,7 +46,7 @@ const verify: Record<Os, string> = {
           <p class="dl-d">{d.desktopD}</p>
         </div>
         <div class="dl-cta">
-          <a class="btn big" href={dl(primary)} data-primary data-file={primary}>{fmt(d.for, { os: d.os.windows })}</a>
+          <a class="btn btn-key big" href={dl(primary)} data-primary data-file={primary}>{fmt(d.for, { os: d.os.windows })}</a>
           <p class="dl-meta"><span data-detected hidden></span><span data-version></span></p>
         </div>
       </div>
@@ -76,7 +75,7 @@ const verify: Record<Os, string> = {
 
     <section class="sec" id="unsigned">
       <div class="wrap">
-        <header class="sh"><p class="eyebrow">SmartScreen · Gatekeeper</p><h2>{d.unsignedT}</h2><p class="lead">{d.unsignedD}</p></header>
+        <header class="sh"><h2>{d.unsignedT}</h2><p class="lead">{d.unsignedD}</p></header>
         <div class="cols3">
           {oses.map((os) => (
             <div class="col" data-os-col={os}>
@@ -99,7 +98,7 @@ const verify: Record<Os, string> = {
 
     <section class="sec" id="cli">
       <div class="wrap">
-        <header class="sh"><p class="eyebrow">CLI</p><h2>{d.cliT}</h2><p class="lead">{d.cliD}</p></header>
+        <header class="sh"><h2>{d.cliT}</h2><p class="lead">{d.cliD}</p></header>
         <div class="install cli-tabs" data-tabs>
           <div class="tabs-row" role="tablist" aria-label={d.cliT}>
             {cli.map((m, i) => (

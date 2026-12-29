@@ -5,7 +5,6 @@ const en = {
   download: {
     title: "Download Lockpick: desktop app and CLI",
     description: "Get the Lockpick desktop app for Windows, macOS and Linux, or install the CLI with one command. Free and open source; scans run on your machine.",
-    eyebrow: "Download",
     h1: "Get Lockpick",
     lead: "The desktop app for people who'd rather not open a terminal, and the CLI for terminals and CI. Same engine, same rules, free. Your code never leaves your machine.",
     desktopT: "Desktop app",
@@ -89,7 +88,6 @@ const en = {
   waitlist: {
     title: "Join the waitlist · Lockpick Pro and Team",
     description: "Get one email when Lockpick Pro and Team open: scans on every deploy, fixes opened as pull requests and a public trust page.",
-    eyebrow: "Waitlist",
     h1: "Pro and Team open after launch",
     lead: "Leave your email and we'll write once, when the plan you picked opens. No newsletter, no sharing.",
     plan: "Plan",
@@ -106,7 +104,6 @@ const en = {
   contact: {
     title: "Contact sales · Lockpick Enterprise",
     description: "Self-hosted Lockpick, a commercial license, SSO and audit log, support with an SLA. Tell us about your team.",
-    eyebrow: "Enterprise",
     h1: "Talk to us",
     lead: "Self-hosted, a commercial license instead of the AGPL, SSO, audit log and support with an SLA. Tell us a bit about your team and we'll reply by email.",
     size: "Company size",
@@ -124,7 +121,6 @@ const en = {
   privacy: {
     title: "Privacy · Lockpick",
     description: "What Lockpick collects, why, and how to have it deleted.",
-    eyebrow: "Privacy",
     h1: "Privacy",
     updated: "Last updated: December 6, 2026",
   },
@@ -136,7 +132,6 @@ const pt: Pages = {
   download: {
     title: "Baixar o Lockpick: app desktop e CLI",
     description: "Baixe o app desktop do Lockpick para Windows, macOS e Linux, ou instale a CLI com um comando. Grátis e open source; a varredura roda na sua máquina.",
-    eyebrow: "Baixar",
     h1: "Baixe o Lockpick",
     lead: "O app desktop para quem prefere não abrir o terminal, e a CLI para o terminal e a CI. O mesmo motor, as mesmas regras, de graça. O seu código nunca sai da sua máquina.",
     desktopT: "App desktop",
@@ -220,7 +215,6 @@ const pt: Pages = {
   waitlist: {
     title: "Entrar na lista · Lockpick Pro e Team",
     description: "Receba um e-mail quando o Lockpick Pro e o Team abrirem: varredura a cada deploy, correções em pull request e página pública de confiança.",
-    eyebrow: "Lista de espera",
     h1: "O Pro e o Team abrem depois do lançamento",
     lead: "Deixe o seu e-mail e escrevemos uma vez só, quando o plano que você escolheu abrir. Sem newsletter, sem repassar para ninguém.",
     plan: "Plano",
@@ -237,7 +231,6 @@ const pt: Pages = {
   contact: {
     title: "Falar com a gente · Lockpick Enterprise",
     description: "Lockpick na sua infraestrutura, licença comercial, SSO e log de auditoria, suporte com SLA. Conte sobre o seu time.",
-    eyebrow: "Enterprise",
     h1: "Fale com a gente",
     lead: "Instalado na sua infraestrutura, licença comercial no lugar da AGPL, SSO, log de auditoria e suporte com SLA. Conte um pouco sobre o seu time e respondemos por e-mail.",
     size: "Tamanho da empresa",
@@ -255,7 +248,6 @@ const pt: Pages = {
   privacy: {
     title: "Privacidade · Lockpick",
     description: "O que o Lockpick coleta, para quê, e como pedir para apagar.",
-    eyebrow: "Privacidade",
     h1: "Privacidade",
     updated: "Última atualização: 6 de dezembro de 2026",
   },

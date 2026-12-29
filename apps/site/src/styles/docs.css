@@ -1,5 +1,5 @@
 /* Starlight on the Lockpick v2 tokens (design/v0.3): graphite and paper,
-   a light main action, sans titles (mono only for code), square corners. */
+   a light main action, sans titles (mono only for code), the site's radii. */
 @import "@lockpick/tokens/v2.css";
 @import "./site-tokens.css";
 
@@ -49,10 +49,9 @@
 h1#_top { letter-spacing: -0.03em; }
 .sl-markdown-content a { color: var(--fg); text-decoration-color: var(--line-2); text-underline-offset: 3px; }
 .sl-markdown-content a:hover { text-decoration-color: currentColor; }
-.sl-markdown-content code:not(:where(.not-content *)) { border: 1px solid var(--line); border-radius: 0; }
+.sl-markdown-content code:not(:where(.not-content *)) { border: 1px solid var(--line); border-radius: 4px; }
 .sl-markdown-content table { font-size: 14px; }
 .sl-markdown-content :is(th, td) { border-color: var(--line); }
-* { border-radius: 0 !important; }
 :focus-visible { outline: 2px solid var(--key); outline-offset: 2px; }
 
 /* header title */

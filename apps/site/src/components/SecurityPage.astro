@@ -23,7 +23,7 @@ const report = `${GITHUB}/security/advisories/new`;
 const c = lang === "pt"
   ? {
       title: "Segurança · Lockpick", description: "Como reportar uma falha no Lockpick, como conferir o que você instala (assinatura, proveniência, SBOM) e a política de divulgação.",
-      eyebrow: "Segurança", h1: "Segurança do Lockpick",
+      h1: "Segurança do Lockpick",
       lead: "Vendemos segurança, então seguimos o padrão que pedimos aos outros. Achou uma falha? Conte para a gente em particular primeiro.",
       cards: [
         { icon: "warning", h: "Reportar uma falha", p: "Pelo GitHub, em particular (Private Vulnerability Reporting). Respondemos em até 2 dias úteis.", a: "Reportar no GitHub", href: report },
@@ -35,7 +35,7 @@ const c = lang === "pt"
     }
   : {
       title: "Security · Lockpick", description: "How to report a vulnerability in Lockpick, how to verify what you install (signature, provenance, SBOM) and the disclosure policy.",
-      eyebrow: "Security", h1: "Lockpick security",
+      h1: "Lockpick security",
       lead: "We sell security, so we hold ourselves to the standard we ask of others. Found a hole? Tell us privately first.",
       cards: [
         { icon: "warning", h: "Report a vulnerability", p: "Privately on GitHub (Private Vulnerability Reporting). We reply within 2 business days.", a: "Report on GitHub", href: report },
@@ -50,7 +50,6 @@ const c = lang === "pt"
   <a class="skip" href="#main">{t.skip}</a>
   <Header lang={lang} other={other} />
   <main id="main" class="wrap sub prose-page sec-page">
-    <p class="eyebrow">{c.eyebrow}</p>
     <h1>{c.h1}</h1>
     <p class="lead">{c.lead}</p>
     <div class="cards">
