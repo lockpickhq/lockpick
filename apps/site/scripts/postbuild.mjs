@@ -42,11 +42,6 @@ const important = (decls) =>
     .map((d) => (/!important$/i.test(d) ? d : `${d} !important`))
     .join(";");
 
-// Draft pages (/draft/*) are noindex and stay out of the sitemap.
-for (const f of readdirSync(dist).filter((f) => /^sitemap-\d+\.xml$/.test(f))) {
-  const file = join(dist, f);
-  writeFileSync(file, readFileSync(file, "utf8").replace(/<url>(?:(?!<\/url>)[\s\S])*?\/draft\/[\s\S]*?<\/url>/g, ""));
-}
 
 const files = html(dist);
 const pagesWithAttrs = [];

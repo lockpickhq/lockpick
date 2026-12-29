@@ -1,16 +1,17 @@
-// Shared facts for the two draft home pages (/draft/path and /draft/report), so
-// both say exactly the same things: the copy is the landing's, the numbers come
-// from facts.ts and example.ts, the code is read from the example app in the
-// repository and the report from the one lockpick wrote for it.
+// Everything the home page says about the example app, in one place: the copy is
+// i18n-landing.ts, the numbers come from facts.ts and example.ts, the code is read
+// from the example app in the repository and the report is the one lockpick wrote
+// for it.
 import fs from "node:fs";
 import path from "node:path";
-import { desktop, dl } from "../i18n";
+import { desktop, dl, type Lang } from "../i18n";
 import { landing } from "../i18n-landing";
 import { facts } from "./facts";
 import { example } from "./example";
 import { cliVersion, output } from "./cli";
+import { rules, rulePath, t as ruleText } from "./rules";
 
-import report from "../data/report/example.en.md?raw";
+const reports = import.meta.glob("../data/report/*.md", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 const repo = path.resolve(process.cwd(), "../..");
 const appDir = path.join(repo, "examples/next-supabase-vulnerable");
@@ -18,13 +19,13 @@ const appDir = path.join(repo, "examples/next-supabase-vulnerable");
 /** Lines `from`..`to` (1-based, inclusive) of a file of the example app. */
 function source(file: string, from: number, to: number) {
   const all = fs.readFileSync(path.join(appDir, file), "utf8").replace(/\r\n/g, "\n").split("\n");
-  if (all.length < to) throw new Error(`draft: ${file} is shorter than line ${to}`);
+  if (all.length < to) throw new Error(`home: ${file} is shorter than line ${to}`);
   return all.slice(from - 1, to).map((text, i) => ({ n: from + i, text }));
 }
 
-export function draft() {
-  const lang = "en" as const;
-  const l = landing.en;
+export function home(lang: Lang) {
+  const l = landing[lang];
+  const report = reports[`../data/report/example.${lang}.md`];
   const ex = example(lang);
   const values: Record<string, string | number> = {
     ...Object.fromEntries(Object.entries(facts).filter(([, v]) => typeof v === "number")),
@@ -43,14 +44,15 @@ export function draft() {
     ...fixText.filter((s) => s.startsWith('+create policy "orders_owner_select"')),
     ...fixText.filter((s) => s.startsWith("+  for select") || s.startsWith("+for select")).slice(0, 1),
   ].map((s) => s.slice(1).trim());
-  if (patch.length < 3) throw new Error("draft: the recorded fix no longer has the orders patch (src/data/cli)");
+  if (patch.length < 3) throw new Error("home: the recorded fix no longer has the orders patch (src/data/cli)");
 
-  // Score by category, from the recorded report's table.
-  const table = report.split("## Score by category")[1]?.split("## Findings")[0] ?? "";
-  const areas = [...table.matchAll(/^\| ([A-Z][^|]+?) \| (\d+) \| ([A-F]\+?) \| ([^|]+?) \|$/gm)].map((m) => ({
-    name: m[1], score: Number(m[2]), grade: m[3], note: m[4],
-  }));
-  if (areas.length < 5) throw new Error("draft: the recorded report's category table changed shape");
+  // The rules that found something in the example app: the report has one
+  // "### title · `LP-...`" per problem.
+  const fired = new Set([...report.matchAll(/^### .+ · `(LP-[A-Z]+-\d+)`/gm)].map((m) => m[1]));
+  if (fired.size !== ex.problems) throw new Error("home: the report and the scan disagree on the number of problems");
+  const squares = rules.map((r) => ({ id: r.id, title: r.title[lang], href: rulePath(lang, r.id), fired: fired.has(r.id), sev: ruleText[lang].sev[r.severity] }));
+  if (facts.example.score !== ex.before.score || facts.example.afterScore !== ex.after.score)
+    throw new Error("home: facts.ts and example.ts disagree on the example's score");
 
   // The scan's own output, whole, for the terminal.
   const scan = output("scan-vulnerable", lang);
@@ -58,13 +60,13 @@ export function draft() {
   const osFiles = JSON.stringify({ windows: dl(desktop.windows[0].file), macos: dl(desktop.macos[0].file), linux: dl(desktop.linux[0].file) });
 
   return {
-    lang, l, ex, fill, cliVersion, osFiles, patch, areas, scan,
+    lang, l, ex, fill, cliVersion, osFiles, patch, squares, scan,
     supa: ex.recheck.find((r) => r.id === "LP-SUPA-001")!,
     install: "npm i -g @lockpickhq/cli",
     code: {
       client: source("lib/supabase.ts", 3, 6),
       orders: source("supabase/migrations/20240501120000_init.sql", 11, 18),
     },
-    reportPdf: "/landing/laudo-exemplo.en.pdf",
+    reportPdf: `/landing/laudo-exemplo.${lang}.pdf`,
   };
 }

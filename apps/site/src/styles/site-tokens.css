@@ -11,6 +11,7 @@
   --radius-lg: 14px;
   --pill: 999px;
   --stage: #0d0d0c;
+  --grid-site-max: 1376px;
 }
 :root[data-theme="light"] {
   --key: #12120f;
