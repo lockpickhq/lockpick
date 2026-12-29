@@ -18,7 +18,7 @@ const browser = await chromium.launch({ channel: process.env.CHANNEL ?? "chrome"
 const errors = [];
 async function page(lang, theme, query = "") {
   const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, colorScheme: theme, reducedMotion: "reduce" });
-  await ctx.addInitScript(([l]) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.3"), localStorage.setItem("lp.tour", "done")), [lang]);
+  await ctx.addInitScript(([l]) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.5"), localStorage.setItem("lp.tour", "done")), [lang]);
   const p = await ctx.newPage();
   p.on("pageerror", (e) => errors.push(`pageerror ${e.message}`));
   p.on("console", (m) => m.type() === "error" && errors.push(`console ${m.text()}`));

@@ -81,6 +81,8 @@ export const knobs = {
   nokeychain: url.has("nokeychain"),
   /** Every project with a name far wider than any list. */
   longname: url.has("longname"),
+  /** Updates on and a newer release waiting. */
+  update: url.has("update"),
 };
 
 export function configure(k: Partial<typeof knobs>) {
@@ -166,7 +168,7 @@ function err(code: string) {
   return { code, ...(text[code] ?? { en: "Unexpected failure in the engine.", pt: "Falha inesperada no motor." }) };
 }
 
-let updates = false;
+let updates = knobs.update;
 let advisoryDb = false;
 
 // GitHub (DK4). The device flow waits until the user (or the catalog) cancels it.
@@ -264,7 +266,9 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
       return r({ installed: true, status: dbStatus });
     case "update_check":
       if (!updates) throw { code: "network-off", en: "This feature is off.", pt: "Este recurso está desligado." };
-      return r(null);
+      return r(knobs.update ? { version: "0.5.1", date: null, notes: null, channel: "stable" } : null);
+    case "update_install":
+      return r(undefined);
     case "update_set_channel":
       return r(undefined);
     case "list_projects":

@@ -6,7 +6,9 @@
   import NewsPicture from "./v2/NewsPicture.svelte";
 </script>
 
-<div class="scroll">
+<!-- A long page with nothing to focus: the region takes the keyboard so it can be scrolled. -->
+<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
+<div class="scroll" tabindex="0" role="region" aria-label={t("news.title")}>
   <div class="page2">
     <header class="page2-head">
       <div>

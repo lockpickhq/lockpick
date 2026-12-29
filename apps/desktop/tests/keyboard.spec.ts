@@ -110,3 +110,11 @@ for (const width of [960, 1920]) {
     await expect(row).toHaveAttribute("title", /agora-vai/);
   });
 }
+
+test("a newer version can be installed from Settings, by keyboard", async ({ page }) => {
+  await page.goto("/?state=screen-settings&update&lang=en");
+  await page.getByRole("button", { name: "Check now" }).press("Enter");
+  await expect(page.getByText("Version 0.5.1 is available.").first()).toBeVisible();
+  await page.getByRole("button", { name: "Update and restart" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Update and restart" })).toBeEnabled();
+});

@@ -41,12 +41,14 @@
     try {
       net = await api.setPrivacy(f.id, on);
       sys.net = net;
+      if (f.id === "updates" && !on) sys.update = null;
     } catch (e) {
       checked = asError(e)[app.lang];
     }
   }
   async function setChannel(c: UpdateChannel) {
     channel = c;
+    sys.update = null;
     await api.setUpdateChannel(c).catch(() => {});
   }
   async function checkNow() {
@@ -54,11 +56,30 @@
     checked = "";
     try {
       const u = await api.updateCheck();
-      checked = u ? t("set.updateFound", { v: u.version }) : t("set.upToDate");
+      sys.update = u;
+      checked = u ? "" : t("set.upToDate");
     } catch (e) {
       checked = asError(e)[app.lang];
     } finally {
       checking = false;
+    }
+  }
+  // D23: without this button a newer version could only be installed by hand.
+  let installing = $state("");
+  async function installUpdate() {
+    checked = "";
+    installing = t("set.updating");
+    try {
+      await api.updateInstall((p) => {
+        installing =
+          p.stage === "downloading" && p.total
+            ? t("set.downloading", { pct: Math.min(100, Math.round((p.done / p.total) * 100)) })
+            : t("set.updating");
+      });
+    } catch (e) {
+      checked = asError(e)[app.lang];
+    } finally {
+      installing = "";
     }
   }
   // The advisory base (F7): Rust downloads, checks the signature and installs.
@@ -194,6 +215,10 @@
             {@render seg("chan-h", [{ id: "stable", label: t("set.stable") }, { id: "beta", label: t("set.beta") }] as { id: UpdateChannel; label: string }[], channel, setChannel)}
             <button class="btn ghost" disabled={checking} onclick={checkNow}>{t("set.checkNow")}</button>
           </div>
+          {#if sys.update}
+            <p role="status">{installing || t("set.updateFound", { v: sys.update.version })}</p>
+            <button class="btn primary" data-update disabled={!!installing} aria-busy={!!installing} onclick={installUpdate}>{t("set.installUpdate")}</button>
+          {/if}
         {/if}
       </div>
     {/each}

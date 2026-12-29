@@ -219,6 +219,48 @@ await row("uso: lê o caminho do invasor e um achado", async () => {
   await shot(app.page, "06-finding");
 });
 
+// The same story the site tells, from the real app: the anon key, the request,
+// the table with no rule, the orders read. Before "Fix all" closes the path.
+await row("capturas do site: caminho da tabela de pedidos", async () => {
+  const page = app.page;
+  const cdp = await page.context().newCDPSession(page);
+  const size = (width, height, deviceScaleFactor) => cdp.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile: false });
+  const setting = async (name) => {
+    await sidebar(page, /Configurações|Settings/i).click();
+    await page.getByRole("radio", { name, exact: true }).click();
+  };
+  const made = [];
+  try {
+    for (const [lang, language, themes] of [["pt", "Português (Brasil)", { dark: "Escuro", light: "Claro" }], ["en", "English", { dark: "Dark", light: "Light" }]]) {
+      await setting(language);
+      for (const [theme, label] of Object.entries(themes)) {
+        await setting(label);
+        await sidebar(page, /Caminhos|Attack paths/i).click();
+        for (const [w, h, scale] of [[1920, 1080, 1], [1200, 800, 2]]) {
+          await size(w, h, scale);
+          const tabs = page.locator(".paths .tabs button");
+          let found = false;
+          for (let i = 0; i < (await tabs.count()) && !found; i++) {
+            await tabs.nth(i).click();
+            found = (await page.locator(".paths .why").innerText()).includes("/rest/v1/orders");
+          }
+          must(found, "o caminho da tabela de pedidos não apareceu");
+          await page.mouse.move(0, 0);
+          await page.evaluate(() => document.activeElement?.blur());
+          await sleep(800);
+          await shot(page, `site-caminho-pedidos-${lang}-${theme}-${w}`);
+          made.push(`${lang}-${theme}-${w}`);
+        }
+      }
+    }
+  } finally {
+    await cdp.send("Emulation.clearDeviceMetricsOverride");
+    await setting("Português (Brasil)");
+    await setting("Escuro");
+  }
+  return `${made.length} capturas`;
+});
+
 await row("uso: corrige tudo o que dá", async () => {
   await sidebar(app.page, /Corrigir tudo|Fix all/i).click();
   await app.page.locator(".fa .files li").first().waitFor();

@@ -348,6 +348,7 @@ export interface NetFeature {
   channel?: UpdateChannel;
 }
 
+export type UpdateProgress = { stage: "downloading"; done: number; total: number | null } | { stage: "verifying" | "installing" };
 export type UpdateChannel = "stable" | "beta";
 export interface UpdateInfo {
   version: string;

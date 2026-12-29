@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount, tick } from "svelte";
-  import { api, onFolderDrop, onOpenFolder } from "./lib/api";
+  import { api, onFolderDrop, onOpenFolder, onUpdateAvailable } from "./lib/api";
   import { handleKey, registerReport } from "./lib/commands";
   import { errorText } from "./lib/edge";
   import { app, t, fail, refreshProjects, startScan, scanning } from "./lib/state.svelte";
@@ -126,6 +126,12 @@
     }).then((f) => offs.push(f));
     onOpenFolder((f) => take(f)).then((f) => offs.push(f));
     initWatch().then((f) => offs.push(f));
+    // Rust may have found a release before the page was listening: ask once.
+    onUpdateAvailable((u) => (sys.update = u)).then(async (f) => {
+      offs.push(f);
+      const on = (await api.privacy().catch(() => [])).some((n) => n.id === "updates" && n.enabled);
+      if (on) sys.update = await api.updateCheck().catch(() => sys.update);
+    });
     return () => offs.forEach((f) => f());
   });
 

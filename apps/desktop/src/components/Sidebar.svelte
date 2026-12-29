@@ -66,6 +66,10 @@
       fail(e);
     }
   }
+  function toUpdate() {
+    go("settings");
+    queueMicrotask(() => document.getElementById("net-updates")?.scrollIntoView({ block: "start" }));
+  }
   function toDb() {
     go("settings");
     queueMicrotask(() => document.getElementById("set-db")?.scrollIntoView({ block: "start" }));
@@ -128,6 +132,12 @@
 
   {#if !narrow}
     <div class="foot">
+      {#if sys.update}
+        <div class="row">
+          <span>{t("set.updateFound", { v: sys.update.version })}</span>
+          <button class="link" onclick={toUpdate}>{t("side.update")}</button>
+        </div>
+      {/if}
       {#if sys.db}
         <div class="row">
           <span>{t("side.db")} <b class:warn={sys.db.stale || sys.db.broken}>{shortDate(app.lang, sys.db.date)}</b></span>
