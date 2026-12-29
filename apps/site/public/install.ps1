@@ -34,6 +34,15 @@ function Install-Lockpick {
     function Ok([string]$Text) { Write-Host "  + " -ForegroundColor Green -NoNewline; Write-Host $Text }
     function Warn([string]$Text) { Write-Host "  ! " -ForegroundColor Yellow -NoNewline; Write-Host $Text }
     function Fail([string]$Text) { throw [System.Exception]::new($Text) }
+    # Windows PowerShell 5.1 turns a program's redirected stderr into an error that
+    # "Stop" throws even on success (cosign writes "Verified OK" there). Programs run
+    # through here are judged by their exit code, preset to 1 so that one that never
+    # starts is not read as a success.
+    function Run-Program([scriptblock]$Command) {
+        $ErrorActionPreference = "Continue"
+        $global:LASTEXITCODE = 1
+        & $Command
+    }
 
     $version = if ($env:LOCKPICK_VERSION) { $env:LOCKPICK_VERSION.TrimStart("v") } else { "latest" }
     $installDir = if ($env:LOCKPICK_INSTALL_DIR) { $env:LOCKPICK_INSTALL_DIR } else { Join-Path $env:LOCALAPPDATA "lockpick\bin" }
@@ -103,7 +112,7 @@ function Install-Lockpick {
             } catch {
                 Fail "could not download SHA256SUMS.sigstore.json; refusing to install an unsigned release"
             }
-            & $cosign.Source verify-blob --bundle $bundle --certificate-identity-regexp $SignerIdentity --certificate-oidc-issuer $SignerIssuer (Join-Path $tmp "SHA256SUMS") 2>&1 | Out-Null
+            Run-Program { & $cosign.Source verify-blob --bundle $bundle --certificate-identity-regexp $SignerIdentity --certificate-oidc-issuer $SignerIssuer (Join-Path $tmp "SHA256SUMS") 2>&1 | Out-Null }
             if ($LASTEXITCODE -ne 0) { Fail "the signature of SHA256SUMS is not valid. Nothing was installed." }
             Ok "signed by the Lockpick release workflow"
         }
@@ -128,7 +137,7 @@ function Install-Lockpick {
             Fail "could not write to $installDir ($($_.Exception.Message)). Set `$env:LOCKPICK_INSTALL_DIR to choose another folder."
         }
 
-        $installed = & $dest --version 2>$null
+        $installed = Run-Program { & $dest --version 2>$null }
         if ($LASTEXITCODE -ne 0 -or -not $installed) { Fail "the installed lockpick.exe does not run on this machine ($target). Please open an issue." }
         Ok $installed
 
