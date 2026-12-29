@@ -47,6 +47,6 @@ toml = { version = "0.9", default-features = false, features = ["parse", "serde"
 
 [dev-dependencies]
 # Sign test advisory bases with throwaway keys.
-minisign = "0.7"
+minisign = "0.10"
 ruzstd = "0.9.1"
 schemars = "1"
