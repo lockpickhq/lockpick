@@ -29,21 +29,33 @@ try {
   if (-not $edit) { throw 'no name box in the dialog' }
   # The box takes neither UI Automation's value nor, always, its focus: bring
   # the dialog forward (it opens with the cursor in the box) and type.
-  Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'
-  [void][W.U]::SetForegroundWindow([System.IntPtr]$dialog.Current.NativeWindowHandle)
+  Add-Type -Namespace W -Name U -MemberDefinition @'
+[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool IsWindowVisible(System.IntPtr h);
+[DllImport("user32.dll")] public static extern bool PostMessage(System.IntPtr h, uint m, System.IntPtr w, System.IntPtr l);
+'@
+  # This dialog's own handle: other windows of the system share the class.
+  $hwnd = [System.IntPtr]$dialog.Current.NativeWindowHandle
+  [void][W.U]::SetForegroundWindow($hwnd)
   try { $edit.SetFocus() } catch { Write-Host 'the box did not take focus; typing where the cursor is' }
   Start-Sleep -Milliseconds 500
   [System.Windows.Forms.SendKeys]::SendWait('^a')
   [System.Windows.Forms.SendKeys]::SendWait(($Path -replace '([+^%~(){}\[\]])', '{$1}'))
   Start-Sleep -Milliseconds 800
-  # The buttons do not take UI Automation's invoke either: Enter, then wait for
-  # the dialog to go.
+  # Enter saves a file, but in the folder picker it only walks into the folder:
+  # if the dialog is still there, press its default button (IDOK) by message,
+  # since the buttons do not take UI Automation's invoke.
   [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
-  foreach ($i in 1..20) {
-    Start-Sleep -Milliseconds 500
-    if (-not (Find $A::RootElement $A::ClassNameProperty '#32770')) { return }
+  foreach ($press in 1..2) {
+    foreach ($i in 1..6) {
+      Start-Sleep -Milliseconds 500
+      if (-not [W.U]::IsWindowVisible($hwnd)) { return }
+    }
+    [void][W.U]::PostMessage($hwnd, 0x0111, [System.IntPtr]1, [System.IntPtr]::Zero)
   }
-  throw 'the dialog stayed open after Enter'
+  Start-Sleep -Seconds 3
+  if (-not [W.U]::IsWindowVisible($hwnd)) { return }
+  throw 'the dialog stayed open after Enter and its button'
 }
 catch {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
