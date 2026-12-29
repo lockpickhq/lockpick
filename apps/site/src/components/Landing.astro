@@ -16,7 +16,7 @@ interface Props { lang: Lang }
 const { lang } = Astro.props;
 const t = dict[lang];
 const other = paths.home[lang === "pt" ? "en" : "pt"];
-const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, supa, install, code, reportPdf } = home(lang);
+const { l, ex, fill, cliVersion, osFiles, patch, squares, scan, install, code, reportPdf } = home(lang);
 const h = l.home;
 const stops = l.path.stops;
 const hrefs: Record<string, string> = { "waitlist-pro": `${paths.waitlist[lang]}?plan=pro`, "waitlist-team": `${paths.waitlist[lang]}?plan=team` };
@@ -60,7 +60,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </p>
               <p class="hm-score hm-after">
                 <span class="grade grade-d" aria-hidden="true">{ex.after.grade}</span>
-                <span><b>{ex.after.score}/100</b> {fill(h.left)}<small>{l.path.closed} {supa.id} {supa.from} → {supa.to}</small></span>
+                <span><b>{ex.after.score}/100</b> {fill(h.left)}<small>{l.path.closed}</small></span>
               </p>
               <div class="hm-switch" role="radiogroup" aria-label={h.attackH}>
                 <label for="fix-off">{l.pr.before}</label>
@@ -74,9 +74,9 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <h2>{stops[0].b}</h2>
                 <p>{stops[0].s}</p>
                 <div class="hm-proof">
-                  <p class="hm-file">lib/supabase.ts · {fill(h.line, { n: 5 })}</p>
-                  <p class="hm-key"><code>process.env.<wbr />NEXT_PUBLIC_SUPABASE_ANON_KEY!</code></p>
-                  <details><summary>{h.openFile}</summary>
+                  <p class="hm-file">lib/supabase.ts</p>
+                  <p class="hm-key"><span>{h.keyProof}</span></p>
+                  <details><summary>{h.showCode}</summary>
                     <pre tabindex="0"><code>{code.client.map((c) => <span class:list={["ln", { hit: c.n === 5 }]}><i>{c.n}</i>{c.text}</span>)}</code></pre>
                   </details>
                 </div>
@@ -87,8 +87,8 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <p>{stops[1].s}</p>
                 <div class="hm-proof">
                   <p class="hm-file">{h.request}</p>
-                  <p class="hm-key"><code>GET /rest/v1/orders</code></p>
-                  <details><summary>{h.openReq}</summary>
+                  <p class="hm-key"><span>{h.askProof}</span></p>
+                  <details><summary>{h.showCode}</summary>
                     <pre tabindex="0"><code><span class="ln">GET /rest/v1/orders</span><span class="ln">apikey: eyJhbGciOi…lYWw</span></code></pre>
                   </details>
                 </div>
@@ -98,11 +98,15 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <h2><span class="hm-before">{stops[2].b}</span><span class="hm-after">{h.fixed3}</span></h2>
                 <p><span class="hm-before">{stops[2].s}</span><span class="hm-after">{h.fixedP}</span></p>
                 <div class="hm-proof">
-                  <p class="hm-file">…_init.sql · <span class="hm-before">{fill(h.line, { n: 11 })}</span><span class="hm-after">{h.after}</span></p>
-                  <pre class="hm-proofcode hm-before hit" tabindex="0"><code>{code.orders.filter((c) => c.text.trim()).map((c) => <span class="ln">{c.text}</span>)}</code></pre>
-                  <pre class="hm-proofcode hm-after add" tabindex="0"><code>{patch.map((s) => <span class="ln">{s}</span>)}</code></pre>
-                  <p class="hm-cap hm-before">{h.noRuleP}</p>
-                  <p class="hm-cap hm-after">{h.ownRule}</p>
+                  <p class="hm-file">{h.tableProof}<span class="hm-after"> · {h.after}</span></p>
+                  <p class="hm-key hm-before hit"><span><small>{h.who}</small><b>{h.anyone}</b></span></p>
+                  <p class="hm-key hm-after add"><span><small>{h.who}</small><b>{h.owner}</b></span></p>
+                  <details class="hm-before"><summary>{h.showCode}</summary>
+                    <pre tabindex="0"><code>{code.orders.filter((c) => c.text.trim()).map((c) => <span class="ln">{c.text}</span>)}</code></pre>
+                  </details>
+                  <details class="hm-after"><summary>{h.showCode}</summary>
+                    <pre tabindex="0"><code>{patch.map((s) => <span class="ln add">{s}</span>)}</code></pre>
+                  </details>
                 </div>
               </li>
               <li class="hm-stop hm-end">
@@ -111,8 +115,8 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                 <p><span class="hm-before">{stops[3].s}</span><span class="hm-after">{h.endFixedP}</span></p>
                 <div class="hm-proof">
                   <p class="hm-file"><span class="hm-before">{h.answer}</span><span class="hm-after">{h.expected}</span></p>
-                  <pre class="hm-proofcode hm-before hit" tabindex="0"><code><span class="ln">{"{"}</span><span class="ln">  "user_id": "…",</span><span class="ln">  "total_cents": …,</span><span class="ln">  "shipping_address": "…"</span><span class="ln">{"}"}</span><span class="ln">{h.everyRow}</span></code></pre>
-                  <p class="hm-key hm-after add hm-empty"><code>[]</code></p>
+                  <ul class="hm-key hm-before hit hm-fields">{h.fields.map((x) => <li>{x}</li>)}</ul>
+                  <p class="hm-key hm-after add hm-empty"><b>{h.zero}</b></p>
                   <p class="hm-cap hm-before">{h.everyOrder}</p>
                 </div>
               </li>
@@ -125,7 +129,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
         <div class="hm-wrap">
           <h2 class="hm-h hm-h-wide" id="how-h">{l.how.h2}</h2>
           <p class="hm-sub">{h.howSub}</p>
-          <div class="hm-scan">
+          <div class="hm-how">
             <div class="hm-ways">
               <dl>
                 <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
@@ -134,10 +138,12 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </dl>
               <p class="hm-small">{l.how.watch}</p>
             </div>
+            <details class="hm-more"><summary>{h.showTerm}<Icon name="plus" /></summary>
             <figure class="hm-term">
               <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line) => <span class="ln" set:html={line || " "} />)}</code></pre>
               <figcaption>{fill(l.ways.cliCaption)}</figcaption>
             </figure>
+            </details>
           </div>
         </div>
       </section>
@@ -148,20 +154,25 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
           <p class="hm-sub">{l.pr.lead}</p>
           <div class="hm-pr">
             <figure class="hm-branch" aria-label={l.pr.aria}>
-              <figcaption><Icon name="pr" /><b>{fill(l.pr.title)}</b><span>{fill(h.wire, { branch: l.pr.branch, base: l.pr.base })}</span></figcaption>
+              <figcaption><Icon name="pr" /><b>{fill(l.pr.title)}</b></figcaption>
               <details class="hm-more"><summary>{fill(h.openFiles)}<Icon name="plus" /></summary>
                 <ul>{ex.files.map((f) => <li><code>{f.file}</code><span class="add">+{f.add}</span><span class="del">−{f.del}</span></li>)}</ul>
+                <p class="hm-small">{fill(h.wire, { branch: l.pr.branch, base: l.pr.base })}. {l.pr.cli}</p>
               </details>
-              <div class="hm-yours"><b>{l.pr.yoursH}</b><ul>{ex.notes.slice(0, 2).map((n) => <li>{n}</li>)}</ul><p>{fill(l.pr.moreNotes, { more: ex.notes.length - 2 })}</p></div>
+              <div class="hm-yours"><b>{l.pr.yoursH}</b><ol>{h.yoursPlain.map((n) => <li>{n}</li>)}</ol>
+                <button type="button" class="btn btn-key hm-copyall" data-copy={ex.notes.join("\n")} data-done="✓">{h.copyAll}</button>
+                <details class="hm-more"><summary>{h.yoursFull}<Icon name="plus" /></summary>
+                  <ul>{ex.notes.map((n) => <li>{n}</li>)}</ul>
+                </details>
+              </div>
             </figure>
             <div class="hm-result">
               <h3>{l.pr.recheck}</h3>
-              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{h.plain[r.id] ?? r.title}<a href={squares.find((q) => q.id === r.id)!.href}><code>{r.id}</code></a></span></li>)}</ul>
+              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><a href={squares.find((q) => q.id === r.id)!.href}>{h.plain[r.id] ?? r.title}</a></li>)}</ul>
               <p class="hm-jump" aria-label={`${l.pr.grade}: ${ex.before.score} → ${ex.after.score}`}>
                 <span class="from">{ex.before.score}</span><span aria-hidden="true">→</span><span class="to">{ex.after.score}</span>
               </p>
               <p class="hm-left">{fill(h.stillLow)}</p>
-              <p class="hm-note">{l.pr.cli}</p>
             </div>
           </div>
         </div>
