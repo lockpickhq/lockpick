@@ -66,16 +66,16 @@ ch_script() {
 ch_brew() {
     command -v brew >/dev/null 2>&1 || { echo "  brew is not installed here"; return 1; }
     export HOMEBREW_NO_AUTO_UPDATE=1 HOMEBREW_NO_INSTALL_CLEANUP=1 HOMEBREW_NO_ENV_HINTS=1
-    brew untap lockpickhq/tap >/dev/null 2>&1 || true # a fresh copy of the tap each try
     if brew list --formula lockpick >/dev/null 2>&1; then
         brew uninstall --formula lockpick >/dev/null 2>&1 || true
     fi
-    # A tap holds one version of a formula and cannot be pinned to another,
-    # so the tap must already hold exactly this release (the homebrew job
-    # pushes it before this runs).
-    tap="$(brew info --json=v2 lockpickhq/tap/lockpick 2>/dev/null |
-        sed -n 's/.*"stable": *"\([^"]*\)".*/\1/p' | head -1)"
-    [ "$tap" = "$version" ] || { echo "  the tap's formula is at '$tap'"; return 1; }
+    # A fresh copy of the tap each try (after the uninstall: brew keeps a tap
+    # that still has something installed).
+    brew untap lockpickhq/tap >/dev/null 2>&1 || true
+    # Only the command the site shows: Homebrew refuses to read a formula from a
+    # tap it does not trust yet (brew info, for one), and installing it by its
+    # full name is what trusts it. A tap still at an older release fails the
+    # version check below and is fetched again on the next try.
     brew install lockpickhq/tap/lockpick || return 1
     check_version "$(brew --prefix)/bin/lockpick"
 }
