@@ -23,7 +23,7 @@ import chatRules from "./chat-rules.json";
 import { computeScorecard } from "../lib/score";
 import { stacksOf } from "../lib/groups";
 import { clock } from "../lib/clock";
-import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, WatchState, WatchUpdate } from "../lib/types";
+import type { AlertItem, FixAllPreview, FixPreview, FixResult, Finding, Loaded, Progress, ProjectEntry, Report, ScanSummary, Scorecard, WatchState, WatchUpdate } from "../lib/types";
 
 const f = fixture as unknown as {
   root: string;
@@ -46,11 +46,14 @@ function leakOf(x: Finding): Finding["leak"] {
   return x.rule_id in LEAK_RULES ? { provider: LEAK_RULES[x.rule_id] } : undefined;
 }
 
+/** The categories the recorded engine listed, ai-cost included. */
+const RAN = (f.report.scorecard?.categories ?? []).map((c) => c.id as Scorecard["categories"][number]["id"]);
+
 /** What the v0.2 backend adds to a report (docs/adr/0002 3.1). */
 function v2(r: Report): Report {
   const findings = r.findings.map((x) => ({ ...x, stack: x.stack ?? stacksOf(x), leak: x.leak ?? leakOf(x) }));
   const empty = r.status === "empty";
-  const scorecard = r.scorecard ?? computeScorecard(findings, empty);
+  const scorecard = r.scorecard ?? computeScorecard(findings, empty, RAN);
   return {
     ...r,
     findings,
@@ -331,8 +334,8 @@ export async function call<T>(cmd: string, args: Record<string, unknown> = {}): 
         rules: f.fix_all.rules.filter((id) => kept.includes(id)),
         patches,
         notes: f.fix_all.notes.filter((n) => kept.includes(n.rule_id)),
-        before: computeScorecard(from.findings),
-        predicted: computeScorecard(left),
+        before: computeScorecard(from.findings, false, RAN),
+        predicted: computeScorecard(left, false, RAN),
         closes: from.findings.length - left.length,
         manual: left.length,
         ready: patches.length > 0,

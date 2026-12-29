@@ -57,6 +57,22 @@ export const screenSetups: Record<string, Setup> = {
     await overview();
     await until(".overview .trendtxt:not(.wait)");
   } },
+  "screen-publish": { run: async () => {
+    // N5 "Can I publish?": the checklist with every row, on the overview.
+    await overview();
+    (await until(".overview .pub")).scrollIntoView({ block: "start" });
+  } },
+  "screen-ai": { run: async () => {
+    // N1 "Ask your AI": the engine's text for one problem, opened.
+    await report();
+    const open = app.report!.findings.find((f) => f.rule_id === "LP-SUPA-002" && f.ai_prompt)!;
+    showFinding(open.rule_id, open.fingerprint);
+    await frame();
+    await frame();
+    (await until(".ai summary")).click();
+    await until(".ai details[open] pre");
+    (await until(".ai")).scrollIntoView({ block: "center" });
+  } },
   "screen-paths": { run: async () => {
     await overview();
     go("paths");
