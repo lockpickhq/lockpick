@@ -91,7 +91,7 @@
             {#if g.findings.length === 1}
               {g.findings[0].file}:{g.findings[0].line}
             {:else}
-              {t("report.inFiles", { n: files(g) })} · {g.rule_id}
+              <span class="sans">{t("report.inFiles", { n: files(g) })}</span> · {g.rule_id}
             {/if}
           </span>
         </span>
@@ -141,7 +141,7 @@
     width: 100%; display: flex; align-items: flex-start; gap: 10px; padding: 9px 10px; border-radius: var(--radius-control);
     transition: background-color var(--duration-fast) var(--ease);
   }
-  .row:hover { background: var(--key-bg); }
+  .row:hover { background: var(--hover); }
   .row.on { background: var(--bg-2); }
   .row:focus-visible { outline-offset: -2px; }
   .sevcol { width: 8px; padding-top: 6px; flex: none; display: flex; justify-content: center; }
@@ -149,6 +149,8 @@
   .it { min-width: 0; flex: 1; display: flex; flex-direction: column; gap: 2px; }
   .ititle { font-weight: var(--weight-medium); line-height: 1.35; }
   .iloc { font: 400 var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  /* The count is words, so sans; the path and the rule id stay in mono. */
+  .iloc .sans { font-family: var(--font-sans); }
   .tags { display: flex; gap: 4px; flex: none; margin-top: 1px; }
   .tag { height: 18px; padding: 0 6px; border-radius: 5px; font-size: var(--text-2xs); }
   .count { font-family: var(--font-sans); color: var(--fg-3); background: var(--bg-3); font-variant-numeric: tabular-nums; }

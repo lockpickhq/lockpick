@@ -25,12 +25,12 @@
   // Every other project the app knows; the open one is the card above them.
   const list = $derived(app.projects.filter((p) => p.id !== app.folder?.project_id).slice(0, 30));
 
-  type Item = { id: Screen; label: string; icon: IconName; count?: number; hot?: boolean };
+  type Item = { id: Screen; label: string; icon: IconName; count?: number };
   const projectNav = $derived<Item[]>(
     app.report && app.folder
       ? [
           { id: "overview", label: t("nav.overview"), icon: "home" },
-          ...(paths ? [{ id: "paths", label: t("nav.paths"), icon: "path", count: paths, hot: true } satisfies Item] : []),
+          ...(paths ? [{ id: "paths", label: t("nav.paths"), icon: "path", count: paths } satisfies Item] : []),
           ...(fixable ? [{ id: "fixall", label: t("nav.fixAll"), icon: "fix", count: fixable } satisfies Item] : []),
           { id: "report", label: t("nav.findings"), icon: "report", count: findings },
           { id: "history", label: t("nav.history"), icon: "history" },
@@ -79,7 +79,7 @@
         <Icon name={n.icon} /><span class="nl">{n.label}</span>
         {#if n.count}
           {#if home}<span class="count" title={t("side.watching", { n: n.count })}><Icon name="eye" />{fmtNum(app.lang, n.count)}</span>
-          {:else}<span class="count" class:hot={n.hot}>{fmtNum(app.lang, n.count)}</span>{/if}
+          {:else}<span class="count">{fmtNum(app.lang, n.count)}</span>{/if}
         {/if}
       </button>
     {/each}
@@ -150,12 +150,12 @@
   .projects > .phead:first-child { padding-top: 0; }
   .sec { font: var(--weight-medium) var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
   .add { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; color: var(--fg-3); }
-  .add:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
+  .add:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
   .proj {
     width: 100%; display: flex; align-items: center; gap: var(--space-3); height: 32px; padding: 0 var(--space-2);
     border-radius: var(--radius-control); text-align: left; color: var(--fg-2);
   }
-  button.proj:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
+  button.proj:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
   button.proj:disabled { opacity: 0.6; }
   .proj.current { height: auto; padding: var(--space-2); background: var(--bg-1); border: 1px solid var(--line); border-radius: 10px; margin-bottom: var(--space-3); color: var(--fg); }
   button.proj.current:hover:not(:disabled) { background: var(--bg-2); }
@@ -182,14 +182,13 @@
     border-radius: var(--radius-control);
   }
   .item :global(.icon) { color: var(--fg-3); }
-  .item:hover:not(:disabled) { background: var(--key-bg); color: var(--fg); }
-  .item:disabled { opacity: 0.45; }
+  .item:hover:not(:disabled) { background: var(--hover); color: var(--fg); }
+  .item:disabled { color: var(--fg-disabled); }
   .item.on { background: var(--bg-2); color: var(--fg); }
   .item.on :global(.icon) { color: var(--fg); }
   .nl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
   .count { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count :global(.icon) { width: 12px; height: 12px; }
-  .count.hot { color: var(--sev-critical); }
 
   .narrow .item { justify-content: center; padding: 0; }
   .narrow .nl, .narrow .count { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }

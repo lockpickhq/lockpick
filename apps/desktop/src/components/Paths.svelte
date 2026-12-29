@@ -118,7 +118,7 @@
     display: inline-flex; align-items: center; gap: var(--space-2); height: 30px; padding: 0 10px; border-radius: var(--radius-control);
     max-width: 260px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
   }
-  .tabs button:hover { background: var(--key-bg); color: var(--fg); }
+  .tabs button:hover { background: var(--hover); color: var(--fg); }
   .tabs button[aria-current] { color: var(--fg); background: var(--bg-2); }
   .num { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .tl { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

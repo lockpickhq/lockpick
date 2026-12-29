@@ -201,29 +201,29 @@
 </dialog>
 
 <style>
-  dialog { width: min(920px, calc(100vw - 64px)); max-height: calc(100vh - 64px); padding: 0; border: 1px solid var(--line-2); background: var(--bg); color: var(--fg); display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
+  dialog { width: min(920px, calc(100vw - 64px)); max-height: calc(100vh - 64px); padding: 0; border: 1px solid var(--line-2); background: var(--bg-overlay); color: var(--fg); display: flex; flex-direction: column; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
   dialog:not([open]) { display: none; }
   dialog::backdrop { background: var(--scrim); }
   header { padding: 20px 24px 16px; border-bottom: 1px solid var(--line); }
-  h2 { font: 600 19px/1.3 var(--sans); letter-spacing: -0.02em; margin-top: 8px; }
+  h2 { font: var(--weight-strong) 19px/1.3 var(--sans); letter-spacing: -0.02em; margin-top: 8px; }
   .body { padding: 20px 24px; overflow: auto; min-height: 120px; flex: 1; }
   .wait { font: 13px / 1.5 var(--sans); color: var(--fg-2); }
-  .err { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--sev-critical-bg); }
-  .err > :global(.icon) { color: var(--sev-critical); flex: none; }
-  .et { font: 500 var(--text-md) / 1.4 var(--sans); display: flex; align-items: center; gap: 8px; }
+  .err { display: flex; gap: 12px; align-items: flex-start; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); }
+  .err > :global(.icon) { color: var(--danger); flex: none; }
+  .et { font: var(--weight-medium) var(--text-md) / 1.4 var(--sans); display: flex; align-items: center; gap: 8px; }
   .err p:not(.et) { margin-top: 4px; font-size: var(--text-md); color: var(--fg-2); }
   .ph { display: flex; flex-direction: column; gap: 8px; margin-top: 18px; }
   .ph i { display: block; height: 10px; width: 70%; }
   .ph i:nth-child(2) { width: 90%; }
   .ph i:nth-child(3) { width: 45%; }
-  .conflicts { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--sev-high-bg); color: var(--sev-high); }
+  .conflicts { margin-top: 16px; padding: 12px 14px; border-radius: 10px; background: var(--bg-2); color: var(--sev-high); }
   .conflicts ul { margin-top: 8px; font-size: var(--text-sm); color: var(--fg-2); }
   .impact { margin-top: 18px; background: var(--bg-1); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
   .impact ul { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; font-size: var(--text-md); }
   .impact li { display: flex; justify-content: space-between; gap: 16px; }
   .impact .tot { padding-bottom: 6px; border-bottom: 1px solid var(--line); }
   .impact .up { color: var(--ok); }
-  .impact .down { color: var(--sev-critical); }
+  .impact .down { color: var(--sev-high); }
   .tested { display: flex; flex-wrap: wrap; gap: 8px; align-items: baseline; padding: 10px 14px; border-radius: 10px; background: var(--bg-1); border: 1px solid var(--line); font: 13px / 1.5 var(--sans); }
   .tested .dim { font-family: var(--mono); font-size: var(--text-sm); }
   .tested.ok { border-color: transparent; background: var(--ok-bg); }

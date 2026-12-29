@@ -212,7 +212,7 @@
   .mk { stroke-width: 1; stroke-dasharray: 2 4; }
   .mk.fix { stroke: color-mix(in srgb, var(--ok) 55%, transparent); }
   .mk.undo { stroke: color-mix(in srgb, var(--sev-medium) 55%, transparent); }
-  .mlab { font: 500 11px var(--sans); }
+  .mlab { font: var(--weight-medium) 11px var(--sans); }
   .mlab.fix { fill: var(--ok); }
   .mlab.undo { fill: var(--sev-medium); }
   .cross { stroke: var(--fg-3); stroke-width: 1; }
@@ -227,11 +227,11 @@
   .cat-other { --c: var(--lp-cat-other); }
   .tip {
     position: absolute; top: 0; transform: translateX(12px); z-index: var(--z-overlay); min-width: 190px; pointer-events: none;
-    padding: 10px 12px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: var(--radius-control); box-shadow: var(--shadow);
+    padding: 10px 12px; background: var(--bg-overlay); border: 1px solid var(--line-2); border-radius: var(--radius-control); box-shadow: var(--shadow-lg);
     font: 400 var(--text-sm) / 1.45 var(--sans);
   }
   .tip.left { transform: translateX(calc(-100% - 12px)); }
-  .tk { color: var(--fg); font-weight: 500; }
+  .tk { color: var(--fg); font-weight: var(--weight-medium); }
   .tv { margin-top: 4px; color: var(--fg-2); }
   .tip ul { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; color: var(--fg-2); }
   .tip li { display: flex; justify-content: space-between; gap: 12px; }

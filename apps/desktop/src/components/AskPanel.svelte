@@ -183,7 +183,7 @@
   .ask {
     position: absolute; top: var(--space-2); right: var(--space-2); bottom: var(--space-2); z-index: var(--z-overlay);
     width: min(440px, calc(100% - 2 * var(--space-2))); display: flex; flex-direction: column;
-    background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
+    background: var(--bg-overlay); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
     user-select: text; -webkit-user-select: text;
   }
   header { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); border-bottom: 1px solid var(--line); }
@@ -195,7 +195,7 @@
   .log { flex: 1; min-height: 0; overflow: auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
   .hello { color: var(--fg-2); font-size: var(--type-small); line-height: 1.55; }
   .msg { max-width: 100%; font-size: var(--type-small); line-height: 1.55; }
-  .you { align-self: flex-end; max-width: 85%; padding: var(--space-2) var(--space-3); background: var(--key); color: var(--key-ink); border-radius: var(--radius-card) var(--radius-card) 4px var(--radius-card); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .you { align-self: flex-end; max-width: 85%; padding: var(--space-2) var(--space-3); background: var(--bg-3); color: var(--fg); border-radius: var(--radius-card) var(--radius-card) 4px var(--radius-card); overflow-wrap: anywhere; white-space: pre-wrap; }
   .bot { display: grid; gap: var(--space-2); }
   .card { display: grid; gap: 6px; padding: var(--space-3) var(--space-4); background: var(--bg-2); border-radius: var(--radius-card); }
   .card .meta { display: flex; flex-wrap: wrap; gap: var(--space-2); align-items: center; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); }
@@ -220,8 +220,8 @@
   .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
   textarea {
     resize: none; min-height: 44px; max-height: 160px; padding: 10px 12px; font: var(--type-small) / 1.45 var(--font-sans); color: var(--fg);
-    background: var(--bg); border: 1px solid var(--line-2); border-radius: var(--radius-control);
+    background: var(--bg); border: 1px solid var(--line-input); border-radius: var(--radius-control);
   }
-  textarea:focus { outline: 0; border-color: var(--fg-3); }
+  textarea:focus { outline: 0; border-color: var(--focus); }
   textarea::placeholder { color: var(--fg-3); }
 </style>

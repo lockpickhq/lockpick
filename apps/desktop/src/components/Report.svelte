@@ -258,7 +258,7 @@
   .okc { display: inline-flex; align-items: center; gap: 4px; color: var(--ok); }
   .acts { display: flex; align-items: center; gap: 8px; flex: none; }
   .export { position: relative; }
-  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-1); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
+  .menu { position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); min-width: 260px; background: var(--bg-overlay); border: 1px solid var(--line-2); padding: 4px; box-shadow: var(--shadow-lg); border-radius: var(--radius-card); }
   .menu button { width: 100%; display: flex; justify-content: space-between; gap: 16px; padding: 9px 10px; font-size: var(--text-md); }
   .menu button:hover, .menu button:focus-visible { background: var(--bg-3); }
   .menu button { border-radius: 6px; }

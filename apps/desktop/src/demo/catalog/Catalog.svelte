@@ -57,9 +57,9 @@
   }
   const css = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(`--${name}`).trim();
 
-  const surfaces = ["bg", "bg-1", "bg-2", "bg-3"];
-  const inks = ["fg", "fg-2", "fg-3", "ok", "del", "sev-critical", "sev-high", "sev-medium", "sev-low", "sev-info"];
-  const lines = ["line", "line-2", "btn-bg", "btn-fg"];
+  const surfaces = ["side", "bg", "bg-1", "bg-2", "bg-3", "bg-overlay"];
+  const inks = ["fg", "fg-2", "fg-3", "key-fg", "ok", "del", "danger", "sev-critical", "sev-high", "sev-medium", "sev-low", "sev-info"];
+  const lines = ["line", "line-2", "line-input", "focus", "btn-bg", "btn-bg-hover", "btn-fg"];
   const terminal = ["t-fg", "t-dim", "t-r", "t-o", "t-y", "t-b", "t-key", "t-m", "t-g"];
   const severities = ["critical", "high", "medium", "low", "info"] as const;
   const categories = ["data", "secrets", "auth", "payments", "dependencies", "config", "ai-cost", "privacy", "other"] as const;
@@ -427,13 +427,13 @@
   .stitle { font: 400 var(--text-3xl) / var(--leading-tight) var(--mono); letter-spacing: var(--tracking-title); }
 
   .matrix { display: grid; border: 1px solid var(--line); width: 100%; }
-  .mrow { display: grid; grid-template-columns: 180px repeat(4, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .mrow { display: grid; grid-template-columns: 150px repeat(6, minmax(0, 1fr)); border-top: 1px solid var(--line); }
   .mrow.head { border-top: 0; font-size: var(--text-2xs); color: var(--fg-3); }
   .mrow > span { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-3); font-size: var(--text-sm); }
   .sw { width: 10px; height: 10px; display: inline-block; flex: none; border: 1px solid var(--line-2); }
   .cell { justify-content: space-between; color: var(--fg-2); }
-  .cell b { font: 500 var(--text-lg) / 1 var(--sans); }
-  .fail { color: var(--sev-critical); font-weight: 600; }
+  .cell b { font: var(--weight-medium) var(--text-lg) / 1 var(--sans); }
+  .fail { color: var(--sev-critical); font-weight: var(--weight-strong); }
   .swatches { display: flex; flex-wrap: wrap; gap: var(--space-3); }
   .swatch { display: grid; grid-template-columns: 24px auto; column-gap: var(--space-2); font-size: var(--text-2xs); align-items: center; }
   .swatch i { grid-row: span 2; width: 24px; height: 24px; border: 1px solid var(--line-2); }
@@ -472,7 +472,7 @@
   .stack { display: flex; flex-direction: column; gap: var(--space-4); align-items: flex-start; width: 100%; }
   .grid-btn { display: flex; flex-direction: column; gap: var(--space-3); }
   .grid-btn .eyebrow { margin-top: var(--space-3); }
-  .focus { outline: var(--focus-ring) solid var(--fg); outline-offset: 2px; }
+  .focus { outline: var(--focus-ring) solid var(--focus); outline-offset: 2px; }
 
   .window { width: 100%; max-width: 760px; border: 1px solid var(--line-2); background: var(--bg); box-shadow: var(--shadow); }
   .lights { position: absolute; display: flex; gap: 8px; margin: 12px 0 0 -62px; }
@@ -493,7 +493,7 @@
   .verified { display: flex; align-items: center; gap: var(--space-4); padding: var(--space-4); border: 1px solid color-mix(in srgb, var(--ok) 40%, transparent); background: var(--ok-bg); }
   .big-check { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; background: var(--ok); color: var(--bg); flex: none; }
   .grade { display: flex; align-items: baseline; gap: var(--space-3); overflow: hidden; }
-  .grade b { font-size: var(--text-5xl); font-weight: 500; line-height: 1; }
+  .grade b { font-size: var(--text-5xl); font-weight: var(--weight-medium); line-height: 1; }
   .grade span { font-size: var(--text-lg); color: var(--fg-2); }
   :global(.grade-Ap), :global(.grade-A) { color: var(--ok); }
   :global(.grade-B) { color: var(--sev-info); }
@@ -507,7 +507,7 @@
     background: var(--bg-2); border: 1px solid var(--sev-critical); box-shadow: var(--shadow); color: var(--sev-critical);
   }
   .error-demo > div { flex: 1; }
-  .etitle { font: 500 var(--text-base) / var(--leading-snug) var(--sans); margin-bottom: 4px; }
+  .etitle { font: var(--weight-medium) var(--text-base) / var(--leading-snug) var(--sans); margin-bottom: 4px; }
   .error-demo p.sel { font-size: var(--text-base); color: var(--fg-2); }
   .skipped li { font-size: var(--text-sm); }
 </style>

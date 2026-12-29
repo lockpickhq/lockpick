@@ -67,7 +67,7 @@
   .todo3 b { height: 3px; border-radius: 2px; background: var(--ok); }
   .route svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .route rect { fill: var(--bg-1); stroke: var(--line-2); stroke-width: 1.5; }
-  .route rect.bad { stroke: var(--sev-critical); fill: color-mix(in srgb, var(--sev-critical) 10%, var(--bg-1)); }
+  .route rect.bad { stroke: var(--sev-critical); fill: var(--bg-2); }
   .route path { fill: none; stroke: var(--fg-3); stroke-width: 1.5; }
   .route path.hot { stroke: var(--sev-critical); }
   .route rect.cut { fill: none; stroke: var(--fg-2); stroke-width: 1.5; }
@@ -77,7 +77,7 @@
   .diff .d { background: var(--del-bg); color: var(--del); }
   .pr {
     position: absolute; right: 10px; bottom: 10px; display: flex; align-items: center; gap: 6px; padding: 4px 8px;
-    border-radius: var(--radius-pill); background: var(--key); color: var(--key-ink); font: var(--weight-medium) 10px / 1 var(--font-sans);
+    border-radius: var(--radius-pill); background: var(--bg-3); color: var(--fg); font: var(--weight-medium) 10px / 1 var(--font-sans);
   }
   .pr :global(.icon) { width: 12px; height: 12px; }
 </style>
