@@ -202,12 +202,12 @@ type Landing = typeof en;
 const pt: Landing = {
   title: "Lockpick: ache o caminho antes do invasor",
   description:
-    "O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria e corrige com conferência. Grátis e de código aberto, na sua máquina.",
+    "O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria e corrige e confere de novo. Grátis e de código aberto, na sua máquina.",
   soon: "em breve",
   copy: "Copiar",
   hero: {
     h1a: "Ache o caminho ", em: "antes", h1b: " do invasor.",
-    lead: "O Lockpick lê o código, o banco e as chaves do seu app feito com IA, mostra por onde alguém entraria e corrige com conferência. Grátis, na sua máquina.",
+    lead: "O Lockpick lê o código, o banco e as chaves do seu app feito com IA, mostra por onde alguém entraria e corrige e confere de novo. Grátis, na sua máquina.",
     cta: "Baixar o app grátis",
     ctaFor: "Baixar para {os}",
     os: { windows: "Windows", macos: "macOS", linux: "Linux" },
@@ -225,7 +225,7 @@ const pt: Landing = {
     after: "depois da migração",
     expected: "resposta esperada: nenhuma linha",
     fixed3: "O lockpick fix escreve a regra de acesso",
-    end: "Lê todos os pedidos",
+    end: "O invasor lê todos os pedidos",
     endFixed: "O mesmo pedido não deve trazer nada",
     endFixedP: "Quem só tem a chave do site não fez login, então nenhuma linha passa pela regra. É o esperado depois de aplicar a migração no banco.",
     openFile: "Ver as linhas em volta",
@@ -237,7 +237,7 @@ const pt: Landing = {
     rulesAria: "As {rules} regras. As {problems} em vermelho acharam algo no app de exemplo",
     rulesKey: "Cada quadrado é uma regra. Os {problems} vermelhos acharam algo no app de exemplo; escolha um para ler",
     sevH: "{spots} lugares, por gravidade",
-    sevNote: "Aqui se contam lugares no código. Os {spots} lugares somam {problems} problemas diferentes",
+    sevNote: "A conta é por lugar no código. Os {spots} lugares somam {problems} problemas diferentes",
     pc: "O seu computador",
     folder: "A pasta do seu projeto",
     reportNode: "O laudo, no seu disco",
@@ -259,9 +259,9 @@ const pt: Landing = {
     sev: "crítico",
     stops: [
       { b: "Qualquer visitante copia a chave do seu site", s: "A chave anon do Supabase vai para o navegador. Até aqui, é normal.", code: "lib/supabase.ts:5" },
-      { b: "Com ela, pede ao banco a lista de pedidos", s: "Direto na API do Supabase, sem login.", code: "GET /rest/v1/orders" },
-      { b: "O banco entrega: a tabela não tem regra de acesso", s: "Falta o Row Level Security na tabela orders. Quebre o caminho aqui: o Lockpick escreve o SQL.", code: "supabase/migrations/…_init.sql:11" },
-      { b: "Lê todos os pedidos", s: "O endereço e o valor do pedido de cada cliente.", code: "dados pessoais · LGPD" },
+      { b: "Com ela, pede ao banco de dados a lista de pedidos", s: "Direto na API do Supabase, sem login.", code: "GET /rest/v1/orders" },
+      { b: "O banco de dados entrega: a tabela não tem regra de acesso", s: "Falta o Row Level Security na tabela orders. Quebre o caminho aqui: o Lockpick escreve o SQL.", code: "supabase/migrations/…_init.sql:11" },
+      { b: "O invasor lê todos os pedidos", s: "O endereço e o valor do pedido de cada cliente.", code: "dados pessoais · LGPD" },
     ],
     closed: "Depois do lockpick fix: o caminho fechou, reconferido.",
   },
@@ -351,7 +351,7 @@ const pt: Landing = {
   pricing: {
     h2: "O scanner é grátis. A nuvem é opcional.",
     free: {
-      name: "Free", price: "R$ 0", alt: "para sempre", h: "É grátis. Baixe.", cta: "Baixar",
+      name: "Grátis", price: "R$ 0", alt: "para sempre", h: "É grátis. Baixe.", cta: "Baixar",
       items: ["CLI, desktop e todas as regras", "Corrigir tudo e o caminho do invasor", "GitHub no desktop: varrer e abrir PR", "Assistente de chave vazada"],
     },
     waitlist: "Lista de espera",
@@ -359,7 +359,7 @@ const pt: Landing = {
     per: "/mês",
     plans: [
       { name: "Pro", price: "R$ 59", alt: "US$ 19 fora do Brasil", href: "waitlist-pro",
-        items: ["Varredura a cada push, com histórico e alertas", "Correções em pull request, reatacadas", "Página pública “Verified by Lockpick”"] },
+        items: ["Varredura a cada push, com histórico e alertas", "Correções em pull request, testadas de novo", "Página pública “Verified by Lockpick”"] },
       { name: "Time", price: "R$ 249", alt: "US$ 79 fora do Brasil", href: "waitlist-team",
         items: ["Tudo do Pro, 20 projetos, 5 pessoas", "Laudo com a sua marca, por cliente", "Painel e histórico compartilhados"] },
     ],

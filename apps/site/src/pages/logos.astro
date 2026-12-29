@@ -19,9 +19,9 @@ const downloads = [
 ] as const;
 const rules = [
   "Use one colour: ink on paper or paper on ink. No gradients, outlines, shadows or other colours.",
-  "Keep clear space around the logo at least as wide as the slot in the symbol.",
+  "Keep clear space around the logo at least as wide as the upright of the L.",
   "Smallest sizes: 16 px for the symbol, 80 px wide for the logo.",
-  "Don't rotate, stretch or redraw it. Don't set the wordmark in a font.",
+  "Don't redraw, round, rotate, stretch or join the two pieces. Don't retype the name in a font.",
   "In plain text, write the name in lowercase in the product (lockpick) and as Lockpick in sentences.",
 ];
 ---
@@ -29,8 +29,8 @@ const rules = [
   <a class="skip" href="#main">Skip to content</a>
   <Header lang="en" />
   <main id="main" class="wrap brandpage">
-    <h1>The keyway.</h1>
-    <p class="lead">The Lockpick mark is a keyway, the stepped slot a key slides into, cut through a solid block. It's built on a 24-unit grid with only right angles, so it stays sharp at 16 px. In a terminal it's written <code>▚</code>, which has the same shape.</p>
+    <h1>The cut L.</h1>
+    <p class="lead">The Lockpick mark is an L cut on the diagonal: two separate pieces on a 24-unit grid. The name is Hanken Grotesk 700 (SIL Open Font License), converted to curves.</p>
 
     <section class="grid" aria-label="Logo">
       <div class="cell dark">{[64, 32, 16].map((s) => <span class="sym" style={`width:${s}px;height:${s}px`} set:html={symbol} />)}</div>
@@ -39,12 +39,11 @@ const rules = [
       <div class="cell light lock" set:html={lockup} />
       <div class="cell dark wm" set:html={wordmark} />
       <div class="cell light wm" set:html={wordmark} />
-      <div class="cell mid">
+      <div class="cell mid wide">
         {[16, 32, 64].map((s) => <img src="/brand/tile-dark.svg" width={s} height={s} alt="" />)}
         {[16, 32, 64].map((s) => <img src="/brand/tile-light.svg" width={s} height={s} alt="" />)}
         <span class="cap">App icon at 16, 32 and 64 px</span>
       </div>
-      <div class="cell term"><code><span class="B">▚ lockpick</span> <span class="D">0.1.0 · local scan · nothing leaves this machine</span></code><span class="cap">In the terminal</span></div>
     </section>
 
     <section class="two">
@@ -84,8 +83,7 @@ const rules = [
   .wm :global(svg) { height: 40px; width: auto; }
   .mid { background: #545454; gap: 16px; align-items: flex-end; }
   .mid .cap { color: #f4f4f2; }
-  .term { flex-direction: column; align-items: flex-start; justify-content: center; gap: 12px; background: #0e0e0e; color: #d4d4d4; }
-  .term code { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+  .wide { grid-column: 1 / -1; }
   .cap { font: 400 12px/1.4 var(--mono); width: 100%; color: #b5b5b5; }
   .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px; margin-top: 64px; }
   .two ul { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
@@ -100,7 +98,6 @@ const rules = [
   .tm { margin-top: 56px; color: var(--fg-3); font-size: 13px; }
   @media (max-width: 760px) {
     .grid, .two { grid-template-columns: minmax(0, 1fr); }
-    .term code { white-space: normal; }
     .cell { padding: 24px; }
   }
 </style>

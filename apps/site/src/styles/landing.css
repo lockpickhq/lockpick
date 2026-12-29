@@ -24,7 +24,7 @@
 .hm-score b { color: var(--fg); font-size: 20px; margin-right: 8px; font-variant-numeric: tabular-nums; }
 .hm-score code { color: var(--ok); margin-left: 4px; white-space: nowrap; }
 .hm-score .grade { width: 48px; height: 48px; flex: none; font-size: 26px; border-radius: 8px; }
-.hm-score small { display: block; margin: 0; }
+.hm .hm-score small { display: block; margin: 0; }
 .hm-switch { display: flex; flex: none; border: 1px solid var(--line-2); border-radius: 10px; padding: 3px; gap: 3px; }
 .hm-switch label { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border-radius: 7px; font-size: 14px; cursor: pointer; color: var(--fg-2); white-space: nowrap; }
 .hm-switch label:hover { color: var(--fg); }
@@ -66,7 +66,7 @@
 /* ---- sections ---- */
 .hm-sec { padding: 96px 0; border-top: 1px solid var(--line); }
 .hm-h { font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
-.hm-h-wide { max-width: 24ch; }
+.hm-h-wide { max-width: 32ch; }
 .hm-sub { margin-top: 16px; color: var(--fg-2); max-width: 68ch; }
 .hm-note { margin-top: 24px; font-size: 14px; color: var(--fg-3); max-width: 80ch; }
 
@@ -111,12 +111,12 @@
 .hm-yours b { color: var(--fg); }
 .hm-yours ul { margin: 8px 0; padding-left: 18px; }
 .hm-yours p { color: var(--fg-3); }
-.hm-jump { display: flex; align-items: baseline; gap: 16px; font-size: 32px; color: var(--fg-3); line-height: 1; font-variant-numeric: tabular-nums; }
-.hm-jump .from, .hm-jump .to { font-size: 96px; font-weight: 500; letter-spacing: -0.04em; }
+.hm-jump { margin-top: 32px; display: flex; align-items: baseline; gap: 16px; font-size: 32px; color: var(--fg-3); line-height: 1; font-variant-numeric: tabular-nums; }
+.hm-jump .from, .hm-jump .to { font-size: 48px; font-weight: 500; letter-spacing: -0.04em; }
 .hm-jump .from { color: var(--sev-critical); }
 .hm-jump .to { color: var(--fg); }
 .hm-left { margin-top: 12px; color: var(--fg-2); }
-.hm-result h3 { margin-top: 32px; font-size: 16px; }
+.hm-result h3 { font-size: 22px; }
 .hm-recheck { list-style: none; margin: 8px 0 0; padding: 0; }
 .hm-recheck li { display: grid; grid-template-columns: 56px 1fr; gap: 12px; padding-block: 12px; border-bottom: 1px solid var(--line); font-size: 15px; }
 .hm-recheck .mono { color: var(--ok); white-space: nowrap; }
@@ -176,8 +176,11 @@
 .hm-nums div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: baseline; padding-block: 12px; border-top: 1px solid var(--line); }
 .hm-nums dt { font-size: 40px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .hm-nums dd { margin: 0; color: var(--fg-2); font-size: 15px; }
-.hm-vs { width: 100%; border-collapse: collapse; margin-top: 64px; font-size: 15px; }
-.hm-vs caption { text-align: left; font-size: 22px; font-weight: 600; margin-bottom: 16px; }
+.hm-versus { margin-top: 48px; border-block: 1px solid var(--line); }
+.hm-versus summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; cursor: pointer; font-size: 18px; font-weight: 600; list-style: none; }
+.hm-versus summary::-webkit-details-marker { display: none; }
+.hm-versus[open] summary svg { transform: rotate(45deg); }
+.hm-vs { width: 100%; border-collapse: collapse; font-size: 15px; }
 .hm-vs th, .hm-vs td { text-align: left; vertical-align: top; padding: 16px 24px 16px 0; border-top: 1px solid var(--line); }
 .hm-vs thead th { font-size: 13px; font-weight: 500; color: var(--fg-3); }
 .hm-vs tbody th { width: 24%; }
@@ -193,6 +196,7 @@
 .hm-price { font-size: 32px; letter-spacing: -0.03em; }
 .hm-price span { font-size: 14px; letter-spacing: 0; color: var(--fg-3); }
 .hm-plan .hm-price span { display: block; }
+.hm-plan .hm-price span.per { display: inline; margin-left: 4px; }
 .hm-plan { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px 24px; padding-block: 24px; border-top: 1px solid var(--line); }
 .hm-plan ul { margin: 0; padding-left: 18px; font-size: 15px; color: var(--fg-2); }
 .hm-plan .btn { grid-column: 2; justify-self: start; }
@@ -243,7 +247,9 @@
   .hm-key { padding: 12px 10px; }
   .hm-key code { font-size: 13.5px; overflow-wrap: anywhere; }
   .hm-empty code { font-size: 32px; }
-  .hm-term pre { font-size: 10px; padding: 12px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .hm-term pre { font-size: 11px; padding: 12px; }
+  .hm-term .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hm-term .ln.wide { display: none; }
   .hm-paper { padding: 24px 20px; }
   .hm-pc, .hm-out { padding: 20px 16px; }
   .hm-pc ol { grid-template-columns: minmax(0, 1fr); gap: 24px; }

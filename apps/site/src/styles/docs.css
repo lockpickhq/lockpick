@@ -70,3 +70,4 @@ h1#_top { letter-spacing: -0.03em; }
 .lp-error { border-top: 1px solid var(--line); padding-top: var(--space-3); }
 .lp-error p { margin-top: var(--space-2); }
 .lp-help { max-height: 32rem; overflow: auto; }
+.lp-docs-brand svg { height: 22px; width: auto; display: block; color: inherit; }

@@ -141,3 +141,10 @@ footer.site .prefs a:hover, footer.site .prefs button:hover { color: var(--fg); 
 .btn-lg, .btn.big { height: 48px; }
   footer.site .prefs a, footer.site .prefs button { height: 44px; }
 }
+
+/* the lockup is one drawing (public/brand), never typed */
+.top .lockup svg { width: auto; height: 22px; display: block; color: inherit; }
+.foot-logo { display: block; margin-bottom: 16px; color: var(--fg); }
+footer.site .foot-logo + span { display: block; }
+footer.site .foot-logo + span::first-letter { text-transform: uppercase; }
+.foot-logo svg { width: auto; height: 20px; display: block; color: inherit; }

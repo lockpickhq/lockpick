@@ -30,6 +30,8 @@ for (let i = 0, seen = 0; i < scan.text.length; i++) {
   if (/^ {2}[◆●▬▲■] /.test(scan.text[i]) && ++seen === 4) { cut = i; break; }
 }
 if (!cut) throw new Error("home: the recorded scan has fewer findings than the terminal shows");
+// The two-column table of areas does not fit a phone: CSS hides those lines there.
+const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ? [i] : [])));
 ---
 <Base lang={lang} title={l.title} description={l.description} alt={paths.home}>
   <a class="skip" href="#main">{t.skip}</a>
@@ -138,7 +140,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </ol>
             </div>
             <figure class="hm-term">
-              <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line) => <span class="ln" set:html={line || " "} />)}</code></pre>
+              <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line, i) => <span class:list={["ln", { wide: table.has(i) }]} set:html={line || " "} />)}</code></pre>
               <figcaption>{fill(l.ways.cliCaption)}</figcaption>
             </figure>
           </div>
@@ -164,12 +166,12 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               <div class="hm-yours"><b>{l.pr.yoursH}</b><ul>{ex.notes.slice(0, 2).map((n) => <li>{n}</li>)}</ul><p>{fill(l.pr.moreNotes, { more: ex.notes.length - 2 })}</p></div>
             </figure>
             <div class="hm-result">
+              <h3>{l.pr.recheck}</h3>
+              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{r.title}<code>{r.id}</code></span></li>)}</ul>
               <p class="hm-jump" aria-label={`${l.pr.grade}: ${ex.before.score} → ${ex.after.score}`}>
                 <span class="from">{ex.before.score}</span><span aria-hidden="true">→</span><span class="to">{ex.after.score}</span>
               </p>
               <p class="hm-left">{fill(l.pr.left)}</p>
-              <h3>{l.pr.recheck}</h3>
-              <ul class="hm-recheck">{ex.recheck.map((r) => <li><span class="mono">{r.from} → {r.to}</span><span>{r.title}<code>{r.id}</code></span></li>)}</ul>
               <p class="hm-note">{l.pr.cli}</p>
             </div>
           </div>
@@ -209,7 +211,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
       <section id="privacy" class="hm-sec" aria-labelledby="privacy-h">
         <div class="hm-wrap">
           <h2 class="hm-h hm-h-wide" id="privacy-h">{l.privacy.h2}</h2>
-          <p class="hm-sub">{l.privacy.items[0].p}</p>
+          <p class="hm-sub"><strong>{l.privacy.items[0].b}.</strong> {l.privacy.items[0].p}</p>
           <div class="hm-map">
             <div class="hm-pc">
               <h3>{h.pc}</h3>
@@ -249,11 +251,14 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               <p class="hm-note">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
             </div>
           </div>
+          <details class="hm-versus">
+          <summary>{l.vs.h2}<Icon name="plus" /></summary>
           <table class="hm-vs">
-            <caption>{l.vs.h2}</caption>
+            <caption class="sr">{l.vs.h2}</caption>
             <thead><tr>{l.vs.head.map((x) => <th scope="col">{x}</th>)}</tr></thead>
             <tbody>{l.vs.rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={l.vs.head[1]}>{b}</td><td class="us" data-label={l.vs.head[2]}>{fill(c)}</td></tr>)}</tbody>
           </table>
+          </details>
         </div>
       </section>
 
@@ -270,7 +275,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <div class="hm-paid">
               {l.pricing.plans.map((p) => (
                 <div class="hm-plan">
-                  <div><h3>{p.name} <small>{l.pricing.waitlist}</small></h3><p class="hm-price">{p.price} <span>{l.pricing.per} · {p.alt}</span></p></div>
+                  <div><h3>{p.name} <small>{l.pricing.waitlist}</small></h3><p class="hm-price">{p.price}<span class="per">{l.pricing.per}</span> <span>{p.alt}</span></p></div>
                   <ul>{p.items.map((i) => <li>{i}</li>)}</ul>
                   <a class="btn" href={hrefs[p.href]}>{l.pricing.join}<span class="sr"> · {p.name}</span></a>
                 </div>

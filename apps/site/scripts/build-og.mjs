@@ -22,9 +22,9 @@ const page = (c) => `<!doctype html><meta charset="utf-8"><style>
 @font-face { font-family: GM; src: url(${font("@fontsource-variable/geist-mono", "geist-mono-latin-wght-normal.woff2")}); font-weight: 100 900; }
 @font-face { font-family: GS; src: url(${font("@fontsource-variable/geist", "geist-latin-wght-normal.woff2")}); font-weight: 100 900; }
 * { margin: 0; box-sizing: border-box; }
-body { width: 1200px; height: 630px; background: #0b0b0b; color: #ededed; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; }
-.logo svg { height: 44px; width: auto; color: #ededed; display: block; }
-h1 { font: 400 64px/1.08 GM; letter-spacing: -0.04em; max-width: 24ch; text-wrap: balance; }
+body { width: 1200px; height: 630px; background: #0d0d0c; color: #ededed; padding: 72px 80px; display: flex; flex-direction: column; justify-content: space-between; }
+.logo svg { height: 56px; width: auto; color: #ededed; display: block; }
+h1 { font: 600 68px/1.05 GS; letter-spacing: -0.035em; max-width: 24ch; text-wrap: balance; }
 p { font: 400 26px/1.4 GS; color: #a3a3a3; margin-top: 24px; max-width: 50ch; }
 .foot { display: flex; justify-content: space-between; font: 400 20px/1 GM; color: #8c8c8c; border-top: 1px solid #262626; padding-top: 28px; }
 </style><div class="logo">${lockup}</div><div><h1>${c.h1}</h1><p>${c.sub}</p></div><div class="foot"><span>${c.foot}</span><span>getlockpick.com</span></div>`;

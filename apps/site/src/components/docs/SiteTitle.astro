@@ -1,12 +1,12 @@
 ---
 // The docs' title: the site's lockup (back to the home page in the page's
 // language) and "docs" (back to the docs' first page).
+import lockup from "../../../public/brand/lockup.svg?raw";
 const pt = Astro.locals.starlightRoute.lang === "pt-BR";
 ---
 <span class="lp-docs-title">
-  <a class="lp-docs-brand" href={pt ? "/pt/" : "/"}>
-    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6 0H18A6 6 0 0 1 24 6V18A6 6 0 0 1 18 24H6A6 6 0 0 1 0 18V6A6 6 0 0 1 6 0Z M6 4H12V11H16V20H10V13H6Z M15 4H19V8H15Z" /></svg>
-    <span>Lockpick</span>
+  <a class="lp-docs-brand" aria-label="Lockpick" href={pt ? "/pt/" : "/"}>
+    <Fragment set:html={lockup} />
   </a>
   <span class="lp-docs-sep" aria-hidden="true">/</span>
   <a class="lp-docs-home" href={pt ? "/pt/docs" : "/docs"}>docs</a>

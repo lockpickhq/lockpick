@@ -197,7 +197,10 @@ main.sub > .sec:last-child { padding-bottom: 0; }
   .field-row { grid-template-columns: minmax(0, 1fr); }
   .btn.big { width: 100%; }
   .dl-cta { justify-items: stretch; }
-  .vos { display: none; }
+  .verify-cmds .install-cmd { flex-wrap: wrap; }
+  .vos { width: 100%; }
+  .verify-cmds code, .install-cmd code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; flex: 1 1 0; }
+  .rule-page pre.astro-code, .rule-page pre.astro-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
 }
 
 /* legal pages: who sells Lockpick (src/company.ts) */
@@ -268,7 +271,7 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .crumb a { display: inline-flex; align-items: center; min-height: 32px; color: var(--fg-2); }
 .rule-meta { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: var(--space-5) 0 0; padding: var(--space-4) 0; border-block: 1px solid var(--line); }
 .rule-meta dt { font: 13px/1.4 var(--font-sans); color: var(--fg-3); }
-.rule-meta dd { margin: 4px 0 0; font: var(--type-body)/1.4 var(--font-mono); color: var(--fg); }
+.rule-meta dd { margin: 4px 0 0; font: var(--type-body)/1.4 var(--font-sans); color: var(--fg); }
 .levels { margin-top: var(--space-6); border-bottom: 1px solid var(--line); }
 .levels section { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: var(--space-3) var(--space-5); padding: var(--space-5) 0; }
 .levels section + section { border-top: 1px solid var(--line); }
@@ -338,7 +341,7 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .chat-code figcaption { display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px 10px; border-bottom: 1px solid var(--line); font: var(--type-label)/1.4 var(--font-mono); }
 .chat-code.is-bad figcaption span { color: var(--t-r); }
 .chat-code.is-good figcaption span { color: var(--t-g); }
-.chat-code figcaption code { background: none; border: 0; padding: 0; color: var(--fg-3); }
+.chat-code figcaption code { background: none; border: 0; padding: 0; color: var(--t-dim); }
 .chat-code pre { margin: 0; padding: 10px; overflow: auto; max-height: 320px; font: 12.5px/1.55 var(--font-mono); color: var(--t-fg, var(--fg)); }
 .chat-code pre code { background: none; border: 0; padding: 0; overflow-wrap: normal; }
 .chat-related { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-2); }
