@@ -68,7 +68,7 @@ export function home(lang: Lang) {
       client: source("lib/supabase.ts", 3, 6),
       orders: source("supabase/migrations/20240501120000_init.sql", 11, 18),
     },
-    shot: shot[lang],
+    shot: { kind: shot.kind, ...shot[lang] },
     reportPdf: `/landing/laudo-exemplo.${lang}.pdf`,
   };
 }

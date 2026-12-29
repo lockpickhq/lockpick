@@ -87,7 +87,7 @@ const en = {
   },
   waitlist: {
     title: "Join the waitlist · Lockpick Pro and Team",
-    description: "Get one email when Lockpick Pro and Team open: an automatic scan on every push, fixes opened as pull requests and a public trust page.",
+    description: "Get one email when Lockpick Pro and Team open: an automatic scan every time you send code to GitHub, fixes proposed for you to approve and a public trust page.",
     h1: "Pro and Team open after launch",
     lead: "Leave your email and we'll write once, when the plan you picked opens. No newsletter, no sharing.",
     plan: "Plan",
@@ -214,7 +214,7 @@ const pt: Pages = {
   },
   waitlist: {
     title: "Entrar na lista · Lockpick Pro e Time",
-    description: "Receba um e-mail quando o Lockpick Pro e o Time abrirem: varredura automática a cada push, correções em pull request e página pública de confiança.",
+    description: "Receba um e-mail quando o Lockpick Pro e o Time abrirem: varredura automática a cada envio de código ao GitHub, correções para você aprovar e página pública de confiança.",
     h1: "O Pro e o Time abrem depois do lançamento",
     lead: "Deixe o seu e-mail e escrevemos uma vez só, quando o plano que você escolheu abrir. Sem newsletter, sem repassar para ninguém.",
     plan: "Plano",

@@ -4,7 +4,7 @@
 .hm code { font-size: 0.92em; }
 
 /* ---- first screen ---- */
-.hm-hero { padding: 36px 0 64px; }
+.hm-hero { padding: 36px 0 48px; }
 .hm-intro { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .hm-intro h1 { margin-top: -6px; }
 .hm h1 { font-size: clamp(40px, 4.6vw, 66px); line-height: 1.02; letter-spacing: -0.035em; text-wrap: balance; }
@@ -71,12 +71,16 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-stop .ln.hit { background: var(--del-bg); }
 .hm-stop .ln.add { background: var(--add-bg); }
 #fix-off:checked ~ .hm-path .hm-after { display: none; }
+/* after the fix: the first two steps stay possible (neutral), the third is where it stops */
+#fix-on:checked ~ .hm-path .hm-open .hm-node { background: var(--bg-3); color: var(--fg-2); }
+#fix-on:checked ~ .hm-path .hm-open::after { background: var(--line-2); }
 #fix-on:checked ~ .hm-path .hm-hole .hm-node { background: var(--ok); }
+#fix-on:checked ~ .hm-path .hm-hole h2 { color: var(--ok); }
 #fix-on:checked ~ .hm-path .hm-hole::after { background: repeating-linear-gradient(90deg, var(--line-2) 0 6px, transparent 6px 12px); }
 #fix-on:checked ~ .hm-path .hm-end .hm-node { background: var(--bg-3); color: var(--fg-3); }
 
 /* ---- sections ---- */
-.hm-sec { padding: 96px 0; border-top: 1px solid var(--line); }
+.hm-sec { padding: 64px 0; border-top: 1px solid var(--line); }
 .hm-h { font-size: clamp(28px, 3vw, 40px); line-height: 1.12; letter-spacing: -0.025em; text-wrap: balance; }
 .hm-h-wide { max-width: 32ch; }
 .hm-sub { margin-top: 16px; color: var(--fg-2); max-width: 68ch; }
@@ -85,7 +89,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm .hm-app { margin: 0; }
 .hm-app img { display: block; width: 100%; height: auto; border: 1px solid var(--line-2); border-radius: 12px; }
 .hm-app figcaption { margin-top: 12px; font-size: 14px; color: var(--fg-3); }
-.hm-how { margin-top: 48px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
+.hm-how { margin-top: 32px; display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 0 48px; align-items: start; }
 .hm-how > .hm-more { grid-column: 1 / -1; }
 .hm-how > .hm-more { margin-top: 32px; }
 .hm-how .hm-term { margin-top: 16px; }
@@ -116,7 +120,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-ways a, .hm-ways button { display: inline-flex; align-items: center; min-height: 44px; font-size: 14px; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 4px; color: var(--fg); }
 
 /* the pull request: the files on a branch, and what it does to the score */
-.hm-pr { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 96px; margin-top: 48px; align-items: start; }
+.hm-pr { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; margin-top: 32px; align-items: start; }
 .hm-branch figcaption { display: grid; grid-template-columns: 24px minmax(0, 1fr); align-items: center; gap: 2px 8px; padding-bottom: 8px; }
 .hm-branch figcaption span { grid-column: 2; font: 13px/1.4 var(--font-mono); color: var(--fg-3); }
 .hm-branch > ul { list-style: none; margin: 0; padding: 8px 0; }
@@ -146,7 +150,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-report > div { position: sticky; top: 96px; }
 .hm-points { margin: 24px 0 32px; padding-left: 18px; color: var(--fg-2); font-size: 15px; }
 .hm-points li { padding-block: 3px; }
-.hm-paper { background: #f8f8f6; color: #171715; border: 1px solid var(--line-2); border-radius: 4px; padding: 48px 56px; }
+.hm-paper { background: #f8f8f6; color: #171715; border: 1px solid var(--line-2); border-radius: 4px; padding: 32px 40px; }
 .hm-cover { font: 14px/1.4 var(--font-mono); color: #5f5f59; padding-bottom: 16px; border-bottom: 1px solid #dcdcd6; }
 .hm-grade { margin: 24px 0 8px; font-size: 24px; font-variant-numeric: tabular-nums; }
 .hm-grade b { font-size: 64px; line-height: 1; color: #c22a1f; margin-right: 12px; font-weight: 600; }
@@ -169,24 +173,27 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-small { margin-top: 8px; font-size: 14px; color: var(--fg-3); }
 
 /* privacy: what stays on the computer, and the three doors, all off */
-.hm-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; margin-top: 48px; align-items: start; }
-.hm-out { border: 2px dashed var(--line-2); border-radius: 12px; padding: 24px 32px; }
+/* privacy and proof share one band, with smaller headings: they back the decision up */
+.hm-trust > .hm-wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px 64px; align-items: start; }
+.hm-trust .hm-h, #report-h, #faq-h { font-size: 26px; }
+#compare { display: flex; flex-direction: column; }
+.hm-map { display: grid; gap: 24px; margin-top: 24px; }
+.hm-out { border: 2px dashed var(--line-2); border-radius: 12px; padding: 16px 24px; }
 .hm-out ul { list-style: none; margin: 8px 0 0; padding: 0; }
 .hm-out ul + .hm-more summary { border-bottom: 0; }
-.hm-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 14px; border-top: 1px solid var(--line); }
+.hm-out li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 8px; border-top: 1px solid var(--line); }
 .hm-out em { font-style: normal; color: var(--fg-3); font-size: 14px; }
 .hm-out code { grid-column: 1 / -1; font-size: 12px; color: var(--fg-3); overflow-wrap: anywhere; }
-.hm-claims { margin: 0; display: grid; gap: 32px; }
+.hm-claims { margin: 0; display: grid; gap: 16px; }
 .hm-claims dt { font-weight: 600; margin-bottom: 4px; }
 .hm-claims dd { margin: 0; color: var(--fg-2); font-size: 15px; }
 
 /* the rules: one square each, red where the example app tripped one */
-.hm-bench { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 64px; margin-top: 48px; align-items: start; }
-.hm-nums { margin: 0; }
+.hm-nums { margin: 24px 0 0; }
 .hm-nums div { display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 16px; align-items: baseline; padding-block: 12px; border-top: 1px solid var(--line); }
 .hm-nums dt { font-size: 40px; line-height: 1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .hm-nums dd { margin: 0; color: var(--fg-2); font-size: 15px; }
-.hm-versus { margin-top: 48px; border-block: 1px solid var(--line); }
+.hm-versus { margin-top: 24px; border-block: 1px solid var(--line); }
 .hm-versus summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 64px; cursor: pointer; font-size: 18px; font-weight: 600; list-style: none; }
 .hm-versus summary::-webkit-details-marker { display: none; }
 .hm-versus[open] summary svg { transform: rotate(45deg); }
@@ -197,8 +204,11 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 .hm-vs td { width: 38%; color: var(--fg-2); }
 .hm-vs td.us { color: var(--fg); }
 
-/* prices: the free one is the product; the two paid ones are lines on a list */
-.hm-plans { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; margin-top: 48px; align-items: start; }
+/* prices: the free one is the product; the two paid ones are lines on a list.
+   This is where someone decides, so the band has its own ground and the largest heading. */
+.hm-buy { background: var(--bg-1); padding-block: 80px; }
+.hm-buy .hm-h { font-size: clamp(32px, 4vw, 52px); }
+.hm-plans { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; margin-top: 32px; align-items: start; }
 .hm-free { border-top: 3px solid var(--fg); padding-top: 24px; }
 .hm-free .hm-price { font-size: 80px; line-height: 1; margin-block: 16px; }
 .hm-free ul { margin: 0 0 32px; padding-left: 18px; color: var(--fg-2); }
@@ -214,7 +224,7 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
 
 .hm-two { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 64px; align-items: start; }
 .hm-faq details { border-top: 1px solid var(--line); }
-.hm-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 60px; cursor: pointer; font-weight: 500; list-style: none; }
+.hm-faq summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; min-height: 48px; cursor: pointer; font-weight: 500; list-style: none; }
 .hm-faq summary::-webkit-details-marker { display: none; }
 .hm-faq details[open] summary svg { transform: rotate(45deg); }
 .hm-faq p { padding-bottom: 20px; color: var(--fg-2); max-width: 68ch; }
@@ -234,15 +244,14 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   .hm-key { min-height: 0; }
 }
 @media (max-width: 900px) {
-  .hm-intro, .hm-how, .hm-pr, .hm-two, .hm-report, .hm-map, .hm-bench, .hm-plans, .hm-claims { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .hm-intro, .hm-how, .hm-pr, .hm-two, .hm-report, .hm-trust > .hm-wrap, .hm-plans { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .hm-report > div { position: static; }
 }
 @media (max-width: 760px) {
   .hm-wrap { padding-inline: 16px; }
   .hm .hm-get { display: none; }
   .hm .hm-send { display: flex; justify-content: center; }
-  .hm-sec { padding: 64px 0; }
-  .hm-hero { padding-bottom: 40px; }
+  .hm-hero { padding: 24px 0 32px; }
   .hm h1 { font-size: 40px; }
   .hm-ctas { flex-direction: column; align-items: stretch; }
   .hm-install { justify-content: space-between; font-size: 13px; }
@@ -261,9 +270,17 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   .hm-empty b { font-size: 28px; }
           .hm-plan { grid-template-columns: minmax(0, 1fr); }
   .hm-plan ul { grid-column: 1; grid-row: auto; }
-  .hm-nums div { grid-template-columns: 104px minmax(0, 1fr); }
-  .hm-nums dt { font-size: 32px; }
-  .hm-sec { padding: 48px 0; }
+  .hm-nums div { grid-template-columns: 80px minmax(0, 1fr); padding-block: 8px; }
+  .hm-nums dt { font-size: 26px; }
+  .hm-sec { padding: 40px 0; }
+  .hm-buy { padding-block: 40px; }
+  .hm-stop { padding-bottom: 20px; }
+  .hm-trust .hm-h, #report-h, #faq-h { font-size: 24px; }
+  /* a phone can't run the terminal, install a file or use the points of a report it doesn't show */
+  .hm .hm-way-cli, .hm .hm-termbox, .hm-points, .hm-os, .hm .hm-claims { display: none; }
+  .hm-points + .btn { margin-top: 20px; }
+  .hm-recheck li { font-size: 14px; }
+  .hm-out { padding: 12px 16px; }
   /* on a phone the PDF button stands in for the sheet, and the CLI command for people at a desk */
   .hm-paper { display: none; }
   .hm-term pre { font-size: 11px; padding: 12px; }
@@ -271,10 +288,9 @@ ul.hm-fields { display: block; list-style: none; margin: 0; }
   .hm-recheck li { padding-block: 8px; }
   .hm-hero .hm-install, .hm-final .hm-install { display: none; }
   .hm-how .hm-ways dl { gap: 0; }
-  .hm-how, .hm-pr, .hm-report, .hm-map, .hm-bench { margin-top: 24px; }
+  .hm-how, .hm-pr, .hm-report, .hm-map { margin-top: 20px; }
   .hm-report { margin-top: 0; }
             .hm-ways dl > div { padding-block: 12px 0; }
-  .hm-claims { margin-top: 20px; gap: 20px; }
   .hm-free .hm-price { font-size: 56px; margin-block: 8px; }
   .hm-free ul { margin-bottom: 20px; }
   .hm-plan { padding-block: 20px; gap: 12px; }

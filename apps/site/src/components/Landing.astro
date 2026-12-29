@@ -60,7 +60,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </p>
               <p class="hm-score hm-after">
                 <span class="grade grade-d" aria-hidden="true">{ex.after.grade}</span>
-                <span><b>{ex.after.score}/100</b> {fill(h.left)}<small>{l.path.closed}</small></span>
+                <span><b>{ex.after.score}/100</b> {fill(h.left)}<small>{fill(l.path.closed)}</small></span>
               </p>
               <div class="hm-switch" role="radiogroup" aria-label={h.attackH}>
                 <label for="fix-off">{l.pr.before}</label>
@@ -69,7 +69,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             </div>
 
             <ol class="hm-path">
-              <li class="hm-stop">
+              <li class="hm-stop hm-open">
                 <span class="hm-node" aria-hidden="true">1</span>
                 <h2>{stops[0].b}</h2>
                 <p>{stops[0].s}</p>
@@ -81,7 +81,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
                   </details>
                 </div>
               </li>
-              <li class="hm-stop">
+              <li class="hm-stop hm-open">
                 <span class="hm-node" aria-hidden="true">2</span>
                 <h2>{stops[1].b}</h2>
                 <p>{stops[1].s}</p>
@@ -133,19 +133,19 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <a href={`/landing/app.${lang}.webp`}>
               <picture>
                 <source media="(max-width: 760px)" srcset={`/landing/app.${lang}.phone.webp`} width={shot.phoneWidth} height={shot.phoneHeight} />
-                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={h.shotAlt} loading="lazy" decoding="async" />
+                <img src={`/landing/app.${lang}.webp`} width={shot.width} height={shot.height} alt={shot.kind === "paths" ? h.pathsAlt : h.shotAlt} loading="lazy" decoding="async" />
               </picture>
             </a>
-            <figcaption>{h.shotCap}</figcaption>
+            <figcaption>{shot.kind === "paths" ? h.pathsCap : h.shotCap}</figcaption>
           </figure>
             <div class="hm-ways">
               <dl>
                 <div><dt>{l.ways.desktop.b}</dt><dd>{l.ways.desktop.p}</dd><dd><a href={paths.download[lang]}>{l.ways.desktop.cta} →</a></dd></div>
-                <div><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p} {l.how.watch}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
+                <div class="hm-way-cli"><dt>{l.ways.cli.b}</dt><dd>{l.ways.cli.p} {l.how.watch}</dd><dd><button type="button" data-copy={install} data-done="✓">{l.ways.cli.cta}</button></dd></div>
                 <div><dt>{l.ways.agent.b} <small>{l.soon}</small></dt><dd>{l.ways.agent.p}</dd><dd><a href={`${paths.docs[lang]}/mcp`}>{l.ways.agent.cta} →</a></dd></div>
               </dl>
                           </div>
-            <details class="hm-more"><summary>{h.showTerm}<Icon name="plus" /></summary>
+            <details class="hm-more hm-termbox"><summary>{h.showTerm}<Icon name="plus" /></summary>
             <figure class="hm-term">
               <pre tabindex="0"><code>{scan.html.slice(0, cut).map((line) => <span class="ln" set:html={line || " "} />)}</code></pre>
               <figcaption>{fill(l.ways.cliCaption)}</figcaption>
@@ -218,9 +218,10 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
         </div>
       </section>
 
-      <section id="privacy" class="hm-sec" aria-labelledby="privacy-h">
+      <div class="hm-sec hm-trust">
         <div class="hm-wrap">
-          <h2 class="hm-h hm-h-wide" id="privacy-h">{l.privacy.h2}</h2>
+        <section id="privacy" aria-labelledby="privacy-h">
+          <h2 class="hm-h" id="privacy-h">{l.privacy.h2}</h2>
           <p class="hm-sub"><strong>{l.privacy.items[0].b}.</strong> {l.privacy.items[0].p} <strong>{l.privacy.panelFoot}.</strong></p>
           <div class="hm-map">
             <div class="hm-out">
@@ -235,23 +236,15 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
           </dl>
           </div>
           <p class="hm-note"><a href={`${GITHUB}/blob/main/apps/desktop/src-tauri/src/net.rs`}>{l.privacy.code} →</a></p>
-        </div>
-      </section>
+        </section>
 
-      <section id="compare" class="hm-sec" aria-labelledby="proof-h">
-        <div class="hm-wrap">
-          <h2 class="hm-h hm-h-wide" id="proof-h">{fill(l.proof.h2)}</h2>
-          <div class="hm-bench">
-            <div>
-              <dl class="hm-nums">
-                {l.proof.items.slice(0, 3).map((it) => <div><dt>{fill(it.n)}</dt><dd>{fill(it.p)}</dd></div>)}
-              </dl>
-            </div>
-            <div>
-              <p class="hm-note">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
-              <p class="hm-note"><a href={lang === "pt" ? "/pt/regras" : "/rules"}>{fill(h.allRules)} →</a></p>
-            </div>
-          </div>
+        <section id="compare" aria-labelledby="proof-h">
+          <h2 class="hm-h" id="proof-h">{fill(l.proof.h2)}</h2>
+          <dl class="hm-nums">
+            {l.proof.items.slice(0, 3).map((it) => <div><dt>{fill(it.n)}</dt><dd>{fill(it.p)}</dd></div>)}
+          </dl>
+          <p class="hm-note">{fill(l.proof.source)} <a href={`${GITHUB}/tree/main/bench`}>{l.proof.sourceCta} →</a></p>
+          <p class="hm-note"><a href={lang === "pt" ? "/pt/regras" : "/rules"}>{fill(h.allRules)} →</a></p>
           <details class="hm-versus">
           <summary>{l.vs.h2}<Icon name="plus" /></summary>
           <table class="hm-vs">
@@ -260,10 +253,11 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
             <tbody>{l.vs.rows.map(([a, b, c]) => <tr><th scope="row">{a}</th><td data-label={l.vs.head[1]}>{b}</td><td class="us" data-label={l.vs.head[2]}>{fill(c)}</td></tr>)}</tbody>
           </table>
           </details>
+        </section>
         </div>
-      </section>
+      </div>
 
-      <section id="pricing" class="hm-sec" aria-labelledby="pricing-h">
+      <section id="pricing" class="hm-sec hm-buy" aria-labelledby="pricing-h">
         <div class="hm-wrap">
           <h2 class="hm-h hm-h-wide" id="pricing-h">{l.pricing.h2}</h2>
           <div class="hm-plans">
