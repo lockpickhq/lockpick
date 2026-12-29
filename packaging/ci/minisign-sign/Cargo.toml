@@ -10,4 +10,4 @@ publish = false
 [workspace]
 
 [dependencies]
-minisign = "=0.7.9"
+minisign = "=0.10.0"
