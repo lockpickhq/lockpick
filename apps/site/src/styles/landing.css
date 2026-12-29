@@ -46,6 +46,7 @@
 .hm-file { font: 13px/1.4 var(--font-mono) !important; color: var(--fg-3) !important; margin-bottom: 6px; }
 .hm-key { padding: 14px 14px; border-radius: 8px; background: var(--bg-2); font-size: 16px !important; line-height: 1.55 !important; color: var(--fg) !important; min-height: 78px; display: flex; align-items: center; }
 .hm-key code { font-size: 15px; }
+.hm-key small { display: block; margin: 4px 0 0; font: 13px/1.4 var(--font-sans); color: var(--sev-critical); }
 .hm-key.hit { background: var(--del-bg); box-shadow: inset 3px 0 var(--sev-critical); }
 .hm-key.add { background: var(--add-bg); box-shadow: inset 3px 0 var(--ok); }
 .hm-empty code { font-size: 32px; }
@@ -247,8 +248,7 @@
   .hm-key { padding: 12px 10px; }
   .hm-key code { font-size: 13.5px; overflow-wrap: anywhere; }
   .hm-empty code { font-size: 32px; }
-  .hm-term pre { font-size: 11px; padding: 12px; }
-  .hm-term .ln { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .hm-term pre { font-size: 11px; padding: 12px; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .hm-term .ln.wide { display: none; }
   .hm-paper { padding: 24px 20px; }
   .hm-pc, .hm-out { padding: 20px 16px; }

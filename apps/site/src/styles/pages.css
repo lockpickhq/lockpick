@@ -88,7 +88,7 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .dl-missing { margin-top: 16px; padding: 14px 16px; border: 1px solid var(--line-2); border-left: 2px solid var(--sev-medium); color: var(--fg-2); font-size: 14.5px; }
 .dl-os { border-bottom: 1px solid var(--line); }
 .dl-missing + .dl-os { margin-top: 16px; }
-.dl-card { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--line); }
+.dl-card { display: grid; grid-template-rows: auto 1fr; grid-template-columns: 280px minmax(0, 1fr); gap: 8px 32px; padding: 24px 0; border-top: 1px solid var(--line); }
 .dl-card h3 { font: 600 18px/1.2 var(--font-sans); }
 .dl-card.on h3::after { content: "●"; color: var(--ok); font-size: 10px; margin-left: 8px; vertical-align: 3px; }
 .dl-card .dl-req { grid-column: 1; color: var(--fg-3); font-size: 13px; margin-top: 4px; }
@@ -199,8 +199,7 @@ main.sub > .sec:last-child { padding-bottom: 0; }
   .dl-cta { justify-items: stretch; }
   .verify-cmds .install-cmd { flex-wrap: wrap; }
   .vos { width: 100%; }
-  .verify-cmds code, .install-cmd code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; flex: 1 1 0; }
-  .rule-page pre.astro-code, .rule-page pre.astro-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .verify-cmds code { white-space: pre-wrap; overflow-wrap: anywhere; min-width: 0; flex: 1 1 0; }
 }
 
 /* legal pages: who sells Lockpick (src/company.ts) */
@@ -387,3 +386,6 @@ main.sub > .sec:last-child { padding-bottom: 0; }
   .doc-page .md { padding-left: var(--space-4); }
   .doc-page .md h2::before { left: calc(-1 * var(--space-4) - 7px); }
 }
+
+/* a rule's examples wrap instead of being cut */
+.rule-page pre.astro-code, .rule-page pre.astro-code code { white-space: pre-wrap; overflow-wrap: anywhere; }

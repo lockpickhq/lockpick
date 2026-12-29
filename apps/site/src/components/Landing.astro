@@ -101,7 +101,7 @@ const table = new Set(scan.text.flatMap((line, i) => (/[█░]{4}/.test(line) ?
                 <p><span class="hm-before">{stops[2].s}</span><span class="hm-after">{l.how.steps[2].p}</span></p>
                 <div class="hm-proof">
                   <p class="hm-file">…_init.sql · <span class="hm-before">{fill(h.line, { n: 11 })}</span><span class="hm-after">{h.after}</span></p>
-                  <p class="hm-key hm-before hit"><code>create table public.<wbr />orders (</code></p>
+                  <p class="hm-key hm-before hit"><span><code>create table public.<wbr />orders (</code><small>{h.noRule}</small></span></p>
                   <p class="hm-key hm-after add"><code>alter table public.orders <br />enable row level security;</code></p>
                   <details class="hm-before"><summary>{h.openFile}</summary>
                     <pre tabindex="0"><code>{code.orders.map((c) => <span class:list={["ln", { hit: c.n === 11 }]}><i>{c.n}</i>{c.text}</span>)}</code></pre>

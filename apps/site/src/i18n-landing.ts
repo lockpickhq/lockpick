@@ -25,6 +25,7 @@ const en = {
   home: {
     example: "Example app: next-supabase-vulnerable",
     attackH: "The attack on the example app",
+    noRule: "no access rule comes after it",
     left: "{left} ways in are left",
     line: "line {n}",
     request: "the request",
@@ -202,7 +203,7 @@ type Landing = typeof en;
 const pt: Landing = {
   title: "Lockpick: ache o caminho antes do invasor",
   description:
-    "O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria e corrige e confere de novo. Grátis e de código aberto, na sua máquina.",
+    "O Lockpick lê o seu código, o banco e as chaves, mostra por onde alguém entraria, corrige e confere de novo. Grátis e de código aberto, na sua máquina.",
   soon: "em breve",
   copy: "Copiar",
   hero: {
@@ -218,6 +219,7 @@ const pt: Landing = {
   home: {
     example: "App de exemplo: next-supabase-vulnerable",
     attackH: "O ataque no app de exemplo",
+    noRule: "nenhuma regra de acesso vem depois",
     left: "Sobram {left} brechas",
     line: "linha {n}",
     request: "o pedido",
