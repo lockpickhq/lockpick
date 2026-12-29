@@ -27,8 +27,11 @@ try {
     }
   }
   if (-not $edit) { throw 'no name box in the dialog' }
-  # The box does not take UI Automation's value: focus it and type.
-  $edit.SetFocus()
+  # The box takes neither UI Automation's value nor, always, its focus: bring
+  # the dialog forward (it opens with the cursor in the box) and type.
+  Add-Type -Namespace W -Name U -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetForegroundWindow(System.IntPtr h);'
+  [void][W.U]::SetForegroundWindow([System.IntPtr]$dialog.Current.NativeWindowHandle)
+  try { $edit.SetFocus() } catch { Write-Host 'the box did not take focus; typing where the cursor is' }
   Start-Sleep -Milliseconds 500
   [System.Windows.Forms.SendKeys]::SendWait('^a')
   [System.Windows.Forms.SendKeys]::SendWait(($Path -replace '([+^%~(){}\[\]])', '{$1}'))

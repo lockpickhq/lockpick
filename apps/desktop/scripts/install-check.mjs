@@ -225,7 +225,9 @@ await row("uso: corrige tudo o que dá", async () => {
   await sleep(2000);
   await shot(app.page, "07-fix-review");
   await app.page.locator(".fa .bar [data-apply]:not(:disabled)").click();
-  await app.page.locator(".fa .bar .done").waitFor({ timeout: 90_000 });
+  // A local fix goes to the overview with the new score (a pull request stays here).
+  await app.page.locator(".overview").waitFor({ timeout: 90_000 });
+  await sleep(1500);
   await shot(app.page, "08-fix-done");
 });
 
