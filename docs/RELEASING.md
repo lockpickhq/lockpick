@@ -34,7 +34,7 @@ uploads, and gets no secret.
 | Job | Output | Needs |
 |---|---|---|
 | build | `lockpick-<target>.tar.gz` (Linux, macOS) / `.zip` (Windows) for the six targets below, each with `LICENSE`, `README.md`, `CHANGELOG.md` | nothing |
-| desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi`, `lockpick-desktop-macos-universal.dmg` (and `lockpick-desktop-macos-universal.app.tar.gz`, the macOS updater package), `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
+| desktop | the desktop app, unsigned: `lockpick-desktop-windows-x64-setup.exe`, `lockpick-desktop-windows-x64.msi` (and `lockpick-desktop-windows-x64-pt-BR.msi`, the same in Portuguese), `lockpick-desktop-macos-universal.dmg` (and `lockpick-desktop-macos-universal.app.tar.gz`, the macOS updater package), `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` | nothing |
 | sbom | `lockpick-cli.cdx.json`, `lockpick-desktop.cdx.json`, `lockpick-desktop-frontend.cdx.json` (CycloneDX 1.5, `packaging/sbom.sh`) | nothing |
 | checksums | `SHA256SUMS` of every file above | nothing |
 | sign + attest (tag only, `release` environment) | `SHA256SUMS.sigstore.json` (Sigstore keyless); SLSA build provenance for every file; the SBOMs attested against the files they describe; then `gh attestation verify` on every file, as a user would | approval |

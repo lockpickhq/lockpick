@@ -717,10 +717,14 @@ pub fn project_id(root: &Path) -> String {
     }
 }
 
+/// The folder's name. The example app lives in a numbered temporary folder,
+/// which is no name to read.
 pub fn project_name(root: &Path) -> String {
-    root.file_name()
-        .map(|n| n.to_string_lossy().to_string())
-        .unwrap_or_else(|| root.display().to_string())
+    match root.file_name().map(|n| n.to_string_lossy()) {
+        Some(n) if n.starts_with("lockpick-example-") => "demo-shop".into(),
+        Some(n) => n.into_owned(),
+        None => root.display().to_string(),
+    }
 }
 
 pub fn new_id() -> String {

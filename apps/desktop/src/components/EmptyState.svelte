@@ -17,7 +17,7 @@
   }: {
     icon: IconName;
     tone?: "neutral" | "warn" | "error" | "ok";
-    code: string;
+    code?: string;
     title: string;
     body: string;
     detail?: string;
@@ -32,7 +32,7 @@
   <span class="mark"><Icon name={icon} size={20} /></span>
   <h2 id="{id}-t">{title}</h2>
   <p class="body">{body}</p>
-  <p class="code mono">{code}</p>
+  {#if code}<p class="code mono">{code}</p>{/if}
   {#if detail}<p class="detail mono sel">{detail}</p>{/if}
   {#if actions}<div class="actions">{@render actions()}</div>{/if}
 </section>
@@ -43,12 +43,12 @@
     width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center;
     border-radius: 12px; background: var(--bg-2); color: var(--fg-2); margin-bottom: var(--space-4);
   }
-  .tone-warn .mark { color: var(--sev-medium); background: var(--sev-medium-bg); }
-  .tone-error .mark { color: var(--sev-critical); background: var(--sev-critical-bg); }
+  .tone-warn .mark { color: var(--sev-medium); }
+  .tone-error .mark { color: var(--danger); }
   .tone-ok .mark { color: var(--ok); background: var(--ok-bg); }
   .code { order: 9; margin-top: var(--space-4); font-size: var(--text-xs); color: var(--fg-3); }
   h2 {
-    font: 600 var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: -0.015em;
+    font: var(--weight-strong) var(--text-3xl) / var(--leading-tight) var(--sans); letter-spacing: -0.015em;
     text-wrap: balance;
   }
   .body { margin-top: var(--space-3); color: var(--fg-2); font-size: var(--text-lg); max-width: 52ch; }

@@ -3,11 +3,13 @@
 // network features are on. Settings changes both and writes them back here.
 
 import { api } from "./api";
-import type { DbStatus, NetFeature } from "./types";
+import type { DbStatus, NetFeature, UpdateInfo } from "./types";
 
 export const sys = $state({
   net: [] as NetFeature[],
   db: null as DbStatus | null,
+  /** A newer release, found by the background check or by "Check now". */
+  update: null as UpdateInfo | null,
 });
 
 export function refreshSys() {

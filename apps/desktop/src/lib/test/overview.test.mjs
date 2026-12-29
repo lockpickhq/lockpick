@@ -43,7 +43,9 @@ test("the predictions are the score of the findings left", () => {
   assert.equal(list.length, 3);
   const ids = new Set(list.map((t) => t.group.rule_id));
   const left = computeScorecard(report.findings.filter((x) => !ids.has(x.rule_id)));
-  assert.deepEqual(afterTodos(report, list), { score: left.overall, grade: left.grade });
+  const next = afterTodos(report, list);
+  assert.deepEqual([next.score, next.grade], [left.overall, left.grade]);
+  assert.equal(next.capped, left.overall < 100 && left.overall === Math.min(...left.categories.map((c) => c.score)) + 25);
   const all = afterFixAll(report);
   const noAuto = computeScorecard(report.findings.filter((x) => !x.autofix));
   for (const c of noAuto.categories) assert.equal(all.get(c.id), c.score);

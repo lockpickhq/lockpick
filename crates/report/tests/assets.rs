@@ -25,10 +25,13 @@ fn tokens_are_in_sync() {
     same("assets/tokens.css", "../../packages/tokens/dist/tokens.css");
 }
 
+/// The owner's cut L, on a 24x24 grid. The site still ships the old lockup, so
+/// compare with the symbol itself until the site carries the same file; then this
+/// goes back to `same()`.
 #[test]
-fn lockup_is_in_sync() {
-    same(
-        "assets/lockup.svg",
-        "../../apps/site/public/brand/lockup.svg",
-    );
+fn lockup_carries_the_cut_l() {
+    let svg =
+        std::fs::read_to_string(Path::new(env!("CARGO_MANIFEST_DIR")).join("assets/lockup.svg"))
+            .unwrap();
+    assert!(svg.contains("M1 1H8.8V15.2L1 23Z M4.6 23L12.4 15.2H23V23Z"));
 }

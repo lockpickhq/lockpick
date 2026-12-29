@@ -136,14 +136,21 @@
   <header class="head">
     <div>
       <h1 class="title">
-        {#if full}{t("fa.title", { n: full.rules.length, f: t("fa.files", { n: full.patches.length }) })}{:else}{t("nav.fixAll")}{/if}
+        {#if current}{t("fa.title", { n: current.closes, f: t("fa.files", { n: nAccepted }) })}{:else}{t("nav.fixAll")}{/if}
       </h1>
       <p class="lead">{t("fa.lead")}</p>
     </div>
-    {#if full && files.length}
-      <div class="chips" aria-live="polite">
-        <span class="tag">{t("fa.accepted", { n: nAccepted })}</span>
-        <span class="tag">{t("fa.rejected", { n: files.length - nAccepted })}</span>
+    {#if current && full && files.length}
+      <div class="pred" aria-live="polite" role="group" aria-label={t("fa.predicted")}>
+        <span class="plab">{t("fa.predicted")}</span>
+        <div class="grades">
+          <GradeTile grade={current.before.grade} />
+          <span class="n">{current.before.overall}</span>
+          <Icon name="arrow" />
+          <GradeTile grade={current.predicted.grade} />
+          <span class="n to">{current.predicted.overall}</span>
+          {#if busy === "planning"}<span class="spin" aria-hidden="true"></span>{/if}
+        </div>
       </div>
     {/if}
   </header>
@@ -165,7 +172,7 @@
               <button id="fa-file-{i}" class="fbtn" aria-current={i === at ? "true" : undefined} onclick={() => (at = i)} title={p.file}>
                 <span class="fname">{base(p.file)}</span>
                 <span class="fcount"><span class="add">+{p.added}</span>{#if p.removed}<span class="del"> −{p.removed}</span>{/if}</span>
-                <span class="fdir"><Sev sev={sevOf(p.rules[0])} dot />{dir(p.file)}{p.created ? ` · ${t("fa.new")}` : ""}{!on ? ` · ${t("fa.rejectedTag")}` : ""}</span>
+                <span class="fdir"><Sev sev={sevOf(p.rules[0])} dot />{!on ? `${t("fa.rejectedTag")} · ` : ""}{dir(p.file)}{p.created ? ` · ${t("fa.new")}` : ""}</span>
               </button>
             </li>
           {/each}
@@ -179,7 +186,6 @@
           <div class="fhead">
             <Icon name="file" />
             <h2 id="fa-file-h" class="sel">{file.file}</h2>
-            {#each file.rules as r (r)}<span class="tag">{r}</span>{/each}
           </div>
           <p class="why">{file.rules.map(titleOf).join(" · ")}</p>
           {#if others.length}<p class="shared">{t("fa.sharedWith", { files: others.map((p) => base(p.file)).join(", ") })}</p>{/if}
@@ -199,18 +205,10 @@
         {/if}
       </section>
 
-      <aside class="right" aria-label={t("fa.predicted")}>
+      <aside class="right" aria-label={t("fa.rightLabel")}>
         {#if current}
-          <h2 class="label">{t("fa.predicted")}</h2>
-          <div class="grades" aria-live="polite">
-            <GradeTile grade={current.before.grade} />
-            <span class="n">{current.before.overall}</span>
-            <Icon name="arrow" />
-            <GradeTile grade={current.predicted.grade} />
-            <span class="n to">{current.predicted.overall}</span>
-            {#if busy === "planning"}<span class="spin" aria-hidden="true"></span>{/if}
-          </div>
           {#if changed.length}
+            <h2 class="label">{t("fa.byArea")}</h2>
             <ul class="cats">
               {#each changed as c (c.id)}
                 <li><span>{catLabel(app.lang, c.id)}</span><span class="mono"><b>{current.before.categories.find((b) => b.id === c.id)?.score}</b> → <span class="to">{c.score}</span></span></li>
@@ -222,13 +220,13 @@
           {:else if current.token && !current.ready}
             <p class="warn" role="alert">{t("fa.notReady")}</p>
           {/if}
-          {#if current.notes.length || current.manual}
-            <h2 class="label yours">{t("fa.yours", { n: current.notes.length + (current.manual ? 1 : 0) })}</h2>
+          {#if current.notes.length || full?.manual}
+            <h2 class="label yours">{t("fa.yours")}</h2>
             {#each current.notes as n, i (i)}
-              <div class="note panel2"><b>{n.rule_id}</b><p>{n.text[app.lang]}</p></div>
+              <div class="note panel2"><b>{titleOf(n.rule_id)}</b><p>{n.text[app.lang]}</p></div>
             {/each}
-            {#if current.manual}
-              <div class="note panel2"><p>{t("fa.manual", { n: current.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
+            {#if full?.manual}
+              <div class="note panel2"><p>{t("fa.manual", { n: full.manual })}</p><button class="linkish" onclick={() => go("report")}>{t("nav.findings")} →</button></div>
             {/if}
           {/if}
         {/if}
@@ -237,6 +235,9 @@
   {/if}
 
   <footer class="bar">
+    {#if current && (current.notes.length || full?.manual)}
+      <button class="linkish yourslink" onclick={() => document.querySelector(".fa .right .yours")?.scrollIntoView({ block: "start" })}>{t("fa.yours")} ↓</button>
+    {/if}
     {#if pull && remote}
       <p class="done" role="status"><Icon name="pr" />{t("fa.prOpened", { n: pull.number, branch: pull.branch })}</p>
       <button class="btn lg" onclick={() => api.githubOpenPull(remote.full_name, pull!.number).catch(fail)}><Icon name="external" />{t("fa.prView")}</button>
@@ -264,7 +265,10 @@
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); }
   .head .title { font-size: var(--text-3xl); }
   .lead { color: var(--fg-2); margin-top: var(--space-2); }
-  .chips { display: flex; gap: var(--space-2); }
+  .yourslink { display: none; }
+  @media (max-width: 1100px) { .yourslink { display: inline; order: 3; white-space: nowrap; } }
+  .pred { display: grid; justify-items: end; gap: var(--space-1); flex: none; }
+  .plab { font-size: var(--text-sm); color: var(--fg-3); }
   .wait { padding: var(--space-6) var(--grid-margin); color: var(--fg-2); }
   .cols3 { display: grid; grid-template-columns: 264px minmax(0, 1fr) 280px; min-height: 0; }
   .files, .center, .right { min-height: 0; overflow: auto; }
@@ -274,17 +278,17 @@
   .files li { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: start; border-radius: var(--radius-control); }
   .files li.sel { background: var(--bg-2); }
   /* 16px box with a clear 24px circle around it (WCAG 2.5.8 spacing): the column keeps the file button out of it. */
-  .files input { margin: 12px 0 0 8px; accent-color: var(--ok); width: 16px; height: 16px; }
+  .files input { margin: 12px 0 0 8px; accent-color: var(--key); width: 16px; height: 16px; }
   .fbtn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-2); padding: 10px var(--space-4) 10px var(--space-2); text-align: left; min-width: 0; }
   .fname { font: var(--weight-medium) var(--type-small) / 1.4 var(--font-mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .off .fname { color: var(--fg-3); }
   .fcount { font: var(--type-label) / 1.8 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .fcount .add { color: var(--add); }
   .fcount .del { color: var(--del); }
-  .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .fdir { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font: var(--text-xs) / 1.4 var(--font-mono); color: var(--fg-3); overflow-wrap: anywhere; }
   .center { padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); align-content: start; }
   .fhead { display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; }
-  .fhead h2 { font: 600 var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
+  .fhead h2 { font: var(--weight-strong) var(--type-body) / 1.4 var(--font-sans); overflow-wrap: anywhere; }
   .why { color: var(--fg-2); }
   .shared { font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
   .dbox { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-1); min-width: 0; }
@@ -304,14 +308,23 @@
   .warn { color: var(--sev-high); font-size: var(--type-label); line-height: 1.5; }
   .yours { margin-top: var(--space-3); }
   .note { padding: var(--space-3); display: grid; gap: var(--space-2); }
-  .note b { font: var(--weight-medium) var(--text-xs) / 1 var(--font-mono); color: var(--fg-3); }
+  .note b { font: var(--weight-medium) var(--text-sm) / 1.4 var(--font-sans); }
   .note p { color: var(--fg-2); font: var(--text-sm) / 1.55 var(--font-sans); }
   .note .linkish { justify-self: start; font-size: var(--type-label); }
   .bar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-6); border-top: 1px solid var(--line); background: var(--side); }
   .done { display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-md); color: var(--fg); }
   .fine { margin-left: auto; text-align: right; font: var(--text-sm) / 1.5 var(--font-sans); color: var(--fg-3); }
+  /* A small window scrolls the three parts as one: the diff keeps a readable height. */
   @media (max-width: 1100px) {
-    .cols3 { grid-template-columns: 220px minmax(0, 1fr); }
+    .cols3 { grid-template-columns: 200px minmax(0, 1fr); grid-auto-rows: max-content; overflow: auto; }
+    .files, .center { min-height: 340px; overflow: visible; }
+    .right { overflow: visible; }
     .right { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--line); }
+  }
+  @media (min-width: 1600px) and (min-height: 860px) {
+    .cols3 { grid-template-columns: 360px minmax(0, 1fr) 420px; }
+    .center { padding: var(--space-5) var(--space-6); }
+    .right { padding: var(--space-5); }
+    .fbtn { padding-block: 14px; }
   }
 </style>

@@ -372,7 +372,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-engine"
-version = "0.3.1"
+version = "0.5.0"
 dependencies = [
  "anyhow",
  "base64",
@@ -403,7 +403,7 @@ dependencies = [
 
 [[package]]
 name = "lockpick-report-schema"
-version = "0.3.1"
+version = "0.5.0"
 dependencies = [
  "serde",
 ]

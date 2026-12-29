@@ -33,7 +33,7 @@
   </div>
   <div class="crumbs">
     {#if project && app.folder}
-      <span>{t("nav.projects")}</span><span class="sep" aria-hidden="true">/</span><b title={folderWhere(app.folder)}>{app.folder.name}</b>
+      <span>{t("nav.projects")}</span><span class="sep" aria-hidden="true">/</span><b title={`${app.folder.name}\n${folderWhere(app.folder)}`}>{app.folder.name}</b>
     {:else}
       <span>Lockpick</span><span class="sep" aria-hidden="true">/</span><b>{here}</b>
     {/if}
@@ -61,11 +61,11 @@
   .tb.mac { grid-template-columns: calc(var(--sidebar) + 0px) minmax(0, 1fr) auto; }
   .tb.mac .brand { padding-left: 80px; }
   .brand { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); height: 100%; color: var(--fg); min-width: 0; }
-  .brand b { font: 600 var(--type-small) / 1 var(--font-sans); letter-spacing: -0.01em; }
+  .brand b { font: var(--weight-strong) var(--type-small) / 1 var(--font-sans); letter-spacing: -0.01em; }
   .ver { margin-left: auto; font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .narrow .brand { justify-content: center; padding: 0; }
   .crumbs { display: flex; align-items: center; gap: var(--space-2); padding: 0 var(--space-4); font: var(--type-small) / 1 var(--font-sans); color: var(--fg-3); min-width: 0; white-space: nowrap; }
-  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; }
+  .crumbs b { color: var(--fg); font-weight: var(--weight-medium); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .crumbs .sep { opacity: 0.6; }
   .right { display: flex; align-items: center; gap: var(--space-1); height: 100%; padding-left: var(--space-2); }
   .palette {
@@ -79,7 +79,7 @@
     display: flex; align-items: center; gap: var(--space-2); height: 28px; padding: 0 10px; margin-right: var(--space-2);
     border-radius: var(--radius-control); color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans);
   }
-  .ask-open:hover { color: var(--fg); background: var(--key-bg); }
+  .ask-open:hover { color: var(--fg); background: var(--hover); }
   .ask-open.on { color: var(--fg); background: var(--bg-2); }
   .kbd { font: var(--text-2xs) / 1 var(--font-mono); padding: 3px 5px; background: var(--bg-3); border-radius: 4px; color: var(--fg-3); }
   .narrow .pl { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -89,9 +89,11 @@
   .wc:hover { background: var(--bg-3); color: var(--fg); }
   .wc.close:hover, .wc.close:active { background: var(--wc-close); color: var(--wc-close-fg); }
   .wc:focus-visible { outline-offset: -2px; }
+  @media (max-width: 1040px) {
+    .crumbs > span { display: none; }
+  }
   @media (max-width: 640px) {
     .crumbs { padding: 0 var(--space-2); }
-    .crumbs > span { display: none; }
     .palette .kbd { display: none; }
   }
   @media (forced-colors: active) {

@@ -15,7 +15,7 @@ cat <<'NOTES'
 
 | System | File |
 |---|---|
-| Windows 10/11 x64 | `lockpick-desktop-windows-x64-setup.exe` (or `.msi`) |
+| Windows 10/11 x64 | `lockpick-desktop-windows-x64-setup.exe` (per user, no admin, English and Portuguese). For IT: `lockpick-desktop-windows-x64.msi` (or `-pt-BR.msi`) |
 | macOS 11+ (Apple silicon and Intel) | `lockpick-desktop-macos-universal.dmg` |
 | Linux x86_64 | `lockpick-desktop-linux-x86_64.AppImage`, `lockpick-desktop-linux-amd64.deb`, `lockpick-desktop-linux-x86_64.rpm` |
 

@@ -110,6 +110,7 @@
       </button>
     {/each}
   </div>
+  <div class="find">
   <label class="search">
     <Icon name="search" />
     <span class="sr">{t("filter.search")}</span>
@@ -173,6 +174,8 @@
     {/if}
   </div>
 
+  </div>
+
   <p class="count" aria-live="polite">
     {#if (active || f.query) && !(tab && !f.query)}
       {t("filter.showing", { shown, total: groups.length })}
@@ -186,8 +189,10 @@
 <style>
   .bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2); padding: 0 var(--space-6) var(--space-3); border-bottom: 1px solid var(--line); min-width: 0; }
   .tabs { display: flex; align-items: center; gap: 4px; margin-right: auto; flex-wrap: wrap; }
+  /* Search and filter wrap together and stay at the right, so the menu (right: 0) has room. */
+  .find { display: flex; align-items: center; gap: var(--space-2); margin-left: auto; flex: 0 1 340px; justify-content: flex-end; min-width: 0; }
   .tab { height: 28px; padding: 0 10px; border-radius: 7px; display: inline-flex; align-items: center; gap: 6px; color: var(--fg-2); font: var(--type-small) / 1 var(--font-sans); white-space: nowrap; }
-  .tab:hover { background: var(--key-bg); color: var(--fg); }
+  .tab:hover { background: var(--hover); color: var(--fg); }
   .tab.on { background: var(--bg-2); color: var(--fg); }
   .tab.fx { color: var(--ok); margin-left: var(--space-2); }
   .tab i { font: normal var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
@@ -195,37 +200,35 @@
   .sev-critical { --c: var(--sev-critical); }
   .sev-low { --c: var(--fg-3); }
   .search {
-    flex: 0 1 240px; min-width: 120px; display: flex; align-items: center; gap: var(--space-2);
-    height: 28px; padding: 0 var(--space-2); border: 1px solid var(--line); border-radius: var(--radius-control); background: var(--bg-1); color: var(--fg-3);
+    flex: 1 1 240px; min-width: 120px; display: flex; align-items: center; gap: var(--space-2);
+    height: 28px; padding: 0 var(--space-2); border: 1px solid var(--line-input); border-radius: var(--radius-control); background: var(--bg-1); color: var(--fg-3);
     transition: border-color var(--duration-fast) var(--ease);
   }
-  .search:focus-within { border-color: var(--fg-3); color: var(--fg-2); }
+  .search:focus-within { border-color: var(--focus); color: var(--fg-2); }
   input { flex: 1; min-width: 0; height: 100%; border: 0; outline: 0; background: none; color: var(--fg); font: var(--type-small) / 1 var(--font-sans); }
   input::placeholder { color: var(--fg-3); }
   input::-webkit-search-cancel-button { display: none; }
   .filters { position: relative; }
   .btn.on { border-color: var(--fg-3); }
-  .n { font: 500 var(--text-2xs) / 1 var(--font-sans); padding: 2px 5px; border-radius: 4px; background: var(--btn-bg); color: var(--btn-fg); font-variant-numeric: tabular-nums; }
+  .n { font: var(--weight-medium) var(--text-2xs) / 1 var(--font-sans); padding: 2px 5px; border-radius: 4px; background: var(--bg-3); color: var(--fg); font-variant-numeric: tabular-nums; }
   .menu {
     position: absolute; right: 0; top: calc(100% + 6px); z-index: var(--z-overlay); width: 260px; max-height: 60vh; overflow: auto;
-    padding: 4px; background: var(--bg-1); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
+    padding: 4px; background: var(--bg-overlay); border: 1px solid var(--line-2); border-radius: var(--radius-card); box-shadow: var(--shadow-lg);
   }
   .menu .eyebrow { padding: 10px 8px 6px; }
   .menu button { width: 100%; min-height: 28px; display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 6px; }
-  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-2); }
-  .menu button:disabled { opacity: 0.45; }
-  .box { width: 14px; height: 14px; border: 1px solid var(--line-2); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
+  .menu button:hover:not(:disabled), .menu button:focus-visible { background: var(--bg-3); }
+  .menu button:disabled { color: var(--fg-disabled); }
+  .box { width: 14px; height: 14px; border: 1px solid var(--line-input); border-radius: 4px; display: inline-grid; place-items: center; flex: none; }
   .box :global(.icon) { width: 12px; height: 12px; }
-  [aria-checked="true"] .box { border-color: var(--fg); color: var(--fg); }
+  [aria-checked="true"] .box { border-color: var(--key); background: var(--key); color: var(--key-ink); }
   .c { margin-left: auto; font: 400 var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); font-variant-numeric: tabular-nums; }
   .count { font: var(--text-xs) / 1 var(--font-sans); color: var(--fg-3); white-space: nowrap; display: flex; align-items: center; gap: var(--space-2); }
   .count:empty { display: none; }
   .clear { color: var(--fg-2); text-decoration: underline; text-underline-offset: 3px; min-height: 24px; }
   .clear:hover { color: var(--fg); }
   @media (max-width: 640px) {
-    .search { flex: 1 1 auto; }
-    /* The button wraps to the start of its row here: open the menu toward the room. */
-    .menu { right: auto; left: 0; max-width: calc(100vw - 2 * var(--space-4)); }
+    .find { flex: 1 1 100%; }
   }
   @media (max-width: 1099px) {
     .bar { padding: 0 var(--space-4) var(--space-3); }

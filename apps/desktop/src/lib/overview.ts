@@ -32,8 +32,10 @@ function handoffOf(g: Group): Handoff {
   return g.category === "secrets" ? "rotate" : "auto";
 }
 
-function without(findings: Finding[], gone: (f: Finding) => boolean) {
-  return computeScorecard(findings.filter((f) => !gone(f)));
+/** The score with some findings gone, over the same categories the report has. */
+function without(report: Pick<Report, "findings" | "scorecard">, gone: (f: Finding) => boolean) {
+  const ran = report.scorecard?.categories.map((c) => c.id);
+  return computeScorecard(report.findings.filter((f) => !gone(f)), false, ran);
 }
 
 /**
@@ -45,7 +47,7 @@ export function todos(report: Pick<Report, "findings" | "scorecard" | "status">,
   const now = scorecardOf(report);
   const cat = (id: CategoryId) => now.categories.find((c) => c.id === id)?.score ?? 100;
   const ranked = group(report.findings).map((g) => {
-    const left = without(report.findings, (f) => f.rule_id === g.rule_id);
+    const left = without(report, (f) => f.rule_id === g.rule_id);
     const category = g.category;
     return {
       group: g,
@@ -68,15 +70,17 @@ export function todos(report: Pick<Report, "findings" | "scorecard" | "status">,
 }
 
 /** The overall score and grade with every finding of these groups gone. */
-export function afterTodos(report: Pick<Report, "findings">, list: Todo[]): { score: number; grade: string } {
+export function afterTodos(report: Pick<Report, "findings" | "scorecard">, list: Todo[]): { score: number; grade: string; capped: boolean } {
   const ids = new Set(list.map((t) => t.group.rule_id));
-  const s = without(report.findings, (f) => ids.has(f.rule_id));
-  return { score: s.overall ?? 100, grade: s.grade ?? "A+" };
+  const s = without(report, (f) => ids.has(f.rule_id));
+  // ADR 0001: the overall score never passes the weakest area by more than 25.
+  const worst = s.categories.length ? Math.min(...s.categories.map((c) => c.score)) : 100;
+  return { score: s.overall ?? 100, grade: s.grade ?? "A+", capped: s.overall !== null && s.overall < 100 && s.overall === worst + 25 };
 }
 
 /** Each category's score once every finding with an automatic fix is gone ("after Fix all"). */
-export function afterFixAll(report: Pick<Report, "findings">): Map<CategoryId, number> {
-  const s = without(report.findings, (f) => f.autofix);
+export function afterFixAll(report: Pick<Report, "findings" | "scorecard">): Map<CategoryId, number> {
+  const s = without(report, (f) => f.autofix);
   return new Map(s.categories.map((c) => [c.id, c.score]));
 }
 

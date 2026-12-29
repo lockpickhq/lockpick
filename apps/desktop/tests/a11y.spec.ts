@@ -54,7 +54,7 @@ test("the catalog index", async ({ page }) => {
 async function openApp(page: Page, query: string, theme: Theme, lang: string) {
   await page.emulateMedia({ colorScheme: theme, reducedMotion: "reduce" });
   // The "What's new" dialog (DK0) has its own catalog state; here it stays closed.
-  await page.addInitScript((l) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.3")), lang);
+  await page.addInitScript((l) => (localStorage.setItem("lp.lang", l), localStorage.setItem("lp.news", "0.5")), lang);
   await page.goto(query);
   await page.locator(".win").waitFor();
   await page.evaluate(() => document.fonts.ready);

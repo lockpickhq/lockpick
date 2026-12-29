@@ -104,8 +104,28 @@ fn embed_example() {
     std::fs::write(out, code).unwrap();
 }
 
+/// When this build was made, in seconds since 1970 (X9): the app compares it
+/// with the clock to say it is old, without asking any server. A release
+/// sets `SOURCE_DATE_EPOCH` to the commit's time, so the same commit gives
+/// the same binary; any other build takes the time it was built.
+fn built_at() {
+    println!("cargo:rerun-if-env-changed=SOURCE_DATE_EPOCH");
+    let secs = match std::env::var("SOURCE_DATE_EPOCH") {
+        Ok(v) => v
+            .trim()
+            .parse::<u64>()
+            .expect("SOURCE_DATE_EPOCH: seconds since 1970"),
+        Err(_) => std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .unwrap()
+            .as_secs(),
+    };
+    println!("cargo:rustc-env=LOCKPICK_BUILT_AT={secs}");
+}
+
 fn main() {
     embed_example();
+    built_at();
     // Integration tests link the dialog plugin, which needs Common Controls
     // v6 on Windows; the app gets that manifest from tauri-build, test
     // binaries do not, and fail to start without it.

@@ -80,3 +80,40 @@ for (const [state, dialog] of [
     done();
   });
 }
+
+// The smallest window the app allows (tauri.conf.json: 960 x 620).
+test("the filter menu opens inside the smallest window", async ({ page }) => {
+  await page.setViewportSize({ width: 960, height: 620 });
+  await page.goto("?state=screen-filters&theme=dark&lang=pt");
+  await page.locator("[data-catalog-ready]").waitFor();
+  const menu = await page.locator(".filters .menu").boundingBox();
+  const main = await page.locator("#main").boundingBox();
+  expect(menu!.x, "left edge").toBeGreaterThanOrEqual(main!.x);
+  expect(menu!.x + menu!.width, "right edge").toBeLessThanOrEqual(960);
+});
+
+// A project name of any length stays inside its list: nothing scrolls
+// sideways, the hover text has it in full and the focus unfolds it.
+for (const width of [960, 1920]) {
+  test(`a huge project name stays inside the lists at ${width}`, async ({ page }) => {
+    await page.setViewportSize({ width, height: width === 960 ? 620 : 1032 });
+    for (const state of ["screen-home-projects", "screen-overview", "screen-history"]) {
+      await openState(page, `${state}&longname`, "dark", "pt");
+      const wide = await page.evaluate(() =>
+        [...document.querySelectorAll<HTMLElement>("html, .side, .side .projects, .titlebar, .page, .scroll, .list")]
+          .filter((e) => e.scrollWidth > e.clientWidth + 1)
+          .map((e) => e.className || e.tagName),
+      );
+      expect(wide, state).toEqual([]);
+    }
+    const row = page.locator(".side button.proj").first();
+    await expect(row).toHaveAttribute("title", /agora-vai/);
+  });
+}
+
+test("a newer version says where to get it, by keyboard", async ({ page }) => {
+  await page.goto("/?state=screen-settings&update&lang=en");
+  await page.getByRole("button", { name: "Check now" }).press("Enter");
+  await expect(page.getByText("Version 0.5.1 is available.").first()).toBeVisible();
+  await expect(page.getByText("lockpick-releases/releases")).toBeVisible();
+});

@@ -71,7 +71,7 @@
   .walert.err { --tone: var(--fg-3); background: var(--bg-1); }
   .head { display: flex; gap: 10px; align-items: flex-start; }
   .head > :global(.icon) { color: var(--tone); margin-top: 1px; }
-  .t { font: 500 var(--text-md) / 1.35 var(--sans); color: var(--fg); }
+  .t { font: var(--weight-medium) var(--text-md) / 1.35 var(--sans); color: var(--fg); }
   .hint { margin-top: 2px; font-size: var(--text-sm); color: var(--fg-2); }
   .items { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); }
   .items li + li { border-top: 1px solid var(--line); }

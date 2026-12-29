@@ -1,5 +1,5 @@
 
-  ▚ lockpick 0.3.1 · local scan · nothing leaves this machine
+  ▚ lockpick 0.5.0 · local scan · nothing leaves this machine
   Checked   15 files · 1 SQL file (3 tables) · 6 packages · 34 rules · 0 ms
   Base      OSV advisories of 2026-12-05 · built in (most used packages; all: lockpick db update)
 
@@ -22,7 +22,7 @@
   ■ CRITICAL  Dependency with a known vulnerability  ×2
               LP-DEP-001 · package.json:10 · package.json:15
               ▶ 10 │     "next": "14.1.0",
-              fix    Upgrade to the fixed version shown (`npm install <package>@<version>`, or…
+              fix    Update the package to the fixed version shown in the finding (for example…
 
   ■ CRITICAL  Supabase service_role key exposed
               LP-SEC-001 · .env:4  ! in every visitor's browser

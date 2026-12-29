@@ -257,7 +257,7 @@ fn engine_scan(root: &Path, progress: &(dyn Fn(Progress) + Sync)) -> Result<Repo
 }
 
 pub fn to_view(s: &StoredScan, root: &Path) -> ReportView {
-    view::report(
+    let mut out = view::report(
         builtin_rules(),
         &s.report,
         view::Meta {
@@ -267,7 +267,12 @@ pub fn to_view(s: &StoredScan, root: &Path) -> ReportView {
             scanned_at: s.scanned_at,
             kind: s.kind,
         },
-    )
+    );
+    // A plan that cannot be made (folder gone) leaves the rules' word.
+    if let Ok(plan) = fix::plan(root, &s.report, &[]) {
+        view::only_planned(&mut out, builtin_rules(), &s.report, &plan.targeted);
+    }
+    out
 }
 
 struct Record<'a> {
@@ -307,6 +312,7 @@ pub fn scan(
     if is_cancelled() {
         return Err(cancelled());
     }
+    let before = last_scan(store, root);
     let s = record(
         store,
         root,
@@ -318,7 +324,18 @@ pub fn scan(
             backup_id: None,
         },
     )?;
-    Ok(to_view(&s, root))
+    let mut view = to_view(&s, root);
+    if let Some(before) = before {
+        view.retest = fix::prompt::retest(root, &before.report, &s.report);
+    }
+    Ok(view)
+}
+
+/// The project's latest saved scan, for the re-check of a new one (N1).
+fn last_scan(store: &Store, root: &Path) -> Option<StoredScan> {
+    let id = store::project_id(root);
+    let entry = store.projects().into_iter().find(|p| p.id == id)?;
+    store.load_scan(&id, &entry.last_scan_id).ok()
 }
 
 #[derive(Serialize)]
@@ -1160,6 +1177,25 @@ mod tests {
         let (_, _, json) = export(&s, "json", Lang::En).unwrap();
         assert!(serde_json::from_slice::<serde_json::Value>(&json).is_ok());
         assert!(export(&s, "docx", Lang::En).is_err());
+    }
+
+    /// The screens count "automatic fix" the way "Fix all" closes findings.
+    #[test]
+    fn autofix_means_fix_all_writes_it() {
+        let (tmp, path) = example();
+        let store = Store::new(tmp.path().join("data"));
+        let r = scan(&store, &root(&path), &|_| {}, &|| false).unwrap();
+        let all = preview_all(&root(&path), None).unwrap();
+        assert_eq!(r.findings.iter().filter(|f| f.autofix).count(), all.closes);
+        // The key already in .env gets no patch, so it is not "automatic"...
+        let env = r
+            .findings
+            .iter()
+            .find(|f| f.rule_id == "LP-SEC-001")
+            .unwrap();
+        assert!(!env.autofix);
+        // ...and still comes with the text for the user's AI.
+        assert!(env.ai_prompt.is_some());
     }
 
     fn copy_dir(from: &Path, to: &Path) {

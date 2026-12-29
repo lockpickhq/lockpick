@@ -72,11 +72,15 @@ export function grade(score: number): string {
 
 const weightOf = (c: CategoryId) => (c === "data" || c === "secrets" ? 2 : 1);
 
-/** Report::scorecard from the findings, for reports that do not carry it. */
-export function computeScorecard(findings: Pick<Finding, "category" | "rule_id" | "severity">[], empty = false): Scorecard {
+/**
+ * Report::scorecard from the findings, for reports that do not carry it.
+ * `ran`: categories the engine already listed for this project; they stay in the
+ * mean even with no finding left (ai-cost ran and found nothing).
+ */
+export function computeScorecard(findings: Pick<Finding, "category" | "rule_id" | "severity">[], empty = false, ran: CategoryId[] = []): Scorecard {
   if (empty) return { overall: null, grade: null, categories: [] };
   const per = new Map<CategoryId, Sev[]>();
-  const inPlay = new Set<CategoryId>(V1);
+  const inPlay = new Set<CategoryId>([...V1, ...ran]);
   for (const f of findings) {
     const c = categoryOf(f.category, f.rule_id);
     inPlay.add(c);

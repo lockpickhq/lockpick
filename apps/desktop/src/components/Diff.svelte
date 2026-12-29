@@ -71,5 +71,9 @@
   .hunk { background: var(--bg-2); color: var(--fg-3); }
   .hunk .c { grid-column: 4; }
   .hidden { font-style: italic; color: var(--fg-3); }
+  @media (max-width: 1100px) {
+    .r { grid-template-columns: 30px 30px 14px minmax(0, 1fr); white-space: pre-wrap; overflow-wrap: anywhere; }
+    .c { padding-right: 8px; }
+  }
   .show { margin-left: 6px; font: inherit; color: inherit; text-decoration: underline; background: none; border: 0; padding: 0; cursor: pointer; }
 </style>

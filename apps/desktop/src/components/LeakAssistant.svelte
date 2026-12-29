@@ -82,6 +82,7 @@
         <ul class="facts">
           {#if check.files.length}
             <li class="bad"><Icon name="warning" />{t("leak.inFiles", { n: check.files.length })}</li>
+            <li><ul class="files mono sel">{#each check.files as file (file)}<li>{file}</li>{/each}</ul></li>
           {:else}
             <li class="good"><Icon name="check" />{t("leak.noFiles")}</li>
           {/if}
@@ -93,9 +94,6 @@
             <li class="good"><Icon name="check" />{t("leak.noHistory")}</li>
           {/if}
         </ul>
-        {#if check.files.length}
-          <ul class="files mono sel">{#each check.files as file (file)}<li>{file}</li>{/each}</ul>
-        {/if}
         {#if check.history && (check.history.commits > 0 || check.history.blobs > 0)}
           <p class="note">{t("leak.historyNote")}</p>
         {/if}
@@ -105,8 +103,9 @@
 </section>
 
 <style>
-  .leak { margin-top: var(--space-5); border: 1px solid color-mix(in srgb, var(--sev-critical) 35%, var(--line)); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); background: var(--bg-1); }
-  h3 { display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-md) / 1 var(--sans); color: var(--sev-critical); margin-bottom: 10px; }
+  .leak { margin-top: var(--space-5); border: 1px solid var(--line); border-radius: var(--radius-card); padding: var(--space-4) var(--space-5); background: var(--bg-1); }
+  h3 { display: flex; align-items: center; gap: 8px; font: var(--weight-medium) var(--text-md) / 1 var(--sans); color: var(--fg); margin-bottom: 10px; }
+  h3 :global(.icon) { color: var(--sev-critical); }
   .lead { font-size: 14px; line-height: 1.6; max-width: 70ch; color: var(--fg); }
   .steps { margin-top: 12px; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.6; max-width: 70ch; }
   .steps li::marker { font-family: var(--font-sans); color: var(--fg-3); font-size: 12px; font-variant-numeric: tabular-nums; }

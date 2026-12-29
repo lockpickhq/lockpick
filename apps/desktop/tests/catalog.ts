@@ -14,7 +14,8 @@ export const variants = states.flatMap((s) =>
 );
 
 export function stateUrl(id: string, theme: Theme, lang: Lang) {
-  return `?state=${encodeURIComponent(id)}&theme=${theme}&lang=${lang}`;
+  const [state, ...knobs] = id.split("&");
+  return `?${knobs.map((k) => k + "&").join("")}state=${encodeURIComponent(state)}&theme=${theme}&lang=${lang}`;
 }
 
 /** Fails the test on any page error or console error. */
