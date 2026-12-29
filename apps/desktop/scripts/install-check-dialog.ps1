@@ -36,9 +36,14 @@ try {
   [System.Windows.Forms.SendKeys]::SendWait('^a')
   [System.Windows.Forms.SendKeys]::SendWait(($Path -replace '([+^%~(){}\[\]])', '{$1}'))
   Start-Sleep -Milliseconds 800
-  $ok = Find $dialog $A::AutomationIdProperty '1' 'Children'
-  if (-not $ok) { throw 'no confirm button in the dialog' }
-  $ok.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+  # The buttons do not take UI Automation's invoke either: Enter, then wait for
+  # the dialog to go.
+  [System.Windows.Forms.SendKeys]::SendWait('{ENTER}')
+  foreach ($i in 1..20) {
+    Start-Sleep -Milliseconds 500
+    if (-not (Find $A::RootElement $A::ClassNameProperty '#32770')) { return }
+  }
+  throw 'the dialog stayed open after Enter'
 }
 catch {
   $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
