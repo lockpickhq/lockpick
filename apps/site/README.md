@@ -64,7 +64,7 @@ A CLI já mascara as chaves (`eyJhbGciOi…lYWw`), e a "prova" só mostra contag
 
 ## Marca
 
-A logo oficial é a **Keyway** (escolhida pelo dono em 2026-11-26): um bloco sólido com o canal de chave em degrau. No terminal ela aparece como `▚`.
+A logo oficial é o **L cortado** (escolhida pelo dono em 29/12/2026): um L cortado na diagonal, em duas peças, numa grade de 24×24; o nome é Hanken Grotesk 700 (OFL) em curvas. Os arquivos saem de `npm run build-logos` e as imagens de compartilhamento de `npm run build-og`. A CLI e o app desktop ainda usam a marca anterior (no terminal, `▚`).
 
 - `npm run build-logos` gera tudo a partir de `scripts/build-logos.mjs`: em `public/brand/` ficam o símbolo, o logo (lockup), o wordmark e os ícones de app, nas versões `currentColor`, `-on-dark` e `-on-light`. Em `public/` ficam `favicon.svg`, `favicon-32.png`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png` e `site.webmanifest`.
 - `npm run build-og` gera as imagens de prévia de link (`public/og-en.png`, `public/og-pt.png`) com as fontes e o logo do site. Precisa de um Chromium do Playwright.

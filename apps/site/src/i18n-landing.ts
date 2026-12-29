@@ -208,7 +208,7 @@ const pt: Landing = {
   copy: "Copiar",
   hero: {
     h1a: "Ache o caminho ", em: "antes", h1b: " do invasor.",
-    lead: "O Lockpick lê o código, o banco e as chaves do seu app feito com IA, mostra por onde alguém entraria e corrige e confere de novo. Grátis, na sua máquina.",
+    lead: "O Lockpick lê o código, o banco e as chaves do seu app feito com IA, mostra por onde alguém entraria, corrige e confere de novo. Grátis, na sua máquina.",
     cta: "Baixar o app grátis",
     ctaFor: "Baixar para {os}",
     os: { windows: "Windows", macos: "macOS", linux: "Linux" },

@@ -389,3 +389,4 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 
 /* a rule's examples wrap instead of being cut */
 .rule-page pre.astro-code, .rule-page pre.astro-code code { white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-page h1 { font: 600 clamp(28px, 3.6vw, 44px)/1.1 var(--font-sans); letter-spacing: var(--tracking-title); margin-bottom: var(--space-4); }
