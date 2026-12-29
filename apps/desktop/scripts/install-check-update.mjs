@@ -90,6 +90,7 @@ ps(`$k = 'HKLM:\\SOFTWARE\\Policies\\Microsoft\\Edge\\WebView2\\AdditionalBrowse
 async function launch() {
   spawn(exe, [], { env: { ...env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORT}` }, stdio: "ignore", detached: true }).unref();
   let app;
+  let last = "";
   await until(async () => {
     try {
       const browser = await chromium.connectOverCDP(`http://127.0.0.1:${PORT}`);
@@ -98,10 +99,11 @@ async function launch() {
       await page.waitForSelector(".win, .app, main", { timeout: 60_000 });
       app = { browser, page };
       return true;
-    } catch {
+    } catch (e) {
+      if (e.message.split("\n")[0] !== last) console.log(`launch: ${(last = e.message.split("\n")[0])}`);
       return false;
     }
-  }, "no window to drive");
+  }, "no window to drive", 4 * 60_000);
   await sleep(3000);
   for (let i = 0; i < 3 && (await app.page.locator("dialog[open]").count()); i++) {
     await app.page.keyboard.press("Escape");
@@ -172,7 +174,7 @@ await row("pacote adulterado é recusado e nada muda", async () => {
   let said;
   if (drive === "button") {
     await byButton(app.page);
-    const line = app.page.getByText(/assinatura|signature/i).first();
+    const line = app.page.locator('p.hint[role="status"]').filter({ hasText: /assinatura|signature/i });
     await line.waitFor({ timeout: 90_000 });
     said = await line.innerText();
   } else {
@@ -191,13 +193,24 @@ await row("pacote adulterado é recusado e nada muda", async () => {
 await row(`atualiza pelo ${drive === "button" ? "botão da janela" : "comando do app (sem botão na 0.3.1)"} e reabre`, async () => {
   tamper = false;
   app = await launch();
+  // What the app said if it did not install: the call only answers on failure.
+  let said = "";
   if (drive === "button") await byButton(app.page);
   else {
     must((await invoke(app.page, "update_check")).ok?.version === "0.5.0", "não achou a 0.5.0");
-    // The app exits to run the installer: the call never answers.
-    invoke(app.page, "update_install").catch(() => {});
+    invoke(app.page, "update_install").then((r) => (said = r.error ?? ""), () => {});
   }
-  await until(() => version() === "0.5.0", "a versão registrada não virou 0.5.0", 5 * 60_000);
+  for (const t0 = Date.now(); version() !== "0.5.0"; await sleep(2000)) {
+    if (drive === "button") {
+      const lines = await app.page.locator('[role="status"]').allInnerTexts().catch(() => []);
+      if (lines.length) console.log(`janela: ${lines.join(" | ")}`);
+    }
+    if (said || Date.now() - t0 > 5 * 60_000) {
+      await app.page.screenshot({ path: join(out, "03b-not-installed.png") }).catch(() => {});
+      console.log(ps("Get-CimInstance Win32_Process | Where-Object Name -match 'lockpick|setup' | ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }"));
+      throw new Error(`a versão registrada não virou 0.5.0 ${said}`);
+    }
+  }
   await until(() => ps("@(Get-Process lockpick-desktop -ErrorAction SilentlyContinue).Count") !== "0", "o app não reabriu sozinho");
   await app.browser.close().catch(() => {});
   await sleep(10_000);

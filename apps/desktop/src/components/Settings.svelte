@@ -259,6 +259,7 @@
   .hint { margin-top: 10px; font-size: var(--text-sm); color: var(--fg-3); }
   .hint.top { margin: 0 0 16px; max-width: 64ch; }
   .feature { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+  .feature + .feature { margin-top: var(--space-5); }
   .purpose { max-width: 64ch; color: var(--fg-2); }
   h3 { font: var(--weight-medium) var(--text-md) / 1.2 var(--sans); color: var(--fg-2); margin-top: 8px; }
   .feature .hint { margin-top: 0; max-width: 64ch; }

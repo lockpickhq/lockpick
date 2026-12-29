@@ -214,7 +214,7 @@ export const en = {
   "hist.kind.fix": "Fix: {rule}",
   "hist.kind.undo": "Undo: {rule}",
   "hist.verified": "verified: {n}",
-  "hist.open": "{n} open",
+  "hist.open": { one: "{n} open place", other: "{n} open places" },
   "hist.trend": "Score over time",
 
   "set.title": "Settings",

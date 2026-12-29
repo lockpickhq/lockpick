@@ -214,7 +214,7 @@ export const pt = {
   "hist.kind.fix": "Correção: {rule}",
   "hist.kind.undo": "Desfez: {rule}",
   "hist.verified": "verificados: {n}",
-  "hist.open": { one: "{n} aberto", other: "{n} abertos" },
+  "hist.open": { one: "{n} lugar aberto", other: "{n} lugares abertos" },
   "hist.trend": "Nota ao longo do tempo",
 
   "set.title": "Configurações",

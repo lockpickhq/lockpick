@@ -82,6 +82,7 @@
         <ul class="facts">
           {#if check.files.length}
             <li class="bad"><Icon name="warning" />{t("leak.inFiles", { n: check.files.length })}</li>
+            <li><ul class="files mono sel">{#each check.files as file (file)}<li>{file}</li>{/each}</ul></li>
           {:else}
             <li class="good"><Icon name="check" />{t("leak.noFiles")}</li>
           {/if}
@@ -93,9 +94,6 @@
             <li class="good"><Icon name="check" />{t("leak.noHistory")}</li>
           {/if}
         </ul>
-        {#if check.files.length}
-          <ul class="files mono sel">{#each check.files as file (file)}<li>{file}</li>{/each}</ul>
-        {/if}
         {#if check.history && (check.history.commits > 0 || check.history.blobs > 0)}
           <p class="note">{t("leak.historyNote")}</p>
         {/if}
