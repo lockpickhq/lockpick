@@ -25,6 +25,7 @@ const en = {
   home: {
     example: "Example app: next-supabase-vulnerable",
     attackH: "The attack on the example app",
+    left: "{left} ways in are left",
     line: "line {n}",
     request: "the request",
     answer: "the answer, shortened",
@@ -217,6 +218,7 @@ const pt: Landing = {
   home: {
     example: "App de exemplo: next-supabase-vulnerable",
     attackH: "O ataque no app de exemplo",
+    left: "Sobram {left} brechas",
     line: "linha {n}",
     request: "o pedido",
     answer: "a resposta, resumida",

@@ -60,7 +60,7 @@ if (!cut) throw new Error("home: the recorded scan has fewer findings than the t
               </p>
               <p class="hm-score hm-after">
                 <span class="grade grade-d" aria-hidden="true">{ex.after.grade}</span>
-                <span><b>{ex.after.score}/100</b> {fill(l.pr.left)}<small>{l.path.closed} {supa.id} {supa.from} → {supa.to}</small></span>
+                <span><b>{ex.after.score}/100</b> {fill(h.left)}<small>{l.path.closed} {supa.id} {supa.from} → {supa.to}</small></span>
               </p>
               <div class="hm-switch" role="radiogroup" aria-label={h.attackH}>
                 <label for="fix-off">{l.pr.before}</label>

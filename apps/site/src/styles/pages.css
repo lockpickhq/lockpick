@@ -336,8 +336,8 @@ main.sub > .sec:last-child { padding-bottom: 0; }
 .chat-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); margin-top: var(--space-3); }
 .chat-code { margin: 0; border: 1px solid var(--t-line, var(--line)); background: var(--t-bg, var(--bg-2)); min-width: 0; }
 .chat-code figcaption { display: flex; justify-content: space-between; gap: var(--space-2); padding: 6px 10px; border-bottom: 1px solid var(--line); font: var(--type-label)/1.4 var(--font-mono); }
-.chat-code.is-bad figcaption span { color: var(--sev-critical); }
-.chat-code.is-good figcaption span { color: var(--key); }
+.chat-code.is-bad figcaption span { color: var(--t-r); }
+.chat-code.is-good figcaption span { color: var(--t-g); }
 .chat-code figcaption code { background: none; border: 0; padding: 0; color: var(--fg-3); }
 .chat-code pre { margin: 0; padding: 10px; overflow: auto; max-height: 320px; font: 12.5px/1.55 var(--font-mono); color: var(--t-fg, var(--fg)); }
 .chat-code pre code { background: none; border: 0; padding: 0; overflow-wrap: normal; }
