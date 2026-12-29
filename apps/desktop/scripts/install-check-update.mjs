@@ -156,7 +156,11 @@ let before = new Map();
 await row("instala a versão antiga, varre o exemplo e liga a atualização", async () => {
   execFileSync(oldSetup, ["/S"]);
   await until(() => existsSync(exe), "não instalou");
-  app = await launch();
+  // The first start right after an install sometimes never opens its debug port: start again.
+  app = await launch().catch(async () => {
+    ps("Stop-Process -Name lockpick-desktop -Force -ErrorAction SilentlyContinue");
+    return launch();
+  });
   await app.page.locator("button.ex").first().click();
   await until(() => existsSync(join(data, "projects.json")), "projects.json não foi gravado");
   await sleep(8000);

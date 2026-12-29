@@ -108,12 +108,31 @@ fn updater<R: Runtime>(
     app: &AppHandle<R>,
     channel: UpdateChannel,
 ) -> Result<tauri_plugin_updater::Updater> {
+    let handle = app.clone();
     Ok(app
         .updater_builder()
+        .on_before_exit(move || before_exit(&handle))
         .endpoints(vec![Url::parse(endpoint(channel))?])?
         .timeout(Duration::from_secs(60))
         .configure_client(net::configure(FeatureId::Updates))
         .build()?)
+}
+
+/// Runs just before the installer takes over (Windows). The plugin's own hook
+/// cleans up on the thread of the install command, and the running app stayed
+/// on "Installing" for good: clean up on the main thread instead, and never
+/// wait on it for long.
+fn before_exit<R: Runtime>(app: &AppHandle<R>) {
+    let (done, wait) = std::sync::mpsc::channel();
+    let handle = app.clone();
+    let queued = app.run_on_main_thread(move || {
+        crate::remote::clean_all();
+        handle.cleanup_before_exit();
+        let _ = done.send(());
+    });
+    if queued.is_ok() {
+        let _ = wait.recv_timeout(Duration::from_secs(5));
+    }
 }
 
 /// Looks for a newer release on the chosen channel. Fails with
