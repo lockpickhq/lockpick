@@ -208,6 +208,7 @@
       <aside class="right" aria-label={t("fa.rightLabel")}>
         {#if current}
           {#if changed.length}
+            <h2 class="label">{t("fa.byArea")}</h2>
             <ul class="cats">
               {#each changed as c (c.id)}
                 <li><span>{catLabel(app.lang, c.id)}</span><span class="mono"><b>{current.before.categories.find((b) => b.id === c.id)?.score}</b> → <span class="to">{c.score}</span></span></li>
@@ -234,6 +235,9 @@
   {/if}
 
   <footer class="bar">
+    {#if current && (current.notes.length || current.manual)}
+      <button class="linkish yourslink" onclick={() => document.querySelector(".fa .right .yours")?.scrollIntoView({ block: "start" })}>{t("fa.yours", { n: current.notes.length + (current.manual ? 1 : 0) })} ↓</button>
+    {/if}
     {#if pull && remote}
       <p class="done" role="status"><Icon name="pr" />{t("fa.prOpened", { n: pull.number, branch: pull.branch })}</p>
       <button class="btn lg" onclick={() => api.githubOpenPull(remote.full_name, pull!.number).catch(fail)}><Icon name="external" />{t("fa.prView")}</button>
@@ -261,6 +265,8 @@
   .head { display: flex; justify-content: space-between; align-items: flex-end; gap: var(--space-5); padding: var(--space-5) var(--space-6) var(--space-4); border-bottom: 1px solid var(--line); }
   .head .title { font-size: var(--text-3xl); }
   .lead { color: var(--fg-2); margin-top: var(--space-2); }
+  .yourslink { display: none; }
+  @media (max-width: 1100px) { .yourslink { display: inline; order: 3; white-space: nowrap; } }
   .pred { display: grid; justify-items: end; gap: var(--space-1); flex: none; }
   .plab { font-size: var(--text-sm); color: var(--fg-3); }
   .wait { padding: var(--space-6) var(--grid-margin); color: var(--fg-2); }

@@ -70,10 +70,12 @@ export function todos(report: Pick<Report, "findings" | "scorecard" | "status">,
 }
 
 /** The overall score and grade with every finding of these groups gone. */
-export function afterTodos(report: Pick<Report, "findings" | "scorecard">, list: Todo[]): { score: number; grade: string } {
+export function afterTodos(report: Pick<Report, "findings" | "scorecard">, list: Todo[]): { score: number; grade: string; capped: boolean } {
   const ids = new Set(list.map((t) => t.group.rule_id));
   const s = without(report, (f) => ids.has(f.rule_id));
-  return { score: s.overall ?? 100, grade: s.grade ?? "A+" };
+  // ADR 0001: the overall score never passes the weakest area by more than 25.
+  const worst = s.categories.length ? Math.min(...s.categories.map((c) => c.score)) : 100;
+  return { score: s.overall ?? 100, grade: s.grade ?? "A+", capped: s.overall !== null && s.overall < 100 && s.overall === worst + 25 };
 }
 
 /** Each category's score once every finding with an automatic fix is gone ("after Fix all"). */

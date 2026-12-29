@@ -91,7 +91,7 @@
         <h2 id="ov-score-h">{verdict}</h2>
         {#if (critical || high) && places > (critical || high)}<p class="trendtxt">{t("ov.inPlaces", { n: places })}</p>{/if}
         {#if list.length}
-          <p class="why">{t("ov.takesTo", { n: list.length, score: next.score, grade: next.grade })}</p>
+          <p class="why">{t("ov.takesTo", { n: list.length, score: next.score, grade: next.grade })}{#if next.capped}{" "}{t("ov.capped")}{/if}</p>
         {:else}
           <p class="why">{t("ov.verdictCleanSub")}</p>
         {/if}
@@ -100,7 +100,7 @@
       <div class="do">
         {#if fixable && !app.historic}
           <button class="btn lg" onclick={() => go("fixall")}><Icon name="fix" />{t("fa.cta", { n: fixable })}</button>
-          <small>{t("ov.fixHint")}</small>
+          <small>{t("ov.fixHint", { n: fixable })}</small>
         {:else}
           <button class="btn lg" onclick={() => go("report")}><Icon name="report" />{t("ov.seeAll", { n: report.findings.length })}</button>
         {/if}
@@ -133,11 +133,12 @@
                     <Sev sev={item.group.severity} />
                     <span class="mono" title="{item.first.file}:{item.first.line}">{item.first.file}:{item.first.line}</span>
                     {#if item.group.findings.length > 1}<span>{t("ov.places", { n: item.group.findings.length })}</span>{/if}
+                    <span class="who">{t(handoffKey[item.handoff])}</span>
                   </div>
                 </div>
-                <div class="gain" title={t(handoffKey[item.handoff])}>
-                  {#if item.after > item.before}<b aria-hidden="true">+{item.after - item.before}</b><span class="sr">{t("ov.gainSr", { area: catLabel(app.lang, item.category), n: item.after - item.before })}</span>{/if}
-                  <small aria-hidden={item.after > item.before ? "true" : undefined}>{catLabel(app.lang, item.category)}</small>
+                <div class="gain">
+                  <small>{catLabel(app.lang, item.category)}</small>
+                  {#if item.after > item.before}<b>{item.before} → {item.after}</b>{/if}
                 </div>
                 <button class="btn ghost sm" onclick={() => showFinding(item.group.rule_id, item.first.fingerprint)} aria-label="{t('ov.view')}: {pick(app.lang, item.group.title)}">{t("ov.view")}</button>
               </li>

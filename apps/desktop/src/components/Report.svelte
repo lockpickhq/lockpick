@@ -168,7 +168,7 @@
         {/if}
       </div>{/if}
       {#if fixable && !app.historic && app.folder}
-        <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span class="lbl">{t("fa.cta", { n: fixable })}</span></button>
+        <button class="btn" onclick={() => go("fixall")}><Icon name="fix" /><span>{t("fa.cta", { n: fixable })}</span></button>
       {/if}
     </div>
   </header>
